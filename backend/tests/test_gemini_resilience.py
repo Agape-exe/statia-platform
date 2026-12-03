@@ -224,6 +224,7 @@ def test_invalid_json_never_triggers_semantic_or_transport_retry(monkeypatch):
 def test_generation_budget_leaves_room_for_turn_persistence():
     assert 2 * gemini.GENERATION_BUDGET_SECONDS <= 130 < 150
 
+
 def test_recommendation_turn_recovers_transient_503(api, monkeypatch):
     client, store, _ = api
     path = new(client, store)
@@ -240,6 +241,28 @@ def test_recommendation_turn_recovers_transient_503(api, monkeypatch):
     assert detail["proposals"] and len(sdk.calls) == 2
     context = json.loads(sdk.calls[0]["contents"])
     assert context["interaction_mode"] == "planning" and context["recommendations_requested"]
-    assert [m["role"] for m in detail["messages"] if m["metadata"].get("request_id") == rid] == ["user", "assistant"]
+    assert [
+        m["role"]
+        for m in detail["messages"]
+        if rid in (m["metadata"].get("request_id"), m["metadata"].get("reply_to_request_id"))
+    ] == ["user", "assistant"]
     assert turn(client, path, content=text, request_id=rid).json()["replayed"]
     assert len(sdk.calls) == 2
+
+
+@pytest.mark.parametrize("delay, calls", [(4, 2), (120, 1)])
+def test_retry_after_respects_generation_budget(monkeypatch, delay, calls):
+    response = httpx.Response(503, headers={"Retry-After": str(delay)})
+    sdk = SDKDouble([errors.APIError(503, {}, response=response), json.dumps(reply())])
+    sleep = AsyncMock()
+    monkeypatch.setattr(gemini.genai, "Client", lambda **_: sdk)
+    monkeypatch.setattr(gemini.asyncio, "sleep", sleep)
+    if calls == 2:
+        asyncio.run(provider().generate({}))
+        sleep.assert_awaited_once_with(delay)
+    else:
+        with pytest.raises(HTTPException) as error:
+            asyncio.run(provider().generate({}))
+        assert error.value.status_code == 503
+        sleep.assert_not_awaited()
+    assert len(sdk.calls) == calls
