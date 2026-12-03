@@ -62,6 +62,11 @@ def retain_valid_plans(reply, assessment, files, project, context):
     count_text = 'Se validó una alternativa.' if count == 1 else f'Se validaron {count} alternativas.'
     notice = (count_text + ' La respuesta no completó todas las alternativas solicitadas. '
               'Solo se muestran planes validados; puedes revisarlos o pedir otras opciones.')
+    complete = bool(context and context.get('recommendations_requested') and not scope
+                    and not limit and not context.get('integral_requested') and not context.get('requested_count') and count >= 2
+                    and all(issue.plan_index is not None for issue in assessment.issues))
+    if complete:
+        notice = count_text + ' Puedes revisar sus métodos y requisitos en cada tarjeta.'
     variables = {(v.file_id, v.sheet, v.column, v.role): v for p in plans for v in p.variables}
     retained = reply.model_copy(update={
         'response': notice, 'proposals': plans,
@@ -71,7 +76,7 @@ def retain_valid_plans(reply, assessment, files, project, context):
         # El sobre ya descartó aclaraciones imprescindibles. No reciclar una
         # pregunta opcional de elección que aún enumera planes rechazados.
         'questions': ['¿Quieres solicitar más alternativas después?'] if reply.questions else [],
-        'warnings': ['Respuesta parcial: se muestran únicamente las alternativas validadas disponibles.'], 'clarification_required': False,
+        'warnings': [] if complete else ['Respuesta parcial: se muestran únicamente las alternativas validadas disponibles.'], 'clarification_required': False,
         'context_summary': None, 'suggested_title': None, 'detected_goal': None,
         'goal_change_reason': None, 'suggested_stage': 'proposal', 'confirmation_required': True,
     })

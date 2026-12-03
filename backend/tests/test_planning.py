@@ -78,7 +78,7 @@ def scope(mode='single'):
 
 def test_recommendation_viability_and_four_distinct_options_with_integral():
     assert set(available_analyses(penguins())) == {'descriptive', 'group_comparison', 'correlation', 'integral'}
-    context = {'recommendations_requested': True, 'available_analyses': available_analyses(penguins())}
+    context = {'recommendations_requested': True, 'multiple_candidates': True, 'available_analyses': available_analyses(penguins())}
     result = AssistantReply.model_validate(reply(proposals=alternatives(), suggested_stage='proposal'))
     validate_reply(result, penguins(), {'project_type': 'general'}, context)
     result.proposals = result.proposals[:1]
@@ -88,7 +88,7 @@ def test_recommendation_viability_and_four_distinct_options_with_integral():
 
 def test_optional_questions_do_not_block_viable_general_plans_but_essential_ones_do():
     result = AssistantReply.model_validate(reply(proposals=alternatives(), questions=['¿Cuál opción prefieres?'], clarification_required=False))
-    context = {'recommendations_requested': True, 'available_analyses': available_analyses(penguins())}
+    context = {'recommendations_requested': True, 'multiple_candidates': True, 'available_analyses': available_analyses(penguins())}
     validate_reply(result, penguins(), {'project_type': 'general'}, context)
     result.clarification_required = True
     with pytest.raises(ValueError, match='preguntas esenciales'):
