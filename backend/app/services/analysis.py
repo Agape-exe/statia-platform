@@ -147,7 +147,9 @@ async def execute(store, identity, project, conversation, proposal, body, settin
                 "limits": {name: getattr(settings, name) for name in LIMIT_NAMES},
             }
             if body.preparation_fingerprint:
-                job["preparation_context"] = preparation_context(project, conversation, preparation.get("answers", {}))
+                job["preparation_context"] = await preparation_context(
+                    store, project, conversation, preparation.get("answers", {})
+                )
                 job["preparation_context"].update(await execution_history(store, conversation, proposal))
                 job["preparation_fingerprint"] = body.preparation_fingerprint
             output = await run_calculation(job)

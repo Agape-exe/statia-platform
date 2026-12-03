@@ -38,7 +38,7 @@ class DataDecision(StrictModel):
 class ExecutionComponent(StrictModel):
     source_index: int = Field(ge=0, le=3)
     method: Method
-    design: Literal["independent", "paired", "not_applicable"] = "not_applicable"
+    design: Literal["independent", "paired", "not_applicable", "exploratory"] = "not_applicable"
     equal_variances_confirmed: bool = False
     group_values: list[str] = Field(default_factory=list, max_length=20)
     posthoc: Literal["none", "welch_holm"] = "none"
@@ -112,6 +112,7 @@ class ComponentPreparation(StrictModel):
 
 
 class ExecutionPreparation(StrictModel):
+    matches_accepted_scope: bool = False
     schema_version: Literal[1] = 1
     request_id: UUID
     status: Literal[
