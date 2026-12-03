@@ -254,7 +254,4 @@ def test_switch_after_python_results_preserves_artifacts_and_numeric_validation(
     assert store.data["analysis_runs"] == runs
     assert store.data["analysis_artifacts"] == artifacts and artifacts
     assert store.objects == objects
-    assert client.get(path).json()["conversation"]["stage_data"] == {
-        **state,
-        "independence_evidence": state.get("independence_evidence", []),
-    }
+    assert client.get(path).json()["conversation"]["stage_data"] == state
