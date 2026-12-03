@@ -308,9 +308,10 @@ def build_context(project, conversation, messages, files, turn, settings, analys
                'execution_methods': [{'code': p.code, 'name': p.name, 'families': p.families, 'variables': p.variable_types, 'output_products': p.output_products} for p in CATALOG.values()]}
     if turn.action == 'message' and (limit := proposal_limit(turn.content)) is not None:
         context['proposal_limit'] = limit
-    count = re.search(r'\b(dos|tres|cuatro|[234])\s+(?:propuestas|alternativas|opciones|análisis|planes)\b', turn.content, re.I)
+    counts = {'dos': 2, 'tres': 3, 'cuatro': 4, '2': 2, '3': 3, '4': 4}
+    count = re.search(r'\b(?:(?:entre )?(dos|tres|[23])\s+(?:y|a)\s+)?(dos|tres|cuatro|[234])\s+(?:propuestas|alternativas|opciones|análisis|planes)\b', turn.content.casefold())
     if count and (proposal_limit(turn.content) or context['recommendations_requested']) and not re.search(r'hasta|como máximo', turn.content, re.I):
-        context['requested_count'] = {'dos': 2, 'tres': 3, 'cuatro': 4}.get(count[1].lower(), int(count[1]) if count[1].isdigit() else None)
+        context['requested_count'] = counts[count[1] or count[2]]
     if conversation.get('stage_data', {}).get('confirmed_variable_types'):
         context['confirmed_variable_types'] = conversation['stage_data']['confirmed_variable_types']
     from app.services.instrument_context import retrieve_instruments
