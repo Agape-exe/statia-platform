@@ -163,6 +163,7 @@ async def execute(store, identity, project, conversation, proposal, body, settin
                 charts = {}
                 for component in calculated.components:
                     component.charts = []
+                    component.chart_details = {}
                     if only_frequencies:
                         component.tables = [
                             table

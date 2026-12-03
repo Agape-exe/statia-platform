@@ -83,6 +83,7 @@ async def process_turn(store, project, conversation, turn, files, provider, sett
     if alternative:
         conversation = {**conversation, 'stage_data': {**conversation.get('stage_data', {}), 'execution_preparation': preparation}}
         turn = turn.model_copy(update={'action': 'message', 'content': 'Quiero una nueva propuesta exclusivamente descriptiva como alternativa al análisis pendiente, con los mismos archivos, hojas, columnas y alcance aceptado. No cambies ni ejecutes el plan original.'})
+    original_stage_data = dict(conversation.get('stage_data', {}))
     stage = conversation['current_stage']
     action = turn.action
     normalized = normalize(turn.content)
@@ -153,7 +154,11 @@ async def process_turn(store, project, conversation, turn, files, provider, sett
         raise HTTPException(422, 'Adjunta al menos un dataset antes de solicitar su comprensión.')
     if any(not f['metadata'].get('profile') and not f['metadata'].get('sheet_profiles') for f in datasets):
         raise HTTPException(422, 'Elige una hoja para cada libro XLSX antes de continuar.')
-    discusses_results = not explicit_proposal and result_discussion(turn.content)
+    from app.services.analysis_context import visual_question
+    visual = action == 'message' and visual_question(turn.content) and not explicit_proposal and bool(
+        re.search(r'expli(?:c|qu)|interpret|muestra[n]? |significa|ejes?|cu[aá]nt|cu[aá]l|anterior|guardad', turn.content, re.I)
+    ) and not re.search(r'gener[ae]|crea |calcula |prop[oó]n', turn.content, re.I)
+    discusses_results = not explicit_proposal and (visual or result_discussion(turn.content))
     conversation, scope_result = (conversation, None) if alternative or discusses_results or mode in NON_PLANNING else comparison_scope(conversation, turn, files)
     if scope_result:
         return scope_result
@@ -194,6 +199,14 @@ async def process_turn(store, project, conversation, turn, files, provider, sett
     except ValueError as exc:
         return static_result(conversation, 'clarification', str(exc))
     analysis_results = await saved_results_context(store, conversation, turn.content)
+    if visual and analysis_results:
+        mode = 'methodology'
+        if re.search(r'gr[aá]fic|diagrama|histograma|figura', turn.content, re.I) and not any(
+            c.get('charts') for r in analysis_results for c in r['components']
+        ):
+            return static_result(conversation, stage, 'No hay gráficos disponibles para esa ejecución en el contexto guardado. Puedes consultar las tablas y las limitaciones del resultado.')
+    if visual and not analysis_results and (conversation.get('current_stage') == 'ready' or re.search(r'gr[aá]fic|ejecuci[oó]n anterior', turn.content, re.I)):
+        return static_result(conversation, stage, 'No encontré la ejecución solicitada con resultados guardados en esta conversación.')
     discussion = not explicit_proposal and mode not in ('document', 'understanding') and bool(analysis_results) and turn.action == 'message' and (discusses_results or not statistical_request(turn.content))
     plans_allowed = not (alternative or discussion or mode in NON_PLANNING or discusses_results)
     scope = requested_scope(conversation, messages, turn, files) if plans_allowed else None
@@ -214,7 +227,9 @@ async def process_turn(store, project, conversation, turn, files, provider, sett
         result['metadata']['interaction_mode'] = mode
         return result
     research = await current_context(store, project)
-    context = build_context(project, conversation, messages, files, turn, settings, analysis_results, research)
+    context = build_context(project, conversation, messages[-1:] if visual and discussion else messages,
+                            [] if visual and discussion else files, turn, settings, analysis_results,
+                            None if visual and discussion else research)
     context['interaction_mode'] = mode
     if mode in NON_PLANNING:
         context['recommendations_requested'] = False
@@ -228,6 +243,13 @@ async def process_turn(store, project, conversation, turn, files, provider, sett
     if discussion:
         from app.services.analysis_context import safe_text
         context['files'] = [{k: f[k] for k in ('file_id', 'file_name', 'role', 'sheets', 'selected_sheet') if k in f} | {'columns': [{k: c[k] for k in ('name', 'physical_type', 'statistical_type') if k in c} for c in f.get('columns', [])]} for f in context['files']]
+        if visual:
+            context['history'] = context['history'][-1:]
+            context['files'] = []
+            context['execution_methods'] = []
+            context['research_context'] = None
+            context['previous_understanding'] = ''
+            context['goal_evidence'] = []
         context['result_discussion'] = True
         context['recommendations_requested'] = False
         context['preparation_pending'] = {'proposal_id': preparation.get('proposal_id'), 'status': preparation.get('result', {}).get('status'), 'questions': [{'prompt': safe_text(q['prompt'])[:300], 'status': q.get('status'), 'limitation': safe_text(q.get('limitation', ''))[:450]} for q in preparation.get('result', {}).get('clarifications', [])[:8]]}
@@ -309,7 +331,7 @@ async def process_turn(store, project, conversation, turn, files, provider, sett
         if attempt:
             retained = retain_valid_plans(reply, assessment, files, project, context)
             if retained:
-                reply, partial = retained, True
+                reply, partial = retained, bool(retained.warnings)
                 break
             scope_failures = {'requested_scope', 'output_scope', 'output_capability'}
             if (scope and not scope.get('constraints')
@@ -372,6 +394,8 @@ async def process_turn(store, project, conversation, turn, files, provider, sett
         # las tarjetas persistidas, no mediante una pregunta del proveedor que
         # puede referirse a alternativas que no existen.
         reply.questions = []
+    if context.get('recommendations_requested') and context.get('multiple_candidates') is False and len(reply.proposals) == 1 and not context.get('proposal_limit'):
+        reply.warnings.append('Se presenta una opción. En las hojas revisadas no se identificó una combinación apta para sugerir correlación, comparación de medias o asociación categórica con variación y tamaño suficientes.')
     if mode in NON_PLANNING:
         reply.detected_goal = reply.suggested_title = None
         reply.goal_change = False
@@ -394,7 +418,7 @@ async def process_turn(store, project, conversation, turn, files, provider, sett
     if discussion:
         result['stage'] = conversation['current_stage']
         result['goal'] = result['title'] = None
-        result['stage_data'] = dict(conversation.get('stage_data', {}))
+        result['stage_data'] = original_stage_data
     if alternative:
         result['goal'] = result['title'] = None
         result['metadata']['execution_alternative_source'] = alternative['source_proposal_id']

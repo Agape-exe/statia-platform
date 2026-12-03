@@ -513,6 +513,7 @@ def run_component(source, prepared, component, spec, prefix, scope):
         DISPATCH[component.method](result, source, prepared, component, spec, charts)
         result.warnings.extend(CATALOG[component.method].limitations)
         result.charts = list(charts.resources)
+        result.chart_details = charts.details
         if len(charts.resources) == 8:
             result.warnings.append(
                 "Límite de 8 gráficos por componente; las tablas contienen todas las variables calculadas."

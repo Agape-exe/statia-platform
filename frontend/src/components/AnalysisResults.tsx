@@ -116,7 +116,6 @@ export function AnalysisResults({ projectId }: { projectId: string }) {
             key={selected}
             projectId={projectId}
             runId={selected}
-            expanded
             inResults
           />
         </div>

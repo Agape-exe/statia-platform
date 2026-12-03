@@ -158,6 +158,7 @@ class ComponentResult(StrictModel):
     warnings: list[str] = Field(default_factory=list)
     tables: list[ResultTable] = Field(default_factory=list)
     charts: list[str] = Field(default_factory=list)
+    chart_details: dict[str, dict[str, JsonValue]] = Field(default_factory=dict)
     interpretation: str = ""
 
 

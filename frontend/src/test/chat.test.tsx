@@ -329,6 +329,8 @@ describe('chat persistente y acciones', () => {
       artifact_count: 0,
       result: {
         summary: 'Descriptivos calculados.',
+        files: [],
+        dependencies: {},
         components: [],
         component_states: [],
         specification: { components: [] },

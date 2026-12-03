@@ -13,8 +13,9 @@ class Charts:
     def __init__(self, prefix):
         self.prefix = prefix
         self.resources = {}
+        self.details = {}
 
-    def make(self, title, xlabel, ylabel, draw):
+    def make(self, title, xlabel, ylabel, draw, **details):
         if len(self.resources) >= 8:
             return None
         figure = Figure(figsize=(7.2, 4.8), dpi=130, layout="constrained")
@@ -25,11 +26,15 @@ class Charts:
             ax.set_xlabel(textwrap.fill(xlabel, 50))
             ax.set_ylabel(textwrap.fill(ylabel, 50))
             ax.spines[["top", "right"]].set_visible(False)
-            draw(ax)
+            plotted = draw(ax)
             output = io.BytesIO()
             figure.savefig(output, format="png")
             name = f"graficos/{self.prefix}_{len(self.resources) + 1}.png"
             self.resources[name] = output.getvalue()
+            if details["kind"] == "histograma":
+                counts, edges, _ = plotted
+                details.update(counts=counts.astype(int).tolist(), edges=edges.tolist())
+            self.details[name] = dict(title=title, x=xlabel, y=ylabel, **details)
             return name
         finally:
             figure.clear()
@@ -42,6 +47,7 @@ class Charts:
             lambda ax: ax.hist(
                 values, bins=min(30, max(1, int(np.sqrt(len(values))))), color="#386b87", edgecolor="white"
             ),
+            kind="histograma",
         )
 
     def frequencies(self, counts, label):
@@ -53,11 +59,23 @@ class Charts:
                 ax.bar([str(c) for c in counts], list(counts.values()), color="#386b87"),
                 ax.tick_params(axis="x", labelrotation=35),
             ),
+            kind="barras",
         )
 
     def box(self, arrays, labels, label):
         def draw(ax):
-            ax.boxplot(arrays, tick_labels=labels, showmeans=True)
+            artists = ax.boxplot(arrays, tick_labels=labels, showmeans=True)
+            for i, label_name in enumerate(labels):
+                box = artists["boxes"][i].get_ydata()
+                summaries.append(
+                    dict(
+                        group=str(label_name),
+                        q1=float(box[0]),
+                        q3=float(box[2]),
+                        median=float(artists["medians"][i].get_ydata()[0]),
+                        mean=float(artists["means"][i].get_ydata()[0]),
+                    )
+                )
             ax.legend(
                 handles=[
                     Line2D([], [], marker="^", color="green", linestyle="none", label="Media"),
@@ -66,7 +84,16 @@ class Charts:
                 loc="best",
             )
 
-        return self.make(f"Diagrama de caja de {label}", "Grupo" if len(arrays) > 1 else "Observaciones", label, draw)
+        summaries = []
+        return self.make(
+            f"Diagrama de caja de {label}",
+            "Grupo" if len(arrays) > 1 else "Observaciones",
+            label,
+            draw,
+            kind="caja",
+            groups=summaries,
+            legend="Triángulo verde: media. Línea naranja: mediana.",
+        )
 
     def scatter(self, x, y, xlabel, ylabel):
         indexes = np.linspace(0, len(x) - 1, min(2000, len(x)), dtype=int)
@@ -76,6 +103,8 @@ class Charts:
             xlabel,
             ylabel,
             lambda ax: ax.scatter(np.asarray(x)[indexes], np.asarray(y)[indexes], alpha=0.5, s=12, color="#386b87"),
+            kind="dispersión",
+            displayed=len(indexes),
         )
 
     def matrix(self, matrix, labels):
@@ -85,7 +114,14 @@ class Charts:
             ax.set_yticks(range(len(labels)), labels)
             ax.figure.colorbar(im, ax=ax, label="Coeficiente")
 
-        return self.make("Matriz de correlaciones (N por pareja en tabla)", "", "", draw)
+        return self.make(
+            "Matriz de correlaciones (N por pareja en tabla)",
+            "",
+            "",
+            draw,
+            kind="matriz de correlaciones",
+            axes=list(labels),
+        )
 
     def contingency(self, observed, rows, columns, row_label, column_label):
         def draw(ax):
@@ -94,4 +130,4 @@ class Charts:
             ax.set_yticks(range(len(rows)), rows)
             ax.figure.colorbar(im, ax=ax, label="Frecuencia observada")
 
-        return self.make("Tabla de contingencia observada", column_label, row_label, draw)
+        return self.make("Tabla de contingencia observada", column_label, row_label, draw, kind="mapa de frecuencias")

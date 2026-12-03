@@ -1,5 +1,11 @@
 # Conversación sobre resultados y revisión de pendientes
 
+## Resultados en el chat
+
+El evento de ejecución carga el detalle privado y muestra los componentes, las tablas y los gráficos al abrir o recargar la conversación. El ZIP está en el detalle del módulo Resultados.
+
+«Necesito que me expliques los gráficos» consulta la ejecución guardada. Se puede identificar una ejecución por su UUID, por título o por orden. Para la consulta visual el proveedor recibe agregados y descripciones del gráfico. El histograma conserva límites y frecuencias, la caja conserva grupos, media, mediana y cuartiles, y la dispersión conserva los ejes y el tamaño representado. Las coordenadas individuales de la dispersión permanecen privadas. Para gráficos históricos, el chat identifica los metadatos disponibles. La consulta preserva la preparación y su clave de reintento.
+
 ## Causas confirmadas
 
 `process_turn` enviaba todos los mensajes de preparaciones NEEDS_CLARIFICATION, BLOCKED_UNCERTAINTY o PARTIALLY_READY a `preparation_turn`. Un texto ajeno a las opciones se trataba como respuesta metodológica inválida; con preguntas vacías podía repetir el resumen de preparación. Además, `saved_results_context` excluía deliberadamente frecuencias y limitaba tablas numéricas: faltaban agregados categóricos ya calculados. En el frontend, «Revisar componentes pendientes» invocaba `prepare_execution` mediante `onContinue`.

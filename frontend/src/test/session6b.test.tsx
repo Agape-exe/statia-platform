@@ -182,17 +182,17 @@ it('Resultados tiene un solo cierre, conserva ZIP, parámetros adicionales e his
   expect(screen.getByLabelText('URL actual')).toHaveTextContent('run=run')
 })
 
-it('desde otro módulo conserva el enlace a Resultados y el control de detalle', async () => {
+it('muestra el detalle en el chat sin navegación ni ZIP', async () => {
   render(
     <MemoryRouter>
-      <AnalysisResultCard projectId="p" runId="run" initialRun={run} expanded />
+      <AnalysisResultCard projectId="p" runId="run" initialRun={run} />
     </MemoryRouter>,
   )
+  expect(screen.queryByText('Abrir en Resultados')).toBeNull()
+  expect(screen.queryByText('Ver tablas y gráficos')).toBeNull()
+  expect(screen.queryByText('Descargar ZIP')).toBeNull()
   expect(
-    screen.getByRole('link', { name: 'Abrir en Resultados' }),
-  ).toHaveAttribute('href', '/proyectos/p/resultados?run=run')
-  expect(
-    screen.getByRole('button', { name: 'Ocultar detalle' }),
+    screen.getByText('Recursos individuales y trazabilidad'),
   ).toBeInTheDocument()
 })
 
