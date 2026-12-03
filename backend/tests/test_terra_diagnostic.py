@@ -540,6 +540,12 @@ def test_saved_live_plans_preserve_evidence_and_unverified_outputs_require_scope
     assert case.context["instrument_text_authorized"] is False
     assert not any(f["role"] == "instrument" for f in case.context["files"])
     case.context.pop("instrument_text_authorized")
+    # El contexto histórico precede a la selección de candidatos por hoja.
+    case.context.pop("multiple_candidates", None)
+    case.context.pop("integral_requested", None)
+    case.context.pop("requested_count", None)
+    for file in case.context["files"]:
+        file.pop("candidates", None)
     for method in case.context["execution_methods"]:
         method.pop("output_products")
     assert diagnostic.digest(case.context) == metrics["context_sha256"]

@@ -238,26 +238,31 @@ export function ProposalCard({
           <div className="chat-actions">
             <p>
               Python revalidará el plan y calculará los componentes aceptados.
-              Si hace falta cambiar el alcance, podrás revisarlo antes de
-              ejecutar.
+              Si falta un requisito, calculará solo lo compatible. Sin indicios
+              de dependencia, podrá suponer independencia y lo indicará en el
+              resultado.
             </p>
             <button
               className="btn primary"
               disabled={busy || !onExecute}
               key={prepared ? 'prepare-again' : 'execute'}
               onClick={(event) => {
-                if (event.detail < 2) onExecute?.(!prepared)
+                if (event.detail < 2) onExecute?.(true)
               }}
             >
-              {prepared ? 'Volver a preparar análisis' : 'Ejecutar análisis'}
+              Ejecutar análisis
             </button>
-            {!prepared && onExecute && (
+            {onExecute && (
               <button
                 className="btn secondary"
                 disabled={busy}
-                onClick={() => onExecute(false)}
+                onClick={(event) => {
+                  if (event.detail < 2) onExecute(false)
+                }}
               >
-                Revisar antes de ejecutar
+                {prepared
+                  ? 'Volver a preparar análisis'
+                  : 'Revisar antes de ejecutar'}
               </button>
             )}
           </div>

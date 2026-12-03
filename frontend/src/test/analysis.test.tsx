@@ -188,7 +188,6 @@ it('amplía el gráfico privado conservado sin exponer su ruta ni volver a calcu
         projectId="proyecto"
         runId={fixture.id}
         initialRun={fixture}
-        expanded
       />
     </MemoryRouter>,
   )
@@ -831,24 +830,17 @@ describe('preparación conversacional', () => {
 })
 
 describe('resultados persistidos', () => {
-  it('recupera tabla, interpretación, advertencias y ZIP sin depender de Gemini', async () => {
+  it('recupera tabla, interpretación, advertencias sin depender de Gemini', async () => {
     render(
       <MemoryRouter>
-        <AnalysisResultCard projectId="proyecto" runId="ejecucion" expanded />
+        <AnalysisResultCard projectId="proyecto" runId="ejecucion" />
       </MemoryRouter>,
     )
     await screen.findByRole('heading', { name: 'Comparar medidas' })
     expect(screen.getByRole('table')).toHaveTextContent('< 0.001')
     expect(screen.getByRole('table')).toHaveTextContent('No disponible')
     expect(screen.getByText(/No demuestra causalidad/)).toBeInTheDocument()
-    await userEvent.click(screen.getByRole('button', { name: 'Descargar ZIP' }))
-    expect(analysisService.downloadZip).toHaveBeenCalledWith(
-      'proyecto',
-      'ejecucion',
-    )
-    expect(
-      screen.getByRole('link', { name: 'Abrir en Resultados' }),
-    ).toHaveAttribute('href', '/proyectos/proyecto/resultados?run=ejecucion')
+    expect(screen.queryByRole('button', { name: 'Descargar ZIP' })).toBeNull()
   })
 
   it('agrupa ejecuciones por conversación y abre el detalle', async () => {

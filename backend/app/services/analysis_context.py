@@ -66,6 +66,33 @@ def result_tables(component, question):
     return tables
 
 
+def visual_question(question):
+    return bool(re.search(r"\b(?:gr[aá]fic[oa]s?|diagramas?|histogramas?|figuras?|tablas?|ejes?)\b", question, re.I))
+
+
+def chart_context(component, artifacts):
+    details = []
+    for index, name in enumerate(component.charts, 1):
+        if name not in artifacts:
+            details.append({"number": index, "missing": "El recurso gráfico no figura entre los archivos guardados."})
+            continue
+        chart = component.chart_details.get(name)
+        if not chart and component.method in {"welch_t", "student_t", "anova", "welch_anova"}:
+            chart = {
+                "kind": "caja",
+                "x": "Grupo",
+                "y": next((v.column for v in component.variables if v.role == "outcome"), ""),
+                "source": "Formato histórico del método. Consultar grupos en la tabla. Sin coordenadas guardadas.",
+            }
+        details.append(
+            {
+                "number": index,
+                **safe_aggregate(chart or {"missing": "No se guardaron los ejes de este gráfico histórico."}),
+            }
+        )
+    return details
+
+
 async def saved_results_context(store, conversation, question=""):
     ids = re.findall(r"\b[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}\b", question, re.I)
     filters = {
@@ -75,12 +102,19 @@ async def saved_results_context(store, conversation, question=""):
     }
     if ids:
         filters["id"] = ids[:3]
+    if visual_question(question) and not ids:
+        # Buscar por título sin cargar resultados ajenos a la consulta.
+        titles = await store.rows("analysis_runs", filters, order="created_at.desc", limit=100, select="id,title")
+        named = [r for r in titles if len(r["title"]) >= 4 and r["title"].casefold() in question.casefold()]
+        if named:
+            ids = [max(named, key=lambda r: len(r["title"]))["id"]]
+            filters["id"] = ids
     rows = await store.rows(
         "analysis_runs",
         filters,
         order="created_at.asc"
         if re.search(
-            r"primer[oa]?\s+(?:an[aá]lisis|resultado|ejecuci[oó]n)|(?:resultado|an[aá]lisis|ejecuci[oó]n)\s+(?:m[aá]s\s+)?antigu",
+            r"(?:primer[oa]?|segund[oa])\s+(?:an[aá]lisis|resultado|ejecuci[oó]n)|(?:resultado|an[aá]lisis|ejecuci[oó]n)\s+(?:m[aá]s\s+)?antigu",
             question,
             re.I,
         )
@@ -89,6 +123,10 @@ async def saved_results_context(store, conversation, question=""):
         limit=3,
         select="id,title,created_at,status,result,error",
     )
+    if visual_question(question) and not ids:
+        previous = bool(re.search(r"\banterior\b|pen[uú]ltim", question, re.I))
+        second = bool(re.search(r"segund[oa]\s+(?:ejecuci[oó]n|resultado|an[aá]lisis)", question, re.I))
+        rows = rows[1:2] if previous or second else rows[:1]
     summaries = []
     for row in rows:
         if row.get("result") is None and row["status"] == "failed":
@@ -116,6 +154,14 @@ async def saved_results_context(store, conversation, question=""):
                 if name in {"group_1", "group_2", "variable_x", "variable_y"}
             )
 
+        artifacts = set()
+        if visual_question(question):
+            artifacts = {
+                a["name"]
+                for a in await store.rows(
+                    "analysis_artifacts", {"project_id": conversation["project_id"], "run_id": row["id"]}, select="name"
+                )
+            }
         components = []
         ordered = sorted(
             result.components, key=lambda c: not any(str(v).casefold() in question.casefold() for v in c.scope.values())
@@ -141,6 +187,11 @@ async def saved_results_context(store, conversation, question=""):
                     "status": c.status,
                     "error": safe_text(c.error) if c.error else None,
                     "tables": tables,
+                    "charts": chart_context(c, artifacts)
+                    if visual_question(question)
+                    and not sensitive_group
+                    and not any(SENSITIVE.search(v.column) for v in c.variables)
+                    else [],
                     "warnings": [safe_text(w) for w in c.warnings[:4]],
                     "assumptions": [safe_aggregate(a.model_dump(mode="json")) for a in c.assumptions[:6]],
                     "tables_omitted": max(0, len(c.tables) - len(tables)),
@@ -185,8 +236,13 @@ async def saved_results_context(store, conversation, question=""):
             ]
         if len(json.dumps(summary, ensure_ascii=False)) > 14000:
             for component in components:
-                component.pop("tables", None)
+                for table in component["tables"]:
+                    table["rows_omitted"] += len(table["rows"][3:])
+                    table["rows"] = table["rows"][:3]
                 component["context_limited"] = True
+            while components and len(json.dumps(summary, ensure_ascii=False)) > 16000:
+                components.pop()
+                summary["components_omitted"] += 1
         if len(json.dumps(summaries + [summary], ensure_ascii=False)) <= 16000:
             summaries.append(summary)
     return summaries
@@ -215,7 +271,7 @@ def validate_numeric_claims(text, context):
                 )
     claims = list(
         re.finditer(
-            r"(?i)\b(p|t|f|r|rho|d|g|chi2|χ²|h|u|w|v|d_z)\s*(?:\([^)]{0,40}\))?\s*(=|<)\s*([-+]?\d*[.,]?\d+(?:e[-+]?\d+)?)",
+            r"(?i)\b(p|t|f|r|rho|d|g|chi2|χ²|h|u|w|v|d_z)\s*(?:\([^)]{0,40}\))?\s*(=|<|es(?: de)?|fue(?: de)?|:)\s*([-+]?\d*[.,]?\d+(?:e[-+]?\d+)?)",
             text,
         )
     )
@@ -270,7 +326,7 @@ def validate_numeric_claims(text, context):
             (v < number if operator == "<" else math.isclose(v, number, rel_tol=1e-7, abs_tol=tolerance))
             for v in values[symbol.lower()]
         )
-        if symbol.lower() == "p" and operator == "=" and number == 0:
+        if symbol.lower() == "p" and operator != "<" and number == 0:
             valid = False  # No presentar p = 0.000, incluso si hubo underflow de float64.
         if not valid:
             raise PlanningError(
@@ -312,7 +368,26 @@ def validate_descriptive_claims(text, context):
         "porcentaje": "Porcentaje válido",
     }
     number = r"([-+]?\d+(?:[.,]\d+)?(?:e[-+]?\d+)?)"
-    for match in re.finditer(r"(?i)\b(" + "|".join(metrics) + r")\s*(?:es|fue|de|=|:)\s*" + number, text):
+    boxes = [
+        group
+        for result in results
+        for component in result["components"]
+        for chart in component.get("charts", [])
+        for group in chart.get("groups", [])
+    ]
+    for match in re.finditer(
+        r"(?i)\b(media|mediana|q1|q3)\s+(?:del |de )?grupo\s+([^ ,;:]+)\s*(?:es|fue|=|:)\s*" + number, text
+    ):
+        metric, group, literal = match.groups()
+        field = {"media": "mean", "mediana": "median"}.get(metric.lower(), metric.lower())
+        values = [
+            g[field]
+            for g in boxes
+            if str(g.get("group")).casefold() == group.casefold() and isinstance(g.get(field), (int, float))
+        ]
+        if boxes and not matches_rounded(literal, values):
+            raise PlanningError("response_content", "La cifra no corresponde al grupo del gráfico guardado.")
+    for match in re.finditer(r"(?i)\b(" + "|".join(metrics) + r")\s*(?:es|fue|de|en|=|:)\s*" + number, text):
         metric, literal = match.groups()
         values = [
             row[metrics[metric.lower()]] for row in rows if isinstance(row.get(metrics[metric.lower()]), (int, float))

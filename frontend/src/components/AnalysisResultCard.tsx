@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
 import { analysisService } from '../services/analysis'
 import {
   runStatus,
@@ -140,7 +139,6 @@ export function AnalysisResultCard({
   projectId,
   runId,
   initialRun,
-  expanded = false,
   inResults = false,
   onPrepare,
   onAnswer,
@@ -151,7 +149,6 @@ export function AnalysisResultCard({
   projectId: string
   runId: string
   initialRun?: AnalysisRun
-  expanded?: boolean
   inResults?: boolean
   onPrepare?: (proposalId: string) => void
   onAnswer?: (
@@ -166,7 +163,6 @@ export function AnalysisResultCard({
 }) {
   const [run, setRun] = useState<AnalysisRun | null>(initialRun || null)
   const [loading, setLoading] = useState(!initialRun)
-  const [open, setOpen] = useState(expanded)
   const [pendingOpen, setPendingOpen] = useState(false)
   const [error, setError] = useState('')
   const [downloading, setDownloading] = useState(false)
@@ -283,24 +279,7 @@ export function AnalysisResultCard({
                 Revisar componentes pendientes
               </button>
             )}
-            {!inResults && (
-              <>
-                <button
-                  className="btn secondary"
-                  onClick={() => setOpen((value) => !value)}
-                  aria-expanded={open}
-                >
-                  {open ? 'Ocultar detalle' : 'Ver tablas y gráficos'}
-                </button>
-                <Link
-                  className="btn secondary"
-                  to={`/proyectos/${projectId}/resultados?run=${runId}`}
-                >
-                  Abrir en Resultados
-                </Link>
-              </>
-            )}
-            {!!run.result && (
+            {inResults && !!run.result && (
               <button
                 className="btn primary"
                 disabled={downloading}
@@ -327,7 +306,7 @@ export function AnalysisResultCard({
               onAnswer={onAnswer}
             />
           )}
-          {open && run.result && (
+          {run.result && (
             <div className="analysis-detail">
               {run.result.components.map((component, index) => (
                 <section key={index} className="analysis-component">

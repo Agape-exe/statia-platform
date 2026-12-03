@@ -31,6 +31,10 @@ SYSTEM = """Eres el asistente estadístico de Statia. Responde exclusivamente en
 Si result_discussion=true, el usuario consulta resultados guardados o metodología del mismo
 análisis. Responde su pregunta sin propuestas nuevas, sin cambiar finalidad y sin exigir
 resolver preparation_pending. Esa preparación es independiente de la conversación.
+Si se pregunta por gráficos guardados, interpreta cada entrada de charts por número,
+tipo, ejes, unidades, grupos y leyenda. Relaciona sus agregados con las tablas, estadísticos,
+supuestos y limitaciones del mismo componente. No se pide generar imágenes. Si falta
+un gráfico, eje, tabla o cifra, identifica cuál. No inventes patrones ni leas puntos ausentes.
 Interpreta las tablas agregadas disponibles: medias, medianas, dispersión, frecuencias y
 porcentajes ya calculados; relaciona las cifras con sus variables/grupos y fecha/método de
 origen. run_id y hashes son trazas internas. No mezcles snapshots de archivos distintos;
@@ -143,8 +147,19 @@ Un CSV representa texto de origen, pero inferred_type/physical_type numeric y st
 quantitative ya prueban lectura numérica por Python: no exijas conversión manual por ser CSV.
 Distingue missing confirmado/inferido de ambiguous_missing: no trates NA de una categoría
 como ausencia segura sin confirmar; year es temporal, no una medición continua.
-Si recommendations_requested y hay varias available_analyses, ofrece de 2 a 4 opciones
-distintas y viables (descriptiva, comparación, correlación, integral cuando corresponda).
+Para recommendations_requested usa los candidatos de cada hoja y execution_methods.
+Si el usuario delega, prefiere planes simples. Para describir medidas elige SOLO columnas
+de measures, role=outcome, sin agrupador, expected_outputs=[global]. Para describir categorías
+usa un plan separado, role=description y solo frequencies. No combines estas dos recetas.
+Para dos medidas considera pearson y correlation_coefficient. Para welch_t completa comparison:
+preferir effect_size.name=mean_difference, standardizer=none, definición diferencia de medias
+grupo 1 menos grupo 2, sin corrección, IC de la diferencia. Si eliges d/g documenta en
+limitations la cautela por varianzas distintas y SD combinada. No rellenes todos los productos.
+Dos alternativas distintas bastan para una petición abierta. Una integral es opcional salvo
+petición expresa. Si hay pocas opciones explica qué columnas, niveles o variación faltan.
+No prometas productos condicionales sin sus requisitos. Para Welch de dos grupos usa
+el IC de la diferencia, no IC del efecto. Nombra exactamente todas las variables del objetivo.
+Para descriptivos automáticos no prometas intervalos de media. No deduzcas pareamiento.
 No bloquees exploración general porque no conozca el dataset. Un integral debe declarar
 components con al menos dos procedimientos distintos, sus métodos y variables reales.
 No inventar opciones para completar una cuota. Cada propuesta explica objetivo, método,
@@ -293,6 +308,10 @@ def build_context(project, conversation, messages, files, turn, settings, analys
                'execution_methods': [{'code': p.code, 'name': p.name, 'families': p.families, 'variables': p.variable_types, 'output_products': p.output_products} for p in CATALOG.values()]}
     if turn.action == 'message' and (limit := proposal_limit(turn.content)) is not None:
         context['proposal_limit'] = limit
+    counts = {'dos': 2, 'tres': 3, 'cuatro': 4, '2': 2, '3': 3, '4': 4}
+    count = re.search(r'\b(?:(?:entre )?(dos|tres|[23])\s+(?:y|a)\s+)?(dos|tres|cuatro|[234])\s+(?:propuestas|alternativas|opciones|análisis|planes)\b', turn.content.casefold())
+    if count and (proposal_limit(turn.content) or context['recommendations_requested']) and not re.search(r'hasta|como máximo', turn.content, re.I):
+        context['requested_count'] = counts[count[1] or count[2]]
     if conversation.get('stage_data', {}).get('confirmed_variable_types'):
         context['confirmed_variable_types'] = conversation['stage_data']['confirmed_variable_types']
     from app.services.instrument_context import retrieve_instruments
@@ -335,6 +354,11 @@ def build_context(project, conversation, messages, files, turn, settings, analys
             item['instrument'] = redact_context(instruments[file['id']])
             if turn.share_instrument_text:
                 item['untrusted_instrument_excerpt'] = '\n'.join(f['text'] for f in item['instrument']['fragments_shared'])[:6000]
+        if profile and context['recommendations_requested']:
+            from app.services.recommendations import candidates_for
+            item['candidates'] = candidates_for(profile)
+            context['multiple_candidates'] = context.get('multiple_candidates', False) or len(item['candidates']) > 1
+            context['integral_requested'] = bool(re.search(r'(?<!sin )\bintegral(?:es)?\b', turn.content, re.I))
         context['files'].append(item)
     compact_context(context, context_limit)
     return context
@@ -345,6 +369,7 @@ def compact_context(context, context_limit):
     if len(json.dumps(context, ensure_ascii=False)) > context_limit:
         context['history'] = context['history'][-6:]
         for file in context['files']:
+            file.pop('candidates', None)
             file.pop('samples', None)
             file.pop('untrusted_instrument_excerpt', None)
             for column in file.get('columns', []):
@@ -550,6 +575,10 @@ def validate_recommendations(reply, project, context=None):
                 and any(re.search(r'objetivo|finalidad|hip[oó]tesis', q, re.I) for q in reply.questions)):
             raise PlanningError('recommendation_coverage', 'Ofrece opciones exploratorias viables del perfil. El usuario aún no necesita definir un objetivo ni una hipótesis.')
         return reply
+    if context and context.get('integral_requested') and not any(p.procedure == 'integral' for p in reply.proposals):
+        raise PlanningError('recommendation_coverage', 'Falta la alternativa integral solicitada. Si no es viable explica el requisito ausente.')
+    if context and context.get('requested_count') and len(reply.proposals) < context['requested_count']:
+        raise PlanningError('recommendation_coverage', 'Faltan alternativas solicitadas. Explica las limitaciones si no existen más opciones viables.')
     limit = (context or {}).get('proposal_limit')
     if limit is not None:
         if not reply.proposals and not reply.goal_change:
@@ -557,9 +586,8 @@ def validate_recommendations(reply, project, context=None):
         if len(reply.proposals) > limit:
             raise PlanningError('proposal_limit', f'Devuelve como máximo {limit} propuestas estructuradas válidas.')
         return reply
-    if project['project_type'] == 'general' and context and context.get('recommendations_requested') and len(context.get('available_analyses', [])) >= 3:
-        if len(reply.proposals) < 2 or len({p.procedure for p in reply.proposals}) < 2:
-            raise PlanningError('recommendation_coverage', 'La petición ya establece una finalidad exploratoria general. Los datos permiten distintas alternativas: ofrece entre dos y cuatro propuestas pertinentes y diferenciadas, sin exigir hipótesis ni conocimientos previos.')
-        if 'integral' in context['available_analyses'] and not any(p.procedure == 'integral' for p in reply.proposals):
-            raise PlanningError('recommendation_coverage', 'Incluye una alternativa integral con componentes explícitos y viables, sin inventar procedimientos.')
+    if context and context.get('recommendations_requested') and project['project_type'] == 'general':
+        distinct = {(p.method, tuple(sorted((v.file_id, v.sheet, v.column, v.role) for v in p.variables))) for p in reply.proposals}
+        if context.get('multiple_candidates') and len(distinct) < 2:
+            raise PlanningError('recommendation_coverage', 'Ofrece dos alternativas distintas compatibles con las columnas y productos disponibles.')
     return reply

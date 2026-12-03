@@ -142,7 +142,6 @@ it('informa lectura parcial Word y conserva descarga del original', async () => 
   render(
     <DatasetCard
       busy={false}
-      expanded
       onDownload={download}
       file={{
         id: 'word',
