@@ -906,10 +906,8 @@ describe('chat persistente y acciones', () => {
     ]
     chat()
     const user = userEvent.setup()
-    await screen.findByText('mediciones.csv')
-    await user.click(screen.getByText('mediciones.csv'))
-    expect(screen.getByRole('table')).toHaveTextContent('nota')
-    expect(screen.getByText(/1 celdas ausentes/)).toBeInTheDocument()
+    expect(screen.queryByLabelText('Archivos relacionados')).not.toBeInTheDocument()
+    await screen.findByLabelText('Hoja de libro.xlsx')
     await user.selectOptions(
       screen.getByLabelText('Hoja de libro.xlsx'),
       'Postest',
@@ -1355,9 +1353,7 @@ it.each(['general', 'thesis'] as const)(
     )
     await waitFor(() => expect(chatService.turn).toHaveBeenCalledOnce())
     expect(chatService.sheet).not.toHaveBeenCalled()
-    expect(
-      screen.getByText(/Notas.xlsx · Hoja: Notas · 3 filas · 1 columnas/),
-    ).toBeVisible()
+    expect(screen.queryByLabelText('Archivos relacionados')).not.toBeInTheDocument()
     expect(chatService.turn).toHaveBeenCalledWith(
       'p1',
       'c1',

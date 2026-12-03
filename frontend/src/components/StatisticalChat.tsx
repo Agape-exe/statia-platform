@@ -1150,21 +1150,14 @@ export function StatisticalChat({ project }: { project: Project }) {
                   (file) => file.metadata.needs_sheet_selection,
                 ) && (
                   <p className="notice" role="status">
-                    Selecciona una hoja de cada Excel pendiente en los archivos
-                    relacionados para preparar planes sobre ella. La comprensión
+                    Selecciona una hoja de cada Excel pendiente para preparar
+                    planes sobre ella. La comprensión
                     considera el libro completo. No se combinan hojas.
                   </p>
                 )}
-                {detail.files.length > 0 && (
-                  <details
-                    className="historical-card"
-                    aria-label="Archivos relacionados"
-                    open
-                  >
-                    <summary>
-                      Archivos relacionados ({detail.files.length})
-                    </summary>
-                    {detail.files.map((file) => (
+                {detail.files
+                  .filter((file) => file.metadata.needs_sheet_selection)
+                  .map((file) => (
                       <DatasetCard
                         key={file.id}
                         file={file}
@@ -1183,9 +1176,7 @@ export function StatisticalChat({ project }: { project: Project }) {
                           })
                         }
                       />
-                    ))}
-                  </details>
-                )}
+                  ))}
                 {conversation.current_stage !== 'instrument' &&
                   conversation.current_stage !== 'reuse' &&
                   unlinked.length > 0 && (
