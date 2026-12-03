@@ -353,10 +353,9 @@ export function StatisticalChat({ project }: { project: Project }) {
       return
     const prepared = state.result
     if (
-      prepared.status !== 'READY' ||
+      !['READY', 'PARTIALLY_READY'].includes(prepared.status) ||
       !prepared.matches_accepted_scope ||
       !prepared.specification ||
-      prepared.specification.partial_execution ||
       current.preparation_run?.request_id === prepared.request_id ||
       !current.messages.some(
         (m) =>

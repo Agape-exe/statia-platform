@@ -147,7 +147,7 @@ def result_discussion(text):
         and re.search(r"pendientes|preparar|respuesta|independencia", text)
     )
     interpretation = bool(
-        re.search(r"explic|interpret|significa\b|conclusion|que indican|que procedimientos|por que no", text)
+        re.search(r"expli(?:c|qu)|interpret|significa\b|conclusion|que indican|que procedimientos|por que no", text)
         and re.search(r"resultad|tabla|grafico|media|mediana|frecuencia|desviacion|anova|pearson|pendiente", text)
     )
     return management or interpretation
@@ -179,11 +179,28 @@ async def originals_for(store, project, conversation, plan, settings):
 
 
 async def preparation_context(store, project, conversation, answers):
-    from app.services.independence import user_independence_evidence
+    from app.services.independence import related_design, user_independence_evidence
     from app.services.research_context import current_context
 
     evidence = conversation.get("stage_data", {}).get("independence_evidence", [])
     research = await current_context(store, project)
+    design = ""
+    history = (
+        await store.rows(
+            "messages",
+            {"conversation_id": conversation["id"], "role": "user"},
+            order="position.desc",
+            limit=100,
+            select="content,metadata",
+        )
+        if conversation.get("id")
+        else []
+    )
+    from app.services.conversation_text import action_of
+
+    declarations = [
+        m["content"] for m in history if action_of(m) == "message" and not m["content"].rstrip().endswith("?")
+    ]
     if research:
         document = research["document"]
         design = " ".join(document.get(k) or "" for k in ("methodological_design", "population_sample"))
@@ -200,6 +217,8 @@ async def preparation_context(store, project, conversation, answers):
         .get("clarifications", []),
         "thesis": project.get("project_type") == "thesis",
         "independence_evidence": evidence,
+        "related_design": any(related_design(text) for text in [design, *declarations]),
+        "direct": bool((conversation.get("stage_data", {}).get("execution_preparation") or {}).get("direct")),
     }
 
 
@@ -311,6 +330,10 @@ async def preparation_turn(store, project, conversation, turn, settings):
     context = await preparation_context(
         store, project, {**conversation, "stage_data": {**data, "execution_preparation": previous}}, answers
     )
+    direct = turn.action == "prepare_execution" and bool(getattr(turn, "execute_when_ready", False))
+    context["direct"] = direct
+    if direct:
+        reviewing = None
     context.update(await execution_history(store, conversation, proposal))
     output = await run_calculation(
         {
@@ -330,9 +353,14 @@ async def preparation_turn(store, project, conversation, turn, settings):
         "proposal_id": proposal_id,
         "answers": answers,
         "result": preparation,
+        "direct": direct,
         "paused": False,
         "review_question_id": reviewing,
     }
+    if direct and preparation["status"] == "PARTIALLY_READY" and preparation["matches_accepted_scope"]:
+        return result(
+            "Python ejecutará los componentes compatibles. Los demás conservan sus limitaciones.", preparation
+        )
     return result(preparation_message(preparation), preparation)
 
 

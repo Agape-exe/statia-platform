@@ -136,6 +136,16 @@ def calculate(job):
                 result, charts = run_component(
                     subset, current, component, spec, f"componente_{len(results) + 1}", scope
                 )
+                if preparation:
+                    state = next(s for s in preparation["components"] if s["source_index"] == index)
+                    for evidence in state["evidence"]:
+                        if evidence["subject"] == "Independencia" and evidence["origin"] == "inferred":
+                            for assumption in result.assumptions:
+                                if assumption.name.startswith("Independencia"):
+                                    assumption.origin = "pending"
+                                    assumption.status = "pending"
+                                    assumption.detail = evidence["detail"]
+                            result.warnings.append(evidence["detail"])
                 results.append(result)
                 resources.update(charts)
     # Familia explícita: todos los contrastes inferenciales calculados de la ejecución.

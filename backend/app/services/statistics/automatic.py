@@ -3,6 +3,7 @@
 import base64
 import hashlib
 import json
+import re
 from collections import Counter
 from uuid import NAMESPACE_URL, uuid5
 
@@ -51,9 +52,42 @@ def digest(value):
     return hashlib.sha256(json.dumps(value, sort_keys=True, ensure_ascii=False).encode()).hexdigest()
 
 
+def dependence_hint(columns, records):
+    for name in columns:
+        token = re.sub(r"[^a-z0-9]", "", name.lower())
+        if token in {
+            "cluster",
+            "clusterid",
+            "idcluster",
+            "householdid",
+            "familyid",
+            "schoolid",
+            "classroomid",
+            "conglomerado",
+            "idfamilia",
+            "idhogar",
+            "idaula",
+            "pairid",
+            "idpar",
+            "visit",
+            "visita",
+            "timepoint",
+        }:
+            return name
+        if token in {"id", "subject", "participant", "patient", "sujeto", "paciente", "participante"} or re.fullmatch(
+            r"(?:id)?(?:subject|participant|patient|person|student|sujeto|paciente|participante|persona|alumno)(?:id)?",
+            token,
+        ):
+            values = [str(row[name]).strip() for row in records if row[name] is not None and str(row[name]).strip()]
+            if len(values) != len(set(values)):
+                return name
+    return None
+
+
 def assess(job):
     plan = Plan.model_validate(job["plan"])
     settings = Settings(_env_file=None, **job.get("limits", {}))
+    direct = job.get("direct", False)
     answers = job.get("answers", {})
     tables, provenance = {}, []
     require({v.file_id for v in plan.variables} == {f["id"] for f in job["files"]}, "Faltan originales del plan.")
@@ -98,6 +132,7 @@ def assess(job):
     owners = set(range(len(sources(plan))))
     question_owners, blocker_owners = {}, {}
     optional_design = set()
+    design_notes = {}
 
     def block(message):
         blockers.append(message)
@@ -383,6 +418,7 @@ def assess(job):
                 "verified",
                 "Nombre reconocido en el plan aceptado y familia contrastada con el catálogo; se comprobarán roles y datos.",
             )
+        design_start = len(evidence)
         design = "not_applicable"
         if method != "descriptive":
             paired = method in {"paired_t", "wilcoxon"}
@@ -411,7 +447,33 @@ def assess(job):
                 and decision_id != reviewing
                 and answers.get(decision_id) not in {"no", "yes"}
             )
-            if not documented:
+            _, _, columns, records = tables[source.variables[0].file_id]
+            hint = (
+                dependence_hint(columns, scoped_rows(records, plan, source.variables[0].file_id))
+                if direct and not paired
+                else None
+            )
+            conflict = direct and not paired and (hint or job.get("related_design") or answers.get(decision_id) == "no")
+            if conflict and method == "pearson":
+                design = "exploratory"
+                note(
+                    "Diseño de Pearson",
+                    "inferred",
+                    "Hay indicios de dependencia. Solo se informa el coeficiente exploratorio sin inferencia.",
+                )
+            elif conflict:
+                reason = f"la columna «{hint}»" if hint else "el diseño informado"
+                block(
+                    f"Hay indicios de dependencia en {reason}. No se puede justificar este contraste entre observaciones independientes."
+                )
+            elif direct and not paired and not documented and answers.get(decision_id) != "yes":
+                design = "independent"
+                note(
+                    "Independencia",
+                    "inferred",
+                    "Se supone independencia entre filas para calcular la inferencia. No está confirmada. Si hay repeticiones, pareamiento o agrupación, el contraste y sus intervalos pueden ser inválidos.",
+                )
+            elif not documented:
                 answer = ask(
                     subject,
                     "¿Cada par corresponde a la misma persona o unidad, con pares independientes entre sí?"
@@ -443,6 +505,7 @@ def assess(job):
                     "user",
                     " ".join(job["independence_evidence"]),
                 )
+        design_notes[index] = evidence[design_start:]
         equal = False
         if method in {"student_t", "anova"}:
             equal = (
@@ -527,6 +590,8 @@ def assess(job):
             for q in relevant
             if index not in optional_design or not q.subject.startswith("design:") or q.id == reviewing
         ]
+        if direct:
+            problems.extend(q.limitation for q in required if q.status != "answered")
         current = next((c for c in components if c.source_index == index), None)
         state = (
             "UNSUPPORTED"
@@ -553,6 +618,13 @@ def assess(job):
                 {
                     "source": source.model_dump(mode="json"),
                     "spec": local.model_dump(mode="json"),
+                    **(
+                        {"assumed_independence": True}
+                        if any(
+                            e.subject == "Independencia" and e.origin == "inferred" for e in design_notes.get(index, [])
+                        )
+                        else {}
+                    ),
                     "files": [f for f in provenance if f["id"] in {v.file_id for v in source.variables}],
                 }
             )
@@ -602,7 +674,7 @@ def assess(job):
                     for e in evidence
                     if e.subject
                     in {v.column for v in source.variables} | {"Originales", "Ausencias", f"Método {index + 1}"}
-                    or (e.subject == "Independencia" and current and current.design == "independent")
+                    or (e.subject == "Independencia" and e in design_notes.get(index, []))
                     or (e.subject == "Diseño de Pearson" and current and current.design == "exploratory")
                     or any(q.status == "answered" and e.subject == q.prompt for q in relevant)
                 ],
@@ -711,7 +783,8 @@ def assess(job):
         else "UNSUPPORTED",
         matches_accepted_scope=bool(
             spec
-            and not spec.partial_execution
+            and (direct or not spec.partial_execution)
+            and bool(available)
             and all(
                 state.status == "READY"
                 and (
@@ -720,6 +793,7 @@ def assess(job):
                     and state.method == "descriptive"
                 )
                 for state, source in zip(states, sources(plan))
+                if not direct or state.source_index in available
             )
         ),
         components=states,
@@ -728,8 +802,8 @@ def assess(job):
         reasons=reasons,
         evidence=evidence,
         warnings=list(dict.fromkeys(warnings)),
-        questions=questions,
-        clarifications=clarifications,
+        questions=[] if direct else questions,
+        clarifications=[q for q in clarifications if not direct or q.status != "pending"],
         blockers=blockers,
         files=provenance,
         fingerprint=fingerprint,
