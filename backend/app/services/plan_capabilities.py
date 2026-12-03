@@ -292,6 +292,8 @@ def executable_product(source, method, files, decisions, execution):
         valid = len(source.variables) == 2 and all(types.get(key(v)) in CATEGORICAL for v in source.variables)
     else:
         valid = method == "descriptive"
+    if execution and method == "pearson" and execution.design == "exploratory":
+        return valid  # Capacidad del método; el resultado explicita la inferencia no disponible.
     if execution and method != "descriptive":
         valid = valid and execution.design == ("paired" if method in {"paired_t", "wilcoxon"} else "independent")
         if method in {"student_t", "anova"}:

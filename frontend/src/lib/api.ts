@@ -68,7 +68,9 @@ export async function api<T>(
   } catch (error) {
     if (error instanceof ApiError) throw error
     throw new ApiError(
-      'No se pudo conectar con el asistente o se agotó el tiempo de espera. Comprueba que la API esté disponible y reintenta.',
+      controller.signal.aborted
+        ? 'El navegador agotó el tiempo de espera. Consulta el estado guardado antes de reintentar.'
+        : 'La conexión con la API se interrumpió o la respuesta no llegó completa. Comprueba la conexión y recupera la solicitud.',
       0,
     )
   } finally {

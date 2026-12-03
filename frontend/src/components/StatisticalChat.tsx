@@ -221,7 +221,7 @@ export function StatisticalChat({ project }: { project: Project }) {
     return () => query.removeEventListener('change', change)
   }, [])
 
-  async function perform(work: () => Promise<void>) {
+  async function perform(work: () => Promise<unknown>) {
     if (mutation.current) return
     mutation.current = true
     setBusy(true)
@@ -287,23 +287,50 @@ export function StatisticalChat({ project }: { project: Project }) {
       share_instrument_text: instrumentText,
     }
     if (turn.action === 'message' && !turn.content) return
-    await perform(() => submitTurn(id, turn))
+    await perform(() => processTurn(id, turn, Boolean(retry)))
   }
 
-  async function submitTurn(id: string, turn: Turn) {
+  function answered(
+    current: ConversationDetail | null | undefined,
+    turn: Turn,
+  ) {
+    return current?.messages.some(
+      (message) =>
+        message.role === 'assistant' &&
+        message.metadata.reply_to_request_id === turn.request_id,
+    )
+  }
+
+  async function submitTurn(id: string, turn: Turn, retry = false) {
     requestFollow()
     setBusyLabel('Statia está preparando una respuesta…')
     setPending(turn)
     setRetryConflict(false)
     try {
+      if (retry) {
+        const current = await refresh(id)
+        if (answered(current, turn)) {
+          setPending(null)
+          setText('')
+          return current
+        }
+        if (current?.conversation.active_request_id === turn.request_id)
+          throw new Error(
+            'La solicitud sigue en curso. Espera y vuelve a consultar con «Reintentar solicitud».',
+          )
+      }
       await chatService.turn(project.id, id, turn)
       setPending(null)
       setText('')
-      await refresh(id)
+      return await refresh(id)
     } catch (caught) {
-      // El mensaje puede haberse persistido antes del fallo del proveedor.
       try {
-        await refresh(id)
+        const current = await refresh(id)
+        if (answered(current, turn)) {
+          setPending(null)
+          setText('')
+          return current
+        }
       } catch {
         /* Conservar la vista y el reintento original. */
       }
@@ -312,6 +339,42 @@ export function StatisticalChat({ project }: { project: Project }) {
         setRetryConflict(true)
       throw caught
     }
+  }
+
+  async function processTurn(id: string, turn: Turn, retry = false) {
+    const current = await submitTurn(id, turn, retry)
+    const state = current?.conversation.stage_data.execution_preparation
+    if (
+      !current ||
+      !turn.execute_when_ready ||
+      !state ||
+      state.proposal_id !== turn.proposal_id
+    )
+      return
+    const prepared = state.result
+    if (
+      prepared.status !== 'READY' ||
+      !prepared.matches_accepted_scope ||
+      !prepared.specification ||
+      prepared.specification.partial_execution ||
+      current.preparation_run?.request_id === prepared.request_id ||
+      !current.messages.some(
+        (m) =>
+          m.role === 'assistant' &&
+          m.metadata.reply_to_request_id === turn.request_id &&
+          m.metadata.execution_preparation?.fingerprint ===
+            prepared.fingerprint,
+      )
+    )
+      return
+    await calculateAnalysis(
+      {
+        request_id: prepared.request_id,
+        preparation_fingerprint: prepared.fingerprint,
+        specification: { ...prepared.specification, decisions_confirmed: true },
+      },
+      state.proposal_id,
+    )
   }
 
   async function understandIfReady(
@@ -520,6 +583,15 @@ export function StatisticalChat({ project }: { project: Project }) {
       throw new Error('Espera a que termine la operación actual.')
     mutation.current = true
     setBusy(true)
+    try {
+      await calculateAnalysis(body, proposalId)
+    } finally {
+      mutation.current = false
+      setBusy(false)
+    }
+  }
+
+  async function calculateAnalysis(body: ExecuteRequest, proposalId: string) {
     setBusyLabel('Python está calculando y guardando los resultados…')
     setError(null)
     requestFollow()
@@ -534,15 +606,13 @@ export function StatisticalChat({ project }: { project: Project }) {
       await refresh()
       resultAvailable(run.id)
     } catch (caught) {
-      try {
-        await refresh()
-      } catch {
-        /* Conserva las decisiones y el UUID para reintentar. */
+      const current = await refresh().catch(() => null)
+      const run = current?.preparation_run
+      if (run?.request_id === body.request_id) {
+        resultAvailable(run.id)
+        return
       }
       throw caught
-    } finally {
-      mutation.current = false
-      setBusy(false)
     }
   }
   const candidates = projectFiles.filter((file) =>
@@ -563,9 +633,10 @@ export function StatisticalChat({ project }: { project: Project }) {
           conversation.stage_data.execution_preparation?.proposal_id ===
           proposal.id
         }
-        onExecute={() =>
+        onExecute={(executeWhenReady) =>
           perform(() =>
-            submitTurn(selected, {
+            processTurn(selected, {
+              execute_when_ready: executeWhenReady,
               request_id: crypto.randomUUID(),
               action: 'prepare_execution',
               content: '',
@@ -672,6 +743,9 @@ export function StatisticalChat({ project }: { project: Project }) {
         onExecute={(body) => executeAnalysis(body, proposal.id)}
       />
     )
+    const designQuestion = state.result.clarifications?.find((q) =>
+      q.subject?.startsWith('design:'),
+    )
     return alreadyExecuted ? (
       <details className="historical-card">
         <summary>Preparación utilizada · ver decisiones</summary>
@@ -679,6 +753,31 @@ export function StatisticalChat({ project }: { project: Project }) {
           Esta preparación ya fue ejecutada. Vuelve a preparar el plan para
           revisar los componentes pendientes.
         </p>
+        {designQuestion &&
+          state.result.specification?.components.some(
+            (c) => c.design === 'exploratory',
+          ) && (
+            <button
+              className="btn secondary"
+              disabled={disabled || !!pending}
+              onClick={() =>
+                perform(() =>
+                  submitTurn(selected, {
+                    request_id: crypto.randomUUID(),
+                    action: 'review_execution',
+                    content: '',
+                    file_ids: [],
+                    share_samples: false,
+                    share_instrument_text: false,
+                    proposal_id: proposal.id,
+                    question_id: designQuestion.id,
+                  }),
+                )
+              }
+            >
+              Revisar independencia entre filas
+            </button>
+          )}
         <div className="historical-preparation">{card}</div>
       </details>
     ) : (
@@ -1150,42 +1249,33 @@ export function StatisticalChat({ project }: { project: Project }) {
                   (file) => file.metadata.needs_sheet_selection,
                 ) && (
                   <p className="notice" role="status">
-                    Selecciona una hoja de cada Excel pendiente en los archivos
-                    relacionados para preparar planes sobre ella. La comprensión
-                    considera el libro completo. No se combinan hojas.
+                    Selecciona una hoja de cada Excel pendiente para preparar
+                    planes sobre ella. La comprensión considera el libro
+                    completo. No se combinan hojas.
                   </p>
                 )}
-                {detail.files.length > 0 && (
-                  <details
-                    className="historical-card"
-                    aria-label="Archivos relacionados"
-                    open
-                  >
-                    <summary>
-                      Archivos relacionados ({detail.files.length})
-                    </summary>
-                    {detail.files.map((file) => (
-                      <DatasetCard
-                        key={file.id}
-                        file={file}
-                        instrumentAuthorized={instrumentText}
-                        busy={disabled}
-                        expanded={file.metadata.needs_sheet_selection}
-                        onSheet={(sheet) =>
-                          perform(async () => {
-                            await chatService.sheet(project.id, file.id, sheet)
-                            await understandIfReady(await refresh())
-                          })
-                        }
-                        onDownload={() =>
-                          perform(async () => {
-                            await chatService.download(project.id, file)
-                          })
-                        }
-                      />
-                    ))}
-                  </details>
-                )}
+                {detail.files
+                  .filter((file) => file.metadata.needs_sheet_selection)
+                  .map((file) => (
+                    <DatasetCard
+                      key={file.id}
+                      file={file}
+                      instrumentAuthorized={instrumentText}
+                      busy={disabled}
+                      expanded={file.metadata.needs_sheet_selection}
+                      onSheet={(sheet) =>
+                        perform(async () => {
+                          await chatService.sheet(project.id, file.id, sheet)
+                          await understandIfReady(await refresh())
+                        })
+                      }
+                      onDownload={() =>
+                        perform(async () => {
+                          await chatService.download(project.id, file)
+                        })
+                      }
+                    />
+                  ))}
                 {conversation.current_stage !== 'instrument' &&
                   conversation.current_stage !== 'reuse' &&
                   unlinked.length > 0 && (

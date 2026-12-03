@@ -211,7 +211,7 @@ def test_multiple_files_keep_completed_scope_and_dependency_order():
         ],
     )
     partial = answer_all(job)
-    assert partial["status"] == "PARTIALLY_READY"
+    assert partial["status"] == "READY"
     result, _ = execute(job, partial)
     job["completed_components"] = result["component_states"]
     other_file = job["files"][1]
@@ -328,3 +328,90 @@ def test_historical_result_replay_does_not_apply_new_execution_requirements():
         assert replay.status_code == 200, replay.text
         assert replay.json()["id"] == first.json()["id"]
         assert store.download_count == count
+
+
+def pearson_job():
+    rows = "cantidad,otra\n" + "".join(f"{i % 17 + 0.25},{i % 13 + 0.5}\n" for i in range(80))
+    job = job_for(rows.encode(), procedure="correlation")
+    a, b = job["plan"]["variables"]
+    job["plan"].update(
+        procedure="integral",
+        components=[
+            {"procedure": "descriptive", "method": "Descriptivos", "variables": [a]},
+            {"procedure": "correlation", "method": "Pearson", "variables": [a, b]},
+        ],
+        expected_outputs=[
+            "Componente 1: N válido, media, mediana, DE muestral, mínimo y máximo",
+            "Componente 2: Coeficientes de correlación",
+            "Componente 2: Valores p",
+        ],
+    )
+    return job
+
+
+def test_exploratory_pearson_and_review_reuse_descriptive_result():
+    job = pearson_job()
+    ready = assess(job)
+    assert ready["matches_accepted_scope"] and not ready["questions"]
+    result, _ = execute(job, ready)
+    pair = result["components"][1]["statistics"]["pairs"][0]
+    assert pair["n"] == 80 and pair["coefficient"] is not None
+    assert pair["p"] is pair["ci"] is None and "independencia" in pair["inference_limitation"]
+    question = ready["clarifications"][0]
+    job["completed_components"] = result["component_states"]
+    assert assess(job)["status"] == "COMPLETED"
+    assert assess({**job, "review_question_id": question["id"]})["questions"]
+    job["answers"] = {question["id"]: "yes"}
+    resumed = assess(job)
+    assert not resumed["matches_accepted_scope"]
+    assert resumed["components"][0]["status"] == "COMPLETED"
+    updated, _ = execute(job, resumed)
+    assert updated["components"][0]["statistics"]["pairs"][0]["p"] is not None
+
+
+@pytest.mark.parametrize("values", [b"1,2\n2,4\n", b"1,2\n2,2\n3,2\n"])
+def test_exploratory_pearson_rejects_insufficient_or_constant_pairs(values):
+    job = job_for(b"cantidad,otra\n" + values, procedure="correlation", methods=["pearson"])
+    job["specification"]["components"][0]["design"] = "exploratory"
+    job["review_conditions"] = True
+    with pytest.raises(AnalysisError, match="tres parejas"):
+        calculate(job)
+
+
+def test_missing_measure_cannot_execute_accepted_scope():
+    job = pearson_job()
+    job["plan"]["variables"][1]["column"] = "ausente"
+    assert assess(job)["status"] == "UNSUPPORTED"
+
+
+def test_documented_design_is_rechecked_and_cannot_override_related_rows():
+    import asyncio
+
+    from test_analysis_api import ResultsStore
+
+    from app.services.execution_preparation import preparation_context
+
+    store = ResultsStore()
+    project = {"project_type": "thesis", "id": store.project_id}
+    job = pearson_job()
+    job["plan"]["methodology_confirmed"] = True
+    row = {
+        "project_id": store.project_id,
+        "revision": 1,
+        "document": {"methodological_design": "Una fila por persona con identificador único."},
+    }
+    store.data["research_contexts"].append(row)
+    unknown = assess({**job, **asyncio.run(preparation_context(store, project, {}, {}))})
+    assert unknown["specification"]["components"][1]["design"] == "exploratory"
+    row.update(
+        revision=2,
+        document={
+            "methodological_design": "Muestreo aleatorio individual, una medición por individuo, sin pareamiento ni conglomerados."
+        },
+    )
+    context = asyncio.run(preparation_context(store, project, {}, {}))
+    documented = assess({**job, **context})
+    assert documented["specification"]["components"][1]["design"] == "independent"
+    assert any("revisión 2" in item["detail"] for item in documented["components"][1]["evidence"])
+    context["answers"] = {unknown["clarifications"][0]["id"]: "no"}
+    assert assess({**job, **context})["specification"]["components"][1]["design"] == "exploratory"

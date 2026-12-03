@@ -125,7 +125,7 @@ def test_external_cancellation_is_preserved_and_closes_client(monkeypatch):
     assert sdk.closed
 
 
-@pytest.mark.parametrize("code,attempts", [(429, 2), (500, 2), (503, 2), (504, 1)])
+@pytest.mark.parametrize("code,attempts", [(403, 1), (429, 2), (500, 2), (503, 2), (504, 1)])
 def test_official_sdk_has_no_hidden_retries_and_preserves_upstream_status(monkeypatch, code, attempts):
     original_client = genai.Client
     requests = []
@@ -161,7 +161,7 @@ def test_official_sdk_has_no_hidden_retries_and_preserves_upstream_status(monkey
     asyncio.run(scenario())
 
 
-@pytest.mark.parametrize("code,attempts", [(429, 2), (500, 2), (503, 2), (504, 1)])
+@pytest.mark.parametrize("code,attempts", [(403, 1), (429, 2), (500, 2), (503, 2), (504, 1)])
 def test_transient_failure_keeps_turn_files_and_safe_replay(api, monkeypatch, code, attempts):
     client, store, _ = api
     path = new(client, store)
@@ -223,3 +223,46 @@ def test_invalid_json_never_triggers_semantic_or_transport_retry(monkeypatch):
 
 def test_generation_budget_leaves_room_for_turn_persistence():
     assert 2 * gemini.GENERATION_BUDGET_SECONDS <= 130 < 150
+
+
+def test_recommendation_turn_recovers_transient_503(api, monkeypatch):
+    client, store, _ = api
+    path = new(client, store)
+    turn(client, path, action="instrument_no")
+    fid = attach_dataset(client, path)
+    sdk = SDKDouble([errors.APIError(503, {}), json.dumps(reply(proposals=[plan(fid)]))])
+    monkeypatch.setattr(gemini.genai, "Client", lambda **_: sdk)
+    monkeypatch.setattr(gemini.asyncio, "sleep", AsyncMock())
+    client.app.state.provider = provider()
+    text = "Aún no se que análisis hacer, recomiendame algunos"
+    rid = str(uuid4())
+    assert turn(client, path, content=text, request_id=rid).status_code == 200
+    detail = client.get(path).json()
+    assert detail["proposals"] and len(sdk.calls) == 2
+    context = json.loads(sdk.calls[0]["contents"])
+    assert context["interaction_mode"] == "planning" and context["recommendations_requested"]
+    assert [
+        m["role"]
+        for m in detail["messages"]
+        if rid in (m["metadata"].get("request_id"), m["metadata"].get("reply_to_request_id"))
+    ] == ["user", "assistant"]
+    assert turn(client, path, content=text, request_id=rid).json()["replayed"]
+    assert len(sdk.calls) == 2
+
+
+@pytest.mark.parametrize("delay, calls", [(4, 2), (120, 1)])
+def test_retry_after_respects_generation_budget(monkeypatch, delay, calls):
+    response = httpx.Response(503, headers={"Retry-After": str(delay)})
+    sdk = SDKDouble([errors.APIError(503, {}, response=response), json.dumps(reply())])
+    sleep = AsyncMock()
+    monkeypatch.setattr(gemini.genai, "Client", lambda **_: sdk)
+    monkeypatch.setattr(gemini.asyncio, "sleep", sleep)
+    if calls == 2:
+        asyncio.run(provider().generate({}))
+        sleep.assert_awaited_once_with(delay)
+    else:
+        with pytest.raises(HTTPException) as error:
+            asyncio.run(provider().generate({}))
+        assert error.value.status_code == 503
+        sleep.assert_not_awaited()
+    assert len(sdk.calls) == calls

@@ -1,5 +1,17 @@
 # Corrección UX de ejecución — Sesión 03
 
+## Recorrido vigente desde un plan aceptado
+
+**Ejecutar análisis** prepara el plan y solicita el cálculo a Python en el mismo clic cuando todos los componentes están listos y coinciden con los métodos aceptados. **Revisar antes de ejecutar** abre el resumen y las opciones avanzadas. Una selección parcial, una continuación o un método pendiente requieren confirmación. Los cambios incompatibles requieren revisar el plan. Las secciones históricas de abajo describen el recorrido anterior.
+
+Para Pearson, dos medidas en una fila permiten formar una pareja. La independencia entre filas depende de la recolección. Statia consulta las decisiones aplicables, la evidencia explícita del historial y, en tesis, el diseño y la muestra del Contexto confirmado. Un identificador único resulta insuficiente. Sin respaldo para la independencia, Python calcula el coeficiente exploratorio sobre pares completos y explica la ausencia de p e intervalo. Se puede revisar el diseño desde la preparación utilizada. Al confirmar nueva evidencia se conservan los resultados anteriores y se comprueba qué componentes siguen siendo compatibles.
+
+El chat vincula cada respuesta nueva al UUID del turno. Tras perder una respuesta consulta la conversación y la ejecución persistidas. El reintento conserva el UUID, el proveedor y las decisiones. Gemini tiene un único reintento de transporte para 429, 500 o 503 dentro de 65 segundos por generación. Respeta Retry-After en segundos si cabe en ese plazo. Un 503 de indisponibilidad corresponde a una respuesta del proveedor. El agotamiento del plazo se comunica con 504. Sin trazas del incidente original queda pendiente identificar sus tiempos exactos.
+
+En Windows se reprodujo un fallo al iniciar el proceso de cálculo con el bucle Selector de Uvicorn con recarga. El motor utiliza un bucle compatible con subprocesos en un hilo auxiliar y conserva la cancelación y los límites. El navegador distingue su propio vencimiento de una respuesta interrumpida. La API identifica los errores de transporte de Supabase y Storage y conserva los rechazos de validación.
+
+En Edge local se verificaron carga, reapertura, aceptación, doble clic, pérdida de ambas respuestas, recarga y consulta en chat y Resultados con FastAPI y Python reales, propuesta controlada y persistencia en memoria. Las pruebas SQL locales usan PGlite. Se verificaron recomendaciones con Gemini real y un perfil sintético. Queda pendiente repetir el recorrido con una sesión autenticada en Supabase remoto y comprobar el aislamiento entre cuentas en ese entorno.
+
 La consulta de resultados parciales conserva las aclaraciones pendientes. Revisar componentes abre sus detalles sin volver a preparar; ver [la corrección de conversación y revisión](RESULTS_CONVERSATION.md).
 
 La corrección integral más reciente se documenta en [INTEGRAL_EXECUTION](INTEGRAL_EXECUTION.md): preparación por componentes, ejecución parcial confirmada, continuidad, historial cronológico y resultados visibles. Esta ampliación sustituye el bloqueo global descrito en la versión inicial. Requiere la migración aditiva 005 para los vínculos cronológicos nuevos.

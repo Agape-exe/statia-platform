@@ -219,7 +219,8 @@ def validate_spec(plan: Plan, spec: ExecutionSpec, *, require_confirmation=True,
             )
         if component.method in {"chi_square", "fisher_exact", "pearson", "spearman"}:
             require(
-                component.design == "independent",
+                component.design == "independent"
+                or (component.method == "pearson" and component.design == "exploratory"),
                 "Confirma que las observaciones son independientes según el diseño de recolección.",
             )
         if component.method in {"pearson", "spearman"}:

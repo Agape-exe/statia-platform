@@ -8,6 +8,7 @@ import base64
 import copy
 import io
 import json
+import sys
 import zipfile
 from datetime import datetime, timedelta, timezone
 from uuid import uuid4
@@ -278,6 +279,13 @@ def test_expired_run_recovered_on_read(analysis_client):
     store.data["analysis_runs"][0]["started_at"] = (datetime.now(timezone.utc) - timedelta(seconds=181)).isoformat()
     response = client.get(f"/projects/{store.project_id}/analysis-runs/{state['run_id']}")
     assert response.json()["status"] == "failed"
+
+
+@pytest.mark.skipif(sys.platform != "win32", reason="Bucle de recarga de Uvicorn en Windows")
+def test_worker_under_windows_reload_loop():
+    with asyncio.Runner(loop_factory=asyncio.SelectorEventLoop) as runner:
+        output = runner.run(run_calculation(job_for()))
+    assert output["result"]["status"] == "completed"
 
 
 def test_worker_timeout_is_real_cancellation():

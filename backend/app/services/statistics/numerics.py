@@ -139,9 +139,11 @@ def one_way(groups, method):
     }
 
 
-def correlation(x, y, method, confidence):
+def correlation(x, y, method, confidence, *, exploratory=False):
     require(len(x) >= 3, "La correlación requiere al menos tres parejas válidas.")
     require(len(set(x)) > 1 and len(set(y)) > 1, "Una variable es constante; la correlación no está definida.")
+    if exploratory and method == "pearson":
+        return {"coefficient": float(np.corrcoef(x, y)[0, 1]), "p": None, "ci": None}
     if method == "pearson":
         computed = stats.pearsonr(x, y)
         ci = None

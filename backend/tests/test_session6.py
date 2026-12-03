@@ -110,7 +110,11 @@ def proposal(fid, case):
     "case,user_request",
     [
         ("descriptive", "Quiero descriptiva global de puntaje, con media, mediana, DE, mínimo y máximo."),
-        ("pearson", "Quiero correlación Pearson de tiempo_min con puntaje."),
+        (
+            "pearson",
+            "Quiero correlación Pearson de tiempo_min con puntaje. Hubo muestreo aleatorio individual, "
+            "una medición por participante, sin pareamiento ni conglomerados.",
+        ),
         ("welch", "Quiero ANOVA de Welch de puntaje según grupo, sin comparaciones post hoc."),
         ("integral", "Quiero un análisis integral descriptivo y Pearson de puntaje y tiempo_min."),
         (
@@ -203,7 +207,13 @@ def test_natural_request_accept_prepare_execute_and_saved_interpretation(local, 
         pair = component["statistics"]["pairs"][0]
         reference = stats.pearsonr(p, t)
         assert pair["coefficient"] == pytest.approx(reference.statistic, rel=1e-10)
-        assert pair["p"] == pytest.approx(reference.pvalue, rel=1e-10)
+        if case == "pearson":
+            assert spec["components"][-1]["design"] == "independent"
+            assert pair["p"] == pytest.approx(reference.pvalue, rel=1e-10)
+        else:
+            assert spec["components"][-1]["design"] == "exploratory"
+            assert pair["p"] is None and pair["ci"] is None
+            assert "independencia entre filas" in pair["inference_limitation"]
     else:
         # Contraste independiente de los agregados canónicos, no del texto del proveedor.
         summary = component["tables"][0]["rows"][0]

@@ -1,9 +1,21 @@
+from contextlib import contextmanager
 from urllib.parse import quote
 
 import httpx
 from fastapi import HTTPException
 
 from app.core.config import Settings
+
+
+@contextmanager
+def transport_errors(path):
+    service = "Storage" if path.startswith("/storage/") else "Supabase"
+    try:
+        yield
+    except httpx.TimeoutException:
+        raise HTTPException(504, f"{service} agotó el tiempo de espera. Consulta el estado guardado y reintenta la misma solicitud.") from None
+    except httpx.TransportError:
+        raise HTTPException(502, f"Se interrumpió la conexión con {service}. Recupera el estado y reintenta la misma solicitud.") from None
 
 
 class SupabaseStore:
@@ -19,7 +31,8 @@ class SupabaseStore:
         await self.client.aclose()
 
     async def request(self, method, path, **kwargs):
-        response = await self.client.request(method, path, **kwargs)
+        with transport_errors(path):
+            response = await self.client.request(method, path, **kwargs)
         if response.status_code in (401, 403):
             raise HTTPException(401 if response.status_code == 401 else 403,
                                 "Tu sesión venció. Vuelve a iniciar sesión." if response.status_code == 401 else "No tienes permiso para esta operación.")
@@ -76,13 +89,14 @@ class SupabaseStore:
         url = f"/storage/v1/object/authenticated/{bucket}/{quote(path, safe='/')}"
         if max_bytes is None:
             return (await self.request("GET", url)).content
-        async with self.client.stream('GET', url) as response:
-            if response.is_error:
-                raise HTTPException(response.status_code if response.status_code in (401, 403) else 422,
-                                    'El archivo privado no está disponible. Revisa tu acceso y su existencia en Storage.')
-            output = bytearray()
-            async for chunk in response.aiter_bytes():
-                if len(output) + len(chunk) > max_bytes:
-                    raise HTTPException(413, 'El archivo supera el límite de descarga para esta ejecución.')
-                output.extend(chunk)
-            return bytes(output)
+        with transport_errors(url):
+            async with self.client.stream('GET', url) as response:
+                if response.is_error:
+                    raise HTTPException(response.status_code if response.status_code in (401, 403) else 422,
+                                        'El archivo privado no está disponible. Revisa tu acceso y su existencia en Storage.')
+                output = bytearray()
+                async for chunk in response.aiter_bytes():
+                    if len(output) + len(chunk) > max_bytes:
+                        raise HTTPException(413, 'El archivo supera el límite de descarga para esta ejecución.')
+                    output.extend(chunk)
+                return bytes(output)

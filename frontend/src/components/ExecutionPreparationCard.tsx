@@ -162,6 +162,13 @@ export function ExecutionPreparationCard({
       )}
       {spec && ['READY', 'PARTIALLY_READY'].includes(preparation.status) && (
         <>
+          {spec.components.some((c) => c.design === 'exploratory') && (
+            <p className="notice">
+              Pearson será exploratorio. Las medidas están juntas en cada fila.
+              Para informar el valor p y el intervalo falta justificar la
+              independencia entre filas.
+            </p>
+          )}
           {spec.components.every(
             (c) =>
               c.method === 'descriptive' && c.descriptive_intervals === false,
@@ -172,14 +179,20 @@ export function ExecutionPreparationCard({
               calcularán.
             </p>
           ) : (
-            <p>
-              <strong>Confianza:</strong>{' '}
-              {Math.round(spec.confidence_level * 100)} %. Se usarán los
-              registros compatibles con las decisiones de datos confirmadas.
-            </p>
+            spec.components.some(
+              (c) => c.design === 'independent' || c.design === 'paired',
+            ) && (
+              <p>
+                <strong>Confianza:</strong>{' '}
+                {Math.round(spec.confidence_level * 100)} %. Se usarán los
+                registros compatibles con las decisiones de datos confirmadas.
+              </p>
+            )
           )}
           {spec.multiplicity === 'holm' &&
-            spec.components.some((c) => c.method !== 'descriptive') && (
+            spec.components.some(
+              (c) => c.method !== 'descriptive' && c.design !== 'exploratory',
+            ) && (
               <p>
                 Se controlarán conjuntamente los falsos positivos de los
                 contrastes con Holm. Los intervalos serán individuales.
@@ -292,14 +305,19 @@ export function ExecutionPreparationCard({
           <details>
             <summary>Revisar respuestas anteriores</summary>
             {preparation.clarifications
-              .filter((q) => q.status !== 'pending')
+              .filter(
+                (q) =>
+                  q.status !== 'pending' ||
+                  !preparation.questions.some((active) => active.id === q.id),
+              )
               .map((q) => (
                 <div key={q.id}>
                   <p>
                     {q.prompt} —{' '}
                     {q.status === 'unknown'
                       ? 'Información desconocida'
-                      : q.choices.find((c) => c.value === q.answer)?.label}
+                      : q.choices.find((c) => c.value === q.answer)?.label ||
+                        'Sin documentar'}
                   </p>
                   <button
                     type="button"

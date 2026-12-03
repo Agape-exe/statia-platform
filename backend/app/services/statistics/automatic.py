@@ -97,6 +97,7 @@ def assess(job):
     reviewing = job.get("review_question_id")
     owners = set(range(len(sources(plan))))
     question_owners, blocker_owners = {}, {}
+    optional_design = set()
 
     def block(message):
         blockers.append(message)
@@ -129,7 +130,7 @@ def assess(job):
         choices.append(PreparationChoice(value="unknown", label="No lo sé"))
         question = PreparationQuestion(
             id=qid,
-            prompt=prompt,
+            prompt=previous["prompt"] if previous else prompt,
             explanation=explanation,
             choices=choices,
             variable=variable,
@@ -152,7 +153,7 @@ def assess(job):
             )
             if ":marker:" in subject:
                 display += " · marcador: " + subject.split(":marker:", 1)[1]
-            note(display, "user", next(c.label for c in choices if c.value == answer))
+            note(display if variable else question.prompt, "user", next(c.label for c in choices if c.value == answer))
         elif state == "pending":
             if not any(q.id == qid for q in questions):
                 questions.append(question)
@@ -386,24 +387,50 @@ def assess(job):
         if method != "descriptive":
             paired = method in {"paired_t", "wilcoxon"}
             # No usar una afirmación del proveedor como evidencia del diseño.
-            documented = bool(job.get("independence_evidence")) and not paired
+            subject = f"design:{sorted({(v.file_id, v.sheet) for v in source.variables})}:{paired}"
+            design_scope = {
+                "files": component_scope["files"],
+                "filters": component_scope["filters"],
+                "paired": paired,
+                "pair_ids": [v.model_dump(mode="json") for v in source.variables if v.role == "pair_id"],
+            }
+            scope_id = digest(design_scope)
+            prior = next(
+                (
+                    q
+                    for q in job.get("clarifications", [])
+                    if q.get("subject") == subject and q.get("scope_fingerprint") == scope_id
+                ),
+                None,
+            )
+            decision_id = prior["id"] if prior else digest([scope_id, subject])
+            documented = (
+                bool(job.get("independence_evidence"))
+                and not paired
+                and len(tables) == 1
+                and decision_id != reviewing
+                and answers.get(decision_id) not in {"no", "yes"}
+            )
             if not documented:
                 answer = ask(
-                    f"design:{sorted({(v.file_id, v.sheet) for v in source.variables})}:{paired}",
+                    subject,
                     "¿Cada par corresponde a la misma persona o unidad, con pares independientes entre sí?"
                     if paired
-                    else "¿Cada observación corresponde a una unidad distinta, sin mediciones repetidas ni agrupaciones relacionadas?",
+                    else "¿El diseño de muestreo respalda la independencia entre filas, sin repeticiones ni agrupaciones relacionadas?",
                     "Por ejemplo, varias mediciones de una misma persona o personas de un mismo grupo relacionado requieren otro diseño. Tener filas distintas no basta para confirmar independencia.",
                     [("yes", "Sí, conozco la recolección y lo confirmo"), ("no", "No, hay observaciones relacionadas")],
-                    scope_data={
-                        "files": component_scope["files"],
-                        "filters": component_scope["filters"],
-                        "paired": paired,
-                        "pair_ids": [v.model_dump(mode="json") for v in source.variables if v.role == "pair_id"],
-                    },
+                    scope_data=design_scope,
                     limitation="No tenemos información suficiente para confirmar la independencia de las observaciones. Por ahora no puedo presentar este contraste inferencial como metodológicamente validado.",
                 )
-                if answer == "no":
+                if method == "pearson" and answer != "yes":
+                    design = "exploratory"
+                    optional_design.add(index)
+                    note(
+                        "Diseño de Pearson",
+                        "verified",
+                        "Las dos medidas proceden de la misma fila. Falta sustento para la independencia entre filas: se calculará el coeficiente exploratorio sin valor p ni intervalo.",
+                    )
+                elif answer == "no":
                     block(
                         "El diseño informado no es compatible con este contraste. Solicita una propuesta revisada o descriptiva."
                     )
@@ -414,7 +441,7 @@ def assess(job):
                 note(
                     "Independencia",
                     "user",
-                    "El historial conserva evidencia metodológica explícita del usuario; sigue siendo información declarada, no una prueba empírica.",
+                    " ".join(job["independence_evidence"]),
                 )
         equal = False
         if method in {"student_t", "anova"}:
@@ -495,19 +522,24 @@ def assess(job):
     for index, source in enumerate(sources(plan)):
         relevant = [q for q in clarifications if index in question_owners.get(q.id, set())]
         problems = [b for b in blockers if index in blocker_owners.get(b, set())]
+        required = [
+            q
+            for q in relevant
+            if index not in optional_design or not q.subject.startswith("design:") or q.id == reviewing
+        ]
         current = next((c for c in components if c.source_index == index), None)
         state = (
             "UNSUPPORTED"
             if problems
             else "BLOCKED_UNCERTAINTY"
-            if any(q.status == "unknown" for q in relevant)
+            if any(q.status == "unknown" for q in required)
             else "NEEDS_CLARIFICATION"
-            if any(q.status == "pending" for q in relevant)
+            if any(q.status == "pending" for q in required)
             else "READY"
             if current
             else "UNSUPPORTED"
         )
-        problems.extend(q.limitation for q in relevant if q.status == "unknown")
+        problems.extend(q.limitation for q in required if q.status == "unknown")
         selected = spec.model_copy(update={"components": [current], "partial_execution": True}) if current else None
         fingerprint = ""
         if selected:
@@ -570,6 +602,8 @@ def assess(job):
                     for e in evidence
                     if e.subject
                     in {v.column for v in source.variables} | {"Originales", "Ausencias", f"Método {index + 1}"}
+                    or (e.subject == "Independencia" and current and current.design == "independent")
+                    or (e.subject == "Diseño de Pearson" and current and current.design == "exploratory")
                     or any(q.status == "answered" and e.subject == q.prompt for q in relevant)
                 ],
                 assumptions=[q for q in relevant if q.subject.startswith(("design:", "variance:"))],
@@ -588,7 +622,11 @@ def assess(job):
     if multiplicity == "holm" and any(s.status not in {"READY", "COMPLETED"} for s in inference):
         for state in inference:
             if state.status == "READY":
-                state.status = "NEEDS_CLARIFICATION"
+                state.status = (
+                    "BLOCKED_UNCERTAINTY"
+                    if any(s.status == "BLOCKED_UNCERTAINTY" for s in inference)
+                    else "NEEDS_CLARIFICATION"
+                )
                 state.blockers.append(
                     "Pendiente de los otros contrastes de la familia Holm para conservar el control de multiplicidad."
                 )
@@ -621,6 +659,11 @@ def assess(job):
             )
         elif states and all(s.status == "COMPLETED" for s in states):
             spec = None
+    questions = [
+        q
+        for q in questions
+        if q.id == reviewing or not q.subject.startswith("design:") or question_owners[q.id] - optional_design
+    ]
     uncertain = any(s.status == "BLOCKED_UNCERTAINTY" for s in states)
     if reviewing:
         questions.sort(key=lambda q: q.id != reviewing)
@@ -666,6 +709,19 @@ def assess(job):
         else "NEEDS_CLARIFICATION"
         if questions
         else "UNSUPPORTED",
+        matches_accepted_scope=bool(
+            spec
+            and not spec.partial_execution
+            and all(
+                state.status == "READY"
+                and (
+                    named_methods(source) == {state.method}
+                    or source.procedure in {"descriptive", "exploratory"}
+                    and state.method == "descriptive"
+                )
+                for state, source in zip(states, sources(plan))
+            )
+        ),
         components=states,
         specification=spec,
         methods=[CATALOG[c.method].name for c in components],

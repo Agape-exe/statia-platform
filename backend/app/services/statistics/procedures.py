@@ -154,6 +154,8 @@ def describe(result, source, prepared, component, spec, charts):
 
 def correlate(result, source, prepared, component, spec, charts):
     measures = [v for v in source.variables if v.role not in {"group", "time", "pair_id"}]
+    exploratory = component.design == "exploratory"
+    limitation = "Coeficiente exploratorio. Las dos medidas están registradas en la misma fila. El diseño no acredita independencia entre filas; por eso se omiten el valor p y el intervalo de confianza."
     pairs, rows = [], []
     matrix = np.full((len(measures), len(measures)), np.nan)
     for (i, a), (j, b) in combinations(enumerate(measures), 2):
@@ -174,8 +176,10 @@ def correlate(result, source, prepared, component, spec, charts):
             "excluded_missing": len(prepared.rows) - len(values),
         }
         try:
-            computed = correlation(x, y, result.method, spec.confidence_level)
+            computed = correlation(x, y, result.method, spec.confidence_level, exploratory=exploratory)
             pair.update(computed)
+            if exploratory:
+                pair["inference_limitation"] = limitation
             matrix[i, j] = matrix[j, i] = computed["coefficient"]
             if len(pairs) < 3:
                 charts.scatter(x, y, label(a, prepared), label(b, prepared))
@@ -186,7 +190,7 @@ def correlate(result, source, prepared, component, spec, charts):
                     result.warnings.append(
                         f"{a.column} / {b.column}: p asintótico de Spearman; precisión limitada con N ≤ 500, sin permutaciones implementadas."
                     )
-            elif len(x) <= 3:
+            elif not exploratory and len(x) <= 3:
                 result.warnings.append(f"{a.column} / {b.column}: IC Fisher z no disponible con N ≤ 3.")
         except AnalysisError as exc:
             pair.update(coefficient=None, p=None, ci=None, unavailable_reason=str(exc))
@@ -203,7 +207,7 @@ def correlate(result, source, prepared, component, spec, charts):
                 "p": pair["p"],
                 "IC inferior": ci["low"] if ci else None,
                 "IC superior": ci["high"] if ci else None,
-                "Disponibilidad": pair.get("unavailable_reason", "Calculado"),
+                "Disponibilidad": pair.get("unavailable_reason", pair.get("inference_limitation", "Calculado")),
             }
         )
     require(
@@ -216,16 +220,22 @@ def correlate(result, source, prepared, component, spec, charts):
         charts.matrix(matrix, [v.column for v in measures])
     result.statistics = {
         "pairs": pairs,
-        "ci_method": "Fisher z (Pearson, N>3)" if result.method == "pearson" else "IC de Spearman no implementado",
+        "ci_method": "Sin inferencia"
+        if exploratory
+        else "Fisher z (Pearson, N>3)"
+        if result.method == "pearson"
+        else "IC de Spearman no implementado",
     }
     result.tables.append(table("Correlaciones por parejas completas", rows))
     result.assumptions.extend(
         [
             Assumption(
                 name="Independencia",
-                origin="user",
+                origin="pending" if exploratory else "user",
                 status="pending",
-                detail="Confirmada por el investigador en las decisiones de ejecución. El dataset no verifica empíricamente el diseño de recolección.",
+                detail=limitation
+                if exploratory
+                else "Confirmada por el investigador en las decisiones de ejecución. El dataset no verifica empíricamente el diseño de recolección.",
             ),
             Assumption(
                 name="Forma de asociación",
@@ -242,6 +252,10 @@ def correlate(result, source, prepared, component, spec, charts):
             if p["p"] is not None
         )
     )
+
+    if exploratory:
+        result.interpretation += limitation
+        result.warnings.append(limitation)
 
 
 def diagnostics(arrays, labels, alpha):

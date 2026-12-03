@@ -1,5 +1,6 @@
 import asyncio
 import json
+import logging
 import random
 import re
 
@@ -392,13 +393,13 @@ class GeminiProvider:
             budget = max(0, self.settings.gemini_context_chars - len(prompt) - 80)
             prompt += '\nCorrige la respuesta anterior: ' + correction[:budget]
         try:
-            async with asyncio.timeout(GENERATION_BUDGET_SECONDS):
-                return await self._generate(prompt, context.get('interaction_mode'),
+            async with asyncio.timeout(GENERATION_BUDGET_SECONDS) as budget:
+                return await self._generate(prompt, context.get('interaction_mode'), deadline=budget.when(),
                                             validate_plans_separately='proposal_limit' in context)
         except (TimeoutError, httpx.TimeoutException):
             raise diagnostic('timeout', 504) from None
 
-    async def _generate(self, prompt, interaction_mode=None, *, validate_plans_separately=False):
+    async def _generate(self, prompt, interaction_mode=None, *, deadline, validate_plans_separately=False):
         async with genai.Client(
             api_key=self.settings.gemini_api_key.get_secret_value(),
             http_options=types.HttpOptions(timeout=self.settings.gemini_timeout_seconds * 1000,
@@ -430,8 +431,15 @@ class GeminiProvider:
                     status = int(exc.code or 500)
                     category = f'http_{status}'
                     if status in (429, 500, 503) and attempt == 0:
-                        # Solo un escalón de backoff: jitter acotado sin aumentar intentos.
-                        await asyncio.sleep(random.uniform(1.0, 2.0))
+                        delay = random.uniform(1.0, 2.0)
+                        headers = getattr(exc.response, 'headers', {})
+                        retry_after = headers.get('retry-after', '')
+                        if retry_after.isascii() and retry_after.isdigit():
+                            delay = max(delay, float(retry_after))
+                            if delay >= deadline - asyncio.get_running_loop().time():
+                                raise api_diagnostic(exc) from None
+                        logging.getLogger(__name__).info('Gemini retry status=%s delay_seconds=%.2f', status, delay)
+                        await asyncio.sleep(delay)
                         continue
                     raise api_diagnostic(exc) from None
                 except (TimeoutError, httpx.TimeoutException):
@@ -537,6 +545,10 @@ def validate_plan(plan, files, project, context=None):
 
 def validate_recommendations(reply, project, context=None):
     if reply.clarification_required and not reply.proposals:
+        if (project['project_type'] == 'general' and context and context.get('recommendations_requested')
+                and context.get('available_analyses') and not context.get('proposal_limit')
+                and any(re.search(r'objetivo|finalidad|hip[oó]tesis', q, re.I) for q in reply.questions)):
+            raise PlanningError('recommendation_coverage', 'Ofrece opciones exploratorias viables del perfil. El usuario aún no necesita definir un objetivo ni una hipótesis.')
         return reply
     limit = (context or {}).get('proposal_limit')
     if limit is not None:

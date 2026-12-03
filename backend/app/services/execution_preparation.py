@@ -45,7 +45,7 @@ def normalized_preparation(state):
         q for q in questions if not any(c["id"] == q["id"] and c["status"] == "unknown" for c in clarifications)
     ]
     if (
-        result.get("status") not in {"UNSUPPORTED", "PARTIALLY_READY", "COMPLETED"}
+        result.get("status") not in {"READY", "UNSUPPORTED", "PARTIALLY_READY", "COMPLETED"}
         and any(c["status"] == "unknown" for c in clarifications)
         and not state.get("review_question_id")
     ):
@@ -61,7 +61,7 @@ def preparation_message(preparation):
     if preparation["status"] == "READY":
         if any(c["status"] == "COMPLETED" for c in preparation.get("components", [])):
             return "Los componentes pendientes están preparados. Conservamos los resultados compatibles anteriores. Revisa y confirma «Ejecutar componentes pendientes» para completar el plan."
-        return "Análisis preparado. Revisa el resumen y confirma «Ejecutar análisis» cuando quieras calcular. Aún no se ha ejecutado ningún cálculo estadístico."
+        return "Análisis preparado. El resumen conserva los métodos, los datos y las decisiones que Python revalidará al ejecutar."
     if preparation["status"] == "UNSUPPORTED":
         return "No puedo ejecutar este plan con las condiciones actuales. " + " ".join(preparation["blockers"])
     if preparation["status"] == "BLOCKED_UNCERTAINTY":
@@ -178,14 +178,28 @@ async def originals_for(store, project, conversation, plan, settings):
     return originals
 
 
-def preparation_context(project, conversation, answers):
+async def preparation_context(store, project, conversation, answers):
+    from app.services.independence import user_independence_evidence
+    from app.services.research_context import current_context
+
+    evidence = conversation.get("stage_data", {}).get("independence_evidence", [])
+    research = await current_context(store, project)
+    if research:
+        document = research["document"]
+        design = " ".join(document.get(k) or "" for k in ("methodological_design", "population_sample"))
+        declaration = [{"role": "user", "content": design}]
+        declared = user_independence_evidence(declaration)
+        if declared:
+            evidence = [f"Contexto de tesis, revisión {research['revision']}. " + declared[0]]
+        else:
+            evidence = user_independence_evidence(declaration, evidence)
     return {
         "answers": answers,
         "clarifications": (conversation.get("stage_data", {}).get("execution_preparation") or {})
         .get("result", {})
         .get("clarifications", []),
         "thesis": project.get("project_type") == "thesis",
-        "independence_evidence": conversation.get("stage_data", {}).get("independence_evidence", []),
+        "independence_evidence": evidence,
     }
 
 
@@ -294,8 +308,8 @@ async def preparation_turn(store, project, conversation, turn, settings):
         answers[q["id"]] = answer
         reviewing = None
     originals = await originals_for(store, project, conversation, plan, settings)
-    context = preparation_context(
-        project, {**conversation, "stage_data": {**data, "execution_preparation": previous}}, answers
+    context = await preparation_context(
+        store, project, {**conversation, "stage_data": {**data, "execution_preparation": previous}}, answers
     )
     context.update(await execution_history(store, conversation, proposal))
     output = await run_calculation(

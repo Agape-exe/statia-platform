@@ -33,7 +33,7 @@ export interface DataDecision {
 export interface ExecutionComponent {
   source_index: number
   method: Method
-  design: 'independent' | 'paired' | 'not_applicable'
+  design: 'independent' | 'paired' | 'not_applicable' | 'exploratory'
   equal_variances_confirmed: boolean
   group_values: string[]
   posthoc: 'none' | 'welch_holm'
@@ -57,6 +57,7 @@ export interface ExecuteRequest {
   preparation_fingerprint?: string
 }
 export interface PreparationQuestion {
+  subject?: string
   id: string
   prompt: string
   explanation: string
@@ -68,6 +69,7 @@ export interface PreparationClarification extends PreparationQuestion {
   answer: string | null
 }
 export interface ExecutionPreparation {
+  matches_accepted_scope?: boolean
   request_id: string
   status:
     | 'READY'

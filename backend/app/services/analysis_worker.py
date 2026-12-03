@@ -4,6 +4,7 @@ import asyncio
 import json
 import os
 import sys
+import threading
 
 import psutil
 from fastapi import HTTPException
@@ -26,6 +27,25 @@ def kill_process_tree(pid):
 
 
 async def run_calculation(job, *, timeout=45, memory_mb=320):
+    if sys.platform == "win32" and isinstance(asyncio.get_running_loop(), asyncio.SelectorEventLoop):
+        # Uvicorn con --reload usa Selector en Windows, sin transporte para pipes.
+        stopped = threading.Event()
+
+        def run_with_pipes():
+            with asyncio.Runner(loop_factory=asyncio.ProactorEventLoop) as runner:
+                return runner.run(_run(job, timeout, memory_mb, stopped))
+
+        task = asyncio.create_task(asyncio.to_thread(run_with_pipes))
+        try:
+            return await asyncio.shield(task)
+        except asyncio.CancelledError:
+            stopped.set()
+            await asyncio.gather(task, return_exceptions=True)
+            raise
+    return await _run(job, timeout, memory_mb)
+
+
+async def _run(job, timeout, memory_mb, stopped=None):
     payload = json.dumps(job, ensure_ascii=False, allow_nan=False).encode("utf-8")
     if len(payload) > 32 * 1024 * 1024:
         raise HTTPException(413, "Los originales exceden el límite de ejecución conjunta de 20 MB.")
@@ -48,6 +68,8 @@ async def run_calculation(job, *, timeout=45, memory_mb=320):
     try:
         async with asyncio.timeout(timeout):
             while not communication.done():
+                if stopped is not None and stopped.is_set():
+                    raise asyncio.CancelledError
                 try:
                     child = psutil.Process(process.pid)
                     rss = child.memory_info().rss + sum(p.memory_info().rss for p in child.children(recursive=True))

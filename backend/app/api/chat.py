@@ -93,7 +93,7 @@ async def get_conversation(project_id: UUID, conversation_id: UUID, user: Curren
     latest_run = {k: latest[0][k] for k in ('id', 'proposal_id', 'status')} if latest else None
     turns = await user.store.rows('chat_requests', {'conversation_id': str(conversation_id)}, order='created_at.desc', limit=1)
     retry = None
-    if turns and turns[0]['status'] == 'failed':
+    if turns and (turns[0]['status'] == 'failed' or conversation.get('active_request_id') == turns[0]['request_id']):
         retry = {key: value for key, value in turns[0]['payload'].items() if key != 'display'}
         retry['request_id'] = turns[0]['request_id']
     return {'conversation': conversation, 'messages': messages, 'files': await linked_files(user.store, conversation), 'proposals': proposals,
@@ -188,7 +188,8 @@ async def send_turn(project_id: UUID, conversation_id: UUID, body: Turn, user: C
             else:
                 result = await process_turn(user.store, project, conversation, body, files, provider, request.app.state.settings)
         title_completed_activity(conversation, body, result)
-        result.setdefault('metadata', {})['selected_provider'] = selected
+        result.setdefault('metadata', {})['reply_to_request_id'] = str(body.request_id)
+        result['metadata']['selected_provider'] = selected
         result['metadata']['generation'] = provider.trace if provider.calls else {'source': 'deterministic'}
         await user.store.rpc('finish_chat_turn', {**params, 'p_result': result})
     except BaseException as exc:
