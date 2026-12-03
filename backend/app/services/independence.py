@@ -8,7 +8,7 @@ from app.services.planning_errors import PlanningError
 def related_design(text):
     text = normalize(text)
     signals = r"mediciones repetidas|medidas repetidas|datos pareados|observaciones relacionadas|conglomerados|muestreo por grupos|datos agrupados|varias (?:filas|mediciones) por|no son independientes|longitudinal|mismos (?:sujetos|participantes|pacientes)|cada (?:persona|paciente|participante) aparece varias veces"
-    for clause in re.split(r"[.;\n,]", text):
+    for clause in re.split(r"[.;\n,]|\b(?:pero|aunque|sin embargo)\b", text):
         if re.search(signals, clause) and not re.search(r"\b(?:sin|no hay|no hubo|ausencia de|descartamos)\b", clause):
             return True
     return False

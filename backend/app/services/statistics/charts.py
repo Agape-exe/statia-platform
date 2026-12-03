@@ -60,6 +60,7 @@ class Charts:
                 ax.tick_params(axis="x", labelrotation=35),
             ),
             kind="barras",
+            categories=[{"label": str(key), "count": int(value)} for key, value in counts.items()],
         )
 
     def box(self, arrays, labels, label):

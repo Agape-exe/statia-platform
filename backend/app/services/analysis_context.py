@@ -271,7 +271,7 @@ def validate_numeric_claims(text, context):
                 )
     claims = list(
         re.finditer(
-            r"(?i)\b(p|t|f|r|rho|d|g|chi2|χ²|h|u|w|v|d_z)\s*(?:\([^)]{0,40}\))?\s*(=|<)\s*([-+]?\d*[.,]?\d+(?:e[-+]?\d+)?)",
+            r"(?i)\b(p|t|f|r|rho|d|g|chi2|χ²|h|u|w|v|d_z)\s*(?:\([^)]{0,40}\))?\s*(=|<|es(?: de)?|fue(?: de)?|:)\s*([-+]?\d*[.,]?\d+(?:e[-+]?\d+)?)",
             text,
         )
     )
@@ -326,7 +326,7 @@ def validate_numeric_claims(text, context):
             (v < number if operator == "<" else math.isclose(v, number, rel_tol=1e-7, abs_tol=tolerance))
             for v in values[symbol.lower()]
         )
-        if symbol.lower() == "p" and operator == "=" and number == 0:
+        if symbol.lower() == "p" and operator != "<" and number == 0:
             valid = False  # No presentar p = 0.000, incluso si hubo underflow de float64.
         if not valid:
             raise PlanningError(

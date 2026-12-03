@@ -175,3 +175,43 @@ def test_chart_number_must_match_its_group():
     validate_numeric_claims("La media del grupo A es 3", context)
     with pytest.raises(PlanningError):
         validate_numeric_claims("La media del grupo A es 7", context)
+
+
+def test_numeric_answer_checks_p_value_written_in_prose():
+    from app.services.analysis_context import validate_numeric_claims
+    from app.services.planning_errors import PlanningError
+
+    context = {"analysis_results": [{"components": [{"method": "welch_t", "statistics": {"p": 0.03217}}]}]}
+    validate_numeric_claims("El valor p fue de 0,032.", context)
+    with pytest.raises(PlanningError):
+        validate_numeric_claims("El valor p es 0,32.", context)
+
+
+def test_repeated_units_preserve_compatible_part_of_plan():
+    from app.services.independence import related_design
+    from app.services.statistics.engine import calculate
+
+    assert related_design("Sin conglomerados pero hay mediciones repetidas.")
+    raw = "cantidad,estrato,otra,participant_id\n" + "".join(f"{i / 3},{i % 2},{i * 2},{i // 2}\n" for i in range(30))
+    job = job_for(raw.encode())
+    quantity, group = job["plan"]["variables"]
+    job["plan"].update(
+        procedure="integral",
+        components=[
+            {"procedure": "descriptive", "method": "descriptive", "variables": [quantity]},
+            {"procedure": "group_comparison", "method": "welch_t", "variables": [quantity, group]},
+        ],
+    )
+    prepared = assess({**job, "direct": True})
+    assert prepared["status"] == "PARTIALLY_READY" and prepared["matches_accepted_scope"]
+    assert not prepared["questions"] and prepared["blockers"]
+    result, _ = calculate(
+        {
+            **job,
+            "preparation_context": {"direct": True},
+            "preparation_fingerprint": prepared["fingerprint"],
+            "specification": {**prepared["specification"], "decisions_confirmed": True},
+        }
+    )
+    assert result["status"] == "partial"
+    assert [c["method"] for c in result["components"]] == ["descriptive"]
