@@ -32,6 +32,7 @@ class Turn(StrictModel):
     file_ids: list[UUID] = Field(default_factory=list, max_length=30)
     share_samples: bool = False
     share_instrument_text: bool = False
+    execute_when_ready: bool | None = None
     proposal_id: UUID | None = None
     question_id: str | None = Field(default=None, max_length=64)
     answer: str | None = Field(default=None, max_length=240)

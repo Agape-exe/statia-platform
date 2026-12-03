@@ -102,7 +102,7 @@ export function ChatComposer({
         <div className="retry-turn" role="status">
           {retryConflict
             ? 'El reintento está en conflicto con el estado o la configuración del proveedor. Conserva la solicitud original o elige escribir una nueva; se usará otra clave de solicitud.'
-            : 'Tu solicitud no se completó. Puedes reintentar sin duplicar el mensaje.'}
+            : 'Puedes recuperar esta solicitud. Al reintentar, Statia comprobará primero si ya se guardó la respuesta.'}
           <div className="chat-actions">
             <button
               type="button"

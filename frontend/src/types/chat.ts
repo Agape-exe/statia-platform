@@ -79,6 +79,7 @@ export interface Message {
     clarification_required?: boolean
     interaction_mode?: 'understanding' | 'document' | 'methodology' | 'planning'
     request_id?: string
+    reply_to_request_id?: string
     analysis_run_id?: string
     execution_preparation?: import('./analysis').ExecutionPreparation | null
     file_ids?: string[]
@@ -217,6 +218,7 @@ export interface Turn {
   file_ids: string[]
   share_samples: boolean
   share_instrument_text: boolean
+  execute_when_ready?: boolean
   proposal_id?: string
   question_id?: string
   answer?: string

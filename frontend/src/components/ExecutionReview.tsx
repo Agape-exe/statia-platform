@@ -223,7 +223,9 @@ export function ExecutionReview({
           : 'not_applicable'
         : independent
           ? 'independent'
-          : 'not_applicable',
+          : methods[index] === 'pearson'
+            ? 'exploratory'
+            : 'not_applicable',
       equal_variances_confirmed: equal,
       group_values:
         plan.comparison &&
@@ -644,7 +646,15 @@ export function ExecutionReview({
               <label className="checkbox-label">
                 <input
                   type="checkbox"
-                  required
+                  required={methods.some(
+                    (method) =>
+                      ![
+                        'pearson',
+                        'descriptive',
+                        'paired_t',
+                        'wilcoxon',
+                      ].includes(method),
+                  )}
                   checked={independent}
                   onChange={(e) => {
                     setIndependent(e.target.checked)

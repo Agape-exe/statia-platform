@@ -150,6 +150,48 @@ beforeEach(() => {
   vi.mocked(chatService.turn).mockResolvedValue({ status: 'completed' })
 })
 
+function readyPreparation(): NonNullable<
+  ConversationDetail['conversation']['stage_data']['execution_preparation']
+> {
+  return {
+    proposal_id: 'pr1',
+    result: {
+      request_id: 'calculo-sintetico',
+      status: 'READY',
+      matches_accepted_scope: true,
+      fingerprint: 'huella-sintetica',
+      methods: ['Descriptivos'],
+      reasons: [],
+      evidence: [],
+      warnings: [],
+      blockers: [],
+      questions: [],
+      files: [],
+      specification: {
+        schema_version: 1,
+        decisions: [],
+        filters: [],
+        confidence_level: 0.95,
+        alternative: 'two-sided',
+        missing_policy: 'available_cases_per_procedure',
+        multiplicity: 'none',
+        decisions_confirmed: false,
+        components: [
+          {
+            source_index: 0,
+            method: 'descriptive',
+            design: 'not_applicable',
+            equal_variances_confirmed: false,
+            group_values: [],
+            posthoc: 'none',
+            descriptive_intervals: false,
+          },
+        ],
+      },
+    },
+  }
+}
+
 function chat() {
   return render(
     <MemoryRouter>
@@ -174,7 +216,9 @@ it('identifica la asociación de un CSV sin etiquetarla como evento de un plan o
     await screen.findByText('Archivos asociados', { selector: 'strong' }),
   ).toBeVisible()
   expect(screen.queryByText('Estado del plan')).not.toBeInTheDocument()
-  expect(screen.queryByLabelText('Archivos relacionados')).not.toBeInTheDocument()
+  expect(
+    screen.queryByLabelText('Archivos relacionados'),
+  ).not.toBeInTheDocument()
   expect(screen.queryByText(/Hoja: tabla/)).not.toBeInTheDocument()
 })
 
@@ -513,42 +557,7 @@ describe('chat persistente y acciones', () => {
   it('bloquea el selector durante el cálculo Python y conserva la preparación tras un error', async () => {
     detail.conversation.current_stage = 'ready'
     detail.proposals = [{ ...structuredClone(proposal), status: 'accepted' }]
-    detail.conversation.stage_data.execution_preparation = {
-      proposal_id: 'pr1',
-      result: {
-        request_id: 'calculo-sintetico',
-        status: 'READY',
-        fingerprint: 'huella-sintetica',
-        methods: ['Descriptivos'],
-        reasons: [],
-        evidence: [],
-        warnings: [],
-        blockers: [],
-        questions: [],
-        files: [],
-        specification: {
-          schema_version: 1,
-          decisions: [],
-          filters: [],
-          confidence_level: 0.95,
-          alternative: 'two-sided',
-          missing_policy: 'available_cases_per_procedure',
-          multiplicity: 'none',
-          decisions_confirmed: false,
-          components: [
-            {
-              source_index: 0,
-              method: 'descriptive',
-              design: 'not_applicable',
-              equal_variances_confirmed: false,
-              group_values: [],
-              posthoc: 'none',
-              descriptive_intervals: false,
-            },
-          ],
-        },
-      },
-    }
+    detail.conversation.stage_data.execution_preparation = readyPreparation()
     let fail!: (error: Error) => void
     vi.mocked(analysisService.execute).mockImplementation(
       () =>
@@ -585,7 +594,9 @@ describe('chat persistente y acciones', () => {
       statistical_type: 'quantitative',
       ambiguous_missing: { NA: 11 },
     }
-    render(<DatasetCard file={detail.files[0]} busy={false} onDownload={vi.fn()} />)
+    render(
+      <DatasetCard file={detail.files[0]} busy={false} onDownload={vi.fn()} />,
+    )
     const user = userEvent.setup()
     await user.click(await screen.findByText('mediciones.csv'))
     expect(screen.getByRole('table')).toHaveTextContent('Texto CSV')
@@ -901,7 +912,9 @@ describe('chat persistente y acciones', () => {
     ]
     chat()
     const user = userEvent.setup()
-    expect(screen.queryByLabelText('Archivos relacionados')).not.toBeInTheDocument()
+    expect(
+      screen.queryByLabelText('Archivos relacionados'),
+    ).not.toBeInTheDocument()
     await screen.findByLabelText('Hoja de libro.xlsx')
     await user.selectOptions(
       screen.getByLabelText('Hoja de libro.xlsx'),
@@ -1348,7 +1361,9 @@ it.each(['general', 'thesis'] as const)(
     )
     await waitFor(() => expect(chatService.turn).toHaveBeenCalledOnce())
     expect(chatService.sheet).not.toHaveBeenCalled()
-    expect(screen.queryByLabelText('Archivos relacionados')).not.toBeInTheDocument()
+    expect(
+      screen.queryByLabelText('Archivos relacionados'),
+    ).not.toBeInTheDocument()
     expect(chatService.turn).toHaveBeenCalledWith(
       'p1',
       'c1',
@@ -1433,5 +1448,66 @@ it.each(['general', 'thesis'] as const)(
     expect(
       screen.queryByRole('combobox', { name: 'Hoja de Notas.xlsx' }),
     ).not.toBeInTheDocument()
+  },
+)
+
+it.each([true, false])(
+  'recupera la preparación guardada y respeta la intención de ejecutar (%s)',
+  async (direct) => {
+    detail.conversation.current_stage = 'ready'
+    detail.proposals = [{ ...proposal, status: 'accepted' }]
+    vi.mocked(chatService.turn).mockImplementation(
+      async (_project, _chat, turn) => {
+        const state = readyPreparation()
+        detail.conversation.stage_data.execution_preparation = state
+        detail.messages.push({
+          id: 'preparada',
+          position: 2,
+          role: 'assistant',
+          message_type: 'question',
+          content: 'Preparación guardada',
+          metadata: {
+            reply_to_request_id: turn.request_id,
+            execution_preparation: state.result,
+          },
+        })
+        throw new ApiError('Respuesta perdida', 0)
+      },
+    )
+    vi.mocked(analysisService.execute).mockImplementation(
+      async (_project, _chat, _proposal, body) => {
+        detail.preparation_run = {
+          id: 'guardada',
+          request_id: body.request_id,
+          status: 'completed',
+        }
+        throw new ApiError('Resultado guardado sin respuesta', 0)
+      },
+    )
+    const view = chat()
+    await userEvent.dblClick(
+      await screen.findByRole('button', {
+        name: direct ? 'Ejecutar análisis' : 'Revisar antes de ejecutar',
+      }),
+    )
+    await screen.findByText('Preparación guardada')
+    expect(chatService.turn).toHaveBeenCalledOnce()
+    expect(analysisService.execute).toHaveBeenCalledTimes(direct ? 1 : 0)
+    if (direct)
+      expect(analysisService.execute).toHaveBeenCalledWith(
+        'p1',
+        'c1',
+        'pr1',
+        expect.objectContaining({
+          request_id: 'calculo-sintetico',
+          preparation_fingerprint: 'huella-sintetica',
+          specification: expect.objectContaining({ decisions_confirmed: true }),
+        }),
+      )
+    expect(screen.queryByText('Reintentar solicitud')).not.toBeInTheDocument()
+    view.unmount()
+    chat()
+    await screen.findByText('Preparación guardada')
+    expect(analysisService.execute).toHaveBeenCalledTimes(direct ? 1 : 0)
   },
 )

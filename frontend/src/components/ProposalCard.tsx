@@ -14,7 +14,7 @@ export function ProposalCard({
   files: ProjectFile[]
   busy: boolean
   onDecide: (status: 'accepted' | 'rejected') => void
-  onExecute?: () => void
+  onExecute?: (executeWhenReady: boolean) => void
   prepared?: boolean
 }) {
   const plan = proposal.analysis_plan
@@ -237,16 +237,29 @@ export function ProposalCard({
         proposal.status === 'accepted' && (
           <div className="chat-actions">
             <p>
-              Plan aceptado. Statia preparará el análisis y te preguntará solo
-              por las decisiones pendientes. Podrás revisarlo antes de calcular.
+              Python revalidará el plan y calculará los componentes aceptados.
+              Si hace falta cambiar el alcance, podrás revisarlo antes de
+              ejecutar.
             </p>
             <button
               className="btn primary"
               disabled={busy || !onExecute}
-              onClick={onExecute}
+              key={prepared ? 'prepare-again' : 'execute'}
+              onClick={(event) => {
+                if (event.detail < 2) onExecute?.(!prepared)
+              }}
             >
               {prepared ? 'Volver a preparar análisis' : 'Ejecutar análisis'}
             </button>
+            {!prepared && onExecute && (
+              <button
+                className="btn secondary"
+                disabled={busy}
+                onClick={() => onExecute(false)}
+              >
+                Revisar antes de ejecutar
+              </button>
+            )}
           </div>
         )
       )}
