@@ -537,6 +537,10 @@ def validate_plan(plan, files, project, context=None):
 
 def validate_recommendations(reply, project, context=None):
     if reply.clarification_required and not reply.proposals:
+        if (project['project_type'] == 'general' and context and context.get('recommendations_requested')
+                and context.get('available_analyses') and not context.get('proposal_limit')
+                and any(re.search(r'objetivo|finalidad|hip[oó]tesis', q, re.I) for q in reply.questions)):
+            raise PlanningError('recommendation_coverage', 'Ofrece opciones exploratorias viables del perfil. El usuario aún no necesita definir un objetivo ni una hipótesis.')
         return reply
     limit = (context or {}).get('proposal_limit')
     if limit is not None:

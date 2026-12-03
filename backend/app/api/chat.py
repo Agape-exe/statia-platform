@@ -188,7 +188,8 @@ async def send_turn(project_id: UUID, conversation_id: UUID, body: Turn, user: C
             else:
                 result = await process_turn(user.store, project, conversation, body, files, provider, request.app.state.settings)
         title_completed_activity(conversation, body, result)
-        result.setdefault('metadata', {})['selected_provider'] = selected
+        result.setdefault('metadata', {})['request_id'] = str(body.request_id)
+        result['metadata']['selected_provider'] = selected
         result['metadata']['generation'] = provider.trace if provider.calls else {'source': 'deterministic'}
         await user.store.rpc('finish_chat_turn', {**params, 'p_result': result})
     except BaseException as exc:

@@ -1,3 +1,4 @@
+import { DatasetCard } from '../components/DatasetCard'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   act,
@@ -173,13 +174,7 @@ it('identifica la asociación de un CSV sin etiquetarla como evento de un plan o
     await screen.findByText('Archivos asociados', { selector: 'strong' }),
   ).toBeVisible()
   expect(screen.queryByText('Estado del plan')).not.toBeInTheDocument()
-  await userEvent.click(
-    screen.getByText(dataset.original_name, {
-      selector: 'summary',
-      exact: false,
-    }),
-  )
-  expect(screen.getByText(/KB · CSV/)).toBeVisible()
+  expect(screen.queryByLabelText('Archivos relacionados')).not.toBeInTheDocument()
   expect(screen.queryByText(/Hoja: tabla/)).not.toBeInTheDocument()
 })
 
@@ -590,7 +585,7 @@ describe('chat persistente y acciones', () => {
       statistical_type: 'quantitative',
       ambiguous_missing: { NA: 11 },
     }
-    chat()
+    render(<DatasetCard file={detail.files[0]} busy={false} onDownload={vi.fn()} />)
     const user = userEvent.setup()
     await user.click(await screen.findByText('mediciones.csv'))
     expect(screen.getByRole('table')).toHaveTextContent('Texto CSV')

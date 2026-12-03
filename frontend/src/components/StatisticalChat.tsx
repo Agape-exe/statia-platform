@@ -221,7 +221,7 @@ export function StatisticalChat({ project }: { project: Project }) {
     return () => query.removeEventListener('change', change)
   }, [])
 
-  async function perform(work: () => Promise<void>) {
+  async function perform(work: () => Promise<unknown>) {
     if (mutation.current) return
     mutation.current = true
     setBusy(true)
@@ -287,23 +287,41 @@ export function StatisticalChat({ project }: { project: Project }) {
       share_instrument_text: instrumentText,
     }
     if (turn.action === 'message' && !turn.content) return
-    await perform(() => submitTurn(id, turn))
+    await perform(() => submitTurn(id, turn, Boolean(retry)))
   }
 
-  async function submitTurn(id: string, turn: Turn) {
+  function answered(current: ConversationDetail | null | undefined, turn: Turn) {
+    return current?.messages.some(
+      (message) => message.role === 'assistant' && message.metadata.request_id === turn.request_id,
+    )
+  }
+
+  async function submitTurn(id: string, turn: Turn, retry = false) {
     requestFollow()
     setBusyLabel('Statia está preparando una respuesta…')
     setPending(turn)
     setRetryConflict(false)
     try {
+      if (retry) {
+        const current = await refresh(id)
+        if (answered(current, turn)) {
+          setPending(null)
+          setText('')
+          return current
+        }
+      }
       await chatService.turn(project.id, id, turn)
       setPending(null)
       setText('')
-      await refresh(id)
+      return await refresh(id)
     } catch (caught) {
-      // El mensaje puede haberse persistido antes del fallo del proveedor.
       try {
-        await refresh(id)
+        const current = await refresh(id)
+        if (answered(current, turn)) {
+          setPending(null)
+          setText('')
+          return current
+        }
       } catch {
         /* Conservar la vista y el reintento original. */
       }
