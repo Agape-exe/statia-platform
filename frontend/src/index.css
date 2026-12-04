@@ -1765,6 +1765,59 @@ summary {
   font-size: 12px;
   color: var(--muted);
 }
+.narrated-result {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  line-height: 1.6;
+}
+.narrated-result h3,
+.narrated-result h4 {
+  margin: 18px 0 6px;
+  font-size: 15px;
+}
+.narrated-result .statistical-table {
+  background: var(--surface);
+}
+.narrated-result .statistical-chart {
+  max-width: 720px;
+  margin: 16px 0;
+}
+.narrated-result .statistical-chart img {
+  background: var(--surface);
+}
+.narration-missing {
+  font-style: italic;
+}
+.narration-details {
+  border-top: 1px solid var(--border);
+  margin-top: 20px;
+  padding-top: 12px;
+}
+.narration-details > summary {
+  cursor: pointer;
+  font-weight: 600;
+  min-height: 32px;
+}
+.narration-details[open] > summary {
+  margin-bottom: 8px;
+}
+.narration-details .analysis-component {
+  margin-top: 12px;
+}
+.narration-action {
+  margin: -6px 0 18px;
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+}
+@media (max-width: 600px) {
+  .narrated-result .statistical-chart {
+    max-width: 100%;
+  }
+  .narration-action .btn {
+    width: 100%;
+  }
+}
 .analysis-detail dl > div {
   margin: 8px 0;
 }

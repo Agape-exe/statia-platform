@@ -226,3 +226,43 @@ export const runStatus = {
   partial: 'Parcial',
   failed: 'Fallido',
 }
+/** Marcador {{tabla:N}} o {{grafico:N}} resuelto contra el resultado guardado. */
+export interface NarrationMarker {
+  kind: 'table' | 'chart'
+  component: number
+  index: number | null
+  name: string | null
+  caption: string
+  alt: string
+}
+export interface NarrationPart {
+  index: number
+  components: number[]
+  text: string
+  provider: 'gemini' | 'openai'
+  model: string
+  generated_at: string
+  attempts: number
+  validation: string[][]
+  repaired: ('markers' | 'failure_note' | 'closing')[]
+}
+/** Explicación redactada por el proveedor; las cifras pertenecen al resultado guardado. */
+export interface ResultNarration {
+  version: 1
+  status: 'in_progress' | 'complete'
+  plan: number[][]
+  parts_total: number
+  parts_done: number
+  markers: Record<string, NarrationMarker>
+  parts: NarrationPart[]
+  created_at: string
+  completed_at: string | null
+}
+export interface NarrationView {
+  message_id: string
+  run_id: string
+  status: ResultNarration['status']
+  parts_done: number
+  parts_total: number
+  narration: ResultNarration
+}

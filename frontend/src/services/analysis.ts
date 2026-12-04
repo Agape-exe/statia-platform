@@ -3,6 +3,7 @@ import type {
   AnalysisArtifact,
   AnalysisRun,
   ExecuteRequest,
+  NarrationView,
   ProcedureInfo,
 } from '../types/analysis'
 
@@ -37,6 +38,9 @@ export const analysisService = {
       `${base(projectId)}/analysis-runs?limit=50&offset=${offset}${conversationId ? `&conversation_id=${encodeURIComponent(conversationId)}` : ''}`,
     ),
   get: (projectId: string, id: string) => api<AnalysisRun>(run(projectId, id)),
+  /** Redacta y guarda la siguiente parte pendiente de la explicación narrada. */
+  narrate: (projectId: string, id: string) =>
+    api<NarrationView>(`${run(projectId, id)}/narration`, { method: 'POST' }),
   artifact: (projectId: string, runId: string, artifactId: string) =>
     api<Blob>(
       `${run(projectId, runId)}/artifacts/${encodeURIComponent(artifactId)}`,

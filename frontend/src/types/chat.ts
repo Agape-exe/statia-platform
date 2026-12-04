@@ -91,6 +91,7 @@ export interface Message {
     proposal_id?: string
     execution_request_id?: string
     execution_status?: string
+    narration?: import('./analysis').ResultNarration
   }
   generation?: Generation | null
 }

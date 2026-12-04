@@ -1,5 +1,7 @@
+import { Fragment, type ReactNode } from 'react'
 import Markdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
+import { splitNarration } from '../lib/narration'
 
 export function ChatMarkdown({ children }: { children: string }) {
   return (
@@ -31,5 +33,29 @@ export function ChatMarkdown({ children }: { children: string }) {
         {children}
       </Markdown>
     </div>
+  )
+}
+
+/**
+ * Prosa Markdown con recursos insertados: cada marcador {{tabla:N}} o {{grafico:N}} se
+ * sustituye por el componente que devuelve `renderMarker`. Sin HTML crudo ni innerHTML.
+ */
+export function NarrationMarkdown({
+  text,
+  renderMarker,
+}: {
+  text: string
+  renderMarker: (key: string) => ReactNode
+}) {
+  return (
+    <>
+      {splitNarration(text).map((segment, index) =>
+        segment.kind === 'text' ? (
+          <ChatMarkdown key={index}>{segment.value}</ChatMarkdown>
+        ) : (
+          <Fragment key={index}>{renderMarker(segment.key)}</Fragment>
+        ),
+      )}
+    </>
   )
 }
