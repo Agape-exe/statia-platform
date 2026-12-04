@@ -76,7 +76,8 @@ def test_distribution_shape_reports_skewness_peaks_and_outliers():
 
 
 def test_engine_stores_scatter_descriptor_and_evaluates_association_shape():
-    rows = "".join(f"{i},A,{i * 0.5 + (i % 3) * 0.1}\n" for i in range(40))
+    # Medida no consecutiva: un entero 0..N-1 en orden de archivo es un índice de filas.
+    rows = "".join(f"{i * 1.5},A,{i * 0.5 + (i % 3) * 0.1}\n" for i in range(40))
     job = job_for(("cantidad,estrato,otra\n" + rows).encode(), procedure="correlation", methods=["pearson"])
     result, charts = calculate(job)
     component = result["components"][0]

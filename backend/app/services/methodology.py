@@ -103,6 +103,10 @@ def validate_methodology(plan, column_for, context=None):
         numeric = [c for c in columns if c['physical_type'] == 'numeric' and not c['possible_identifier'] and not c['possible_temporal']]
         varying = [c for c in numeric if 'min' not in c or c.get('min') != c.get('max')]
         measures = [(v, c) for v, c in zip(step.variables, columns) if v.role not in ('group', 'time', 'pair_id')]
+        for v, c in zip(step.variables, columns):
+            if v.role == 'group' and c['statistical_type'] == 'quantitative':
+                raise PlanningError('variable_type', f'«{v.column}» es una medida cuantitativa ({c.get("type_evidence") or "perfil cuantitativo"}). '
+                                    'No la uses como agrupación ni la conviertas en grupos; propón un análisis de asociación entre medidas.')
         if step.procedure == 'correlation' and len({_key(v) for v, c in measures if c in varying}) < 2:
             raise PlanningError('variable_type', 'Cada correlación requiere dos variables numéricas distintas, sin identificadores ni años.')
         if step.procedure == 'correlation' and any(c['statistical_type'] != 'quantitative' for _, c in measures):

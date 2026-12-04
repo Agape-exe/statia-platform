@@ -62,6 +62,7 @@ TARGETS = [
     "tests/test_statistics_additional.py",
     "tests/test_analysis_api.py",
     "tests/test_chart_shape.py",
+    "tests/test_variable_typing.py",
     "scripts",
 ]
 

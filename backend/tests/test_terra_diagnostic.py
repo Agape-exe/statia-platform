@@ -546,6 +546,10 @@ def test_saved_live_plans_preserve_evidence_and_unverified_outputs_require_scope
     case.context.pop("requested_count", None)
     for file in case.context["files"]:
         file.pop("candidates", None)
+        # La evidencia de tipificación y la estructura de unidades son posteriores.
+        file.pop("unit_structure", None)
+        for column in file.get("columns", []):
+            column.pop("type_evidence", None)
     for method in case.context["execution_methods"]:
         method.pop("output_products")
     assert diagnostic.digest(case.context) == metrics["context_sha256"]

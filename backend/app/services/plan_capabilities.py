@@ -405,7 +405,16 @@ def validate_products(plan, files=None, decisions=None, execution_components=Non
                     }
                     missing = measures - quantitative
                     if missing and missing <= pending:
-                        names = ", ".join(f"«{column}»" for _, _, column in sorted(missing))
+                        evidence = {
+                            (f["id"], f["metadata"].get("selected_sheet"), c["name"]): c.get("type_evidence")
+                            for f in files or []
+                            for c in f["metadata"].get("profile", {}).get("columns", [])
+                        }
+                        names = ", ".join(
+                            f"«{column}»" + (f" ({evidence[item].split(':')[0]})" if evidence.get(item) else "")
+                            for item in sorted(missing)
+                            for _, _, column in [item]
+                        )
                         raise PlanningError(
                             "measurement_scale", f"El producto «{text}» requiere confirmar la escala de {names}."
                         )

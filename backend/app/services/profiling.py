@@ -64,6 +64,64 @@ def temporal_value(value):
         return False
 
 
+IDENTIFIER_NAME = re.compile(r'(?:^|[\s_.-])[Ii][Dd](?:$|[\s_.-])|^id[A-Z]|[a-z]Id$|(?i:identificador|c[oó]digo|dni)')
+# Códigos habituales: pocos enteros no negativos hasta 10 (sexo 1/2, grupo 1-3, escala 1-5).
+CODE_MAX = 10
+# Puntajes de instrumentos: si son intervalo u ordinales es una decisión metodológica, no de los datos.
+SCALE_NAME = re.compile(r'(?i)puntaje|puntuaci[oó]n|score|escala|likert|[ií]tem')
+
+
+def row_index(original, numbers):
+    """Un entero consecutivo por fila en el orden del archivo es un índice de registros, no una medida."""
+    return (numbers is not None and len(original) >= 20 and None not in original
+            and all(v.is_integer() for v in numbers)
+            and all(b - a == 1 for a, b in zip(numbers, numbers[1:])))
+
+
+def plain(value):
+    return str(int(value)) if float(value).is_integer() else f'{value:.6g}'
+
+
+def numeric_evidence_for(numbers, unique, measurement, scale=False):
+    """Tipo estadístico deducible de los valores; solo los enteros cortos quedan ambiguos."""
+    low, high = min(numbers), max(numbers)
+    integers = all(v.is_integer() for v in numbers)
+    span = f'{unique} valores {"enteros" if integers else "distintos"} entre {plain(low)} y {plain(high)}'
+    if measurement:
+        return 'quantitative', f'{span}; el nombre indica una unidad de medida.'
+    if unique > 12:
+        return 'quantitative', f'{span}: más de 12 valores distintos, compatible con una medida cuantitativa.'
+    if unique < 2:
+        return 'categorical_or_ordinal', f'Un único valor ({plain(low)}): constante, sin variación que analizar.'
+    if not integers and unique >= 3:
+        return 'quantitative', f'{span}, con decimales: los códigos de categoría son enteros.'
+    if scale and integers:
+        return 'categorical_or_ordinal', f'{span}: el nombre indica el puntaje de un instrumento; los datos no deciden si es una escala ordinal o una medida cuantitativa.'
+    code_like = integers and low >= 0 and high <= CODE_MAX
+    dense = integers and unique >= 3 and unique / (high - low + 1) >= 0.5
+    if dense and not code_like:
+        return 'quantitative', f'{span}, consecutivos y fuera del rango habitual de códigos (0-{CODE_MAX}): compatible con una medida discreta.'
+    return 'categorical_or_ordinal', f'{span}: pueden ser códigos de categoría, una escala ordinal o una medida discreta; los datos no lo deciden.'
+
+
+def identifier_structure(name, values, rows):
+    """Repeticiones de un identificador: evidencia de datos, no confirmación del diseño de muestreo."""
+    present = [v for v in values if v is not None and str(v).strip()]
+    distinct = len({str(v).strip() for v in present})
+    repeated = distinct < len(present)
+    detail = (f'«{name}» tiene {distinct} identificadores distintos en {len(present)} filas: '
+              + ('algunas unidades aparecen varias veces (posible medida repetida o agrupación).' if repeated
+                 else 'no se detectan repeticiones de la misma unidad.'))
+    return {'identifier': name, 'rows': rows, 'rows_with_identifier': len(present),
+            'distinct_identifiers': distinct, 'repeated': repeated, 'evidence': detail}
+
+
+def unit_structure(headers, rows, columns):
+    return [identifier_structure(headers[i], [r[i] for r in rows], len(rows))
+            for i, column in enumerate(columns)
+            if column['possible_identifier'] and not column['possible_temporal'] and column['missing'] < len(rows)]
+
+
 def table_profile(headers, records, settings, source='native'):
     if not headers or len(headers) > settings.max_columns:
         invalid(f'La tabla debe tener entre 1 y {settings.max_columns} columnas.')
@@ -105,13 +163,16 @@ def table_profile(headers, records, settings, source='native'):
         is_number = bool(values) and all(v is not None for v in numbers)
         year = bool(values) and bool(re.search(r'(^|_)(year|año|anio)(_|$)', name, re.I)) and is_number and all(v.is_integer() and 1000 <= v <= 3000 for v in numbers)
         temporal = year or (bool(values) and all(temporal_value(v) for v in values))
-        identifier = bool(values) and (bool(re.search(r'(^id$|_id$|^id_|identificador|c[oó]digo|dni)', name, re.I)) or
-            all(re.fullmatch(r'[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}', str(v), re.I) for v in values))
+        identifier = bool(values) and (bool(IDENTIFIER_NAME.search(name)) or
+            all(re.fullmatch(r'[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}', str(v), re.I) for v in values) or
+            row_index(original, numbers if is_number else None))
         physical = 'empty' if not values else 'boolean' if all(isinstance(v, bool) for v in values) else 'numeric' if is_number else 'text'
         mixed = bool(values) and any(numeric(v) is not None for v in values) and not is_number
         measurement = bool(re.search(r'(_mm|_cm|_kg|_g|length|depth|mass|longitud|masa|peso)(_|$)', name, re.I))
+        scale = bool(SCALE_NAME.search(name))
+        evidence = numeric_evidence_for(numbers, unique, measurement, scale) if is_number and not identifier and not temporal else None
         statistical = ('identifier' if identifier else 'temporal' if temporal else 'unknown' if not values else 'mixed' if mixed
-                       else 'quantitative' if is_number and (measurement or unique > 12) else 'categorical_or_ordinal' if unique <= 12 else 'categorical')
+                       else evidence[0] if evidence else 'categorical_or_ordinal' if unique <= 12 else 'categorical')
         column = {'name': name, 'physical_type': physical, 'statistical_type': statistical,
                   'source_representation': 'csv_text' if source == 'csv' else next(iter(origins[i])) if len(origins[i]) == 1 else 'native_mixed' if origins[i] else 'empty',
                   'inferred_type': 'mixed' if mixed else physical,
@@ -123,6 +184,7 @@ def table_profile(headers, records, settings, source='native'):
                               + ([f'{name}: {sum(ambiguous.values())} cadenas podrían indicar ausencia o categorías legítimas; se conservan hasta confirmar su significado.'] if ambiguous else [])
                               + ([f'{name}: mezcla números y texto no interpretable como número; no se convirtió ni descartó ese texto.'] if mixed else []),
                   'possible_temporal': temporal, 'sensitive': bool(SENSITIVE.search(name)),
+                  'type_evidence': evidence[1] if evidence else None,
                   'distribution': [{'value': value[:120], 'count': count} for (_, value), count in counts.most_common(5)]}
         if unique <= 20 and not column['sensitive'] and not identifier:
             column['levels'] = [{'value': value, 'count': count} for (_, value), count in counts.items()]
@@ -139,6 +201,7 @@ def table_profile(headers, records, settings, source='native'):
             'categorical_variables': [c['name'] for c in columns if c['statistical_type'] in ('categorical', 'categorical_or_ordinal')],
             'possible_identifiers': [c['name'] for c in columns if c['possible_identifier']],
             'possible_temporal_variables': [c['name'] for c in columns if c['possible_temporal']],
+            'unit_structure': unit_structure(headers, rows, columns),
             'samples': [dict(zip(headers, r)) for r in rows[:3]]}
 
 
