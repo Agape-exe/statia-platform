@@ -1,5 +1,17 @@
 # Sesión 5B — selector multiproveedor frontend
 
+**Actualización (sesión de interpretación, ver [informe](SESION_INTERPRETACION_REPORT.md)):**
+«Nuevo chat», «Crear conversación» y el historial crean con el predeterminado del
+catálogo (Terra; constante `DEFAULT_PROVIDER` si el catálogo no carga). Si el catálogo
+informa Terra deshabilitado o sin configurar, se abre «Nueva conversación · proveedor»
+con el motivo y Gemini preseleccionado: el usuario confirma explícitamente, sin creación
+silenciosa. Si el catálogo no carga, se solicita Terra y se muestra el error real del
+servidor. Una nueva finalidad conserva el proveedor de su conversación de origen. Las
+conversaciones existentes no cambian de proveedor sin la confirmación del selector.
+El aviso «Información compartida» y la confirmación de cambio indican que se envían
+descriptores agregados de gráficos y la evidencia del tipo de cada columna, nunca filas
+ni imágenes. Los apartados siguientes describen la sesión 5B original.
+
 Validación local: 17 de noviembre de 2026. **APTO para publicar el PR de 5B**,
 con el alcance frontend validado mediante simulaciones; no acredita Terra en producción.
 Rama: `feat/selector-proveedores-frontend`, creada desde `origin/develop` actualizado

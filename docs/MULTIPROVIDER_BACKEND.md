@@ -1,6 +1,27 @@
 # Backend multiproveedor (Sesión 5A)
 
-Gemini sigue siendo el predeterminado. Terra es una alternativa experimental de
+**Actualización (sesión de interpretación, ver [informe](SESION_INTERPRETACION_REPORT.md)):**
+Terra (OpenAI) es ahora el proveedor predeterminado de las conversaciones **nuevas**
+(`DEFAULT_PROVIDER = "openai"` en `providers.py`; `GET /assistant-providers`
+devuelve `default:"openai"`). Gemini sigue disponible y seleccionable. Reglas:
+
+- `POST /conversations` sin `provider` usa Terra. Si Terra está deshabilitado, sin
+  clave o bloqueado por el guard de rollback, responde 503 en español y propone elegir
+  Gemini. No hay fallback silencioso ni respuesta simulada.
+- Las conversaciones existentes conservan su `assistant_provider` guardado y solo
+  cambian por `PATCH /provider` con `expected_provider`. Una fila histórica sin el campo
+  se trata como Gemini, igual que antes.
+- Una nueva finalidad (`source_conversation_id`) conserva el proveedor de la
+  conversación de origen salvo que se envíe `provider` explícito.
+- El default SQL de `conversations.assistant_provider` sigue siendo `gemini` y no se
+  añade migración: el backend siempre envía `p_provider` explícito a
+  `create_provider_conversation`, y el guard de 008 exige que un backend legado solo vea
+  conversaciones Gemini. Cambiar ese default haría que el RPC legado creara chats Terra
+  sin comprobar disponibilidad ni la protección de rollback.
+
+El texto histórico siguiente describe la sesión 5A, cuando Gemini era el predeterminado.
+
+Terra era una alternativa experimental de
 planificación e interpretación, **no declarada preparada para producción**. Ambos usan
 el mismo contexto redactado, instrucciones, `AssistantReply`, `Plan`, referencias exactas,
 validadores metodológicos y numéricos, corrección semántica y persistencia. Solo Python
