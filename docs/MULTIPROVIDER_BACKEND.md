@@ -1,5 +1,14 @@
 # Backend multiproveedor (Sesión 5A)
 
+**Actualización (sesión del asistente natural, ver [informe](SESION_ASISTENTE_NATURAL_REPORT.md)):**
+el catálogo `GET /assistant-providers` ya no incluye el campo `experimental`; cada
+proveedor informa `{id,name,model,enabled,configured}`. Terra deja de presentarse como
+experimental por decisión de producto del usuario; `OPENAI_TERRA_ENABLED`, la
+disponibilidad y la protección de rollback 008 siguen siendo obligatorias. La
+migración aditiva 010 actualiza el texto del evento de selección para que no diga
+«experimental». El alcance de la validación documentada de Terra sigue siendo el de
+[su cierre](TERRA_VALIDATION_CLOSEOUT.md).
+
 **Actualización (sesión de interpretación, ver [informe](SESION_INTERPRETACION_REPORT.md)):**
 Terra (OpenAI) es ahora el proveedor predeterminado de las conversaciones **nuevas**
 (`DEFAULT_PROVIDER = "openai"` en `providers.py`; `GET /assistant-providers`
@@ -33,7 +42,7 @@ Configurar solo en backend, según `.env.example`:
 
 | Variable | Predeterminado | Alcance |
 | --- | --- | --- |
-| `OPENAI_TERRA_ENABLED` | `false` | Habilitación experimental explícita del servidor |
+| `OPENAI_TERRA_ENABLED` | `false` | Habilitación explícita del servidor |
 | `OPENAI_API_KEY` | vacío | Credencial secreta exclusivamente del backend |
 | `OPENAI_TIMEOUT_SECONDS` | 60 | Presupuesto completo por generación, entre 5 y 65 s |
 | `OPENAI_MAX_OUTPUT_TOKENS` | 12000 | Máximo de salida por solicitud, incluidos tokens de razonamiento; 256–16000 |
@@ -67,7 +76,7 @@ Todas las rutas requieren Bearer y pertenecen a `/projects/{project_id}`:
 
 | Operación | Contrato |
 | --- | --- |
-| `GET /assistant-providers` | `{default:"gemini", providers:[{id,name,model,experimental,enabled,configured}]}` |
+| `GET /assistant-providers` | `{default:"openai", providers:[{id,name,model,enabled,configured}]}` (5A incluía `experimental` y default Gemini) |
 | `POST /conversations` | Añade `provider:"gemini"|"openai"`, opcional con default Gemini; conserva `source_conversation_id` |
 | `PATCH /conversations/{id}/provider` | `{provider:"openai",expected_provider:"gemini"}`; devuelve conversación actualizada |
 | `GET /conversations` y `GET /conversations/{id}` | Conversación incluye `assistant_provider` |

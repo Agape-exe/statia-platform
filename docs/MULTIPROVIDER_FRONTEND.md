@@ -1,5 +1,12 @@
 # Sesión 5B — selector multiproveedor frontend
 
+**Actualización (sesión del asistente natural, ver [informe](SESION_ASISTENTE_NATURAL_REPORT.md)):**
+el selector y la confirmación ya no muestran «Experimental»; el tipo `AssistantProvider`
+no tiene el campo `experimental`. El aviso «Información compartida» indica además que, al
+adjuntar un dataset, se envía un resumen descriptivo agregado de sus columnas (sin filas
+ni valores de identificadores o columnas sensibles). Los avisos (`warnings`) solo se
+muestran en propuestas de plan, y una pregunta ya formulada en la prosa no se repite.
+
 **Actualización (sesión de interpretación, ver [informe](SESION_INTERPRETACION_REPORT.md)):**
 «Nuevo chat», «Crear conversación» y el historial crean con el predeterminado del
 catálogo (Terra; constante `DEFAULT_PROVIDER` si el catálogo no carga). Si el catálogo

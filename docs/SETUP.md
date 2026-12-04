@@ -1,5 +1,12 @@
 # Configuración local
 
+Sesión del asistente natural: [informe](SESION_ASISTENTE_NATURAL_REPORT.md). Sin variables
+ni dependencias nuevas. Aplicar **una vez** la migración aditiva
+`supabase/migrations/202612040010_terra_provider_message.sql` después de 007 y 008 (se
+rechaza completa si falta 008). Solo reemplaza `record_provider_selection()` para que el
+evento de selección de Terra no diga «experimental»; no reescribe mensajes anteriores.
+Reiniciar API y Vite si no están en modo recarga. No se aplicaron migraciones remotas.
+
 Sesión de interpretación: [informe](SESION_INTERPRETACION_REPORT.md). Sin migraciones ni
 variables nuevas. Terra pasa a ser el proveedor predeterminado de conversaciones nuevas:
 para usarlo, configurar `OPENAI_TERRA_ENABLED=true` y `OPENAI_API_KEY` en el backend y
