@@ -98,6 +98,20 @@ def test_reuse_retry_more_review_and_execute(local):
     assert client.get(path).json()["messages"][-1]["metadata"]["review_proposal_ids"] == [last["id"]]
     assert not store.data["analysis_runs"] and last["status"] == "proposed"
     ready = execute(client, path, last)
+    rows = [
+        row
+        for component in store.data["analysis_runs"][-1]["result"]["components"]
+        for table in component["tables"]
+        for row in table["rows"]
+    ]
+    assert (
+        sum(
+            row["Frecuencia"]
+            for row in rows
+            if row.get("Variable / grupo") == "nivel" and row.get("N válido") == 90 and row.get("Ausentes") == 0
+        )
+        == 90
+    )
     decisions = {d["variable"]["column"]: d["statistical_type"] for d in ready["specification"]["decisions"]}
     assert decisions["nivel"] == "nominal" and decisions["nota"] == "continuous"
     for proposal in all_options:

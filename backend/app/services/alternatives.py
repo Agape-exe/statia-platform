@@ -39,6 +39,8 @@ def open_request(text, context):
 def signature(plan):
     methods = named_methods(plan)
     family = "association" if methods & {"chi_square", "fisher_exact"} else plan.procedure
+    if plan.procedure == "group_comparison" and methods & {"anova", "welch_anova", "kruskal"}:
+        family = "multiple_groups"
     if family == "exploratory":
         family = "descriptive"
     columns = tuple(sorted((key(v), v.role == "group") for v in plan.variables))
@@ -235,7 +237,7 @@ def shortlist(file, context, previous, valid, global_only):
             continue
         identity = signature(candidate)
         family = identity[0]
-        if identity in seen or counts.get(family, 0) >= 3:
+        if identity in seen or counts.get(family, 0) >= 4:
             continue
         try:
             bound = bind_confirmations(
@@ -292,7 +294,12 @@ async def recover_options(text, files, project, context, previous, valid, store,
             plan = candidates[index]
             family, _ = signature(plan)
             choices.setdefault(family, []).append(plan)
-    ranked = sorted(choices, key=lambda family: family in previous_families)
+    # Una asociación y un contraste responden a preguntas más distintas que dos
+    # comparaciones de medias. Al continuar, priorizar también el contraste ómnibus.
+    ranked = sorted(
+        choices,
+        key=lambda family: (family in previous_families, family == "multiple_groups" and "group_comparison" in choices),
+    )
     plans = [choices[family][0] for family in ranked[:limit]]
     if requested and not global_only and len(plans) < limit:
         for family in ranked:
