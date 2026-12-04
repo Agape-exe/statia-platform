@@ -200,10 +200,14 @@ export function ChatComposer({
           <summary>Información compartida con {providerName(provider)}</summary>
           <div className="privacy-content">
             <p>
-              Se envían mensajes y resúmenes de columnas. Evita información
-              personal o secretos. Los archivos completos permanecen en el
-              almacenamiento privado. Los mensajes anteriores siguen formando
-              parte del historial.
+              Se envían mensajes y resúmenes de columnas: tipo deducido con su
+              evidencia (número de valores distintos y rango) y repeticiones de
+              identificadores, sin sus valores. Al consultar resultados se
+              envían tablas agregadas y descriptores de la forma de los gráficos
+              (rangos, conteos por tramo, tendencia y atípicos), nunca filas ni
+              imágenes. Evita información personal o secretos. Los archivos
+              completos permanecen en el almacenamiento privado. Los mensajes
+              anteriores siguen formando parte del historial.
             </p>
             <label className="checkbox-label">
               <input

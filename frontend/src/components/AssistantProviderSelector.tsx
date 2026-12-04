@@ -88,8 +88,10 @@ export function ProviderDisclosure({
       {providerName(provider)} recibirá los próximos mensajes y el contexto
       compartido de esta conversación. Este contexto puede incluir historial
       anterior, perfiles de datasets, Contexto de tesis y resultados agregados.
-      Las muestras pequeñas conservan su ajuste. Los instrumentos PDF y DOCX
-      requieren autorización para el proveedor de destino.
+      Los resultados incluyen descriptores agregados de los gráficos, nunca
+      filas ni imágenes. Las muestras pequeñas conservan su ajuste. Los
+      instrumentos PDF y DOCX requieren autorización para el proveedor de
+      destino.
       {provider === 'openai' && ' Terra es experimental.'}
     </p>
   )
