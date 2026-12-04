@@ -63,7 +63,7 @@ class MemoryStore:
     async def remove_object(self, path):
         self.objects.pop(path, None)
 
-    async def download(self, path):
+    async def download(self, path, **kwargs):
         return self.objects[path]
 
     async def rpc(self, name, data):

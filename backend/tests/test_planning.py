@@ -214,7 +214,7 @@ def test_explicit_goal_is_not_lost_when_model_does_not_summarize_it(api):
 
 
 @pytest.mark.parametrize('answer', ['No', 'Continuar', 'No necesito agregar nada'])
-def test_reuse_short_no_goes_to_goal_without_gemini_or_previous_goal(answer, api):
+def test_reuse_short_no_starts_understanding_without_inheriting_previous_goal(answer, api):
     client, store, provider = api
     old = new(client, store)
     turn(client, old, action='instrument_no')
@@ -223,6 +223,7 @@ def test_reuse_short_no_goes_to_goal_without_gemini_or_previous_goal(answer, api
     old_messages = client.get(old).json()['messages']
     path = new(client, store)
     assert turn(client, path, action='reuse').status_code == 200
+    provider.replies.append(reply(response='Revisé penguins.csv.', suggested_stage='goal'))
     assert turn(client, path, content=answer).status_code == 200
     detail = client.get(path).json()
     assert detail['conversation']['current_stage'] == 'goal'
@@ -230,7 +231,7 @@ def test_reuse_short_no_goes_to_goal_without_gemini_or_previous_goal(answer, api
     assert 'penguins.csv' in detail['messages'][-1]['content']
     assert fid not in detail['messages'][-1]['content']
     assert 'Hola' not in detail['messages'][-1]['content']
-    assert not provider.contexts
+    assert len(provider.contexts) == 1 and provider.contexts[0][0]['interaction_mode'] == 'understanding'
     assert len(store.objects) == 1 and detail['files'][0]['id'] == fid
     assert client.get(old).json()['messages'] == old_messages
 
@@ -268,11 +269,11 @@ def test_multiple_recommendations_can_select_one_without_deciding_others(api):
                              reply(proposals=replace_file_ids(alternatives(), fid), suggested_stage='proposal', detected_goal='Explorar morfología')])
     assert turn(client, path, content='No conozco el dataset. Recomiéndame los análisis más apropiados y alternativas.').status_code == 200
     detail = client.get(path).json()
-    assert len(detail['proposals']) == 4
-    assert provider.contexts[1][1]  # Una sola propuesta se corrigió, sin producir plantillas ficticias.
+    assert len(detail['proposals']) == 3
+    assert len(provider.contexts) == 1
     choice = detail['proposals'][2]['id']
     assert client.patch(path + '/proposals/' + choice, json={'status': 'accepted'}).status_code == 200
-    assert [p['status'] for p in client.get(path).json()['proposals']] == ['proposed', 'proposed', 'accepted', 'proposed']
+    assert [p['status'] for p in client.get(path).json()['proposals']] == ['proposed', 'proposed', 'accepted']
 
 
 def test_human_text_uses_names_and_keeps_internal_references(api):
@@ -289,7 +290,7 @@ def test_human_text_uses_names_and_keeps_internal_references(api):
     assert 'penguins.csv' in content['metadata']['questions'][0]
 
 
-def test_reuse_yes_allows_information_then_deterministic_continue(api):
+def test_reuse_yes_allows_information_then_understanding(api):
     client, store, provider = api
     old = new(client, store)
     turn(client, old, action='instrument_no')
@@ -298,9 +299,11 @@ def test_reuse_yes_allows_information_then_deterministic_continue(api):
     turn(client, path, action='reuse')
     assert turn(client, path, content='Sí').status_code == 200
     assert 'información adicional' in client.get(path).json()['messages'][-1]['content']
-    assert turn(client, path, content='Continuar').status_code == 200
+    provider.replies.append(reply(suggested_stage='goal'))
+    assert turn(client, path, content='La muestra corresponde a un solo periodo.').status_code == 200
     assert client.get(path).json()['conversation']['current_stage'] == 'goal'
-    assert not provider.contexts
+    assert provider.contexts[-1][0]['interaction_mode'] == 'understanding'
+    assert 'un solo periodo' in provider.contexts[-1][0]['history'][-1]['content']
 
 
 def test_accepted_legacy_proposals_are_not_rewritten_or_reinterpreted(api):
