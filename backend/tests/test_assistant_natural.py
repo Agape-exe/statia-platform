@@ -503,3 +503,25 @@ def test_chart_denial_scoped_to_other_variables_is_allowed():
         with pytest.raises(PlanningError) as error:
             validate_explanation(text, context)
         assert error.value.category == "chart_inventory"
+
+
+@pytest.mark.parametrize(
+    "question, reads",
+    [
+        ("compara los histogramas", True),
+        ("hay atípicos en CGPA", True),
+        ("qué dicen los diagramas de caja", True),
+        ("cuál es la mediana de CGPA", True),
+        ("Prepara un plan para una `t de Welch` que contraste el promedio de `medicion` según `grupo`", False),
+        ("quiero un histograma de CGPA", False),
+        ("genera otro gráfico de CGPA", False),
+        ("compara la media de CGPA entre géneros", False),
+        ("analiza la distribución de CGPA por género", False),
+    ],
+)
+def test_saved_result_question_never_hides_a_new_request(question, reads):
+    from app.services.analysis_context import saved_result_question
+
+    results = [{"components": [{"charts": [{"x": "CGPA"}, {"y": "CGPA"}, {"x": "medicion"}]}]}]
+    assert saved_result_question(question, results) is reads
+    assert saved_result_question(question, []) is False  # Sin resultados guardados no hay nada que leer.

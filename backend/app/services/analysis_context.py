@@ -73,7 +73,9 @@ def visual_question(question):
 # Pedir algo nuevo nunca es leer un resultado guardado.
 NEW_WORK = re.compile(
     r"\b(?:gener\w*|crea\w*|calcul\w*|prop[oó]n\w*|haz|hagamos|realiza\w*|ejecut\w*|quiero|necesito|deseo"
-    r"|me gustar[ií]a|agreg\w*|añad\w*|anad\w*|inclu\w*|otr[oa]s?|nuev[oa]s?|recomi\w*|sugi\w*)\b",
+    r"|me gustar[ií]a|agreg\w*|añad\w*|anad\w*|inclu\w*|otr[oa]s?|nuev[oa]s?|recomi\w*|sugi\w*"
+    r"|prepar\w*|planific\w*|plan(?:es)?|pruebas?|test|contrast\w*|analiz\w*|estim\w*|report\w*|aplic\w*"
+    r"|obt[eé]n\w*|ajust\w*|modela\w*|estudi\w*|investig\w*|repit\w*|vuelve|rehaz\w*)\b",
     re.I,
 )
 CHART_REFERENCE = re.compile(
@@ -107,7 +109,9 @@ def saved_result_question(question, results):
         if chart.get(axis)
     }
     words = {word.casefold() for word in re.findall(r"[\w-]+", question)}
-    return bool(RESULT_FEATURE.search(question) and charted & words)
+    # «entre géneros», «por grupo», «según»: una comparación por grupos es un análisis, no una lectura.
+    grouped = re.search(r"\b(?:entre|por|seg[uú]n)\b", question, re.I)
+    return bool(RESULT_FEATURE.search(question) and charted & words and not grouped)
 
 
 HISTORICAL_SHAPE = (
