@@ -32,8 +32,8 @@ def reply_schema_openai(node):
 
 
 MESSAGES = {
-    "disabled": "El acceso experimental a Terra está deshabilitado en el servidor.",
-    "not_configured": "Falta configurar OPENAI_API_KEY exclusivamente en el backend.",
+    "disabled": "El acceso a Terra está deshabilitado en el servidor. Puedes elegir Gemini en el selector de proveedor.",
+    "not_configured": "Falta configurar OPENAI_API_KEY exclusivamente en el backend. Puedes elegir Gemini en el selector de proveedor.",
     "credentials": "OpenAI rechazó la credencial del backend.",
     "permissions": "OpenAI denegó el acceso al modelo o a esta operación.",
     "model": "El modelo Terra no está disponible para esta cuenta.",

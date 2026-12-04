@@ -10,7 +10,8 @@ from pydantic import ValidationError
 
 from app.core.auth import CurrentUser
 from app.models.chat import AssistantReply, ConversationCreate, Decision, FileRows, Plan, ProviderChange, Rename, Turn
-from app.services.providers import catalog, check_available, require_rollback_safety, session_for
+from app.services.providers import (DEFAULT_PROVIDER, catalog, check_available, check_default_available,
+                                    require_rollback_safety, session_for)
 from app.services.plan_capabilities import descriptive_warnings
 from app.services.gemini import validate_reply
 from app.services.conversation import ACTION_LABELS, linked_files, process_turn
@@ -45,15 +46,21 @@ async def list_conversations(project_id: UUID, user: CurrentUser):
 @router.post('/conversations', status_code=201, summary='Crear conversación con bienvenida y etapa inicial')
 async def create_conversation(project_id: UUID, body: ConversationCreate, user: CurrentUser, request: Request):
     await project_for(user, project_id)
+    provider = body.provider
     if body.source_conversation_id:
         source = await conversation_for(user, project_id, body.source_conversation_id)
         if not source.get('stage_data', {}).get('goal_change'):
             raise HTTPException(409, 'No hay una nueva finalidad pendiente en la conversación de origen.')
-    if body.provider != 'gemini':
-        check_available(body.provider, request.app.state)
-        await require_rollback_safety(user.store, body.provider)
+        # Una nueva finalidad conserva el destinatario elegido en su origen; no cambia sin acción del usuario.
+        provider = provider or source.get('assistant_provider', 'gemini')
+    if provider is None:
+        provider = DEFAULT_PROVIDER
+        check_default_available(request.app.state)
+    if provider != 'gemini':
+        check_available(provider, request.app.state)
+        await require_rollback_safety(user.store, provider)
     cid = await user.store.rpc('create_provider_conversation', {'p_project': str(project_id),
-        'p_source': str(body.source_conversation_id) if body.source_conversation_id else None, 'p_provider': body.provider})
+        'p_source': str(body.source_conversation_id) if body.source_conversation_id else None, 'p_provider': provider})
     return await user.store.one('conversations', {'id': cid})
 
 
@@ -145,6 +152,7 @@ async def send_turn(project_id: UUID, conversation_id: UUID, body: Turn, user: C
     execution_labels = EXECUTION_ACTIONS
     payload['display'] = body.content or execution_labels.get(body.action) or ACTION_LABELS[body.action]
     params = {'p_conversation': str(conversation_id), 'p_request': str(body.request_id)}
+    # Filas anteriores a la migración 007 eran Gemini; el predeterminado nuevo no se les aplica.
     selected = conversation.get('assistant_provider', 'gemini')
     await require_rollback_safety(user.store, selected)
     provider = session_for(selected, request.app.state)

@@ -45,6 +45,49 @@ def ready(client, store):
     return path, fid
 
 
+def test_new_conversations_default_to_terra_and_keep_saved_provider(api):
+    client, store, gemini = api
+    calls = terra(client, [reply()])
+    created = client.post(f"/projects/{store.project_id}/conversations", json={})
+    assert created.status_code == 201 and created.json()["assistant_provider"] == "openai"
+    path = f"/projects/{store.project_id}/conversations/{created.json()['id']}"
+    assert turn(client, path, action="instrument_no").status_code == 200
+    attach_dataset(client, path)
+    assert turn(client, path, content="Comprende los datos").status_code == 200
+    assert client.get(path).json()["messages"][-1]["metadata"]["generation"]["provider"] == "openai"
+    assert len(calls) == 1 and not gemini.contexts
+    # Una conversación guardada con Gemini no cambia al nuevo predeterminado.
+    legacy = new(client, store)
+    assert client.get(legacy).json()["conversation"]["assistant_provider"] == "gemini"
+
+
+@pytest.mark.parametrize("enabled,key", [(False, "test"), (True, "")])
+def test_default_terra_unavailable_is_explicit_without_fallback(api, enabled, key):
+    client, store, _ = api
+    settings = client.app.state.settings
+    settings.openai_terra_enabled = enabled
+    settings.openai_api_key = type(settings.openai_api_key)(key)
+    before = copy.deepcopy(store.data)
+    response = client.post(f"/projects/{store.project_id}/conversations", json={})
+    assert response.status_code == 503
+    assert "proveedor predeterminado, no está disponible" in response.json()["detail"]
+    assert "Gemini" in response.json()["detail"]
+    assert store.data == before
+    explicit = client.post(f"/projects/{store.project_id}/conversations", json={"provider": "gemini"})
+    assert explicit.status_code == 201 and explicit.json()["assistant_provider"] == "gemini"
+
+
+def test_new_goal_conversation_keeps_source_provider(api):
+    client, store, _ = api
+    terra(client, [])
+    path, _ = ready(client, store)
+    assert select(client, path, "openai").status_code == 200
+    source = store.data["conversations"][0]
+    source["stage_data"] = {**source.get("stage_data", {}), "goal_change": {"goal": "Otra finalidad", "reason": "x"}}
+    created = client.post(f"/projects/{store.project_id}/conversations", json={"source_conversation_id": source["id"]})
+    assert created.status_code == 201 and created.json()["assistant_provider"] == "openai"
+
+
 def test_default_and_legacy_conversations_use_gemini(api):
     client, store, gemini = api
     path, _ = ready(client, store)
@@ -121,7 +164,7 @@ def test_catalog_has_only_safe_configuration_and_requires_project_access(api):
     terra(client, [])
     response = client.get(f"/projects/{store.project_id}/assistant-providers")
     assert response.status_code == 200
-    assert response.json()["default"] == "gemini"
+    assert response.json()["default"] == "openai"
     assert "credencial-sintetica" not in response.text and "gemini-sintetica" not in response.text
     assert "credencial-sintetica" not in repr(client.app.state.settings)
     assert client.get(f"/projects/{uuid4()}/assistant-providers").status_code == 404

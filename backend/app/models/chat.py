@@ -13,7 +13,8 @@ class StrictModel(BaseModel):
 
 class ConversationCreate(StrictModel):
     source_conversation_id: UUID | None = None
-    provider: ProviderId = 'gemini'
+    # None: Terra por defecto o, para una nueva finalidad, el proveedor de la conversación de origen.
+    provider: ProviderId | None = None
 
 
 class ProviderChange(StrictModel):

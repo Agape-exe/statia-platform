@@ -11,7 +11,11 @@ import {
 import { chatService } from '../services/chat'
 import { ApiError } from '../lib/api'
 import { visibleChatText } from '../lib/chat-text'
-import { messageProvenance, providerName } from '../lib/assistant-provider'
+import {
+  messageProvenance,
+  providerAvailability,
+  providerName,
+} from '../lib/assistant-provider'
 import {
   AssistantProviderSelector,
   ProviderDisclosure,
@@ -20,6 +24,7 @@ import type {
   AssistantProviderCatalog,
   AssistantProviderId,
 } from '../types/chat'
+import { DEFAULT_PROVIDER } from '../types/chat'
 import type { Project } from '../types/project'
 import {
   stageLabel,
@@ -69,7 +74,11 @@ export function StatisticalChat({ project }: { project: Project }) {
     useState<AssistantProviderId | null>(null)
   const [providerUncertain, setProviderUncertain] = useState(false)
   const [creatingWithProvider, setCreatingWithProvider] = useState(false)
-  const [newProvider, setNewProvider] = useState<AssistantProviderId>('gemini')
+  const [newProvider, setNewProvider] =
+    useState<AssistantProviderId>(DEFAULT_PROVIDER)
+  const [defaultUnavailable, setDefaultUnavailable] = useState<string | null>(
+    null,
+  )
   const [rename, setRename] = useState<string | null>(null)
   const [removing, setRemoving] = useState(false)
   const [reuseIds, setReuseIds] = useState<string[]>([])
@@ -256,7 +265,32 @@ export function StatisticalChat({ project }: { project: Project }) {
     }
   }
 
-  const create = (source?: string, provider: AssistantProviderId = 'gemini') =>
+  const defaultProvider = providerCatalog?.default ?? DEFAULT_PROVIDER
+  // Sin fallback silencioso: si el predeterminado no está disponible, se pide elegir.
+  const defaultStatus = providerCatalog?.providers.find(
+    (item) => item.id === defaultProvider,
+  )
+  const openCreation = (unavailable: string | null = null) => {
+    setError(null)
+    setDefaultUnavailable(unavailable)
+    setNewProvider(
+      unavailable || !canChooseProvider(defaultProvider)
+        ? 'gemini'
+        : defaultProvider,
+    )
+    setCreatingWithProvider(true)
+  }
+  const quickCreate = () => {
+    if (defaultStatus && (!defaultStatus.enabled || !defaultStatus.configured))
+      return openCreation(
+        `${providerName(defaultProvider)}, el proveedor predeterminado, no está disponible (${providerAvailability(defaultStatus).toLowerCase()}). Elige otro proveedor para crear la conversación.`,
+      )
+    void create(undefined, defaultProvider)
+  }
+  const create = (
+    source?: string,
+    provider: AssistantProviderId = defaultProvider,
+  ) =>
     perform(async () => {
       const conversation = await chatService.create(
         project.id,
@@ -798,7 +832,7 @@ export function StatisticalChat({ project }: { project: Project }) {
           onClose={() => setHistoryOpen(false)}
           onCreate={() => {
             if (compact) setHistoryOpen(false)
-            void create()
+            quickCreate()
           }}
           onSelect={(id) => {
             if (compact) setHistoryOpen(false)
@@ -852,18 +886,14 @@ export function StatisticalChat({ project }: { project: Project }) {
             aria-label="Elegir proveedor para nuevo chat"
             title="Elegir proveedor para nuevo chat"
             disabled={disabled}
-            onClick={() => {
-              setError(null)
-              setNewProvider('gemini')
-              setCreatingWithProvider(true)
-            }}
+            onClick={() => openCreation()}
           >
             <ChevronDown size={17} />
           </button>
           <button
             className="btn secondary"
             disabled={disabled}
-            onClick={() => create()}
+            onClick={quickCreate}
           >
             <MessageSquarePlus size={17} />
             Nuevo chat
@@ -901,7 +931,7 @@ export function StatisticalChat({ project }: { project: Project }) {
             <button
               className="btn primary"
               disabled={disabled}
-              onClick={() => create()}
+              onClick={quickCreate}
             >
               Crear conversación
             </button>
@@ -1379,7 +1409,12 @@ export function StatisticalChat({ project }: { project: Project }) {
                       <button
                         className="btn primary"
                         disabled={disabled || !!pending}
-                        onClick={() => create(conversation.id)}
+                        onClick={() =>
+                          create(
+                            conversation.id,
+                            conversation.assistant_provider,
+                          )
+                        }
                       >
                         Crear chat para la nueva finalidad
                       </button>
@@ -1491,6 +1526,7 @@ export function StatisticalChat({ project }: { project: Project }) {
           onClose={() => setCreatingWithProvider(false)}
         >
           {error && <Alert>{error.message}</Alert>}
+          {defaultUnavailable && <Alert>{defaultUnavailable}</Alert>}
           <AssistantProviderSelector
             {...providerSelectorProps}
             label="Proveedor de la nueva conversación"
@@ -1504,8 +1540,8 @@ export function StatisticalChat({ project }: { project: Project }) {
             <ProviderDisclosure provider={newProvider} />
           ) : (
             <p>
-              Gemini es el proveedor predeterminado. También puedes crear un
-              chat directamente con «Nuevo chat».
+              Gemini sigue disponible. El predeterminado de «Nuevo chat» es{' '}
+              {providerName(defaultProvider)}.
             </p>
           )}
           <p>Crear la conversación no envía mensajes al proveedor.</p>
