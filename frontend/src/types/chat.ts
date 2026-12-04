@@ -7,7 +7,6 @@ export interface AssistantProvider {
   id: AssistantProviderId
   name: string
   model: string
-  experimental: boolean
   enabled: boolean
   configured: boolean
 }

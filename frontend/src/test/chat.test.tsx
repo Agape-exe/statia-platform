@@ -138,7 +138,6 @@ beforeEach(() => {
         id: 'gemini',
         name: 'Gemini',
         model: 'gemini-test',
-        experimental: false,
         enabled: true,
         configured: true,
       },

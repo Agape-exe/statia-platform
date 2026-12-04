@@ -310,7 +310,6 @@ Object.assign(chatService, {
         model: 'proveedor-simulado',
         enabled: true,
         configured: true,
-        experimental: false,
       },
       {
         id: 'openai',
@@ -318,7 +317,6 @@ Object.assign(chatService, {
         model: 'proveedor-simulado',
         enabled: true,
         configured: true,
-        experimental: true,
       },
     ],
   }),

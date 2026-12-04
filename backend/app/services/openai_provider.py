@@ -1,4 +1,4 @@
-"""Responses API experimental, sin herramientas, fallback, redirecciones ni reintentos."""
+"""Terra mediante Responses API, sin herramientas, fallback, redirecciones ni reintentos."""
 
 import asyncio
 import json
