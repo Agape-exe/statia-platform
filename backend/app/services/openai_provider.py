@@ -171,7 +171,9 @@ class OpenAIProvider:
                         "reasoning_tokens": (raw.get("output_tokens_details") or {}).get("reasoning_tokens"),
                     }
                 reply = parse_reply(
-                    data, context.get("interaction_mode"), validate_plans_separately="proposal_limit" in context
+                    data,
+                    context.get("interaction_mode"),
+                    validate_plans_separately="proposal_limit" in context or bool(context.get("catalog_recovery")),
                 )
             category = "completed"
             return reply

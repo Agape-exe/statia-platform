@@ -184,9 +184,9 @@ async def send_turn(project_id: UUID, conversation_id: UUID, body: Turn, user: C
                 if request.app.state.analysis_lock.locked():
                     raise HTTPException(409, 'El motor está ocupado. Reintenta la misma solicitud en un momento.')
                 async with request.app.state.analysis_lock:
-                    result = await process_turn(user.store, project, conversation, body, files, provider, request.app.state.settings)
+                    result = await process_turn(user.store, project, conversation, body, files, provider, request.app.state.settings, request.app.state.analysis_lock)
             else:
-                result = await process_turn(user.store, project, conversation, body, files, provider, request.app.state.settings)
+                result = await process_turn(user.store, project, conversation, body, files, provider, request.app.state.settings, request.app.state.analysis_lock)
         title_completed_activity(conversation, body, result)
         result.setdefault('metadata', {})['reply_to_request_id'] = str(body.request_id)
         result['metadata']['selected_provider'] = selected
@@ -214,9 +214,12 @@ async def decide(project_id: UUID, conversation_id: UUID, proposal_id: UUID, bod
     if body.status == 'accepted':
         try:
             plan = Plan.model_validate(proposal['analysis_plan'])
+            from app.services.variable_types import check_study_revision
+            project = await project_for(user, project_id)
+            await check_study_revision(plan, user.store, project)
             files = await linked_files(user.store, conversation)
             validate_reply(AssistantReply(response='Validación del plan', suggested_stage='proposal', proposals=[plan]),
-                           files, await project_for(user, project_id), conversation.get('stage_data', {}))
+                           files, project, conversation.get('stage_data', {}))
             from app.services.requested_scope import proposal_scope, validate_plan_scope
             scope = await proposal_scope(user.store, proposal, conversation.get('stage_data', {}).get('requested_scope'))
             validate_plan_scope(plan, scope, files)

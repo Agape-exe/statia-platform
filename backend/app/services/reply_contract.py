@@ -14,6 +14,8 @@ def parse_assistant_reply(text, interaction_mode=None, *, validate_plans_separat
     data = json.loads(text)
     if isinstance(data, dict) and isinstance(data.get("proposals"), list):
         for plan in data["proposals"]:
+            if isinstance(plan, dict):
+                plan.pop("catalog_exploration", None)
             if not isinstance(plan, dict) or not isinstance(plan.get("expected_outputs"), list):
                 continue
             for i, item in enumerate(plan["expected_outputs"]):

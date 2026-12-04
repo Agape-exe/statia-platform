@@ -10,6 +10,7 @@ import re
 from app.models.chat import AssistantReply
 from app.services.conversation_text import (
     action_of,
+    asks_for_options,
     independent_proposal,
     informational_mode,
     proposal_limit,
@@ -311,13 +312,12 @@ def requested_scope(conversation, messages, turn, files=()):
         filters, ambiguous_filter = explicit_filters(literal, files) if not informational_mode(literal) else ([], False)
         mentioned = mentioned or bool(methods or excluded_methods or filters or ambiguous_filter)
         uncertain = uncertain or ambiguous_filter
+        constrained = bool(count or mentioned or asks_for_options(message["content"]))
         constraints = (
-            {name for name, pattern in EXCLUSIONS.items() if re.search(pattern, literal)}
-            if count or mentioned
-            else set()
+            {name for name, pattern in EXCLUSIONS.items() if re.search(pattern, literal)} if constrained else set()
         )
         exclusions = " ".join(negative)
-        if count or mentioned:
+        if constrained:
             for name, pattern in {
                 "no_filters": r"\bfiltros\b",
                 "no_groups": r"\bagrupaci(?:on|ones)\b",

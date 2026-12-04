@@ -55,6 +55,7 @@ CATALOG = {
                 "no_intervals",
                 "numeric_summary",
                 "valid_n",
+                "missing_n",
                 "mean",
                 "median",
                 "sample_sd",

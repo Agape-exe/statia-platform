@@ -292,8 +292,12 @@ class Prepared:
     filtered_out: int
 
 
-def prepare(file, data, spec, settings):
-    profile, records = original_table(file, data, settings)
+def prepare(file, data, spec, settings, *, original=None):
+    if original is None:
+        profile, records = original_table(file, data, settings)
+    else:
+        profile, rows = original
+        records = [row.copy() for row in rows]
     columns = {c["name"]: c for c in profile["columns"]}
     decisions = {d.variable.column: d for d in spec.decisions if d.variable.file_id == file["id"]}
     candidate_tokens = {v.strip().casefold() for v in settings.missing_value_markers.split(",") if v.strip()}

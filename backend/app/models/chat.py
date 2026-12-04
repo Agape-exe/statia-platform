@@ -109,6 +109,7 @@ class AnalysisComponent(StrictModel):
 class TypeConfirmation(StrictModel):
     variable: Variable
     statistical_type: Literal['continuous', 'discrete']
+    research_revision: int | None = Field(default=None, ge=1, exclude_if=lambda value: value is None)
 
 
 class Plan(StrictModel):
@@ -125,12 +126,23 @@ class Plan(StrictModel):
     expected_outputs: list[str] = Field(min_length=1, max_length=12)
     joins: list[Join] = Field(default_factory=list, max_length=5)
     methodology_confirmed: bool = False
+    # Solo el servidor puede proponer una exploración con supuestos explícitos.
+    # Omitir el valor por defecto conserva las huellas de planes históricos.
+    catalog_exploration: bool = Field(default=False, exclude_if=lambda value: not value)
     # Campos aditivos en JSONB: los planes previos mantienen su representación.
     comparison: Comparison | None = None
     components: list[AnalysisComponent] = Field(default_factory=list, max_length=4)
     filters: list[Selection] = Field(default_factory=list, max_length=6)
     # Decisiones explícitas del usuario, añadidas por el servidor; sin alterar perfiles.
     type_confirmations: list[TypeConfirmation] = Field(default_factory=list, max_length=40)
+
+    @property
+    def thesis_reviewable(self):
+        return self.methodology_confirmed or (
+            self.catalog_exploration and not self.joins and not self.components and not self.filters
+            and self.procedure in {'descriptive', 'correlation', 'group_comparison', 'inferential'}
+            and (not self.comparison or self.comparison.purpose == 'exploratory')
+        )
 
 
 class AssistantReply(StrictModel):

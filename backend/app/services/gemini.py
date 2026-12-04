@@ -148,9 +148,11 @@ quantitative ya prueban lectura numérica por Python: no exijas conversión manu
 Distingue missing confirmado/inferido de ambiguous_missing: no trates NA de una categoría
 como ausencia segura sin confirmar; year es temporal, no una medición continua.
 Para recommendations_requested usa los candidatos de cada hoja y execution_methods.
-Si el usuario delega, prefiere planes simples. Para describir medidas elige SOLO columnas
-de measures, role=outcome, sin agrupador, expected_outputs=[global]. Para describir categorías
-usa un plan separado, role=description y solo frequencies. No combines estas dos recetas.
+Para una petición abierta formula preguntas distintas vinculadas al objetivo y al contexto de tesis.
+Evita repetir previous_options. Considera descripción global, comparaciones y asociaciones
+categóricas o cuantitativas. Un descriptivo global puede combinar medidas y categorías
+sin agrupador. Usa global, valid_n y missing_n para toda la hoja y frequencies para categorías.
+Solo promete medias o DE explícitas en componentes exclusivamente cuantitativos.
 Para dos medidas considera pearson y correlation_coefficient. Para welch_t completa comparison:
 preferir effect_size.name=mean_difference, standardizer=none, definición diferencia de medias
 grupo 1 menos grupo 2, sin corrección, IC de la diferencia. Si eliges d/g documenta en
@@ -400,8 +402,8 @@ global_test es el contraste ómnibus, nunca la t de dos grupos. Usa t_statistic,
 mean_difference y p_value para dos medias. Un filtro de filas va en filters del plan, incluso
 para descriptivos con comparison=null. Declara la columna usada solo para selección con role=filter.
 Al recibir confirmed_variable_types del usuario, conserva su solicitud anterior y genera su propuesta con esas decisiones.
-Para un puntaje numérico ambiguo puedes proponer un resumen global condicionado a confirmar
-su escala en preparación. Una columna con pocos valores distintos también puede ser una medida.
+Para una escala incierta ofrece recuentos y frecuencias sin imponer orden. Reserva media y
+desviación para medidas acreditadas. Explica cualquier límite antes de aceptar el plan.
 """
 
 
@@ -420,7 +422,7 @@ class GeminiProvider:
         try:
             async with asyncio.timeout(GENERATION_BUDGET_SECONDS) as budget:
                 return await self._generate(prompt, context.get('interaction_mode'), deadline=budget.when(),
-                                            validate_plans_separately='proposal_limit' in context)
+                                            validate_plans_separately='proposal_limit' in context or bool(context.get('catalog_recovery')))
         except (TimeoutError, httpx.TimeoutException):
             raise diagnostic('timeout', 504) from None
 
@@ -540,7 +542,7 @@ def validate_plan(plan, files, project, context=None):
     tables = {(v.file_id, v.sheet) for v in plan.variables}
     if len(tables) > 1 and plan.procedure not in ('descriptive', 'exploratory') and not plan.joins:
         raise PlanningError('cross_table_relation', 'El análisis conjunto de tablas requiere una relación explícita justificada y confirmada. Puedes proponer exploraciones independientes.')
-    if project['project_type'] == 'thesis' and not plan.methodology_confirmed:
+    if project['project_type'] == 'thesis' and not plan.thesis_reviewable:
         raise PlanningError('essential_clarification', 'Solicita las aclaraciones metodológicas antes de proponer un plan de tesis.')
     from app.services.plan_capabilities import validate_products
     validate_products(plan, files)

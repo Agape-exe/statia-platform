@@ -2,7 +2,9 @@ from fastapi import HTTPException
 import re
 from pydantic import ValidationError
 
-from app.models.chat import AssistantReply
+from app.models.chat import AssistantReply, Plan
+from app.services.alternatives import global_request, open_request, recover_options
+from app.services.conversation_text import more_options
 from app.services.gemini import build_context, compact_context
 from app.services.conversation_text import ACTION_LABELS as ACTION_LABELS, asks_about_clarification, normalize, statistical_request, humanize_reply, independent_proposal, interaction_mode, proposal_limit, technical_details_requested
 from app.services.methodology import levels
@@ -71,7 +73,7 @@ def comparison_scope(conversation, turn, files):
     return state, result
 
 
-async def process_turn(store, project, conversation, turn, files, provider, settings):
+async def process_turn(store, project, conversation, turn, files, provider, settings, analysis_lock):
     from app.services.execution_preparation import bind_descriptive_scope, descriptive_request, normalized_preparation, preparation_turn, preparation_message_route, result_discussion
     preparation = normalized_preparation(conversation.get('stage_data', {}).get('execution_preparation'))
     alternative = await descriptive_request(store, conversation, turn) if turn.action == 'request_descriptive' else None
@@ -88,20 +90,36 @@ async def process_turn(store, project, conversation, turn, files, provider, sett
     action = turn.action
     normalized = normalize(turn.content)
     data = dict(conversation.get('stage_data', {}))
-    if data.get('awaiting_reuse_update') and action == 'message':
-        no_update = normalized in ('no', 'continuar', 'no gracias', 'no necesito agregar nada', 'no necesito añadir nada', 'no necesito agregar informacion')
+    if action == 'message' and normalized == 'hagamoslo':
+        rows = await store.rows('analysis_proposals', {'conversation_id': conversation['id']}, order='created_at.desc')
+        if rows:
+            latest = rows[0].get('source_message_id')
+            ids = [p['id'] for p in rows if p.get('source_message_id') == latest and p['status'] == 'proposed']
+            if ids:
+                prompt = ('Revisa y acepta esta propuesta para continuar.' if len(ids) == 1
+                          else 'Elige la propuesta que deseas revisar y aceptar.')
+                result = static_result(conversation, stage, prompt)
+                result['metadata']['review_proposal_ids'] = ids
+                return result
+    reuse_pending = data.get('awaiting_reuse_update') or data.get('adding_reuse_context')
+    if reuse_pending and action == 'message':
+        no_update = normalized in ('no', 'continuar', 'no gracias', 'no necesito agregar nada', 'no necesito anadir nada', 'no necesito agregar informacion')
         yes_update = normalized in ('si', 'si necesito', 'si quiero agregar informacion')
         data['awaiting_reuse_update'] = False
+        adding = data.pop('adding_reuse_context', False)
         conversation = {**conversation, 'stage_data': data}
-        names = ', '.join(file.get('original_name', 'archivo de datos') for file in files)
-        if no_update:
-            if not any(file['file_role'] == 'dataset' for file in files):
-                return static_result(conversation, 'upload_dataset', f'Utilizaremos nuevamente {names}. Adjunta ahora los datasets que deseas analizar.')
-            return static_result(conversation, 'goal', f'Perfecto, utilizaremos nuevamente {names}. ¿Qué análisis estadístico deseas realizar con estos datos? Si no lo sabes, puedo recomendarte alternativas.')
+        has_dataset = any(file['file_role'] == 'dataset' for file in files)
         if yes_update:
-            conversation['stage_data']['awaiting_reuse_update'] = True
-            return static_result(conversation, 'understanding', f'Utilizaremos {names}. Puedes escribir la información adicional o adjuntar archivos; después indícanos qué deseas analizar.')
-    elif data.get('awaiting_reuse_update') and action in ('files_ready', 'keep_goal'):
+            data['adding_reuse_context'] = True
+            return static_result(conversation, 'understanding' if has_dataset else 'upload_dataset',
+                                 'Escribe la información adicional o adjunta archivos. Cuando termines, continúa con la comprensión.')
+        if no_update or adding:
+            if not has_dataset:
+                return static_result(conversation, 'upload_dataset', 'Adjunta el dataset para continuar con la comprensión.')
+            action = 'files_ready'
+            turn = turn.model_copy(update={'action': action})
+    elif reuse_pending and action in ('files_ready', 'keep_goal'):
+        data.pop('adding_reuse_context', None)
         conversation = {**conversation, 'stage_data': {**data, 'awaiting_reuse_update': False}}
     if action == 'message' and stage == 'instrument':
         if normalized in ('si', 'si tengo'):
@@ -128,11 +146,14 @@ async def process_turn(store, project, conversation, turn, files, provider, sett
             raise HTTPException(404, 'Uno de los archivos no pertenece a este proyecto o ya no existe.')
         if len({f['id'] for f in selected + files}) > settings.max_conversation_files:
             raise HTTPException(422, 'Se alcanzó el límite de archivos de la conversación.')
-        state = {**conversation, 'stage_data': {**conversation.get('stage_data', {}), 'awaiting_reuse_update': True}}
-        names = ', '.join(f.get('original_name', 'archivo de datos') for f in selected)
-        return static_result(state, 'understanding' if any(f['file_role'] == 'dataset' for f in selected + files) else 'upload_dataset',
-                             f'Utilizaremos nuevamente {names}, sin duplicar los archivos. ¿Necesitas añadir o actualizar información?',
-                             link_ids=requested)
+        data.pop('adding_reuse_context', None)
+        state = {**conversation, 'stage_data': {**data, 'awaiting_reuse_update': True}}
+        linked = {f['id'] for f in files}
+        result = static_result(state, 'understanding' if any(f['file_role'] == 'dataset' for f in selected + files) else 'upload_dataset',
+                               '¿Necesitas añadir o actualizar información antes de continuar?',
+                               link_ids=[fid for fid in dict.fromkeys(requested) if fid not in linked])
+        result['metadata']['reuse_question'] = True
+        return result
     if action == 'instruments_done':
         if stage != 'upload_instrument':
             raise HTTPException(409, 'Esta conversación no está esperando instrumentos.')
@@ -227,10 +248,33 @@ async def process_turn(store, project, conversation, turn, files, provider, sett
         result['metadata']['interaction_mode'] = mode
         return result
     research = await current_context(store, project)
+    from app.services.variable_types import study_confirmations
+    decisions = study_confirmations(research, files, data.get('confirmed_variable_types', []))
     context = build_context(project, conversation, messages[-1:] if visual and discussion else messages,
                             [] if visual and discussion else files, turn, settings, analysis_results,
                             None if visual and discussion else research)
     context['interaction_mode'] = mode
+    if decisions:
+        context['confirmed_variable_types'] = decisions
+    # Las solicitudes de productos concretos conservan su contrato de planificación.
+    recover = plans_allowed and (global_request(turn.content) or (
+        open_request(turn.content, context) and (more_options(turn.content) or not (scope or {}).get('products'))
+    ))
+    previous = []
+    if recover and more_options(turn.content):
+        rows = await store.rows('analysis_proposals', {'conversation_id': conversation['id']}, order='created_at.desc')
+        for row in rows:
+            try:
+                previous.append(Plan.model_validate(row['analysis_plan']))
+            except ValidationError:
+                continue
+        allowed = {(f['file_id'], f.get('selected_sheet'), c['name']) for f in context['files'] for c in f.get('columns', [])}
+        context['previous_options'] = [
+            {'procedure': p.procedure, 'columns': [v.column for v in p.variables if (v.file_id, v.sheet, v.column) in allowed]}
+            for p in previous[:8]
+        ]
+    if recover:
+        context['catalog_recovery'] = True
     if mode in NON_PLANNING:
         context['recommendations_requested'] = False
     context['technical_details'] = technical_details_requested(turn.content)
@@ -303,7 +347,7 @@ async def process_turn(store, project, conversation, turn, files, provider, sett
                     steps = proposed.components if proposed.procedure == 'integral' else [proposed]
                     if any(step.procedure == 'group_comparison' for step in steps) and 'Sin comparaciones post hoc' not in proposed.expected_outputs:
                         proposed.expected_outputs.append('Sin comparaciones post hoc')
-            reply = bind_confirmations(reply, data.get('confirmed_variable_types', []), files)
+            reply = bind_confirmations(reply, decisions, files)
             from app.services.interpretation_guards import result_ids, validate_explanation
             from app.services.instrument_context import uses_thematic_evidence, validate_document_claims
             validate_document_claims(reply.response, context)
@@ -316,6 +360,15 @@ async def process_turn(store, project, conversation, turn, files, provider, sett
             # Conservar la corrección acotada si la normalización deja contenido inválido.
             assessment = Assessment([], [PlanningIssue.from_error(exc) if isinstance(exc, ValueError) and not isinstance(exc, ValidationError) else PlanningIssue('internal_contract',
                                     'La respuesta debe conservar contenido sustantivo válido después de retirar el saludo.')], False)
+        if recover and (not reply.goal_change or more_options(turn.content) or global_request(turn.content)):
+            recovered = await recover_options(turn.content, files, project, context, previous, assessment.valid_plans,
+                                              store, conversation, settings, analysis_lock)
+            if recovered is not None:
+                if assessment.issues:
+                    log_issues(assessment.issues, attempt + 1)
+                    validation_history.append({'attempt': attempt + 1, 'issues': [i.safe_metadata() for i in assessment.issues]})
+                reply = recovered
+                break
         if not assessment.issues:
             break
         log_issues(assessment.issues, attempt + 1)
@@ -323,10 +376,8 @@ async def process_turn(store, project, conversation, turn, files, provider, sett
         if not assessment.valid_plans and all(issue.category == 'measurement_scale' for issue in assessment.issues):
             detail = ' '.join(dict.fromkeys(issue.message for issue in assessment.issues))
             reply = AssistantReply(response=detail, suggested_stage='clarification', clarification_required=True,
-                                   questions=['¿Representan cantidades discretas, cantidades continuas o códigos? '
-                                              'Para una medida, responde «Confirmo que `columna` es cuantitativa discreta» '
-                                              'o «Confirmo que `columna` es cuantitativa continua» con su nombre exacto. '
-                                              'Si son códigos, indica qué representan para revisar el análisis.'])
+                                   questions=['Puedes conservar recuentos y frecuencias. Para incluir medidas, indica '
+                                              'qué columna representa una cantidad discreta o continua.'])
             break
         if attempt:
             retained = retain_valid_plans(reply, assessment, files, project, context)
@@ -379,7 +430,7 @@ async def process_turn(store, project, conversation, turn, files, provider, sett
     allow_goal = bool(context['goal_evidence'])
     if not allow_goal:
         reply.detected_goal = reply.suggested_title = None
-    elif not conversation.get('primary_goal') and not reply.detected_goal:
+    elif not conversation.get('primary_goal') and not reply.detected_goal and not more_options(turn.content):
         # Conservar la solicitud estadística auténtica cuando no se infirió una síntesis.
         reply.detected_goal = context['goal_evidence'][-1][:2000]
     if turn.action != 'message' or not statistical_request(turn.content):

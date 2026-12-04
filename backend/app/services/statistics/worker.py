@@ -10,10 +10,31 @@ from app.services.statistics.engine import calculate
 from app.services.statistics.preparation import AnalysisError
 
 
+def review_candidates(job):
+    """Reutilizar la lectura privada durante esta revisión, sin ejecutar contrastes."""
+    from app.core.config import Settings
+    from app.services.statistics.automatic import assess
+    from app.services.statistics.preparation import original_table
+
+    settings = Settings(_env_file=None, **job["limits"])
+    originals = {f["id"]: original_table(f, base64.b64decode(f["data"], validate=True), settings) for f in job["files"]}
+    ready = []
+    for index, plan in enumerate(job["plans"]):
+        try:
+            review = assess({**job, "plan": plan, "direct": True}, originals=originals)
+        except AnalysisError:
+            continue
+        if review["status"] == "READY" and review["matches_accepted_scope"]:
+            ready.append(index)
+    return {"ready": ready}
+
+
 def main():
     try:
         job = json.loads(sys.stdin.buffer.read(32 * 1024 * 1024 + 1))
-        if job.get("operation") == "prepare":
+        if job.get("operation") == "review_candidates":
+            response = review_candidates(job)
+        elif job.get("operation") == "prepare":
             from app.services.statistics.automatic import assess
 
             response = {"preparation": assess(job)}

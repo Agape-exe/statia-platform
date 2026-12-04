@@ -49,6 +49,7 @@ SUMMARY_STATISTICS = {
 
 LABELS = {
     **SUMMARY_STATISTICS,
+    "missing_n": "Conteos de valores faltantes por columna",
     "u_statistic": "Estadístico U",
     "rank_biserial": "Correlación biserial de rangos",
     "w_statistic": "Estadístico W",
@@ -92,7 +93,6 @@ DEFAULT_OUTPUTS = frozenset(
         "tablas descriptivas en sesion 03",
         "tablas y graficos unicamente tras aceptacion y ejecucion autorizadas",
         "tablas de resumen estadistico",
-        "conteos de valores faltantes por columna",
     }
 )
 OUTPUTS = {
@@ -382,6 +382,12 @@ def validate_products(plan, files=None, decisions=None, execution_components=Non
                 "El plan original se conserva y no se recortan productos automáticamente.",
             )
         for kind in kinds:
+            if kind in {"valid_n", "missing_n"}:
+                if not measures or not measures <= covered["global"]:
+                    raise PlanningError(
+                        "output_capability", f"«{text}» requiere recuentos globales de las variables indicadas."
+                    )
+                continue
             if kind in SUMMARY_STATISTICS or kind == "numeric_summary":
                 quantitative = (
                     {

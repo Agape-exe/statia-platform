@@ -20,6 +20,31 @@ def normalize(text):
     return ''.join(c for c in unicodedata.normalize('NFD', text.lower()) if unicodedata.category(c) != 'Mn').strip(' .!¿?¡\n')
 
 
+def more_options(text):
+    text = normalize(text)
+    return bool(re.search(r'\b(?:mas|otras|nuevas) (?:(?:dos|tres|cuatro|\d+) )?(?:opciones|alternativas|propuestas)\b|'
+                          r'\b(?:opciones|alternativas|propuestas) (?:mas|nuevas)\b', text)
+                and not re.search(r'\b(?:instrumento|cuestionario|items?|respuestas|no quiero mas|sin propuestas)\b', text))
+
+
+def asks_for_options(text):
+    text = normalize(text)
+    return not NO_PROPOSALS.search(text) and (more_options(text) or bool(re.search(
+        r'\b(?:dame|darme|muestrame|quiero|ofrece|recomiendame|sugiereme) (?:hasta )?'
+        r'(?:(?:una|dos|tres|cuatro|varias|\d+) )?(?:opciones?|opcion|alternativas)(?: de analisis)?\b', text
+    ) and not re.search(r'\b(?:instrumento|cuestionario|items?|respuestas)\b', text)))
+
+
+def option_count(text):
+    match = re.search(r'\b(un|una|dos|tres|cuatro|cinco|\d+) (?:mas |otras |nuevas |sola? |unica? )?'
+                      r'(?:opciones?|opcion|alternativas?|propuestas?|analisis|planes|plan)\b', normalize(text))
+    if match:
+        value = match[1]
+        return int(value) if value.isdecimal() and len(value) < 5 else {
+            'un': 1, 'una': 1, 'dos': 2, 'tres': 3, 'cuatro': 4, 'cinco': 5,
+        }.get(value)
+
+
 def proposal_limit(text):
     text = ' '.join(normalize(text).split())
     if NO_PROPOSALS.search(text):
@@ -65,7 +90,7 @@ def statistical_request(text):
     text = normalize(text)
     if NO_PROPOSALS.search(text):
         return False
-    if proposal_limit(text) is not None:
+    if proposal_limit(text) is not None or asks_for_options(text):
         return True
     if informational_mode(text):
         return False
@@ -75,7 +100,7 @@ def statistical_request(text):
         return False
     if re.search(r'que (es|significa)|como funciona|explicame|puedes explicar', text) and not re.search(r'quiero (compar|analiz|explor)|deseo (compar|analiz|explor)', text):
         return False
-    intent = re.search(r'quiero|deseo|me gustaria|necesito|recomiend|sugier|prop[oó]n|que analisis|puedes|compara|analiza|explora|no .*conozco|no se', text)
+    intent = re.search(r'hagamos|quiero|deseo|me gustaria|necesito|recomiend|sugier|prop[oó]n|que analisis|puedes|compara|analiza|explora|no .*conozco|no se', text)
     subject = re.search(r'anal[iy]s|analiz|alternativas|compar|explor|describ|descript|distribu|correla|relacion|asocia|mejoraron|diferenc|investig|welch|rendimiento|estim|determina', text)
     return bool(intent and subject)
 
@@ -86,7 +111,7 @@ def interaction_mode(turn):
         return 'understanding'
     if turn.action != 'message':
         return 'planning'
-    if proposal_limit(text) is not None:
+    if proposal_limit(text) is not None or asks_for_options(text):
         return 'planning'
     if asks_about_clarification(text):
         return 'methodology'
@@ -128,7 +153,7 @@ def recommendations_requested(text):
         return False
     explicit = re.search(r'recomiend|sugier|propon|alternativas|que analisis|no se.*analisis', text)
     # Desconocer los datos no transforma una petición descriptiva en una cuota de planes.
-    return bool(explicit or re.search(r'no .*conozco|desconozco', text) and not re.search(r'describ|descrip|comprend|identific', text))
+    return bool(explicit or asks_for_options(text) or re.search(r'no .*conozco|desconozco', text) and not re.search(r'describ|descrip|comprend|identific', text))
 
 
 def friendly_text(text, files, run_ids=()):
