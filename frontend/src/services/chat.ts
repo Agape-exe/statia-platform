@@ -9,6 +9,7 @@ import type {
   ProjectFile,
   Turn,
 } from '../types/chat'
+import { DEFAULT_PROVIDER } from '../types/chat'
 
 const base = (projectId: string) => `/projects/${encodeURIComponent(projectId)}`
 const chat = (projectId: string, conversationId: string) =>
@@ -31,7 +32,7 @@ export const chatService = {
   create: (
     projectId: string,
     sourceConversationId?: string,
-    provider: AssistantProviderId = 'gemini',
+    provider: AssistantProviderId = DEFAULT_PROVIDER,
   ) =>
     api<Conversation>(`${base(projectId)}/conversations`, {
       method: 'POST',

@@ -83,7 +83,7 @@ const retry: Turn = {
 }
 beforeEach(() => {
   catalog = {
-    default: 'gemini',
+    default: 'openai',
     providers: [
       {
         id: 'gemini',
@@ -498,18 +498,56 @@ describe('selector multiproveedor con HTTP controlado', () => {
     expect(requests('/turns')).toHaveLength(1)
     expect(requests('/provider', 'PATCH')).toHaveLength(0)
   })
-  it('creación rápida Gemini incluso sin clave ni catálogo', async () => {
-    catalogStatus = 503
-    catalog.providers[0].configured = false
+  it('creación rápida con Terra como proveedor predeterminado', async () => {
     mount()
     await ready()
     await userEvent.click(screen.getByRole('button', { name: 'Nuevo chat' }))
     await screen.findByRole('heading', { name: 'Conversación c2' })
     expect(JSON.parse(String(requests('/conversations')[0][1]?.body))).toEqual({
-      provider: 'gemini',
+      provider: 'openai',
     })
+    expect(screen.getByRole('combobox')).toHaveValue('openai')
     expect(requests('/turns')).toHaveLength(0)
   })
+  it('sin catálogo la creación rápida solicita el predeterminado y muestra el error real', async () => {
+    catalogStatus = 503
+    createStatus = 503
+    mount()
+    await ready()
+    await userEvent.click(screen.getByRole('button', { name: 'Nuevo chat' }))
+    await screen.findByText('No se pudo crear la conversación.')
+    expect(JSON.parse(String(requests('/conversations')[0][1]?.body))).toEqual({
+      provider: 'openai',
+    })
+    expect(chats).toHaveLength(1)
+  })
+  it.each([
+    ['deshabilitado', { enabled: false }],
+    ['no configurado', { configured: false }],
+  ])(
+    'Terra %s no crea en silencio con Gemini: pide elegir',
+    async (state, change) => {
+      Object.assign(catalog.providers[1], change)
+      mount()
+      await ready()
+      await userEvent.click(screen.getByRole('button', { name: 'Nuevo chat' }))
+      const dialog = screen.getByRole('dialog', {
+        name: 'Nueva conversación · proveedor',
+      })
+      expect(dialog).toHaveTextContent(
+        `Terra (OpenAI), el proveedor predeterminado, no está disponible (${state})`,
+      )
+      expect(requests('/conversations', 'POST')).toHaveLength(0)
+      expect(within(dialog).getByRole('combobox')).toHaveValue('gemini')
+      await userEvent.click(
+        within(dialog).getByRole('button', { name: 'Crear con Gemini' }),
+      )
+      await screen.findByRole('heading', { name: 'Conversación c2' })
+      expect(
+        JSON.parse(String(requests('/conversations')[0][1]?.body)),
+      ).toEqual({ provider: 'gemini' })
+    },
+  )
   it('crear Terra exige elección y confirmación informada y no envía un turno', async () => {
     mount()
     await ready()
@@ -520,7 +558,9 @@ describe('selector multiproveedor con HTTP controlado', () => {
       name: 'Nueva conversación · proveedor',
     })
     const select = within(dialog).getByRole('combobox')
-    expect(select).toHaveValue('gemini')
+    expect(select).toHaveValue('openai')
+    await userEvent.selectOptions(select, 'gemini')
+    expect(dialog).toHaveTextContent('Gemini sigue disponible')
     await userEvent.selectOptions(select, 'openai')
     expect(dialog).toHaveTextContent('Terra es experimental')
     expect(dialog).toHaveTextContent(
@@ -581,7 +621,7 @@ describe('selector multiproveedor con HTTP controlado', () => {
     expect(chats).toHaveLength(1)
     expect(requests('/turns')).toHaveLength(0)
   })
-  it('una nueva finalidad desde Terra crea Gemini sin herencia silenciosa', async () => {
+  it('una nueva finalidad conserva el proveedor elegido en su origen', async () => {
     chats[0].conversation.assistant_provider = 'openai'
     chats[0].conversation.stage_data.goal_change = {
       goal: 'Otro objetivo',
@@ -597,10 +637,10 @@ describe('selector multiproveedor con HTTP controlado', () => {
     )
     await screen.findByRole('heading', { name: 'Conversación c2' })
     expect(JSON.parse(String(requests('/conversations')[0][1]?.body))).toEqual({
-      provider: 'gemini',
+      provider: 'openai',
       source_conversation_id: 'c1',
     })
-    expect(screen.getByRole('combobox')).toHaveValue('gemini')
+    expect(screen.getByRole('combobox')).toHaveValue('openai')
   })
   it('conserva muestras y exige autorizar extractos para el nuevo proveedor', async () => {
     mount()

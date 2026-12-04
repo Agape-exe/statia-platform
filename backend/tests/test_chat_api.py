@@ -179,7 +179,8 @@ def api():
 
 
 def new(client, store):
-    response = client.post(f'/projects/{store.project_id}/conversations', json={})
+    # Estas pruebas ejercen el proveedor controlado en la ranura Gemini.
+    response = client.post(f'/projects/{store.project_id}/conversations', json={'provider': 'gemini'})
     assert response.status_code == 201
     return f'/projects/{store.project_id}/conversations/{response.json()["id"]}'
 

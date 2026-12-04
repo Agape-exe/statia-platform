@@ -1,5 +1,11 @@
 # Configuración local
 
+Sesión de interpretación: [informe](SESION_INTERPRETACION_REPORT.md). Sin migraciones ni
+variables nuevas. Terra pasa a ser el proveedor predeterminado de conversaciones nuevas:
+para usarlo, configurar `OPENAI_TERRA_ENABLED=true` y `OPENAI_API_KEY` en el backend y
+tener aplicada la migración 008. Sin esa configuración, crear un chat con el
+predeterminado informa el motivo y permite elegir Gemini.
+
 Sesión 09: [estabilización documental y rediseño](SESSION9_REPORT.md). Sin nuevas
 dependencias, migraciones ni variables. Reiniciar API y Vite si no están en modo
 recarga. El consentimiento aparece al asociar instrumentos y se modifica junto al

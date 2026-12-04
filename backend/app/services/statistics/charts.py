@@ -8,6 +8,14 @@ from matplotlib.backends.backend_agg import FigureCanvasAgg
 from matplotlib.figure import Figure
 from matplotlib.lines import Line2D
 
+from app.services.statistics.chart_shape import (
+    bar_shape,
+    box_group_shape,
+    distribution_shape,
+    scatter_shape,
+    table_shape,
+)
+
 
 class Charts:
     def __init__(self, prefix):
@@ -34,6 +42,7 @@ class Charts:
             if details["kind"] == "histograma":
                 counts, edges, _ = plotted
                 details.update(counts=counts.astype(int).tolist(), edges=edges.tolist())
+                details["shape"] = distribution_shape(details.pop("values"), counts.astype(int).tolist(), edges)
             self.details[name] = dict(title=title, x=xlabel, y=ylabel, **details)
             return name
         finally:
@@ -48,6 +57,7 @@ class Charts:
                 values, bins=min(30, max(1, int(np.sqrt(len(values))))), color="#386b87", edgecolor="white"
             ),
             kind="histograma",
+            values=values,
         )
 
     def frequencies(self, counts, label):
@@ -61,6 +71,7 @@ class Charts:
             ),
             kind="barras",
             categories=[{"label": str(key), "count": int(value)} for key, value in counts.items()],
+            shape=bar_shape(counts),
         )
 
     def box(self, arrays, labels, label):
@@ -75,6 +86,7 @@ class Charts:
                         q3=float(box[2]),
                         median=float(artists["medians"][i].get_ydata()[0]),
                         mean=float(artists["means"][i].get_ydata()[0]),
+                        **box_group_shape(arrays[i]),
                     )
                 )
             ax.legend(
@@ -94,9 +106,10 @@ class Charts:
             kind="caja",
             groups=summaries,
             legend="Triángulo verde: media. Línea naranja: mediana.",
+            shape={"version": 1, "notes": ["Cuartiles, media, mediana, N y atípicos 1.5 RIC por grupo en groups."]},
         )
 
-    def scatter(self, x, y, xlabel, ylabel):
+    def scatter(self, x, y, xlabel, ylabel, shape=None):
         indexes = np.linspace(0, len(x) - 1, min(2000, len(x)), dtype=int)
         suffix = " (muestra visual uniforme de 2000 parejas)" if len(x) > 2000 else ""
         return self.make(
@@ -106,6 +119,7 @@ class Charts:
             lambda ax: ax.scatter(np.asarray(x)[indexes], np.asarray(y)[indexes], alpha=0.5, s=12, color="#386b87"),
             kind="dispersión",
             displayed=len(indexes),
+            shape=shape or scatter_shape(x, y),
         )
 
     def matrix(self, matrix, labels):
@@ -122,6 +136,7 @@ class Charts:
             draw,
             kind="matriz de correlaciones",
             axes=list(labels),
+            shape=table_shape(),
         )
 
     def contingency(self, observed, rows, columns, row_label, column_label):
@@ -131,4 +146,11 @@ class Charts:
             ax.set_yticks(range(len(rows)), rows)
             ax.figure.colorbar(im, ax=ax, label="Frecuencia observada")
 
-        return self.make("Tabla de contingencia observada", column_label, row_label, draw, kind="mapa de frecuencias")
+        return self.make(
+            "Tabla de contingencia observada",
+            column_label,
+            row_label,
+            draw,
+            kind="mapa de frecuencias",
+            shape=table_shape(),
+        )

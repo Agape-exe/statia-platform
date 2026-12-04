@@ -34,6 +34,47 @@ Post-hoc opcional de ANOVA: todas las parejas con t de Welch y Holm en una famil
 
 Diagnósticos de comparación cuantitativa: Shapiro (hasta 5000 observaciones seleccionadas uniformemente), Levene centrado en mediana, conteos de atípicos por 1.5 IQR y boxplot. No eligen el método. La independencia entre personas/pares permanece pendiente del diseño. Las varianzas nulas, muestras insuficientes y grupos vacíos se informan, sin producir infinitos como resultados válidos.
 
+## Descriptor de la forma de los gráficos
+
+Cada gráfico guarda en `chart_details[...].shape` (`version: 1`) un descriptor
+determinista calculado en `statistics/chart_shape.py` con **todos** los casos válidos,
+aunque la imagen de dispersión represente una muestra visual. Solo contiene agregados:
+
+- Dispersión: N, rangos de ejes, valores distintos y señal de discretización
+  (≤ 12 valores o ≤ 10 % de N), puntos superpuestos, pendiente/intercepto MCO, r de
+  Pearson, ρ de Spearman, R² lineal y cuadrático, cuadrícula 4×4 de conteos, medias y
+  medianas de Y por quintiles de X (sin resumen si un tramo tiene menos de 3 casos),
+  atípicos por 1.5 RIC en cada eje y residuos lineales con |e| > 3 DE.
+- Señales (descriptivas, no pruebas formales ni criterios de elección de método):
+  tendencia creciente/decreciente si |r| ≥ 0.1; diferencia Pearson/Spearman ≥ 0.1;
+  curvatura si el ajuste cuadrático aumenta R² en ≥ 0.05.
+- Histograma: asimetría muestral ajustada, intervalo modal, número de picos locales
+  (≥ 25 % del máximo), intervalos vacíos, atípicos 1.5 RIC y discretización.
+- Caja: N y atípicos 1.5 RIC por grupo, además de cuartiles, media y mediana.
+- Barras: N, categorías y categoría más frecuente con su porcentaje.
+- Matriz y contingencia: remiten a la tabla del componente.
+
+El supuesto «Forma de asociación» de Pearson/Spearman pasa a `evaluated` con origen
+`verified` y resume esas señales; antes quedaba `pending` sin evidencia. Los resultados
+guardados antes del descriptor no se recalculan (son inmutables).
+
+## Tipificación determinista de columnas
+
+El perfil (`profiling.py`) deduce el tipo estadístico con evidencia registrada en
+`type_evidence`: más de 12 valores distintos, unidad en el nombre, decimales (≥ 3
+valores) o enteros consecutivos fuera del rango habitual de códigos 0-10 se tipifican
+como cuantitativos. Los enteros cortos (por ejemplo 1/2, 1-3 o 1-5) quedan
+`categorical_or_ordinal` y se pregunta citando su evidencia. También un puntaje de
+instrumento (`puntaje`, `puntuación`, `score`, `escala`, `likert`, `ítem`) con 12 o
+menos enteros distintos: tratarlo como intervalo u ordinal es una decisión
+metodológica que los datos no resuelven. Se reconocen
+identificadores delimitados («Person ID», `participant_id`, `userId`) e índices enteros
+consecutivos por fila (≥ 20 filas). `unit_structure` resume identificadores distintos
+frente a filas; sin repeticiones, la nota de independencia cita esa evidencia en lugar
+de «no está confirmada», y aclara que el diseño de muestreo no se verifica con datos.
+Una medida cuantitativa no puede ser agrupación de una propuesta; en preparación se
+pregunta explícitamente antes de usar cada valor como grupo. No se crean intervalos.
+
 ## Fórmulas y variantes
 
 - Descriptivos: varianza y SD con denominador n−1; cuartiles de interpolación lineal de NumPy. Moda solo si hay repetición, hasta 20 modas en tabla, con conteo total interno. IC de media: `media ± t_(1−α/2,n−1) * SD/sqrt(n)`. No se presenta IC para una constante ni una sola observación. Categorías: frecuencias relativas/porcentajes sobre valores válidos, faltantes aparte. Ordinales: frecuencias y categorías medianas inferior/superior, sin media de códigos.

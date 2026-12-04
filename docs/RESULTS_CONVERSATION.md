@@ -4,6 +4,18 @@
 
 El evento de ejecución carga el detalle privado y muestra los componentes, las tablas y los gráficos al abrir o recargar la conversación. El ZIP está en el detalle del módulo Resultados.
 
+**Actualización (sesión de interpretación):** el inventario `charts` de cada componente
+acompaña cualquier pregunta sobre el resultado («Puedes explicarme los resultados»),
+no solo las que mencionan «gráfico». Cada entrada incluye el descriptor `shape`
+(ver [motor](STATISTICAL_ENGINE.md)). Un resultado guardado antes del descriptor lleva
+`shape_missing`: el gráfico existe, pero no se registró su forma. No se regenera: los
+resultados son inmutables y la consulta no solicita el motor Python ni descarga
+originales. Un gráfico con variables potencialmente identificadoras aparece como
+`omitted`. Las instrucciones comunes de Gemini y Terra prohíben negar un gráfico
+inventariado e inventar patrones, y `validate_chart_inventory` rechaza esas negaciones
+para pedir una corrección. Las cifras de `shape` pueden citarse sin falsos rechazos del
+validador numérico.
+
 «Necesito que me expliques los gráficos» consulta la ejecución guardada. Se puede identificar una ejecución por su UUID, por título o por orden. Para la consulta visual el proveedor recibe agregados y descripciones del gráfico. El histograma conserva límites y frecuencias, la caja conserva grupos, media, mediana y cuartiles, y la dispersión conserva los ejes y el tamaño representado. Las coordenadas individuales de la dispersión permanecen privadas. Para gráficos históricos, el chat identifica los metadatos disponibles. La consulta preserva la preparación y su clave de reintento.
 
 ## Causas confirmadas

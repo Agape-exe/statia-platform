@@ -1,6 +1,8 @@
 import type { ExecutionPreparation } from './analysis'
 
 export type AssistantProviderId = 'gemini' | 'openai'
+/** Predeterminado para conversaciones nuevas; las existentes conservan su proveedor. */
+export const DEFAULT_PROVIDER: AssistantProviderId = 'openai'
 export interface AssistantProvider {
   id: AssistantProviderId
   name: string

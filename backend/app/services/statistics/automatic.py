@@ -78,6 +78,29 @@ def digest(value):
     return hashlib.sha256(json.dumps(value, sort_keys=True, ensure_ascii=False).encode()).hexdigest()
 
 
+def unit_evidence(columns, records):
+    """Repeticiones de identificadores en las filas analizadas; evidencia, no diseño confirmado."""
+    from app.services.profiling import identifier_structure
+
+    return [
+        identifier_structure(name, [row[name] for row in records], len(records))
+        for name, column in columns.items()
+        if column["possible_identifier"] and not column["possible_temporal"]
+    ][:3]
+
+
+def independence_note(units):
+    base = "Se supone independencia entre filas para calcular la inferencia."
+    if units and not any(u["repeated"] for u in units):
+        return (
+            f"{base} Evidencia de los datos: "
+            + " ".join(u["evidence"] for u in units)
+            + " El diseño de muestreo (conglomerados o pareamientos no registrados) no se verifica con los datos."
+        )
+    caution = " No está confirmada. Si hay repeticiones, pareamiento o agrupación, el contraste y sus intervalos pueden ser inválidos."
+    return base + caution + "".join(f" Indicio: {u['evidence']}" for u in units if u["repeated"])
+
+
 def dependence_hint(columns, records):
     for name in columns:
         token = re.sub(r"[^a-z0-9]", "", name.lower())
@@ -246,6 +269,21 @@ def assess(job, *, originals=None):
             kind = "identifier"
         elif column["possible_identifier"] or column["possible_temporal"]:
             block(f"«{v.column}»: este catálogo no admite identificadores ni fechas como medidas. Revisa la propuesta.")
+        elif v.role == "group" and column["statistical_type"] == "quantitative":
+            # Una medida no se convierte en grupos sin una decisión explícita del usuario.
+            evidence_text = column.get("type_evidence") or "El perfil la trata como medida cuantitativa."
+            answer = ask(
+                subject + ":group_measure",
+                f"«{v.column}» parece una medida cuantitativa. ¿Quieres usar cada uno de sus valores como un grupo?",
+                f"{evidence_text} Usarla como agrupación trata cada valor como una categoría distinta; no se crean intervalos automáticamente.",
+                [("nominal", "Sí, cada valor es un grupo"), ("continuous", "No, es una medida")],
+                v,
+            )
+            if answer == "continuous":
+                block(
+                    f"«{v.column}» es una medida cuantitativa y no puede ser la agrupación de este análisis. Solicita una propuesta que la analice como medida (por ejemplo, una correlación)."
+                )
+            kind = "nominal"
         elif v.role == "group" or any(key(v) == key(f.variable) for f in plan_filters(plan)):
             kind = "nominal"
             note(
@@ -299,7 +337,9 @@ def assess(job, *, originals=None):
         else:
             kind = ask(
                 subject + ":type",
-                f"¿Qué representan los valores de «{v.column}»?",
+                f"«{v.column}»: {column['type_evidence'].split(':')[0]}. ¿Son códigos de categoría o una medida cuantitativa?"
+                if column.get("type_evidence")
+                else f"¿Qué representan los valores de «{v.column}»?",
                 "Un código numérico puede ser una etiqueta o una medida. El archivo por sí solo no lo demuestra.",
                 [("continuous", "Son cantidades medibles"), ("nominal", "Son categorías o códigos sin orden")],
                 v,
@@ -484,6 +524,7 @@ def assess(job, *, originals=None):
                 and answers.get(decision_id) not in {"no", "yes"}
             )
             _, _, columns, records = tables[source.variables[0].file_id]
+            units = unit_evidence(columns, list(scoped_rows(records, plan, source.variables[0].file_id)))
             hint = (
                 dependence_hint(columns, scoped_rows(records, plan, source.variables[0].file_id))
                 if direct and not paired
@@ -504,18 +545,15 @@ def assess(job, *, originals=None):
                 )
             elif direct and not paired and not documented and answers.get(decision_id) != "yes":
                 design = "independent"
-                note(
-                    "Independencia",
-                    "inferred",
-                    "Se supone independencia entre filas para calcular la inferencia. No está confirmada. Si hay repeticiones, pareamiento o agrupación, el contraste y sus intervalos pueden ser inválidos.",
-                )
+                note("Independencia", "inferred", independence_note(units))
             elif not documented:
                 answer = ask(
                     subject,
                     "¿Cada par corresponde a la misma persona o unidad, con pares independientes entre sí?"
                     if paired
                     else "¿El diseño de muestreo respalda la independencia entre filas, sin repeticiones ni agrupaciones relacionadas?",
-                    "Por ejemplo, varias mediciones de una misma persona o personas de un mismo grupo relacionado requieren otro diseño. Tener filas distintas no basta para confirmar independencia.",
+                    "Por ejemplo, varias mediciones de una misma persona o personas de un mismo grupo relacionado requieren otro diseño. Tener filas distintas no basta para confirmar independencia."
+                    + "".join(f" Evidencia de los datos: {u['evidence']}" for u in units),
                     [("yes", "Sí, conozco la recolección y lo confirmo"), ("no", "No, hay observaciones relacionadas")],
                     scope_data=design_scope,
                     limitation="No tenemos información suficiente para confirmar la independencia de las observaciones. Por ahora no puedo presentar este contraste inferencial como metodológicamente validado.",

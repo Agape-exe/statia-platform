@@ -1,5 +1,15 @@
 # Arquitectura
 
+## Interpretación de gráficos, tipificación y Terra predeterminado
+
+`statistics/chart_shape.py` calcula en el proceso Python un descriptor agregado de cada
+gráfico, guardado en `chart_details`. `analysis_context.saved_results_context` envía
+siempre el inventario de gráficos con ese descriptor. `profiling.py` registra
+`type_evidence` y `unit_structure`; `methodology.py` y `statistics/automatic.py`
+impiden convertir medidas en grupos sin decisión explícita. `providers.DEFAULT_PROVIDER`
+fija Terra para conversaciones nuevas; el esquema SQL no cambia. Detalle en
+[el informe de la sesión](SESION_INTERPRETACION_REPORT.md).
+
 ## Estabilización documental y presentación — Sesión 09
 
 La extracción privada PDF/DOCX conserva sus límites, fragmentos y metadatos

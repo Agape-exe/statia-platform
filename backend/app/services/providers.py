@@ -6,6 +6,10 @@ from app.services.gemini_errors import diagnostic
 from app.services.openai_provider import MODEL
 from app.services.provider_runtime import ProviderSession
 
+# Predeterminado para conversaciones nuevas. Las existentes conservan su proveedor guardado
+# y solo cambian por acción explícita del usuario (PATCH con expected_provider).
+DEFAULT_PROVIDER = "openai"
+
 
 def provider_model(provider_id, settings):
     if provider_id == "gemini":
@@ -40,6 +44,19 @@ def check_available(provider_id, state):
         raise diagnostic("not_configured", 503)
 
 
+def check_default_available(state):
+    """Sin fallback silencioso: si el predeterminado no está disponible se informa y se sugiere elegir."""
+    try:
+        check_available(DEFAULT_PROVIDER, state)
+    except HTTPException as exc:
+        raise HTTPException(
+            exc.status_code,
+            f"Terra (OpenAI), el proveedor predeterminado, no está disponible. {exc.detail}"
+            + ("" if "Gemini" in exc.detail else " Puedes crear la conversación eligiendo Gemini."),
+            headers=exc.headers,
+        ) from None
+
+
 def session_for(provider_id, state):
     model = provider_model(provider_id, state.settings)
     provider = state.provider if provider_id == "gemini" else state.openai_provider
@@ -49,7 +66,7 @@ def session_for(provider_id, state):
 def catalog(state):
     settings = state.settings
     return {
-        "default": "gemini",
+        "default": DEFAULT_PROVIDER,
         "providers": [
             {
                 "id": "gemini",
