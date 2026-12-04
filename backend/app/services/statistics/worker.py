@@ -14,10 +14,10 @@ def review_candidates(job):
     """Reutilizar la lectura privada durante esta revisión, sin ejecutar contrastes."""
     from app.core.config import Settings
     from app.services.statistics.automatic import assess
-    from app.services.statistics.preparation import original_table
+    from app.services.statistics.preparation import load_originals
 
     settings = Settings(_env_file=None, **job["limits"])
-    originals = {f["id"]: original_table(f, base64.b64decode(f["data"], validate=True), settings) for f in job["files"]}
+    originals = load_originals(job, settings)
     ready = []
     for index, plan in enumerate(job["plans"]):
         try:
