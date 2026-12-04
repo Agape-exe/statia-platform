@@ -349,6 +349,34 @@ def test_repeated_markers_after_correction_keep_only_the_first(described):
     assert "Volvamos a la tabla resumen." in part["text"]
 
 
+def test_inline_markers_get_a_correction_before_being_moved(described):
+    """Observado en vivo con Gemini: «representado en {{grafico:11}} y {{grafico:12}}» dejaba «en y»."""
+    client, store, _, run_id, _ = described
+
+    def inline(context):
+        result = narrated(context)
+        result["response"] = result["response"].replace(".\n\n{{grafico:1}}", " {{grafico:1}}.")
+        return result
+
+    provider = Narrator(inline, narrated)
+    client.app.state.provider = provider
+    response = client.post(narration_url(store, run_id))
+    assert response.status_code == 200, response.text
+    assert "[narration_inline]" in provider.contexts[1][1] and "{{grafico:1}}" in provider.contexts[1][1]
+    assert response.json()["narration"]["parts"][0]["repaired"] == []
+
+    # Si persiste tras la corrección, el último recurso coloca el recurso tras su párrafo.
+    persistent = Narrator(inline, inline)
+    client.app.state.provider = persistent
+    message = event_message(store, run_id)
+    message["metadata"].pop("narration")
+    response = client.post(narration_url(store, run_id))
+    assert response.status_code == 200, response.text
+    part = response.json()["narration"]["parts"][0]
+    assert part["repaired"] == ["markers"]
+    assert all(line.strip() == "{{grafico:1}}" for line in part["text"].splitlines() if "{{grafico:1}}" in line)
+
+
 def test_inline_markers_move_after_their_paragraph_without_cutting_sentences():
     text = (
         "La edad media fue 24,04 años {{tabla:2}}. Es simétrica {{grafico:9}} y {{grafico:10}}.\n"

@@ -269,6 +269,11 @@ def normalize_markers(text):
     return "\n\n".join(blocks)
 
 
+def inline_markers(text):
+    """Marcadores escritos dentro de una frase, en lugar de en una línea propia."""
+    return [match[0] for line in text.splitlines() if MARKER.sub("", line).strip() for match in MARKER.finditer(line)]
+
+
 def deduplicate_markers(text):
     """Conserva la primera aparición de cada marcador; las repeticiones no añaden contenido."""
     seen = set()
@@ -483,11 +488,21 @@ async def narrate(store, project, conversation, row, session):
         reply = normalize_reply(reply, "methodology")
         text = normalize_markers(reply.response)
         issues, missing, unacknowledged = assess_narration(text, context, markers, plan[index], result, last=last)
+        inline = inline_markers(reply.response)
+        if inline:
+            # Quitar el marcador de la frase deja huecos («representado en y»): primero se pide reescribir.
+            issues.append(
+                PlanningIssue(
+                    "narration_inline",
+                    "Escribe cada marcador solo, en su propia línea y después de la frase que lo comenta; nunca "
+                    "dentro de una frase como «representado en {{grafico:3}}». Revisa: " + ", ".join(inline) + ".",
+                )
+            )
         history.append(sorted({issue.category for issue in issues}))
         if not issues:
             break
         log_issues(issues, attempts)
-        repairable = {"narration_coverage", "narration_closing", "narration_duplicate"}
+        repairable = {"narration_coverage", "narration_closing", "narration_duplicate", "narration_inline"}
         if attempts == 2:
             if all(issue.category in repairable for issue in issues):
                 duplicated = any(issue.category == "narration_duplicate" for issue in issues)
@@ -505,7 +520,7 @@ async def narrate(store, project, conversation, row, session):
                 closed = closes_with_question(text)
                 text = repair(text, missing, notes, last=last)
                 repaired = (
-                    (["markers"] if missing or duplicated else [])
+                    (["markers"] if missing or duplicated or inline else [])
                     + (["failure_note"] if notes else [])
                     + (["closing"] if last and not closed else [])
                 )

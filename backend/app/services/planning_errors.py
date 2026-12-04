@@ -10,6 +10,7 @@ CATEGORIES = frozenset({
     'response_content', 'document_evidence', 'semantic_validation', 'internal_contract',
     'proposal_missing', 'proposal_limit', 'numeric_claim', 'chart_inventory',
     'narration_marker', 'narration_coverage', 'narration_content', 'narration_closing', 'narration_duplicate',
+    'narration_inline',
 })
 
 FAILURE_DETAILS = {
@@ -43,6 +44,7 @@ RESPONSE_FAILURES = {
     'narration_content': 'la explicación copiaba tablas o imágenes o no explicaba los resultados',
     'narration_closing': 'la explicación no terminaba con una invitación a profundizar',
     'narration_duplicate': 'la explicación repetía tablas o gráficos',
+    'narration_inline': 'la explicación insertaba tablas o gráficos dentro de las frases',
 }
 
 
