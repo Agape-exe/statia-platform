@@ -744,11 +744,14 @@ describe('chat persistente y acciones', () => {
       ),
     ).toBeInTheDocument()
     expect(screen.queryByText(new RegExp(uuid))).not.toBeInTheDocument()
+    expect(
+      screen.queryByRole('button', { name: /Comprender archivos con/ }),
+    ).not.toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'No, continuar' }))
     expect(chatService.turn).toHaveBeenCalledWith(
       'p1',
       'c1',
-      expect.objectContaining({ action: 'message', content: 'No' }),
+      expect.objectContaining({ action: 'files_ready', share_samples: false }),
     )
     expect(chatService.create).not.toHaveBeenCalled()
   })
