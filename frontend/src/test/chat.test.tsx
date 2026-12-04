@@ -138,7 +138,6 @@ beforeEach(() => {
         id: 'gemini',
         name: 'Gemini',
         model: 'gemini-test',
-        experimental: false,
         enabled: true,
         configured: true,
       },
@@ -462,6 +461,56 @@ describe('chat persistente y acciones', () => {
       await screen.findAllByRole('article', { name: /^Propuesta:/ }),
     ).toHaveLength(2)
     expect(analysisService.execute).not.toHaveBeenCalled()
+  })
+  it('no muestra avisos genéricos ni repite la pregunta de una respuesta conversacional', async () => {
+    detail.files = [structuredClone(dataset)]
+    detail.messages.push(
+      {
+        id: 'descripcion',
+        position: 2,
+        role: 'assistant',
+        content:
+          'Parece un conjunto de datos de estudiantes. ¿Qué análisis tienes en mente? Si prefieres, te propongo algunos.',
+        message_type: 'question',
+        metadata: {
+          interaction_mode: 'understanding',
+          // Historial anterior a la corrección: el proveedor rellenaba ambos campos.
+          questions: ['¿Qué análisis tienes en mente?'],
+          warnings: [
+            'Las definiciones y unidades de las variables no están confirmadas.',
+          ],
+        },
+      },
+      {
+        id: 'parcial',
+        position: 3,
+        role: 'assistant',
+        content: 'Se validó una alternativa.',
+        message_type: 'proposal',
+        metadata: {
+          interaction_mode: 'planning',
+          warnings: [
+            'Respuesta parcial: se muestran únicamente las alternativas validadas disponibles.',
+          ],
+        },
+      },
+    )
+    detail.proposals = [
+      { ...structuredClone(proposal), source_message_id: 'parcial' },
+    ]
+    chat()
+    expect(
+      await screen.findByText(/Parece un conjunto de datos de estudiantes/),
+    ).toBeVisible()
+    expect(
+      screen.queryByText(/definiciones y unidades/),
+    ).not.toBeInTheDocument()
+    expect(screen.getAllByText(/Qué análisis tienes en mente/)).toHaveLength(1)
+    // Los avisos operativos de una propuesta parcial se conservan.
+    expect(screen.getByText(/Respuesta parcial/)).toBeVisible()
+    expect(document.querySelectorAll('.chat-message.has-warning')).toHaveLength(
+      1,
+    )
   })
   it('prepara la propuesta aceptada en el mismo chat sin abrir el formulario técnico', async () => {
     detail.conversation.current_stage = 'ready'

@@ -91,7 +91,6 @@ beforeEach(() => {
         model: 'gemini-catalogo',
         enabled: true,
         configured: true,
-        experimental: false,
       },
       {
         id: 'openai',
@@ -99,7 +98,6 @@ beforeEach(() => {
         model: 'gpt-6.1-terra',
         enabled: true,
         configured: true,
-        experimental: true,
       },
     ],
   }
@@ -212,11 +210,9 @@ describe('selector multiproveedor con HTTP controlado', () => {
   it('carga catálogo, modelo y Gemini confirmado por defecto', async () => {
     mount()
     expect(await ready()).toHaveValue('gemini')
-    expect(
-      screen.getByRole('option', {
-        name: /Terra.*Experimental/,
-      }),
-    ).toBeEnabled()
+    // Terra ya no se presenta como experimental: decisión de producto.
+    expect(screen.getByRole('option', { name: 'Terra (OpenAI)' })).toBeEnabled()
+    expect(screen.queryByText(/Experimental/i)).not.toBeInTheDocument()
     expect(screen.getByText('gemini-catalogo · Disponible')).toBeInTheDocument()
     expect(
       fetcher.mock.calls.some(([url]) =>
@@ -562,7 +558,8 @@ describe('selector multiproveedor con HTTP controlado', () => {
     await userEvent.selectOptions(select, 'gemini')
     expect(dialog).toHaveTextContent('Gemini sigue disponible')
     await userEvent.selectOptions(select, 'openai')
-    expect(dialog).toHaveTextContent('Terra es experimental')
+    expect(dialog).not.toHaveTextContent(/experimental/i)
+    expect(dialog).toHaveTextContent('resumen descriptivo agregado')
     expect(dialog).toHaveTextContent(
       'historial anterior, perfiles de datasets, Contexto de tesis y resultados agregados',
     )

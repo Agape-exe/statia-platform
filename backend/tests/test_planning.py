@@ -287,7 +287,9 @@ def test_human_text_uses_names_and_keeps_internal_references(api):
     content = client.get(path).json()['messages'][-1]
     assert content['content'].startswith('Revisé penguins.csv')
     assert fid not in content['content'] and 'Hola' not in content['content']
-    assert 'penguins.csv' in content['metadata']['questions'][0]
+    # En la descripción inicial la única pregunta cierra la prosa, sin repetirse en una lista.
+    assert content['content'].endswith('¿Qué deseas analizar de penguins.csv?')
+    assert content['metadata']['questions'] == []
 
 
 def test_reuse_yes_allows_information_then_understanding(api):

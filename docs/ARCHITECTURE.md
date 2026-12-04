@@ -1,5 +1,21 @@
 # Arquitectura
 
+## Descripción inicial del dataset y respuestas conversacionales
+
+En modo `understanding`, `conversation.process_turn` añade a cada dataset del contexto
+un `overview` determinista (`services/dataset_overview.py`): tamaño, tipos en lenguaje
+llano, rangos, media, mediana, cuartiles, asimetría, posibles atípicos, ausencias,
+duplicados, constantes, posibles identificadores y niveles frecuentes. Reorganiza el
+perfil ya calculado, pasa por `safe_aggregate`, se acota a 14 000 caracteres y nunca
+incluye filas ni valores de identificadores o columnas sensibles.
+`analysis_context.validate_overview_claims` exige que las cifras de la descripción
+procedan de ese resumen. El esquema de respuesta ya no tiene `warnings`;
+`reply_contract.tidy_questions` elimina preguntas repetidas y, fuera de las propuestas,
+deja como mucho una pregunta al final de la prosa. Los fallos de evidencia informan su
+categoría (`planning_errors.response_failure_detail`) sin incluir datos. Las cifras de
+gráficos (`counts`, `edges`, `groups`, `shape`) y los porcentajes que definen cuartiles
+se aceptan al explicar varias figuras. El motor estadístico no cambia.
+
 ## Interpretación de gráficos, tipificación y Terra predeterminado
 
 `statistics/chart_shape.py` calcula en el proceso Python un descriptor agregado de cada

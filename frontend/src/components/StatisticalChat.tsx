@@ -10,7 +10,11 @@ import {
 } from 'lucide-react'
 import { chatService } from '../services/chat'
 import { ApiError } from '../lib/api'
-import { visibleChatText } from '../lib/chat-text'
+import {
+  distinctQuestions,
+  proposalWarnings,
+  visibleChatText,
+} from '../lib/chat-text'
 import {
   messageProvenance,
   providerAvailability,
@@ -1110,7 +1114,7 @@ export function StatisticalChat({ project }: { project: Project }) {
                     ) : (
                       <article
                         key={message.id}
-                        className={`chat-message ${message.role} ${message.metadata.source === 'deterministic' || message.metadata.generation?.source === 'deterministic' || message.message_type === 'event' ? 'system-message' : ''} ${message.metadata.warnings?.length ? 'has-warning' : ''}`}
+                        className={`chat-message ${message.role} ${message.metadata.source === 'deterministic' || message.metadata.generation?.source === 'deterministic' || message.message_type === 'event' ? 'system-message' : ''} ${proposalWarnings(message.message_type, message.metadata.warnings).length ? 'has-warning' : ''}`}
                       >
                         <strong>
                           {message.role === 'user'
@@ -1167,16 +1171,28 @@ export function StatisticalChat({ project }: { project: Project }) {
                             )}
                           </p>
                         )}
-                        {!!message.metadata.questions?.length && (
+                        {!!distinctQuestions(
+                          message.content,
+                          message.metadata.questions ?? [],
+                        ).length && (
                           <ul>
-                            {message.metadata.questions.map((question, i) => (
+                            {distinctQuestions(
+                              message.content,
+                              message.metadata.questions ?? [],
+                            ).map((question, i) => (
                               <li key={i}>{visible(question)}</li>
                             ))}
                           </ul>
                         )}
-                        {!!message.metadata.warnings?.length && (
+                        {!!proposalWarnings(
+                          message.message_type,
+                          message.metadata.warnings,
+                        ).length && (
                           <ul className="muted">
-                            {message.metadata.warnings.map((warning, i) => (
+                            {proposalWarnings(
+                              message.message_type,
+                              message.metadata.warnings,
+                            ).map((warning, i) => (
                               <li key={i}>{visible(warning)}</li>
                             ))}
                           </ul>

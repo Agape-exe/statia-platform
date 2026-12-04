@@ -6,6 +6,9 @@ import zipfile
 from fastapi import HTTPException
 from openpyxl import load_workbook
 
+# Aviso de la vista Datos; no se envía al proveedor (ver profiling.TYPE_DISCLAIMER).
+WORKBOOK_DISCLAIMER = "Los tipos son tentativos. Las hojas se examinan por separado; no se combinan ni se presupone correspondencia entre filas."
+
 
 def validate_archive(data, settings):
     with zipfile.ZipFile(io.BytesIO(data)) as archive:
@@ -65,9 +68,7 @@ def inspect_workbook(data, settings, sheet=None):
             "needs_sheet_selection": selected is None,
             "workbook_profile_version": 1,
             "sheet_profiles": profiles,
-            "warnings": [
-                "Los tipos son tentativos. Las hojas se examinan por separado; no se combinan ni se presupone correspondencia entre filas."
-            ],
+            "warnings": [WORKBOOK_DISCLAIMER],
         }
         if selected is not None:
             metadata = select_profile(metadata, selected)

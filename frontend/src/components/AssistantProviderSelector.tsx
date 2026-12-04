@@ -49,7 +49,6 @@ export function AssistantProviderSelector({
             disabled={!item.enabled || !item.configured}
           >
             {item.name}
-            {item.experimental ? ' · Experimental' : ''}
             {(!item.enabled || !item.configured) &&
               ` · ${providerAvailability(item)}`}
           </option>
@@ -61,7 +60,7 @@ export function AssistantProviderSelector({
           : error
             ? error
             : provider
-              ? `${provider.model} · ${providerAvailability(provider)}${provider.experimental ? ' · Experimental' : ''}`
+              ? `${provider.model} · ${providerAvailability(provider)}`
               : 'Proveedor ausente del catálogo. Recarga la disponibilidad.'}
       </small>
       {(error || (!loading && !provider)) && (
@@ -88,11 +87,11 @@ export function ProviderDisclosure({
       {providerName(provider)} recibirá los próximos mensajes y el contexto
       compartido de esta conversación. Este contexto puede incluir historial
       anterior, perfiles de datasets, Contexto de tesis y resultados agregados.
-      Los resultados incluyen descriptores agregados de los gráficos, nunca
-      filas ni imágenes. Las muestras pequeñas conservan su ajuste. Los
+      Al adjuntar un dataset se incluye un resumen descriptivo agregado de sus
+      columnas. Los resultados incluyen descriptores agregados de los gráficos,
+      nunca filas ni imágenes. Las muestras pequeñas conservan su ajuste. Los
       instrumentos PDF y DOCX requieren autorización para el proveedor de
       destino.
-      {provider === 'openai' && ' Terra es experimental.'}
     </p>
   )
 }

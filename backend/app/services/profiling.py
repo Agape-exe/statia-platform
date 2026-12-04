@@ -13,6 +13,10 @@ from fastapi import HTTPException
 
 from app.core.config import Settings
 
+# Aviso de la vista Datos. No se envía al proveedor: los tipos ya se deducen de los valores y
+# repetirlo en cada respuesta hacía que el asistente presentara su análisis como provisional.
+TYPE_DISCLAIMER = 'Los tipos estadísticos y semánticos son hipótesis, no decisiones metodológicas. No se han corregido faltantes ni duplicados.'
+
 MIMES = {'csv': 'text/csv', 'xlsx': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
          'json': 'application/json', 'pdf': 'application/pdf',
          'docx': 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'}
@@ -104,6 +108,30 @@ def numeric_evidence_for(numbers, unique, measurement, scale=False):
     return 'categorical_or_ordinal', f'{span}: pueden ser códigos de categoría, una escala ordinal o una medida discreta; los datos no lo deciden.'
 
 
+def significant(value):
+    return float(f'{value:.6g}')
+
+
+def numeric_summary(numbers):
+    """Cuartiles, asimetría y atípicos 1.5 RIC del perfil preliminar; no sustituye al motor."""
+    ordered = sorted(numbers)
+    n = len(ordered)
+    if n < 2:
+        return None
+    q1, median, q3 = statistics.quantiles(ordered, n=4, method='inclusive')
+    low, high = q1 - 1.5 * (q3 - q1), q3 + 1.5 * (q3 - q1)
+    summary = {'median': significant(median), 'q1': significant(q1), 'q3': significant(q3),
+               'outliers_iqr': sum(v < low or v > high for v in ordered),
+               'integers': all(v.is_integer() for v in ordered)}
+    mean = statistics.fmean(ordered)
+    m2 = sum((v - mean) ** 2 for v in ordered) / n
+    if n >= 3 and m2 > 0:
+        m3 = sum((v - mean) ** 3 for v in ordered) / n
+        # Coeficiente ajustado de Fisher-Pearson, el mismo criterio que el descriptor de histogramas.
+        summary['skewness'] = significant(m3 / m2 ** 1.5 * math.sqrt(n * (n - 1)) / (n - 2))
+    return summary
+
+
 def identifier_structure(name, values, rows):
     """Repeticiones de un identificador: evidencia de datos, no confirmación del diseño de muestreo."""
     present = [v for v in values if v is not None and str(v).strip()]
@@ -190,6 +218,8 @@ def table_profile(headers, records, settings, source='native'):
             column['levels'] = [{'value': value, 'count': count} for (_, value), count in counts.items()]
         if is_number:
             column.update(min=min(numbers), max=max(numbers), mean=statistics.fmean(numbers))
+            if not identifier and not temporal:
+                column['numeric_summary'] = numeric_summary(numbers)
         elif temporal:
             column.update(min=min(str(v) for v in values), max=max(str(v) for v in values))
         columns.append(column)
@@ -251,7 +281,7 @@ def _inspect_file(name: str, data: bytes, role: str, settings: Settings, sheet: 
                 names, selected = ['tabla'], 'tabla'
         return {'file_type': extension, 'sheets': names, 'selected_sheet': selected,
                 'needs_sheet_selection': False, 'profile': profile,
-                'warnings': ['Los tipos estadísticos y semánticos son hipótesis, no decisiones metodológicas. No se han corregido faltantes ni duplicados.']
+                'warnings': [TYPE_DISCLAIMER]
                             + [warning for column in profile['columns'] for warning in column['warnings']]}
     except HTTPException:
         raise

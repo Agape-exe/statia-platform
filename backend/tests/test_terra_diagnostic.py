@@ -13,6 +13,7 @@ from pydantic import ValidationError
 from app.models.chat import AssistantReply, Plan
 from app.services.gemini_schema import reply_schema
 from app.services.planning_errors import PlanningError
+from app.services.profiling import TYPE_DISCLAIMER
 from scripts import diagnose_terra as diagnostic
 from scripts.diagnose_terra import (
     protect_evidence_directory as real_protect_evidence_directory,
@@ -550,12 +551,22 @@ def test_saved_live_plans_preserve_evidence_and_unverified_outputs_require_scope
         file.pop("unit_structure", None)
         for column in file.get("columns", []):
             column.pop("type_evidence", None)
+        # El contexto histórico aún enviaba el aviso genérico de tipos tentativos.
+        assert file["warnings"] == []
+        file["warnings"] = [TYPE_DISCLAIMER]
     for method in case.context["execution_methods"]:
         method.pop("output_products")
     assert diagnostic.digest(case.context) == metrics["context_sha256"]
     # Auditoría de una llamada histórica: usar su prompt congelado, nunca el
     # prompt actual ni cambiar los hashes/planes realmente observados.
     case.system = (Path(__file__).parent / "fixtures/session5_system.txt").read_text(encoding="utf-8")
+    # El transporte histórico exigía warnings y no describía questions; el actual los retiró.
+    historic = copy.deepcopy(case.schema)
+    historic["properties"]["questions"]["items"].pop("description")
+    historic["properties"]["warnings"] = {"type": "array", "items": {"type": "string"}}
+    required = historic["required"]
+    required.insert(required.index("proposals") + 1, "warnings")
+    case.schema = historic
     assert diagnostic.digest(diagnostic.payload(case, metrics["model"])) == metrics["payload_sha256"]
     # Solo adaptar nombres de campos persistidos a Plan. No fabricar los campos
     # raíz ausentes de AssistantReply ni sustituirlos por una respuesta simulada.

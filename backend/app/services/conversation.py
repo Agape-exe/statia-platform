@@ -10,7 +10,7 @@ from app.services.conversation_text import ACTION_LABELS as ACTION_LABELS, asks_
 from app.services.methodology import levels
 from app.services.titles import automatic_title
 from app.services.independence import user_independence_evidence
-from app.services.planning_errors import FAILURE_DETAILS, PlanningIssue, log_issues
+from app.services.planning_errors import FAILURE_DETAILS, PlanningIssue, log_issues, response_failure_detail
 from app.services.planning_validation import Assessment, assess_reply, retain_valid_plans
 from app.services.analysis_context import saved_results_context
 from app.services.research_context import current_context
@@ -161,7 +161,7 @@ async def process_turn(store, project, conversation, turn, files, provider, sett
     if stage in ('instrument', 'reuse'):
         raise HTTPException(422, 'Responde primero la pregunta inicial con las opciones disponibles.')
     datasets = [f for f in files if f['file_role'] == 'dataset']
-    from app.services.reply_contract import NON_PLANNING, normalize_reply
+    from app.services.reply_contract import NON_PLANNING, normalize_reply, tidy_questions
     mode = interaction_mode(turn)
     explicit_proposal = action == 'message' and proposal_limit(turn.content) is not None
     if action == 'message' and mode in ('planning', 'methodology') and any(f['file_role'] == 'instrument' for f in files) and not statistical_request(turn.content):
@@ -220,6 +220,12 @@ async def process_turn(store, project, conversation, turn, files, provider, sett
     except ValueError as exc:
         return static_result(conversation, 'clarification', str(exc))
     analysis_results = await saved_results_context(store, conversation, turn.content)
+    from app.services.analysis_context import saved_result_question
+    if (action == 'message' and not explicit_proposal and not discusses_results and mode not in NON_PLANNING
+            and saved_result_question(turn.content, analysis_results)):
+        # «compara los histogramas», «hay atípicos en CGPA»: leer lo guardado, no planificar de nuevo.
+        discusses_results = True
+        visual = visual_question(turn.content)
     if visual and analysis_results:
         mode = 'methodology'
         if re.search(r'gr[aá]fic|diagrama|histograma|figura', turn.content, re.I) and not any(
@@ -254,6 +260,13 @@ async def process_turn(store, project, conversation, turn, files, provider, sett
                             [] if visual and discussion else files, turn, settings, analysis_results,
                             None if visual and discussion else research)
     context['interaction_mode'] = mode
+    if mode == 'understanding':
+        # Descripción inicial: resumen determinista y agregado; el proveedor solo redacta.
+        from app.services.dataset_overview import dataset_overview
+        by_id = {f['id']: f for f in files if f['file_role'] == 'dataset'}
+        for item in context['files']:
+            if item['file_id'] in by_id and (overview := dataset_overview(by_id[item['file_id']])):
+                item['overview'] = overview
     if decisions:
         context['confirmed_variable_types'] = decisions
     # Las solicitudes de productos concretos conservan su contrato de planificación.
@@ -340,6 +353,11 @@ async def process_turn(store, project, conversation, turn, files, provider, sett
             reply = normalize_reply(reply, mode)
             if alternative:
                 reply = bind_descriptive_scope(reply, alternative)
+            if discussion and not reply.proposals and not reply.goal_change:
+                # La etapa la decide el servidor: sin planes permitidos, una etapa «proposal» o una
+                # confirmación sin propuesta no anuncian nada. El texto se sigue validando.
+                reply = reply.model_copy(update={'suggested_stage': 'goal' if reply.suggested_stage == 'proposal' else reply.suggested_stage,
+                                                 'confirmation_required': False})
             if discussion and (reply.proposals or reply.goal_change):
                 raise ValueError('Esta consulta interpreta resultados guardados o revisa metodología del mismo análisis. Responde sin propuestas nuevas ni cambio de finalidad y sin exigir resolver aclaraciones pendientes.')
             if scope and 'posthoc' in scope.get('excluded_products', []):
@@ -353,6 +371,7 @@ async def process_turn(store, project, conversation, turn, files, provider, sett
             validate_document_claims(reply.response, context)
             if uses_thematic_evidence(context):
                 reply = reply.model_copy(update={'questions': [], 'warnings': [], 'context_summary': None})
+            reply = tidy_questions(reply, mode)
             validate_explanation(reply.response, context)
             reply = humanize_reply(reply, files, result_ids(context) if context['technical_details'] else ())
             assessment = assess_reply(reply, files, project, context, invalid_positions)
@@ -396,10 +415,7 @@ async def process_turn(store, project, conversation, turn, files, provider, sett
                 break
             type_problems = list(dict.fromkeys(issue.message for issue in assessment.issues if issue.category == 'variable_type'))
             if mode in NON_PLANNING:
-                reason = ('El proveedor anunció una propuesta que no está disponible.'
-                          if any(issue.category == 'proposal_missing' for issue in assessment.issues)
-                          else 'El proveedor no pudo responder con evidencia suficiente.')
-                detail = reason + ' No se guardó la respuesta; puedes reintentar.'
+                detail = response_failure_detail(assessment.issues)
             elif type_problems:
                 detail = 'El plan no es ejecutable con el perfil actual. ' + ' '.join(type_problems)[:3000] + ' No se guardó una propuesta inválida; solicita una reformulación compatible.'
             elif scope and scope.get('constraints') and (

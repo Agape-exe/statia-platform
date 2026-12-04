@@ -1,10 +1,12 @@
 """Contrato de respuesta según intención y normalizaciones estrictamente equivalentes."""
 
 import json
+import re
 
 from pydantic import ValidationError
 
 from app.models.chat import AssistantReply, Plan
+from app.services.conversation_text import normalize
 from app.services.plan_capabilities import LABELS
 
 NON_PLANNING = {"understanding", "methodology", "document"}
@@ -12,6 +14,9 @@ NON_PLANNING = {"understanding", "methodology", "document"}
 
 def parse_assistant_reply(text, interaction_mode=None, *, validate_plans_separately=False):
     data = json.loads(text)
+    if isinstance(data, dict):
+        # Los avisos operativos pertenecen al servidor; el proveedor ya no los genera.
+        data.pop("warnings", None)
     if isinstance(data, dict) and isinstance(data.get("proposals"), list):
         for plan in data["proposals"]:
             if isinstance(plan, dict):
@@ -75,3 +80,32 @@ def normalize_reply(reply, interaction_mode):
                 plan = plan.model_copy(update={"procedure": step.procedure, "components": []})
         plans.append(plan)
     return reply.model_copy(update={"proposals": plans})
+
+
+def _words(text):
+    return set(re.findall(r"\w+", normalize(text)))
+
+
+def repeats_response(question, response):
+    """Una pregunta ya formulada en la prosa no se vuelve a mostrar como viñeta."""
+    literal = normalize(question)
+    if not literal or literal in normalize(response):
+        return True
+    words = _words(question)
+    for sentence in re.findall(r"[^.!?¿\n]*\?", response):
+        other = _words(sentence)
+        if words and other and len(words & other) / len(words | other) >= 0.7:
+            return True
+    return False
+
+
+def tidy_questions(reply, interaction_mode):
+    """Sin duplicados; en consultas sin propuestas, una sola pregunta de cierre dentro de la prosa."""
+    questions = [q for q in reply.questions if not repeats_response(q, reply.response)]
+    update = {"questions": questions}
+    if interaction_mode in NON_PLANNING:
+        response = reply.response
+        if questions and "?" not in response and interaction_mode != "document":
+            response = response.rstrip() + "\n\n" + questions[0]
+        update.update(response=response, questions=[], clarification_required=False)
+    return reply.model_copy(update=update)

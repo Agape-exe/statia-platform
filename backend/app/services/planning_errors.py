@@ -8,7 +8,7 @@ CATEGORIES = frozenset({
     'measurement_scale', 'comparison_design', 'comparison_scope', 'effect_definition', 'independence',
     'essential_clarification', 'recommendation_coverage', 'cross_table_relation',
     'response_content', 'document_evidence', 'semantic_validation', 'internal_contract',
-    'proposal_missing', 'proposal_limit',
+    'proposal_missing', 'proposal_limit', 'numeric_claim', 'chart_inventory',
 })
 
 FAILURE_DETAILS = {
@@ -24,7 +24,27 @@ FAILURE_DETAILS = {
     'requested_scope': 'El plan no cumple el alcance estadístico solicitado.',
     'internal_contract': 'La respuesta no incluyó todos los campos obligatorios en el formato esperado.',
     'response_content': 'La respuesta incluyó una afirmación que Statia no pudo verificar.',
+    'numeric_claim': 'La respuesta citó una cifra que no coincide con los datos guardados.',
 }
+
+# Motivos comprensibles de una consulta sin propuestas (explicación, orientación o documento).
+# Solo describen la categoría: nunca incluyen cifras, valores ni texto del proveedor.
+RESPONSE_FAILURES = {
+    'numeric_claim': 'la respuesta citaba una cifra que no coincide con los resultados o el resumen guardados',
+    'chart_inventory': 'la respuesta negaba un gráfico que sí está guardado',
+    'independence': 'la respuesta daba por confirmada la independencia de las observaciones sin evidencia',
+    'document_evidence': 'la respuesta atribuía al documento contenido que no aparece en los fragmentos consultados',
+    'proposal_missing': 'la respuesta anunciaba una propuesta que no está disponible',
+    'internal_contract': 'la respuesta no tenía el formato esperado',
+    'response_content': 'la respuesta incluía una afirmación que no se pudo verificar con los datos guardados',
+}
+
+
+def response_failure_detail(issues):
+    reasons = list(dict.fromkeys(RESPONSE_FAILURES.get(issue.category, RESPONSE_FAILURES['response_content'])
+                                 for issue in issues))
+    return ('El proveedor no pudo responder con evidencia suficiente: ' + '; '.join(reasons)
+            + '. No se guardó la respuesta; puedes reintentar o reformular la pregunta.')
 
 
 class PlanningError(ValueError):

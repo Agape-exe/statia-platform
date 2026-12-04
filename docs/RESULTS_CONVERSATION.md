@@ -4,6 +4,17 @@
 
 El evento de ejecución carga el detalle privado y muestra los componentes, las tablas y los gráficos al abrir o recargar la conversación. El ZIP está en el detalle del módulo Resultados.
 
+**Actualización (sesión del asistente natural, ver [informe](SESION_ASISTENTE_NATURAL_REPORT.md)):**
+explicar todos los gráficos de una ejecución con varias figuras («podrías explicar cada
+uno de ellos?», «explica el gráfico 3», «qué dicen los diagramas de caja», «compara los
+histogramas») ya no falla: el validador numérico acepta las frecuencias y límites de los
+histogramas, los cuartiles y atípicos de las cajas, los porcentajes que definen cuartiles
+(«el 50 % central») y números con separador de miles. Si una cifra no procede de la
+evidencia, la corrección indica cuál y el error final nombra la categoría sin datos.
+Con resultados guardados, «compara los histogramas» o «hay atípicos en CGPA» se leen como
+consulta del resultado (`saved_result_question`), no como petición de un análisis nuevo,
+salvo que el texto pida generar, calcular, proponer u otro análisis.
+
 **Actualización (sesión de interpretación):** el inventario `charts` de cada componente
 acompaña cualquier pregunta sobre el resultado («Puedes explicarme los resultados»),
 no solo las que mencionan «gráfico». Cada entrada incluye el descriptor `shape`
