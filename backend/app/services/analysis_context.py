@@ -70,6 +70,46 @@ def visual_question(question):
     return bool(re.search(r"\b(?:gr[aá]fic[oa]s?|diagramas?|histogramas?|figuras?|tablas?|ejes?)\b", question, re.I))
 
 
+# Pedir algo nuevo nunca es leer un resultado guardado.
+NEW_WORK = re.compile(
+    r"\b(?:gener\w*|crea\w*|calcul\w*|prop[oó]n\w*|haz|hagamos|realiza\w*|ejecut\w*|quiero|necesito|deseo"
+    r"|me gustar[ií]a|agreg\w*|añad\w*|anad\w*|inclu\w*|otr[oa]s?|nuev[oa]s?|recomi\w*|sugi\w*)\b",
+    re.I,
+)
+CHART_REFERENCE = re.compile(
+    r"\b(?:el|los|la|las|este|estos|esta|estas|cada|del|de los|de las)\s+(?:\w+\s+)?"
+    r"(?:gr[aá]fic[oa]s?|diagramas?|histogramas?|figuras?|cajas?)\b",
+    re.I,
+)
+RESULT_FEATURE = re.compile(
+    r"\b(?:at[ií]pic\w*|outliers?|median\w*|medias?|promedio|cuartil\w*|asimetr\w*|sesg\w*|rangos?|dispersi\w*"
+    r"|desviaci\w*|frecuenc\w*|distribu\w*|picos?|colas?|bigotes?)\b",
+    re.I,
+)
+
+
+def saved_result_question(question, results):
+    """Pregunta sobre lo ya calculado: sus gráficos o un rasgo de una variable graficada.
+
+    Complementa las pistas de interpretación («explica», «interpreta»): «compara los histogramas»
+    o «hay atípicos en CGPA» leen la ejecución guardada; no piden un análisis nuevo.
+    """
+    if not results or NEW_WORK.search(question):
+        return False
+    if CHART_REFERENCE.search(question):
+        return True
+    charted = {
+        str(chart.get(axis)).casefold()
+        for result in results
+        for component in result.get("components", [])
+        for chart in component.get("charts", [])
+        for axis in ("x", "y")
+        if chart.get(axis)
+    }
+    words = {word.casefold() for word in re.findall(r"[\w-]+", question)}
+    return bool(RESULT_FEATURE.search(question) and charted & words)
+
+
 HISTORICAL_SHAPE = (
     "Este resultado se guardó antes de registrar la forma del gráfico. El gráfico existe; "
     "solo se conservan los metadatos y agregados de esta entrada, sin descriptor de tendencia, densidad ni atípicos."
@@ -284,7 +324,86 @@ def shape_numbers(value):
     return []
 
 
+def chart_numbers(results):
+    """Cifras agregadas de cada gráfico guardado: descriptor, cuartiles por grupo, tramos y conteos.
+
+    Son las mismas que recibe el proveedor en charts; el número de orden no es una cifra.
+    """
+    return [
+        n
+        for result in results
+        for component in result.get("components", [])
+        for chart in component.get("charts", [])
+        for n in shape_numbers({k: v for k, v in chart.items() if k != "number"})
+    ]
+
+
+# Una cifra en prosa: admite separador de miles («4.464», «9.669,2», «1,234.5»), coma o punto
+# decimal y notación científica. La interpretación ambigua se resuelve al comparar.
+NUMBER = (
+    r"([-+]?(?:\d{1,3}(?:[.\u00a0\u202f]\d{3})+(?!\d)(?:,\d+)?|\d{1,3}(?:,\d{3})+(?!\d)(?:\.\d+)?"
+    r"|\d+(?:[.,]\d+)?|[.,]\d+)"
+    r"(?:e[-+]?\d+)?)"
+)
+
+
+def number_candidates(literal):
+    """Valores posibles de una cifra escrita y su tolerancia de redondeo, sin suponer el idioma."""
+    literal = literal.lower().replace(" ", ".").replace(" ", ".")
+    coefficient, _, exponent = literal.partition("e")
+    scale = int(exponent or 0)
+    readings = []
+
+    def add(text):
+        decimals = len(text.split(".")[1]) if "." in text else 0
+        tolerance = 0.500001 * 10.0 ** min(300, max(-300, scale - decimals))
+        readings.append((float(text) * 10.0**scale, tolerance))
+
+    if "." in coefficient and "," in coefficient:
+        if coefficient.rfind(",") > coefficient.rfind("."):
+            add(coefficient.replace(".", "").replace(",", "."))  # 9.669,2
+        else:
+            add(coefficient.replace(",", ""))  # 1,234.5
+        return readings
+    add(coefficient.replace(",", "."))
+    grouped = re.fullmatch(r"[-+]?\d{1,3}(?:[.,]\d{3})+", coefficient)
+    if grouped and len(set(re.findall(r"[.,]", coefficient))) == 1:
+        add(re.sub(r"[.,]", "", coefficient))  # 4.464 o 4,464 como miles
+    return readings
+
+
+def matches_rounded(literal, values):
+    return any(
+        math.isclose(number, value, rel_tol=1e-7, abs_tol=tolerance)
+        for number, tolerance in number_candidates(literal)
+        for value in values
+    )
+
+
+def sentence_at(text, position):
+    start = max(text.rfind(mark, 0, position) for mark in ".!?\n") + 1
+    ends = [i for i in (text.find(mark, position) for mark in ".!?\n") if i >= 0]
+    return text[start : min(ends) if ends else len(text)]
+
+
+# «El 50 % central», «el 25 % de los valores»: definiciones de cuartiles, no cifras calculadas.
+QUANTILE_SENTENCE = re.compile(r"cuartil|caja|central|mitad|intercuart|\bric\b|percentil|mediana|bigote", re.I)
+
+
+def quantile_definition(text, match):
+    literal = match.group(1).replace(",", ".")
+    return literal in {"25", "50", "75", "25.0", "50.0", "75.0"} and bool(
+        QUANTILE_SENTENCE.search(sentence_at(text, match.start()))
+    )
+
+
+def numeric_error(message, literal):
+    # La cifra procede del propio texto del proveedor: identifica qué corregir sin exponer datos.
+    return PlanningError("numeric_claim", f"{message} Cifra señalada: «{literal.strip()}».")
+
+
 def validate_numeric_claims(text, context):
+    validate_overview_claims(text, context)
     validate_descriptive_claims(text, context)
     if (context or {}).get("result_discussion") and not any(
         c.get("method") != "descriptive" and c.get("status") in {"completed", "partial"}
@@ -307,7 +426,8 @@ def validate_numeric_claims(text, context):
                 )
     claims = list(
         re.finditer(
-            r"(?i)\b(p|t|f|r|rho|d|g|chi2|χ²|h|u|w|v|d_z)\s*(?:\([^)]{0,40}\))?\s*(=|<|es(?: de)?|fue(?: de)?|:)\s*([-+]?\d*[.,]?\d+(?:e[-+]?\d+)?)",
+            r"(?i)\b(p|t|f|r|rho|d|g|chi2|χ²|h|u|w|v|d_z)\s*(?:\([^)]{0,40}\))?\s*(=|<|es(?: de)?|fue(?: de)?|:)\s*"
+            + NUMBER,
             text,
         )
     )
@@ -315,9 +435,9 @@ def validate_numeric_claims(text, context):
         return
     results = (context or {}).get("analysis_results", [])
     if not results:
-        raise PlanningError(
-            "response_content",
+        raise numeric_error(
             "No presentes estadísticos inferenciales calculados: solo se preparan planes cuando no hay resultados guardados.",
+            claims[0][0],
         )
     values = {name: [] for name in ["p", "t", "f", "r", "rho", "d", "g", "chi2", "χ²", "h", "u", "w", "v", "d_z"]}
     for result in results:
@@ -357,31 +477,36 @@ def validate_numeric_claims(text, context):
                 values[symbol].append(shape[name])
     for claim in claims:
         symbol, operator, literal = claim.groups()
-        literal = literal.replace(",", ".")
-        number = float(literal)
-        decimals = len(literal.lower().split("e")[0].split(".")[1]) if "." in literal else 0
-        exponent = int(literal.lower().split("e")[1]) if "e" in literal.lower() else 0
-        tolerance = 0.500001 * 10.0 ** min(300, max(-300, exponent - decimals))
+        readings = number_candidates(literal)
         valid = any(
             (v < number if operator == "<" else math.isclose(v, number, rel_tol=1e-7, abs_tol=tolerance))
+            for number, tolerance in readings
             for v in values[symbol.lower()]
         )
-        if symbol.lower() == "p" and operator != "<" and number == 0:
+        if symbol.lower() == "p" and operator != "<" and readings[0][0] == 0:
             valid = False  # No presentar p = 0.000, incluso si hubo underflow de float64.
         if not valid:
-            raise PlanningError(
-                "response_content",
+            raise numeric_error(
                 "La explicación incluye una cifra inferencial que no coincide con los resultados guardados. Usa solo valores calculados y su redondeo correcto.",
+                claim[0],
             )
 
 
-def matches_rounded(literal, values):
-    literal = literal.replace(",", ".").lower()
-    coefficient, _, exponent = literal.partition("e")
-    decimals = len(coefficient.split(".")[1]) if "." in coefficient else 0
-    tolerance = 0.500001 * 10.0 ** min(300, max(-300, int(exponent or 0) - decimals))
-    number = float(literal)
-    return any(math.isclose(number, value, rel_tol=1e-7, abs_tol=tolerance) for value in values)
+# Sujeto breve opcional entre la medida y su cifra: «la media de `CGPA` es 3,2».
+SUBJECT = r"(?:\s+(?:de|del)\s+(?:`[^`\n]{1,80}`|[\w-]{1,40}))?"
+
+DESCRIPTIVE_METRICS = {
+    "media": "Media",
+    "promedio": "Media",
+    "mediana": "Mediana",
+    "desviación estándar": "DE muestral",
+    "desviacion estandar": "DE muestral",
+    "varianza": "Varianza muestral",
+    "mínimo": "Mínimo",
+    "máximo": "Máximo",
+    "frecuencia": "Frecuencia",
+    "porcentaje": "Porcentaje válido",
+}
 
 
 def validate_descriptive_claims(text, context):
@@ -395,19 +520,7 @@ def validate_descriptive_claims(text, context):
         for table in component.get("tables", [])
         for row in table["rows"]
     ]
-    metrics = {
-        "media": "Media",
-        "promedio": "Media",
-        "mediana": "Mediana",
-        "desviación estándar": "DE muestral",
-        "desviacion estandar": "DE muestral",
-        "varianza": "Varianza muestral",
-        "mínimo": "Mínimo",
-        "máximo": "Máximo",
-        "frecuencia": "Frecuencia",
-        "porcentaje": "Porcentaje válido",
-    }
-    number = r"([-+]?\d+(?:[.,]\d+)?(?:e[-+]?\d+)?)"
+    metrics = DESCRIPTIVE_METRICS
     boxes = [
         group
         for result in results
@@ -416,7 +529,7 @@ def validate_descriptive_claims(text, context):
         for group in chart.get("groups", [])
     ]
     for match in re.finditer(
-        r"(?i)\b(media|mediana|q1|q3)\s+(?:del |de )?grupo\s+([^ ,;:]+)\s*(?:es|fue|=|:)\s*" + number, text
+        r"(?i)\b(media|mediana|q1|q3)\s+(?:del |de )?grupo\s+([^ ,;:]+)\s*(?:es|fue|=|:)\s*" + NUMBER, text
     ):
         metric, group, literal = match.groups()
         field = {"media": "mean", "mediana": "median"}.get(metric.lower(), metric.lower())
@@ -426,26 +539,67 @@ def validate_descriptive_claims(text, context):
             if str(g.get("group")).casefold() == group.casefold() and isinstance(g.get(field), (int, float))
         ]
         if boxes and not matches_rounded(literal, values):
-            raise PlanningError("response_content", "La cifra no corresponde al grupo del gráfico guardado.")
-    described = [n for shape in chart_shapes(results) for n in shape_numbers(shape)]
-    for match in re.finditer(r"(?i)\b(" + "|".join(metrics) + r")\s*(?:es|fue|de|en|=|:)\s*" + number, text):
+            raise numeric_error("La cifra no corresponde al grupo del gráfico guardado.", match[0])
+    # Toda cifra agregada de los gráficos guardados (cuartiles, conteos, límites de tramos, descriptor).
+    described = chart_numbers(results)
+    for match in re.finditer(
+        r"(?i)\b(" + "|".join(metrics) + r")" + SUBJECT + r"\s*(?:es|fue|de|en|=|:)\s*" + NUMBER, text
+    ):
         metric, literal = match.groups()
         values = [
             row[metrics[metric.lower()]] for row in rows if isinstance(row.get(metrics[metric.lower()]), (int, float))
         ] + described
         if not matches_rounded(literal, values):
-            raise PlanningError(
-                "response_content",
-                "La cifra descriptiva no coincide con las tablas agregadas disponibles. Cita únicamente valores guardados, sin calcular ni inventar agregados.",
+            raise numeric_error(
+                "La cifra descriptiva no coincide con las tablas ni con los gráficos guardados. Cita únicamente valores guardados, sin calcular ni inventar agregados.",
+                match[0],
             )
-    for match in re.finditer(number + r"\s*%", text, re.I):
+    for match in re.finditer(NUMBER + r"\s*%", text, re.I):
         literal = match.group(1)
+        if quantile_definition(text, match):
+            continue
         percentages = [
             row["Porcentaje válido"] for row in rows if isinstance(row.get("Porcentaje válido"), (int, float))
         ] + [r["confidence_level"] * 100 for r in results if isinstance(r.get("confidence_level"), (int, float))]
         percentages += described
         if not matches_rounded(literal, percentages):
-            raise PlanningError(
-                "response_content",
+            raise numeric_error(
                 "El porcentaje no está disponible en los resultados agregados. No lo recalcules a partir de filas o frecuencias.",
+                match[0],
+            )
+
+
+def validate_overview_claims(text, context):
+    """Cifras de la descripción inicial: deben proceder del resumen determinista del perfil."""
+    overviews = [f["overview"] for f in (context or {}).get("files", []) if isinstance(f.get("overview"), dict)]
+    if not overviews or (context or {}).get("analysis_results"):
+        return
+    from app.services.dataset_overview import overview_numbers, overview_percents
+
+    allowed = [n for overview in overviews for n in overview_numbers(overview)]
+    percents = [n for overview in overviews for n in overview_percents(overview)]
+    nouns = r"registros|filas|columnas|variables|observaciones|casos|duplicad\w*|ausen\w*|faltantes|niveles|categor[ií]as|valores distintos"
+    patterns = [
+        r"(?i)\b(?:"
+        + "|".join(DESCRIPTIVE_METRICS)
+        + r"|rango|asimetr[ií]a)"
+        + SUBJECT
+        + r"\s*(?:es|fue|de|en|=|:|≈|aproximad[ao] de)\s*"
+        + NUMBER,
+        NUMBER + r"\s+(?:" + nouns + r")\b",
+    ]
+    for pattern in patterns:
+        for match in re.finditer(pattern, text):
+            if not matches_rounded(match.group(1), allowed):
+                raise numeric_error(
+                    "La descripción cita una cifra que no figura en el resumen del dataset. Usa solo las cifras de overview, con su redondeo.",
+                    match[0],
+                )
+    for match in re.finditer(NUMBER + r"\s*%", text):
+        if quantile_definition(text, match):
+            continue
+        if not matches_rounded(match.group(1), percents):
+            raise numeric_error(
+                "El porcentaje no figura en el resumen del dataset. No lo calcules: usa los porcentajes de overview.",
+                match[0],
             )

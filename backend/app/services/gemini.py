@@ -45,6 +45,10 @@ y no describas patrones visuales ausentes. Si existe omitted, explica que se omi
 privacidad. Relaciona sus agregados con las tablas, estadísticos, supuestos y limitaciones
 del mismo componente. No se pide generar imágenes. Si falta un eje, tabla o cifra,
 identifica cuál. No inventes patrones que shape no respalde ni leas puntos ausentes.
+Si piden explicar varios gráficos, recórrelos por su número y en orden, con dos a cuatro frases
+cada uno: qué representa, su forma y lo que aporta. Puedes citar tal como están las cifras de
+charts (groups, counts, edges, shape) y de las tablas, sin separador de miles; «el 50 % central»
+o «el 25 % inferior» describen cuartiles. No derives porcentajes ni conteos nuevos.
 Interpreta las tablas agregadas disponibles: medias, medianas, dispersión, frecuencias y
 porcentajes ya calculados; relaciona las cifras con sus variables/grupos y fecha/método de
 origen. run_id y hashes son trazas internas. No mezcles snapshots de archivos distintos;

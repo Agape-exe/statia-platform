@@ -172,6 +172,29 @@ CHART_DENIAL = re.compile(
 )
 
 
+# Una negación acotada a variables que no se representaron no niega el inventario guardado:
+# «no hay gráficos de las variables categóricas porque no formaban parte de la exploración».
+OTHER_VARIABLES = re.compile(
+    r"categor|otras variables|resto de (?:las )?variables|no (?:se )?(?:incluid|analizad|seleccionad|represent)|"
+    r"fuera (?:de la|del) (?:exploracion|analisis)"
+)
+
+
+def charted_labels(context):
+    return {
+        normalized(str(chart.get(field, "")))
+        for result in context.get("analysis_results", [])
+        for component in result.get("components", [])
+        for chart in component.get("charts", [])
+        for field in ("title", "x", "y")
+    } | {
+        normalized(str(variable))
+        for result in context.get("analysis_results", [])
+        for component in result.get("components", [])
+        for variable in component.get("variables", [])
+    }
+
+
 def validate_chart_inventory(literal, context):
     """El texto no puede negar un gráfico que el inventario guardado sí lista."""
     kinds = {
@@ -183,13 +206,20 @@ def validate_chart_inventory(literal, context):
     }
     if not kinds:
         return
+    labels = charted_labels(context)
     for match in CHART_DENIAL.finditer(literal):
         named = CHART_KINDS.get(match[1] or "")
         if "histograma" in match[0]:
             named = "histograma"
         if named and normalized(named) not in kinds and "" not in kinds:
             continue
+        clause = re.split(r"[.!?;\n]", literal[match.start() :], maxsplit=1)[0]
+        cited = re.findall(r"`([^`]+)`", clause)
+        if OTHER_VARIABLES.search(clause) or (
+            cited and all(not any(normalized(name) in label for label in labels) for name in cited)
+        ):
+            continue
         raise PlanningError(
-            "response_content",
+            "chart_inventory",
             "El resultado incluye gráficos guardados en charts. No afirmes que no existen; descríbelos con su descriptor shape o indica que shape_missing limita la descripción.",
         )

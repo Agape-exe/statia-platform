@@ -10,7 +10,7 @@ from app.services.conversation_text import ACTION_LABELS as ACTION_LABELS, asks_
 from app.services.methodology import levels
 from app.services.titles import automatic_title
 from app.services.independence import user_independence_evidence
-from app.services.planning_errors import FAILURE_DETAILS, PlanningIssue, log_issues
+from app.services.planning_errors import FAILURE_DETAILS, PlanningIssue, log_issues, response_failure_detail
 from app.services.planning_validation import Assessment, assess_reply, retain_valid_plans
 from app.services.analysis_context import saved_results_context
 from app.services.research_context import current_context
@@ -220,6 +220,12 @@ async def process_turn(store, project, conversation, turn, files, provider, sett
     except ValueError as exc:
         return static_result(conversation, 'clarification', str(exc))
     analysis_results = await saved_results_context(store, conversation, turn.content)
+    from app.services.analysis_context import saved_result_question
+    if (action == 'message' and not explicit_proposal and not discusses_results and mode not in NON_PLANNING
+            and saved_result_question(turn.content, analysis_results)):
+        # «compara los histogramas», «hay atípicos en CGPA»: leer lo guardado, no planificar de nuevo.
+        discusses_results = True
+        visual = visual_question(turn.content)
     if visual and analysis_results:
         mode = 'methodology'
         if re.search(r'gr[aá]fic|diagrama|histograma|figura', turn.content, re.I) and not any(
@@ -347,6 +353,11 @@ async def process_turn(store, project, conversation, turn, files, provider, sett
             reply = normalize_reply(reply, mode)
             if alternative:
                 reply = bind_descriptive_scope(reply, alternative)
+            if discussion and not reply.proposals and not reply.goal_change:
+                # La etapa la decide el servidor: sin planes permitidos, una etapa «proposal» o una
+                # confirmación sin propuesta no anuncian nada. El texto se sigue validando.
+                reply = reply.model_copy(update={'suggested_stage': 'goal' if reply.suggested_stage == 'proposal' else reply.suggested_stage,
+                                                 'confirmation_required': False})
             if discussion and (reply.proposals or reply.goal_change):
                 raise ValueError('Esta consulta interpreta resultados guardados o revisa metodología del mismo análisis. Responde sin propuestas nuevas ni cambio de finalidad y sin exigir resolver aclaraciones pendientes.')
             if scope and 'posthoc' in scope.get('excluded_products', []):
@@ -404,10 +415,7 @@ async def process_turn(store, project, conversation, turn, files, provider, sett
                 break
             type_problems = list(dict.fromkeys(issue.message for issue in assessment.issues if issue.category == 'variable_type'))
             if mode in NON_PLANNING:
-                reason = ('El proveedor anunció una propuesta que no está disponible.'
-                          if any(issue.category == 'proposal_missing' for issue in assessment.issues)
-                          else 'El proveedor no pudo responder con evidencia suficiente.')
-                detail = reason + ' No se guardó la respuesta; puedes reintentar.'
+                detail = response_failure_detail(assessment.issues)
             elif type_problems:
                 detail = 'El plan no es ejecutable con el perfil actual. ' + ' '.join(type_problems)[:3000] + ' No se guardó una propuesta inválida; solicita una reformulación compatible.'
             elif scope and scope.get('constraints') and (
