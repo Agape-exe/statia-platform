@@ -202,8 +202,13 @@ export function ChatComposer({
             <p>
               Se envían mensajes y resúmenes de columnas: tipo deducido con su
               evidencia (número de valores distintos y rango) y repeticiones de
-              identificadores, sin sus valores. Al consultar resultados se
-              envían tablas agregadas y descriptores de la forma de los gráficos
+              identificadores, sin sus valores. Al adjuntar un dataset se envía
+              además un resumen descriptivo agregado de cada columna: rango,
+              media, mediana y cuartiles, asimetría, posibles atípicos,
+              ausencias, duplicados y, en columnas con pocas categorías, los
+              niveles más frecuentes con sus conteos; nunca valores de columnas
+              identificadoras o sensibles. Al consultar resultados se envían
+              tablas agregadas y descriptores de la forma de los gráficos
               (rangos, conteos por tramo, tendencia y atípicos), nunca filas ni
               imágenes. Evita información personal o secretos. Los archivos
               completos permanecen en el almacenamiento privado. Los mensajes

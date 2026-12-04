@@ -254,6 +254,13 @@ async def process_turn(store, project, conversation, turn, files, provider, sett
                             [] if visual and discussion else files, turn, settings, analysis_results,
                             None if visual and discussion else research)
     context['interaction_mode'] = mode
+    if mode == 'understanding':
+        # Descripción inicial: resumen determinista y agregado; el proveedor solo redacta.
+        from app.services.dataset_overview import dataset_overview
+        by_id = {f['id']: f for f in files if f['file_role'] == 'dataset'}
+        for item in context['files']:
+            if item['file_id'] in by_id and (overview := dataset_overview(by_id[item['file_id']])):
+                item['overview'] = overview
     if decisions:
         context['confirmed_variable_types'] = decisions
     # Las solicitudes de productos concretos conservan su contrato de planificación.
