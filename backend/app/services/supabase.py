@@ -1,3 +1,5 @@
+import hashlib
+import os
 from contextlib import contextmanager
 from urllib.parse import quote
 
@@ -22,6 +24,7 @@ class SupabaseStore:
     """REST y Storage siempre con el JWT del usuario: RLS sigue siendo la barrera."""
 
     def __init__(self, settings: Settings, token: str):
+        self.settings, self.token = settings, token
         self.client = httpx.AsyncClient(
             base_url=settings.supabase_url.rstrip("/"), timeout=25,
             headers={"apikey": settings.supabase_publishable_key, "Authorization": f"Bearer {token}"},
@@ -30,12 +33,18 @@ class SupabaseStore:
     async def close(self):
         await self.client.aclose()
 
+    def fork(self):
+        """Cliente independiente con el mismo JWT, para tareas que sobreviven a la petición."""
+        return SupabaseStore(self.settings, self.token)
+
     async def request(self, method, path, **kwargs):
         with transport_errors(path):
             response = await self.client.request(method, path, **kwargs)
         if response.status_code in (401, 403):
             raise HTTPException(401 if response.status_code == 401 else 403,
                                 "Tu sesión venció. Vuelve a iniciar sesión." if response.status_code == 401 else "No tienes permiso para esta operación.")
+        if response.is_error and path.startswith("/storage/"):
+            storage_error(response)
         if response.is_error:
             code = response.json().get("code", "") if "application/json" in response.headers.get("content-type", "") else ""
             if code in ("23505", "23503", "23514", "P0001"):
@@ -84,6 +93,37 @@ class SupabaseStore:
         await self.request("POST", f"/storage/v1/object/{bucket}/{quote(path, safe='/')}",
                            content=data, headers={"Content-Type": mime, "x-upsert": "false"})
 
+    async def upload_file(self, path, source, mime, *, bucket='project-files'):
+        """Sube un archivo local por bloques, sin cargarlo completo en memoria."""
+        size = os.path.getsize(source)
+
+        async def chunks():
+            with open(source, 'rb') as handle:
+                while chunk := handle.read(1024 * 1024):
+                    yield chunk
+
+        await self.request("POST", f"/storage/v1/object/{bucket}/{quote(path, safe='/')}", content=chunks(),
+                           headers={"Content-Type": mime, "Content-Length": str(size), "x-upsert": "false"},
+                           timeout=httpx.Timeout(25, write=300))
+
+    async def download_to(self, path, target, *, bucket='project-files', max_bytes):
+        """Descarga por bloques a disco con SHA-256; devuelve (bytes, huella)."""
+        url = f"/storage/v1/object/authenticated/{bucket}/{quote(path, safe='/')}"
+        digest, size = hashlib.sha256(), 0
+        with transport_errors(url):
+            async with self.client.stream('GET', url, timeout=httpx.Timeout(25, read=120)) as response:
+                if response.is_error:
+                    raise HTTPException(response.status_code if response.status_code in (401, 403) else 422,
+                                        'El archivo privado no está disponible. Revisa tu acceso y su existencia en Storage.')
+                with open(target, 'wb') as output:
+                    async for chunk in response.aiter_bytes(1024 * 1024):
+                        size += len(chunk)
+                        if size > max_bytes:
+                            raise HTTPException(413, 'El archivo supera el límite de descarga permitido.')
+                        digest.update(chunk)
+                        output.write(chunk)
+        return size, digest.hexdigest()
+
     async def remove_object(self, path, *, bucket='project-files'):
         await self.request("DELETE", f"/storage/v1/object/{bucket}", json={"prefixes": [path]})
 
@@ -102,3 +142,22 @@ class SupabaseStore:
                         raise HTTPException(413, 'El archivo supera el límite de descarga para esta ejecución.')
                     output.extend(chunk)
                 return bytes(output)
+
+
+def storage_error(response):
+    """Errores de Storage con causa accionable: tamaño del plan o tipo no admitido por el bucket."""
+    try:
+        body = response.json()
+    except ValueError:
+        body = {}
+    status = str(body.get("statusCode") or response.status_code)
+    text = f"{body.get('error', '')} {body.get('message', '')}".lower()
+    if status == "413" or response.status_code == 413 or "too large" in text or "maximum allowed size" in text:
+        raise HTTPException(413, "Supabase Storage rechazó el archivo por superar el tamaño máximo por archivo del "
+                                 "bucket «project-files» o del plan (Free: 50 MB). Admitirlo requiere un plan de pago "
+                                 "de Supabase y ampliar el límite del bucket y MAX_FILE_BYTES.",
+                            headers={"X-Statia-Error": "storage_size"})
+    if status == "415" or "mime" in text:
+        raise HTTPException(502, "Supabase Storage no admite el tipo del archivo derivado. Aplica la migración "
+                                 "202612040011_derived_tables.sql antes de subir datasets.",
+                            headers={"X-Statia-Error": "storage_mime"})
