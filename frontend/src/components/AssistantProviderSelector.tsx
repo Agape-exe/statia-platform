@@ -88,10 +88,11 @@ export function ProviderDisclosure({
       compartido de esta conversación. Este contexto puede incluir historial
       anterior, perfiles de datasets, Contexto de tesis y resultados agregados.
       Al adjuntar un dataset se incluye un resumen descriptivo agregado de sus
-      columnas. Los resultados incluyen descriptores agregados de los gráficos,
-      nunca filas ni imágenes. Las muestras pequeñas conservan su ajuste. Los
-      instrumentos PDF y DOCX requieren autorización para el proveedor de
-      destino.
+      columnas. Al terminar cada ejecución se envían sus resultados agregados
+      para redactar la explicación; incluyen descriptores agregados de los
+      gráficos, nunca filas ni imágenes. Las muestras pequeñas conservan su
+      ajuste. Los instrumentos PDF y DOCX requieren autorización para el
+      proveedor de destino.
     </p>
   )
 }

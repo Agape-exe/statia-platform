@@ -23,6 +23,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.file_upload_lock = asyncio.Lock()
     app.state.analysis_lock = asyncio.Semaphore(1)
     app.state.profile_lock = app.state.analysis_lock
+    # Ejecuciones cuya explicación se está redactando en este proceso (un worker).
+    app.state.narrating = set()
     app.add_middleware(
         CORSMiddleware,
         allow_origins=settings.origins,

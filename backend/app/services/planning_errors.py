@@ -9,6 +9,8 @@ CATEGORIES = frozenset({
     'essential_clarification', 'recommendation_coverage', 'cross_table_relation',
     'response_content', 'document_evidence', 'semantic_validation', 'internal_contract',
     'proposal_missing', 'proposal_limit', 'numeric_claim', 'chart_inventory',
+    'narration_marker', 'narration_coverage', 'narration_content', 'narration_closing', 'narration_duplicate',
+    'narration_inline',
 })
 
 FAILURE_DETAILS = {
@@ -37,6 +39,12 @@ RESPONSE_FAILURES = {
     'proposal_missing': 'la respuesta anunciaba una propuesta que no está disponible',
     'internal_contract': 'la respuesta no tenía el formato esperado',
     'response_content': 'la respuesta incluía una afirmación que no se pudo verificar con los datos guardados',
+    'narration_marker': 'la explicación citaba tablas o gráficos que no existen en el resultado',
+    'narration_coverage': 'la explicación omitía gráficos, tablas o componentes del resultado',
+    'narration_content': 'la explicación copiaba tablas o imágenes o no explicaba los resultados',
+    'narration_closing': 'la explicación no terminaba con una invitación a profundizar',
+    'narration_duplicate': 'la explicación repetía tablas o gráficos',
+    'narration_inline': 'la explicación insertaba tablas o gráficos dentro de las frases',
 }
 
 

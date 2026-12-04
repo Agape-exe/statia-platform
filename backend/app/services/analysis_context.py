@@ -201,53 +201,12 @@ async def saved_results_context(store, conversation, question=""):
         except (ValueError, TypeError):
             continue  # No usar JSON alterado o incompatible como evidencia numérica.
 
-        def relevant(item):
-            return any(
-                len(str(value)) > 1 and str(value).casefold() in question.casefold()
-                for name, value in item.items()
-                if name in {"group_1", "group_2", "variable_x", "variable_y"}
-            )
-
         # El inventario de gráficos acompaña cualquier consulta del resultado, no solo las visuales.
-        artifacts = {
-            a["name"]
-            for a in await store.rows(
-                "analysis_artifacts", {"project_id": conversation["project_id"], "run_id": row["id"]}, select="name"
-            )
-        }
-        components = []
+        artifacts = await artifact_names(store, conversation["project_id"], row["id"])
         ordered = sorted(
             result.components, key=lambda c: not any(str(v).casefold() in question.casefold() for v in c.scope.values())
         )
-        for c in ordered[:8]:
-            sensitive_group = any(v.role == "group" and SENSITIVE.search(v.column) for v in c.variables)
-            metrics = dict(c.statistics)
-            for field in ["pairs", "posthoc"]:
-                if field in metrics:
-                    values = metrics[field]
-                    metrics[field] = sorted(values, key=lambda item: not relevant(item))[:6]
-                    metrics[f"{field}_available_count"] = len(values)
-                    metrics[f"{field}_omitted_count"] = max(0, len(values) - 6)
-            tables = [] if sensitive_group else result_tables(c, question)
-            components.append(
-                {
-                    "method": c.method,
-                    "scope": {} if sensitive_group else {k: safe_text(v) for k, v in c.scope.items()},
-                    "variables": [safe_text(v.column) for v in c.variables],
-                    "grouping": [safe_text(v.column) for v in c.variables if v.role == "group"],
-                    "sample": {} if sensitive_group else safe_aggregate(c.sample),
-                    "statistics": {} if sensitive_group else safe_aggregate(metrics),
-                    "status": c.status,
-                    "error": safe_text(c.error) if c.error else None,
-                    "tables": tables,
-                    "charts": chart_context(
-                        c, artifacts, private=sensitive_group or any(SENSITIVE.search(v.column) for v in c.variables)
-                    ),
-                    "warnings": [safe_text(w) for w in c.warnings[:4]],
-                    "assumptions": [safe_aggregate(a.model_dump(mode="json")) for a in c.assumptions[:6]],
-                    "tables_omitted": max(0, len(c.tables) - len(tables)),
-                }
-            )
+        components = [component_context(c, artifacts, question) for c in ordered[:8]]
         summary = {
             "run_id": row["id"],
             "title": safe_text(row["title"]),
@@ -259,50 +218,106 @@ async def saved_results_context(store, conversation, question=""):
             "multiplicity": result.specification.multiplicity,
             "components": components,
             "components_omitted": max(0, len(result.components) - 8),
-            "component_states": [
-                {
-                    "source_index": c.source_index,
-                    "method": c.method,
-                    "status": c.status,
-                    "variables": [v.column for v in c.variables],
-                    "blockers": [safe_text(b) for b in c.blockers[:2]],
-                    "completed_run_id": c.completed_run_id,
-                }
-                for c in result.component_states
-            ],
+            "component_states": component_states_context(result),
         }
-        if not result.component_states:
-            declared = result.plan_snapshot.get("components") or [result.plan_snapshot]
-            completed = {c.source_index for c in result.components if c.status == "completed"}
-            summary["component_states"] = [
-                {
-                    "source_index": i,
-                    "method": s.get("method", "Procedimiento histórico"),
-                    "status": "COMPLETED" if i in completed else "NOT_CALCULATED",
-                    "blockers": []
-                    if i in completed
-                    else ["El resultado histórico no registra un cálculo completado ni su motivo metodológico."],
-                }
-                for i, s in enumerate(declared)
-            ]
-        if len(json.dumps(summary, ensure_ascii=False)) > 14000:
-            for component in components:
-                for chart in component["charts"]:
-                    shape = chart.get("shape")
-                    if isinstance(shape, dict) and ("density_grid" in shape or "y_by_x_bins" in shape):
-                        shape.pop("density_grid", None)
-                        shape.pop("y_by_x_bins", None)
-                        shape["detail_limited"] = True
-                for table in component["tables"]:
-                    table["rows_omitted"] += len(table["rows"][3:])
-                    table["rows"] = table["rows"][:3]
-                component["context_limited"] = True
-            while components and len(json.dumps(summary, ensure_ascii=False)) > 16000:
-                components.pop()
-                summary["components_omitted"] += 1
+        compact_summary(summary)
         if len(json.dumps(summaries + [summary], ensure_ascii=False)) <= 16000:
             summaries.append(summary)
     return summaries
+
+
+async def artifact_names(store, project_id, run_id):
+    return {
+        a["name"]
+        for a in await store.rows("analysis_artifacts", {"project_id": project_id, "run_id": run_id}, select="name")
+    }
+
+
+def component_context(c, artifacts, question=""):
+    """Agregados de un componente guardado, con los mismos límites de privacidad para toda consulta."""
+
+    def relevant(item):
+        return any(
+            len(str(value)) > 1 and str(value).casefold() in question.casefold()
+            for name, value in item.items()
+            if name in {"group_1", "group_2", "variable_x", "variable_y"}
+        )
+
+    sensitive_group = any(v.role == "group" and SENSITIVE.search(v.column) for v in c.variables)
+    metrics = dict(c.statistics)
+    for field in ["pairs", "posthoc"]:
+        if field in metrics:
+            values = metrics[field]
+            metrics[field] = sorted(values, key=lambda item: not relevant(item))[:6]
+            metrics[f"{field}_available_count"] = len(values)
+            metrics[f"{field}_omitted_count"] = max(0, len(values) - 6)
+    tables = [] if sensitive_group else result_tables(c, question)
+    return {
+        "method": c.method,
+        "scope": {} if sensitive_group else {k: safe_text(v) for k, v in c.scope.items()},
+        "variables": [safe_text(v.column) for v in c.variables],
+        "grouping": [safe_text(v.column) for v in c.variables if v.role == "group"],
+        "sample": {} if sensitive_group else safe_aggregate(c.sample),
+        "statistics": {} if sensitive_group else safe_aggregate(metrics),
+        "status": c.status,
+        "error": safe_text(c.error) if c.error else None,
+        "tables": tables,
+        "charts": chart_context(
+            c, artifacts, private=sensitive_group or any(SENSITIVE.search(v.column) for v in c.variables)
+        ),
+        "warnings": [safe_text(w) for w in c.warnings[:4]],
+        "assumptions": [safe_aggregate(a.model_dump(mode="json")) for a in c.assumptions[:6]],
+        "tables_omitted": max(0, len(c.tables) - len(tables)),
+    }
+
+
+def component_states_context(result):
+    if result.component_states:
+        return [
+            {
+                "source_index": c.source_index,
+                "method": c.method,
+                "status": c.status,
+                "variables": [v.column for v in c.variables],
+                "blockers": [safe_text(b) for b in c.blockers[:2]],
+                "completed_run_id": c.completed_run_id,
+            }
+            for c in result.component_states
+        ]
+    declared = result.plan_snapshot.get("components") or [result.plan_snapshot]
+    completed = {c.source_index for c in result.components if c.status == "completed"}
+    return [
+        {
+            "source_index": i,
+            "method": s.get("method", "Procedimiento histórico"),
+            "status": "COMPLETED" if i in completed else "NOT_CALCULATED",
+            "blockers": []
+            if i in completed
+            else ["El resultado histórico no registra un cálculo completado ni su motivo metodológico."],
+        }
+        for i, s in enumerate(declared)
+    ]
+
+
+def compact_summary(summary, limit=14000, hard_limit=16000, *, drop_components=True):
+    """Reduce primero el detalle opcional (cuadrícula, tramos, filas) y después componentes enteros."""
+    components = summary["components"]
+    if len(json.dumps(summary, ensure_ascii=False)) <= limit:
+        return
+    for component in components:
+        for chart in component["charts"]:
+            shape = chart.get("shape")
+            if isinstance(shape, dict) and ("density_grid" in shape or "y_by_x_bins" in shape):
+                shape.pop("density_grid", None)
+                shape.pop("y_by_x_bins", None)
+                shape["detail_limited"] = True
+        for table in component["tables"]:
+            table["rows_omitted"] += len(table["rows"][3:])
+            table["rows"] = table["rows"][:3]
+        component["context_limited"] = True
+    while drop_components and components and len(json.dumps(summary, ensure_ascii=False)) > hard_limit:
+        components.pop()
+        summary["components_omitted"] = summary.get("components_omitted", 0) + 1
 
 
 def chart_shapes(results):
@@ -499,6 +514,12 @@ def validate_numeric_claims(text, context):
 # Sujeto breve opcional entre la medida y su cifra: «la media de `CGPA` es 3,2».
 SUBJECT = r"(?:\s+(?:de|del)\s+(?:`[^`\n]{1,80}`|[\w-]{1,40}))?"
 
+# La medida es el objeto de un intervalo o de un error estándar, no la cifra que sigue.
+ESTIMATE_OF = re.compile(
+    r"(?i)(?:intervalo de confianza|\bIC\b|error est[aá]ndar)(?:\s+del?\s+\d+(?:[.,]\d+)?\s*%)?"
+    r"\s+(?:para|de)\s+(?:la|el)\s*$"
+)
+
 DESCRIPTIVE_METRICS = {
     "media": "Media",
     "promedio": "Media",
@@ -553,6 +574,10 @@ def validate_descriptive_claims(text, context):
         values = [
             row[metrics[metric.lower()]] for row in rows if isinstance(row.get(metrics[metric.lower()]), (int, float))
         ] + described
+        if ESTIMATE_OF.search(text[max(0, match.start() - 60) : match.start()]):
+            # «intervalo de confianza para la media de 6,32 a 6,98»: la cifra es un límite del
+            # intervalo, no la media; se comprueba igualmente contra las cifras guardadas.
+            values += [v for row in rows for v in row.values() if isinstance(v, (int, float))]
         if not matches_rounded(literal, values):
             raise numeric_error(
                 "La cifra descriptiva no coincide con las tablas ni con los gráficos guardados. Cita únicamente valores guardados, sin calcular ni inventar agregados.",

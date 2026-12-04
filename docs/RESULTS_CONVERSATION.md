@@ -2,6 +2,22 @@
 
 ## Resultados en el chat
 
+**Actualización (sesión de resultados narrados, ver [informe](SESION_RESULTADOS_NARRADOS_REPORT.md)):**
+al terminar una ejecución completa o parcial, el chat muestra un mensaje del asistente que
+explica los resultados en prosa, componente por componente y variable por variable, con las
+tablas y los gráficos reales intercalados donde se comentan. El proveedor escribe marcadores
+`{{tabla:N}}` / `{{grafico:N}}`; Statia los resuelve de forma determinista contra el resultado
+guardado (el modelo nunca transcribe tablas ni imágenes). La explicación se valida (marcadores
+existentes y sin repetir, todos los gráficos y al menos una tabla por componente calculado,
+cifras contra la evidencia, sin negar gráficos ni copiar tablas), admite una corrección y se
+guarda en `messages.metadata.narration` del evento de la ejecución: recargar muestra lo mismo
+sin otra llamada. El bloque plegado «Detalle técnico y descargas» conserva ZIP, muestra,
+supuestos, tablas no comentadas, recursos individuales y trazabilidad. Si la narración falla o
+no hay proveedor, se conserva la tarjeta estructurada con un aviso y el botón «Explicar
+resultados»; los resultados nunca dependen de la narración. Los resultados históricos no se
+migran: muestran la tarjeta y el mismo botón para generar y guardar su explicación a petición.
+El módulo Resultados no cambia.
+
 El evento de ejecución carga el detalle privado y muestra los componentes, las tablas y los gráficos al abrir o recargar la conversación. El ZIP está en el detalle del módulo Resultados.
 
 **Actualización (sesión del asistente natural, ver [informe](SESION_ASISTENTE_NATURAL_REPORT.md)):**

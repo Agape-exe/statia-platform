@@ -56,6 +56,8 @@ export interface Conversation {
     >
     awaiting_reuse_update?: boolean
     adding_reuse_context?: boolean
+    /** Firmas `id:hoja` de los archivos de la última comprensión. */
+    understood_files?: string[]
     reuse_file_ids?: string[]
     goal_change?: {
       goal: string | null
@@ -91,6 +93,7 @@ export interface Message {
     proposal_id?: string
     execution_request_id?: string
     execution_status?: string
+    narration?: import('./analysis').ResultNarration
   }
   generation?: Generation | null
 }

@@ -495,7 +495,16 @@ async def process_turn(store, project, conversation, turn, files, provider, sett
         result['title'] = None
     if validation_history:
         result['metadata']['planning_validation'] = {'partial': partial, 'attempts': validation_history}
+    if mode == 'understanding' and datasets and not reply.goal_change:
+        # Archivos y hojas ya comprendidos: el chat solo vuelve a ofrecer la comprensión si cambian.
+        result['stage_data'] = {**result.get('stage_data', conversation.get('stage_data', {})),
+                                'understood_files': understood_signatures(files)}
     return result
+
+
+def understood_signatures(files):
+    """Identificador y hoja de cada archivo: los originales son inmutables; cambiar de hoja cambia el perfil."""
+    return sorted(f"{f['id']}:{f.get('metadata', {}).get('selected_sheet') or ''}" for f in files)
 
 
 def reply_result(reply: AssistantReply, conversation, *, files=None, scope=...):

@@ -48,9 +48,10 @@ import { ProposalCard } from './ProposalCard'
 import { ExecutionReview } from './ExecutionReview'
 import { ExecutionPreparationCard } from './ExecutionPreparationCard'
 import { AnalysisResultCard } from './AnalysisResultCard'
+import { NarratedResult } from './NarratedResult'
 import { analysisService } from '../services/analysis'
 import type { AnalysisRun, ExecuteRequest } from '../types/analysis'
-import type { Proposal } from '../types/chat'
+import type { Message, Proposal } from '../types/chat'
 import { ChatComposer } from './ChatComposer'
 import { ConversationHistory } from './ConversationHistory'
 import { useChatScroll } from '../hooks/use-chat-scroll'
@@ -60,6 +61,13 @@ export function StatisticalChat({ project }: { project: Project }) {
   const [projectFiles, setProjectFiles] = useState<ProjectFile[]>([])
   const [detail, setDetail] = useState<ConversationDetail | null>(null)
   const [latestRun, setLatestRun] = useState<AnalysisRun | null>(null)
+  const [narrations, setNarrations] = useState<
+    Record<
+      string,
+      | { phase: 'running'; done: number; total: number }
+      | { phase: 'failed'; message: string }
+    >
+  >({})
   const [selected, setSelected] = useState('')
   const [loading, setLoading] = useState(true)
   const [opening, setOpening] = useState(false)
@@ -491,6 +499,39 @@ export function StatisticalChat({ project }: { project: Project }) {
       ],
       technical,
     )
+  // Comprender archivos solo es un paso pendiente si nunca se hizo o si cambiaron los
+  // archivos u hojas desde la última comprensión (firmas `id:hoja` guardadas por el backend).
+  const comprehension = ((): 'first' | 'again' | 'continue' | null => {
+    if (
+      !detail ||
+      !conversation ||
+      conversation.stage_data.awaiting_reuse_update ||
+      !detail.files.some(
+        (file) => file.metadata.profile || file.metadata.sheet_profiles,
+      ) ||
+      !['upload_dataset', 'understanding', 'upload_instrument'].includes(
+        conversation.current_stage,
+      )
+    )
+      return null
+    if (conversation.stage_data.adding_reuse_context) return 'continue'
+    const understood = conversation.stage_data.understood_files
+    if (understood) {
+      const current = detail.files.map(
+        (file) => `${file.id}:${file.metadata.selected_sheet || ''}`,
+      )
+      return current.every((signature) => understood.includes(signature))
+        ? null
+        : 'again'
+    }
+    // Conversaciones anteriores al registro: una descripción ya hecha no se ofrece de nuevo.
+    const described = detail.messages.some(
+      (message) =>
+        message.role === 'assistant' &&
+        message.metadata.interaction_mode === 'understanding',
+    )
+    return described ? null : 'first'
+  })()
   const answerReuse = (content: string) =>
     perform(() =>
       submitTurn(selectedRef.current, {
@@ -655,6 +696,8 @@ export function StatisticalChat({ project }: { project: Project }) {
       setLatestRun(run)
       await refresh()
       resultAvailable(run.id)
+      if (run.status === 'completed' || run.status === 'partial')
+        await narrateRun(run.id)
     } catch (caught) {
       const current = await refresh().catch(() => null)
       const run = current?.preparation_run
@@ -671,6 +714,159 @@ export function StatisticalChat({ project }: { project: Project }) {
   const unlinked = projectFiles.filter(
     (file) => !detail?.files.some((linked) => linked.id === file.id),
   )
+  async function narrateRun(runId: string) {
+    // La narración nunca condiciona el resultado: ante un fallo se conserva la tarjeta.
+    setNarrations((current) => ({
+      ...current,
+      [runId]: { phase: 'running', done: 0, total: 0 },
+    }))
+    setBusyLabel('Redactando la explicación de los resultados…')
+    try {
+      for (let part = 0; part < 8; part++) {
+        const state = await analysisService.narrate(project.id, runId)
+        if (state.status === 'complete') break
+        setNarrations((current) => ({
+          ...current,
+          [runId]: {
+            phase: 'running',
+            done: state.parts_done,
+            total: state.parts_total,
+          },
+        }))
+        setBusyLabel(
+          `Redactando la explicación de los resultados… (parte ${state.parts_done + 1} de ${state.parts_total})`,
+        )
+      }
+      setNarrations((current) => {
+        const next = { ...current }
+        delete next[runId]
+        return next
+      })
+    } catch (caught) {
+      setNarrations((current) => ({
+        ...current,
+        [runId]: {
+          phase: 'failed',
+          message:
+            caught instanceof Error
+              ? caught.message
+              : 'No se pudo redactar la explicación.',
+        },
+      }))
+    }
+    await refresh().catch(() => null)
+  }
+
+  function renderRunEvent(message: Message) {
+    if (!detail || !conversation || !message.metadata.analysis_run_id)
+      return null
+    const runId = message.metadata.analysis_run_id
+    const shared = {
+      projectId: project.id,
+      runId,
+      initialRun: latestRun?.id === runId ? latestRun : undefined,
+      onLoaded: (run: AnalysisRun) => {
+        const key = `${selected}:${run.id}`
+        if (
+          detail.messages.at(-1)?.metadata.analysis_run_id === run.id &&
+          !announcedResults.current.has(key)
+        ) {
+          announcedResults.current.add(key)
+          if (latestRun?.id !== run.id) resultAvailable(run.id)
+        }
+      },
+      preparation:
+        conversation.stage_data.execution_preparation &&
+        conversation.stage_data.execution_preparation.proposal_id ===
+          message.metadata.proposal_id
+          ? conversation.stage_data.execution_preparation.result
+          : conversation.stage_data.execution_preparations?.[
+              message.metadata.proposal_id || ''
+            ]?.result,
+      busy: disabled || !!pending,
+      onAnswer: (
+        proposalId: string,
+        questionId: string,
+        answer: string,
+        label: string,
+      ) =>
+        perform(() =>
+          submitTurn(selected, {
+            request_id: crypto.randomUUID(),
+            action: 'clarify_execution',
+            content: label,
+            file_ids: [],
+            share_samples: false,
+            share_instrument_text: false,
+            proposal_id: proposalId,
+            question_id: questionId,
+            answer,
+          }),
+        ),
+      onPrepare: (proposalId: string) =>
+        perform(() =>
+          submitTurn(selected, {
+            request_id: crypto.randomUUID(),
+            action: 'prepare_execution',
+            content: '',
+            file_ids: [],
+            share_samples: false,
+            share_instrument_text: false,
+            proposal_id: proposalId,
+          }),
+        ),
+    }
+    const narration = message.metadata.narration
+    if (narration?.status === 'complete')
+      return (
+        <NarratedResult
+          key={message.id}
+          {...shared}
+          narration={narration}
+          visible={(value) => visible(value)}
+        />
+      )
+    const state = narrations[runId]
+    const explainable = ['completed', 'partial'].includes(
+      message.metadata.execution_status || '',
+    )
+    return (
+      <>
+        <AnalysisResultCard key={message.id} {...shared} />
+        {explainable && (
+          <div className="narration-action">
+            {state?.phase === 'running' ? (
+              <p role="status">
+                Redactando la explicación de los resultados…
+                {state.total > 1 &&
+                  ` (parte ${state.done + 1} de ${state.total})`}
+              </p>
+            ) : (
+              <>
+                {state?.phase === 'failed' && (
+                  <Alert>
+                    No se pudo redactar la explicación de estos resultados.{' '}
+                    {state.message} Los resultados calculados se conservan en la
+                    tarjeta.
+                  </Alert>
+                )}
+                <button
+                  className="btn secondary"
+                  disabled={disabled || !!pending}
+                  onClick={() => perform(() => narrateRun(runId))}
+                >
+                  {narration
+                    ? 'Continuar la explicación'
+                    : 'Explicar resultados'}
+                </button>
+              </>
+            )}
+          </div>
+        )}
+      </>
+    )
+  }
+
   function renderProposal(proposal: Proposal, expanded = false) {
     if (!detail || !conversation) return null
     const card = (
@@ -1048,68 +1244,7 @@ export function StatisticalChat({ project }: { project: Project }) {
                         tabIndex={-1}
                         className="result-anchor"
                       >
-                        <AnalysisResultCard
-                          key={message.id}
-                          projectId={project.id}
-                          runId={message.metadata.analysis_run_id}
-                          initialRun={
-                            latestRun?.id === message.metadata.analysis_run_id
-                              ? latestRun
-                              : undefined
-                          }
-                          onLoaded={(run) => {
-                            const key = `${selected}:${run.id}`
-                            if (
-                              detail.messages.at(-1)?.metadata
-                                .analysis_run_id === run.id &&
-                              !announcedResults.current.has(key)
-                            ) {
-                              announcedResults.current.add(key)
-                              if (latestRun?.id !== run.id)
-                                resultAvailable(run.id)
-                            }
-                          }}
-                          preparation={
-                            conversation.stage_data.execution_preparation &&
-                            conversation.stage_data.execution_preparation
-                              .proposal_id === message.metadata.proposal_id
-                              ? conversation.stage_data.execution_preparation
-                                  .result
-                              : conversation.stage_data
-                                  .execution_preparations?.[
-                                  message.metadata.proposal_id || ''
-                                ]?.result
-                          }
-                          busy={disabled || !!pending}
-                          onAnswer={(proposalId, questionId, answer, label) =>
-                            perform(() =>
-                              submitTurn(selected, {
-                                request_id: crypto.randomUUID(),
-                                action: 'clarify_execution',
-                                content: label,
-                                file_ids: [],
-                                share_samples: false,
-                                share_instrument_text: false,
-                                proposal_id: proposalId,
-                                question_id: questionId,
-                                answer,
-                              }),
-                            )
-                          }
-                          onPrepare={(proposalId) =>
-                            perform(() =>
-                              submitTurn(selected, {
-                                request_id: crypto.randomUUID(),
-                                action: 'prepare_execution',
-                                content: '',
-                                file_ids: [],
-                                share_samples: false,
-                                share_instrument_text: false,
-                                proposal_id: proposalId,
-                              }),
-                            )
-                          }
-                        />
+                        {renderRunEvent(message)}
                       </div>
                     ) : (
                       <article
@@ -1400,36 +1535,27 @@ export function StatisticalChat({ project }: { project: Project }) {
                     Continuar con los datasets
                   </button>
                 )}
-                {!conversation.stage_data.awaiting_reuse_update &&
-                  detail.files.some(
-                    (file) =>
-                      file.metadata.profile || file.metadata.sheet_profiles,
-                  ) &&
-                  [
-                    'upload_dataset',
-                    'understanding',
-                    'upload_instrument',
-                  ].includes(conversation.current_stage) && (
-                    <button
-                      className="btn primary"
-                      disabled={disabled || !!pending}
-                      onClick={() =>
-                        send(
-                          conversation.stage_data.adding_reuse_context &&
-                            text.trim()
-                            ? 'message'
-                            : 'files_ready',
-                        )
-                      }
-                    >
-                      {conversation.stage_data.adding_reuse_context
-                        ? 'Continuar con '
-                        : conversation.stage_data.context_summary
-                          ? 'Volver a comprender archivos con '
-                          : 'Comprender archivos con '}
-                      {providerName(selectedProvider)}
-                    </button>
-                  )}
+                {comprehension && (
+                  <button
+                    className={`btn ${comprehension === 'first' || comprehension === 'continue' ? 'primary' : 'secondary'}`}
+                    disabled={disabled || !!pending}
+                    onClick={() =>
+                      send(
+                        conversation.stage_data.adding_reuse_context &&
+                          text.trim()
+                          ? 'message'
+                          : 'files_ready',
+                      )
+                    }
+                  >
+                    {comprehension === 'continue'
+                      ? 'Continuar con '
+                      : comprehension === 'again'
+                        ? 'Volver a comprender archivos con '
+                        : 'Comprender archivos con '}
+                    {providerName(selectedProvider)}
+                  </button>
+                )}
                 {!!unpositionedProposals?.length && (
                   <details className="historical-card">
                     <summary>

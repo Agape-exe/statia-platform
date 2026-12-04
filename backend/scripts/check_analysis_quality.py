@@ -67,6 +67,8 @@ TARGETS = [
     "tests/test_variable_typing.py",
     "app/services/dataset_overview.py",
     "tests/test_assistant_natural.py",
+    "app/services/result_narration.py",
+    "tests/test_result_narration.py",
     "scripts",
 ]
 

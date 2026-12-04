@@ -16,7 +16,7 @@ import { ApiError } from '../lib/api'
 import type { ConversationDetail, ProjectFile, Proposal } from '../types/chat'
 import type { Project } from '../types/project'
 import { analysisService } from '../services/analysis'
-import type { AnalysisRun } from '../types/analysis'
+import type { AnalysisRun, ResultNarration } from '../types/analysis'
 
 vi.mock('../services/analysis', () => ({
   analysisService: {
@@ -27,6 +27,7 @@ vi.mock('../services/analysis', () => ({
     artifact: vi.fn(),
     downloadZip: vi.fn(),
     downloadArtifact: vi.fn(),
+    narrate: vi.fn(),
   },
 }))
 
@@ -1565,3 +1566,319 @@ it.each([true, false])(
     expect(analysisService.execute).toHaveBeenCalledTimes(direct ? 1 : 0)
   },
 )
+
+describe('resultados narrados en el chat', () => {
+  const chartName = 'graficos/componente_1_1.png'
+  function savedRun(): AnalysisRun {
+    return {
+      id: 'run',
+      project_id: 'p1',
+      proposal_id: 'pr1',
+      status: 'completed',
+      title: 'Describir notas',
+      created_at: '2026-12-04',
+      artifact_count: 1,
+      artifacts: [
+        {
+          id: 'chart',
+          run_id: 'run',
+          project_id: 'p1',
+          name: chartName,
+          mime_type: 'image/png',
+          size_bytes: 100,
+          sha256: 'sintetico',
+        },
+      ],
+      result: {
+        summary:
+          '1 de 1 componentes del plan completados con resultados calculados.',
+        files: [],
+        dependencies: {},
+        component_states: [],
+        specification: { components: [] },
+        components: [
+          {
+            source_index: 0,
+            method: 'descriptive',
+            title: 'Descriptivos de nota',
+            status: 'completed',
+            error: null,
+            variables: [],
+            scope: {},
+            sample: { initial: 3, used: 2 },
+            statistics: {},
+            assumptions: [],
+            warnings: ['Se excluyó un valor ausente.'],
+            charts: [chartName],
+            interpretation: '',
+            tables: [
+              {
+                title: 'Resumen de nota',
+                columns: ['Medida', 'Valor'],
+                rows: [{ Medida: 'Media', Valor: 12.5 }],
+              },
+              {
+                title: 'Frecuencias de nota',
+                columns: ['Valor', 'n'],
+                rows: [{ Valor: 10, n: 1 }],
+              },
+            ],
+          },
+        ],
+      },
+    } as unknown as AnalysisRun
+  }
+  const narration: ResultNarration = {
+    version: 1,
+    status: 'complete',
+    plan: [[0]],
+    parts_total: 1,
+    parts_done: 1,
+    markers: {
+      'tabla:1': {
+        kind: 'table',
+        component: 0,
+        index: 0,
+        name: null,
+        caption: 'Resumen de nota',
+        alt: '',
+      },
+      'grafico:1': {
+        kind: 'chart',
+        component: 0,
+        index: null,
+        name: chartName,
+        caption: 'Histograma de nota',
+        alt: 'Histograma. Distribución de nota. Eje horizontal: nota.',
+      },
+    },
+    parts: [
+      {
+        index: 0,
+        components: [0],
+        text: 'La **media** es el promedio de los valores: en nota fue 12,5.\n\n{{tabla:1}}\n\nEl histograma muestra cómo se reparten los valores.\n\n{{grafico:1}}\n\n¿Quieres profundizar en algún resultado?',
+        provider: 'gemini',
+        model: 'gemini-test',
+        generated_at: '2026-12-04',
+        attempts: 1,
+        validation: [],
+        repaired: [],
+      },
+    ],
+    created_at: '2026-12-04',
+    completed_at: '2026-12-04',
+  }
+  function resultEvent(withNarration: boolean) {
+    detail.conversation.current_stage = 'ready'
+    detail.latest_analysis_run = {
+      id: 'run',
+      proposal_id: 'pr1',
+      status: 'completed',
+    }
+    detail.messages.push({
+      id: 'result-event',
+      position: 2,
+      role: 'assistant',
+      content: '1 de 1 componentes del plan completados.',
+      message_type: 'event',
+      metadata: {
+        analysis_run_id: 'run',
+        proposal_id: 'pr1',
+        execution_status: 'completed',
+        ...(withNarration ? { narration: structuredClone(narration) } : {}),
+      },
+    })
+  }
+  beforeEach(() => {
+    vi.mocked(analysisService.get).mockImplementation(async () => savedRun())
+    vi.mocked(analysisService.artifact).mockResolvedValue(
+      new Blob(['sintetico'], { type: 'image/png' }),
+    )
+    if (!URL.createObjectURL) URL.createObjectURL = () => 'blob:sintetico'
+    if (!URL.revokeObjectURL) URL.revokeObjectURL = () => undefined
+  })
+
+  it('intercala la prosa, la tabla y el gráfico y pliega el detalle técnico', async () => {
+    resultEvent(true)
+    chat()
+    const article = await screen.findByRole('article', {
+      name: /Explicación de resultados/,
+    })
+    expect(article).toHaveTextContent('La media es el promedio')
+    expect(
+      within(article).getAllByRole('region', { name: 'Resumen de nota' }),
+    ).toHaveLength(1)
+    expect(
+      await within(article).findByRole('img', {
+        name: 'Histograma. Distribución de nota. Eje horizontal: nota.',
+      }),
+    ).toBeInTheDocument()
+    expect(within(article).getByText('Histograma de nota')).toBeInTheDocument()
+    expect(
+      within(article).getByRole('button', { name: 'Ampliar gráfico' }),
+    ).toBeInTheDocument()
+    const details = within(article)
+      .getByText('Detalle técnico y descargas')
+      .closest('details')!
+    expect(details).not.toHaveAttribute('open')
+    expect(
+      within(details).getByRole('region', { name: 'Frecuencias de nota' }),
+    ).toBeInTheDocument()
+    expect(
+      within(details).getByRole('button', { name: 'Descargar ZIP' }),
+    ).toBeInTheDocument()
+    expect(article).not.toHaveTextContent('componentes del plan completados')
+    expect(article.querySelector('.analysis-card')).toBeNull()
+    expect(
+      screen.queryByRole('button', { name: 'Explicar resultados' }),
+    ).not.toBeInTheDocument()
+    expect(analysisService.narrate).not.toHaveBeenCalled()
+  })
+
+  it('un resultado histórico conserva su tarjeta y se explica a petición', async () => {
+    resultEvent(false)
+    vi.mocked(analysisService.narrate).mockImplementation(async () => {
+      detail.messages.at(-1)!.metadata.narration = structuredClone(narration)
+      return {
+        message_id: 'result-event',
+        run_id: 'run',
+        status: 'complete',
+        parts_done: 1,
+        parts_total: 1,
+        narration,
+      }
+    })
+    chat()
+    const explain = await screen.findByRole('button', {
+      name: 'Explicar resultados',
+    })
+    expect(analysisService.narrate).not.toHaveBeenCalled()
+    await userEvent.click(explain)
+    await screen.findByRole('article', { name: /Explicación de resultados/ })
+    expect(analysisService.narrate).toHaveBeenCalledWith('p1', 'run')
+    expect(chatService.turn).not.toHaveBeenCalled()
+    expect(analysisService.execute).not.toHaveBeenCalled()
+  })
+
+  it('si falla la narración mantiene la tarjeta y ofrece reintentar sin simular texto', async () => {
+    resultEvent(false)
+    vi.mocked(analysisService.narrate).mockRejectedValue(
+      new Error('Gemini no está configurado en el servidor.'),
+    )
+    chat()
+    await userEvent.click(
+      await screen.findByRole('button', { name: 'Explicar resultados' }),
+    )
+    expect(
+      await screen.findByText(/No se pudo redactar la explicación/),
+    ).toHaveTextContent('Gemini no está configurado en el servidor.')
+    expect(
+      screen.getByRole('button', { name: 'Explicar resultados' }),
+    ).toBeEnabled()
+    expect(
+      screen.queryByRole('article', { name: /Explicación de resultados/ }),
+    ).not.toBeInTheDocument()
+    expect(
+      await screen.findByRole('article', {
+        name: 'Resultado: Describir notas',
+      }),
+    ).toBeInTheDocument()
+  })
+
+  it('redacta la explicación por partes al terminar la ejecución', async () => {
+    detail.conversation.current_stage = 'ready'
+    detail.proposals = [{ ...structuredClone(proposal), status: 'accepted' }]
+    detail.conversation.stage_data.execution_preparation = readyPreparation()
+    vi.mocked(analysisService.execute).mockResolvedValue(savedRun())
+    vi.mocked(analysisService.narrate)
+      .mockResolvedValueOnce({
+        message_id: 'result-event',
+        run_id: 'run',
+        status: 'in_progress',
+        parts_done: 1,
+        parts_total: 2,
+        narration,
+      })
+      .mockResolvedValueOnce({
+        message_id: 'result-event',
+        run_id: 'run',
+        status: 'complete',
+        parts_done: 2,
+        parts_total: 2,
+        narration,
+      })
+    chat()
+    const preparation = await screen.findByRole('article', {
+      name: 'Preparación del análisis',
+    })
+    await userEvent.click(
+      within(preparation).getByRole('button', { name: 'Ejecutar análisis' }),
+    )
+    await waitFor(() =>
+      expect(analysisService.narrate).toHaveBeenCalledTimes(2),
+    )
+    expect(analysisService.narrate).toHaveBeenCalledWith('p1', 'run')
+    expect(analysisService.execute).toHaveBeenCalledOnce()
+  })
+})
+
+describe('botón de comprensión de archivos', () => {
+  it('se ofrece antes de comprender y desaparece después', async () => {
+    detail.conversation.current_stage = 'understanding'
+    detail.files = [structuredClone(dataset)]
+    vi.mocked(chatService.turn).mockImplementation(async () => {
+      detail.conversation.stage_data.understood_files = ['f1:tabla']
+      detail.messages.push({
+        id: 'descripcion',
+        position: 2,
+        role: 'assistant',
+        content: 'El archivo contiene una medición numérica.',
+        message_type: 'text',
+        metadata: { interaction_mode: 'understanding' },
+      })
+      return { status: 'completed' }
+    })
+    chat()
+    await userEvent.click(
+      await screen.findByRole('button', {
+        name: 'Comprender archivos con Gemini',
+      }),
+    )
+    await screen.findByText('El archivo contiene una medición numérica.')
+    expect(
+      screen.queryByRole('button', { name: /comprender archivos con/i }),
+    ).not.toBeInTheDocument()
+  })
+
+  it('vuelve a ofrecerse como acción secundaria al añadir un archivo nuevo', async () => {
+    detail.conversation.current_stage = 'understanding'
+    detail.conversation.stage_data.understood_files = ['f1:tabla']
+    detail.files = [
+      structuredClone(dataset),
+      { ...structuredClone(dataset), id: 'f2', original_name: 'nuevas.csv' },
+    ]
+    chat()
+    const again = await screen.findByRole('button', {
+      name: 'Volver a comprender archivos con Gemini',
+    })
+    expect(again).toHaveClass('secondary')
+  })
+
+  it('no se ofrece en conversaciones antiguas que ya describieron sus archivos', async () => {
+    detail.conversation.current_stage = 'understanding'
+    detail.files = [structuredClone(dataset)]
+    detail.messages.push({
+      id: 'descripcion',
+      position: 2,
+      role: 'assistant',
+      content: 'Descripción anterior de los archivos.',
+      message_type: 'text',
+      metadata: { interaction_mode: 'understanding' },
+    })
+    chat()
+    await screen.findByText('Descripción anterior de los archivos.')
+    expect(
+      screen.queryByRole('button', { name: /comprender archivos con/i }),
+    ).not.toBeInTheDocument()
+  })
+})

@@ -1,5 +1,13 @@
 # Backend multiproveedor (Sesión 5A)
 
+**Actualización (sesión de resultados narrados, ver [informe](SESION_RESULTADOS_NARRADOS_REPORT.md)):**
+`POST /projects/{p}/analysis-runs/{run}/narration` usa el proveedor guardado en la
+conversación de la ejecución mediante `session_for` y la protección de rollback 008. Terra y
+Gemini reciben el mismo párrafo de instrucciones (activado por `result_narration` en el
+contexto) y pasan por los mismos validadores. Sin proveedor configurado se responde 503 en
+español; no hay respuesta simulada ni cambio silencioso de proveedor. Cada parte guarda
+`provider` y `model` para la procedencia.
+
 **Actualización (sesión del asistente natural, ver [informe](SESION_ASISTENTE_NATURAL_REPORT.md)):**
 el catálogo `GET /assistant-providers` ya no incluye el campo `experimental`; cada
 proveedor informa `{id,name,model,enabled,configured}`. Terra deja de presentarse como

@@ -68,7 +68,9 @@ class SupabaseStore:
         return (await self.request("POST", f"/rest/v1/{table}", json=data, headers={"Prefer": "return=representation"})).json()
 
     async def update(self, table, filters, data):
-        return (await self.request("PATCH", f"/rest/v1/{table}", params={k: f"eq.{v}" for k, v in filters.items()},
+        # Una tupla (operador, valor) permite actualizaciones condicionales, p. ej. ("is", "null").
+        params = {k: f"{v[0]}.{v[1]}" if isinstance(v, tuple) else f"eq.{v}" for k, v in filters.items()}
+        return (await self.request("PATCH", f"/rest/v1/{table}", params=params,
                                    json=data, headers={"Prefer": "return=representation"})).json()
 
     async def delete(self, table, filters):

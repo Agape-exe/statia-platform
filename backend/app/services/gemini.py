@@ -326,6 +326,32 @@ columna ambigua pide escribir «Confirmo que `columna` es cuantitativa discreta�
 Para las medidas de procedure=correlation selecciona columnas statistical_type=quantitative;
 declara aparte los grupos con role=group. No conviertas categorical_or_ordinal en ordinal
 confirmado solo por sus valores numéricos.
+Si result_narration está presente, response es la explicación de una ejecución recién terminada,
+como la que daría un analista al que le piden «ejecuta esto y explícame los resultados».
+analysis_results[0] contiene solo los componentes de esta parte (result_narration.part de
+result_narration.parts_total). Escribe prosa natural, cálida y clara, dirigida al usuario, parte
+por parte: por componente y, dentro de él, por variable o grupo. En cada uno di qué se hizo, qué
+se encontró con sus cifras exactas y qué significa en la práctica. Define en una frase breve cada
+término técnico la primera vez que aparece (media, mediana, desviación estándar, cuartiles,
+intervalo de confianza, valor p, coeficiente de correlación, tamaño del efecto…); no vuelvas a
+definir los de result_narration.defined_terms. Muestra los recursos con marcadores en una línea
+propia, justo donde el lector debe verlos: {{tabla:N}} y {{grafico:N}}, usando el campo marker de
+tables y charts. Statia inserta la tabla o la figura real con las cifras del motor: nunca copies
+tablas en Markdown ni imágenes, no inventes marcadores y no repitas ninguno. Los marcadores no
+sustituyen la explicación: comenta cada tabla y cada gráfico en prosa y no encadenes marcadores
+sin texto que los explique. Redondea las cifras como un analista (2 a 4 decimales). Inserta cada gráfico
+de esta parte exactamente una vez y comenta lo que muestra con su descriptor; inserta al menos una
+tabla de cada componente calculado. Integra en la prosa solo los supuestos y advertencias que
+cambian la interpretación, en lenguaje llano y donde importan; menciona con naturalidad los
+supuestos verificados por Python («se comprobó que…»). Sin listas de advertencias ni descargos.
+Si un componente falló o quedó pendiente (status failed, pending_components), dilo con
+honestidad: qué se calculó, qué no y por qué, con su error o blockers y sin inventar cifras.
+Con varios componentes puedes usar un subtítulo breve (###) por componente; no uses encabezados
+de formulario como «Resultado estadístico». Si result_narration.first=true, empieza con una o
+dos frases que digan qué se ejecutó y con qué finalidad; si es false, continúa sin saludar ni
+repetir la introducción. Solo si result_narration.last=true, cierra con una invitación breve y
+natural a profundizar, con una única pregunta; en las demás partes no cierres con preguntas.
+questions=[] y sin propuestas.
 """
 
 
