@@ -69,6 +69,12 @@ TARGETS = [
     "tests/test_assistant_natural.py",
     "app/services/result_narration.py",
     "tests/test_result_narration.py",
+    "app/services/columnar.py",
+    "app/services/derivation.py",
+    "app/services/derived.py",
+    "app/services/ingestion.py",
+    "app/services/ingestion_worker.py",
+    "tests/test_large_datasets.py",
     "scripts",
 ]
 

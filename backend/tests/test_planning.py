@@ -232,7 +232,7 @@ def test_reuse_short_no_starts_understanding_without_inheriting_previous_goal(an
     assert fid not in detail['messages'][-1]['content']
     assert 'Hola' not in detail['messages'][-1]['content']
     assert len(provider.contexts) == 1 and provider.contexts[0][0]['interaction_mode'] == 'understanding'
-    assert len(store.objects) == 1 and detail['files'][0]['id'] == fid
+    assert len(store.originals) == 1 and detail['files'][0]['id'] == fid
     assert client.get(old).json()['messages'] == old_messages
 
 
