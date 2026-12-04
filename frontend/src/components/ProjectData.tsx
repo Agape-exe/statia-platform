@@ -4,6 +4,13 @@ import type { ProjectFile } from '../types/chat'
 import { DatasetRows } from './DatasetRows'
 import { DatasetCard } from './DatasetCard'
 import { Alert, Loading } from './ui'
+import { ingestionLabel, ingestionOf, isReady } from '../lib/ingestion'
+
+function fileSize(bytes: number) {
+  return bytes >= 1024 * 1024
+    ? `${(bytes / 1024 / 1024).toFixed(1)} MB`
+    : `${(bytes / 1024).toFixed(1)} KB`
+}
 
 export function ProjectData({ projectId }: { projectId: string }) {
   const [files, setFiles] = useState<ProjectFile[]>([])
@@ -154,9 +161,15 @@ export function ProjectData({ projectId }: { projectId: string }) {
           <h2>{file.original_name}</h2>
           <p>
             {file.file_role === 'dataset' ? 'Dataset' : 'Instrumento'} ·{' '}
-            {file.file_type.toUpperCase()} ·{' '}
-            {(file.file_size / 1024).toFixed(1)} KB
+            {file.file_type.toUpperCase()} · {fileSize(file.file_size)}
+            {ingestionOf(file) && !isReady(file) && (
+              <> · {ingestionLabel(ingestionOf(file)!)}</>
+            )}
           </p>
+          {ingestionOf(file)?.status === 'fallido' &&
+            ingestionOf(file)?.error && (
+              <p className="muted">{ingestionOf(file)!.error}</p>
+            )}
           <div className="chat-actions">
             <button
               className="btn secondary"
@@ -173,7 +186,12 @@ export function ProjectData({ projectId }: { projectId: string }) {
             {file.file_role === 'dataset' && (
               <button
                 className="btn secondary"
-                disabled={!!busy}
+                disabled={!!busy || !isReady(file)}
+                title={
+                  isReady(file)
+                    ? undefined
+                    : 'Disponible cuando termine el procesamiento del archivo'
+                }
                 aria-expanded={rowsId === file.id}
                 onClick={() =>
                   file.file_type === 'xlsx'

@@ -3,6 +3,7 @@ import { LoaderCircle, Paperclip, Send } from 'lucide-react'
 import type { Turn } from '../types/chat'
 import { providerName } from '../lib/assistant-provider'
 import type { AssistantProviderId } from '../types/chat'
+import { UPLOAD_LIMITS_TEXT, UPLOAD_LIMITS_TITLE } from '../lib/ingestion'
 
 export function ChatComposer({
   text,
@@ -147,7 +148,7 @@ export function ChatComposer({
           type="button"
           className="icon-btn attachment-button"
           aria-label="Adjuntar archivos"
-          title="Adjuntar CSV, XLSX, JSON, PDF o DOCX (10 MB por archivo por defecto)"
+          title={UPLOAD_LIMITS_TITLE}
           disabled={disabled || !!pending}
           onClick={() => fileInput.current?.click()}
         >
@@ -212,10 +213,13 @@ export function ChatComposer({
               después, se envían las tablas agregadas, la muestra y las
               exclusiones, los supuestos y advertencias del motor y descriptores
               de la forma de los gráficos (rangos, conteos por tramo, tendencia
-              y atípicos), nunca filas ni imágenes. Evita información personal o
-              secretos. Los archivos completos permanecen en el almacenamiento
-              privado. Los mensajes anteriores siguen formando parte del
-              historial.
+              y atípicos), nunca filas ni imágenes. En tablas muy anchas, si el
+              resumen supera el límite de contexto se envía menos detalle por
+              columna o solo parte de las columnas (priorizando las que nombras)
+              y se indica la omisión; el perfil completo sigue en Datos. Evita
+              información personal o secretos. Los archivos completos permanecen
+              en el almacenamiento privado. Los mensajes anteriores siguen
+              formando parte del historial.
             </p>
             <label className="checkbox-label">
               <input
@@ -245,9 +249,7 @@ export function ChatComposer({
           Enter envía · Shift + Enter añade una línea
         </span>
       </div>
-      <span className="attachment-hint">
-        Instrumentos: PDF, DOCX · Datos: CSV, XLSX, JSON
-      </span>
+      <span className="attachment-hint">{UPLOAD_LIMITS_TEXT}</span>
     </form>
   )
 }
