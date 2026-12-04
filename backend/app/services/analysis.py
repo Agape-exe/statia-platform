@@ -78,7 +78,10 @@ async def execute(store, identity, project, conversation, proposal, body, settin
         return await public_run(store, existing, detail=True)
     try:
         plan = Plan.model_validate(proposal["analysis_plan"])
-        if project.get("project_type") == "thesis" and not plan.methodology_confirmed:
+        from app.services.variable_types import check_study_revision
+
+        await check_study_revision(plan, store, project)
+        if project.get("project_type") == "thesis" and not plan.thesis_reviewable:
             raise AnalysisError(
                 "La metodología de tesis no está confirmada en el plan actual. Solicita una propuesta revisada."
             )

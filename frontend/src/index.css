@@ -2186,6 +2186,43 @@ input[type='radio'] {
   border-top: 1px solid var(--border);
   margin-top: var(--space-4);
 }
+.reuse-card {
+  display: grid;
+  gap: var(--space-4);
+  min-width: 0;
+  max-width: 100%;
+  box-shadow: var(--shadow-card);
+}
+.reuse-card h3 {
+  margin: 0;
+  font-size: 1.05rem;
+}
+.reuse-card ul {
+  margin: 0;
+  padding-inline-start: 1.25rem;
+  overflow-wrap: anywhere;
+}
+.reuse-card li + li {
+  margin-top: 0.45rem;
+}
+.reuse-card li::marker {
+  color: var(--primary);
+}
+.reuse-card .chat-actions,
+.reuse-actions {
+  border-top: 1px solid var(--border);
+  padding-top: var(--space-3);
+}
+.reuse-actions {
+  margin-top: var(--space-3);
+}
+@media (max-width: 540px) {
+  .reuse-card .btn,
+  .reuse-actions .btn {
+    width: 100%;
+    white-space: normal;
+  }
+}
 .proposal-card details,
 .analysis-detail > details {
   border-top: 1px solid var(--border);

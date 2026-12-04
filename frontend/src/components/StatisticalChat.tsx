@@ -382,6 +382,8 @@ export function StatisticalChat({ project }: { project: Project }) {
     if (
       !current ||
       pending ||
+      current.conversation.stage_data.awaiting_reuse_update ||
+      current.conversation.stage_data.adding_reuse_context ||
       (current.files.some((file) => file.file_role === 'instrument') &&
         instrumentConsent[instrumentConsentKey] === undefined) ||
       ['instrument', 'reuse'].includes(current.conversation.current_stage) ||
@@ -465,6 +467,15 @@ export function StatisticalChat({ project }: { project: Project }) {
   const disabled = busy || opening || providerUncertain
   const headingRun = latestRun || detail?.latest_analysis_run
   const lastMessage = detail?.messages.at(-1)
+  const reuseQuestion = conversation?.stage_data.awaiting_reuse_update
+    ? (detail?.messages.findLast((m) => m.metadata.reuse_question) ??
+      detail?.messages.findLast((m) => m.role === 'assistant'))
+    : undefined
+  const reviewMessages = new Map<string, string>()
+  for (const message of detail?.messages ?? []) {
+    for (const id of message.metadata.review_proposal_ids ?? [])
+      reviewMessages.set(id, message.id)
+  }
   const lastAcceptance = detail?.messages.findLast(
     (message) => message.metadata.status === 'accepted',
   )
@@ -484,7 +495,9 @@ export function StatisticalChat({ project }: { project: Project }) {
       : undefined
   const unpositionedProposals = detail?.proposals.filter(
     (proposal) =>
-      !proposal.source_message_id && !acceptanceMessages.has(proposal.id),
+      !proposal.source_message_id &&
+      !acceptanceMessages.has(proposal.id) &&
+      !reviewMessages.has(proposal.id),
   )
   const preparationPending =
     !!conversation?.stage_data.execution_preparation &&
@@ -1138,6 +1151,30 @@ export function StatisticalChat({ project }: { project: Project }) {
                             ))}
                           </ul>
                         )}
+                        {message.id === reuseQuestion?.id && (
+                          <div className="chat-actions reuse-actions">
+                            <button
+                              className="btn primary"
+                              disabled={disabled || !!pending}
+                              onClick={() =>
+                                detail.files.some(
+                                  (file) => file.file_role === 'dataset',
+                                )
+                                  ? send('files_ready')
+                                  : answerReuse('No')
+                              }
+                            >
+                              No, continuar
+                            </button>
+                            <button
+                              className="btn secondary"
+                              disabled={disabled || !!pending}
+                              onClick={() => answerReuse('Sí')}
+                            >
+                              Sí, añadir información
+                            </button>
+                          </div>
+                        )}
                       </article>
                     )}
                     {detail.proposals
@@ -1145,6 +1182,7 @@ export function StatisticalChat({ project }: { project: Project }) {
                         (p) =>
                           p.id !== latestAcceptedPlan?.id &&
                           (acceptanceMessages.get(p.id) ??
+                            reviewMessages.get(p.id) ??
                             p.source_message_id) === message.id,
                       )
                       .map((p) => (
@@ -1188,7 +1226,7 @@ export function StatisticalChat({ project }: { project: Project }) {
                   </Fragment>
                 ))}
                 {conversation.current_stage === 'reuse' && (
-                  <div className="flow-card">
+                  <div className="flow-card reuse-card">
                     <h3>Archivos de tu conversación anterior</h3>
                     <ul>
                       {candidates.map((file) => (
@@ -1277,6 +1315,7 @@ export function StatisticalChat({ project }: { project: Project }) {
                   ))}
                 {conversation.current_stage !== 'instrument' &&
                   conversation.current_stage !== 'reuse' &&
+                  !conversation.stage_data.awaiting_reuse_update &&
                   unlinked.length > 0 && (
                     <details className="flow-card">
                       <summary>Reutilizar otros archivos del proyecto</summary>
@@ -1315,10 +1354,11 @@ export function StatisticalChat({ project }: { project: Project }) {
                     Continuar con los datasets
                   </button>
                 )}
-                {detail.files.some(
-                  (file) =>
-                    file.metadata.profile || file.metadata.sheet_profiles,
-                ) &&
+                {!conversation.stage_data.awaiting_reuse_update &&
+                  detail.files.some(
+                    (file) =>
+                      file.metadata.profile || file.metadata.sheet_profiles,
+                  ) &&
                   [
                     'upload_dataset',
                     'understanding',
@@ -1327,32 +1367,23 @@ export function StatisticalChat({ project }: { project: Project }) {
                     <button
                       className="btn primary"
                       disabled={disabled || !!pending}
-                      onClick={() => send('files_ready')}
+                      onClick={() =>
+                        send(
+                          conversation.stage_data.adding_reuse_context &&
+                            text.trim()
+                            ? 'message'
+                            : 'files_ready',
+                        )
+                      }
                     >
-                      {conversation.stage_data.context_summary
-                        ? 'Volver a comprender archivos con '
-                        : 'Comprender archivos con '}
+                      {conversation.stage_data.adding_reuse_context
+                        ? 'Continuar con '
+                        : conversation.stage_data.context_summary
+                          ? 'Volver a comprender archivos con '
+                          : 'Comprender archivos con '}
                       {providerName(selectedProvider)}
                     </button>
                   )}
-                {conversation.stage_data.awaiting_reuse_update && (
-                  <div className="chat-actions">
-                    <button
-                      className="btn primary"
-                      disabled={disabled || !!pending}
-                      onClick={() => answerReuse('No')}
-                    >
-                      No, continuar
-                    </button>
-                    <button
-                      className="btn secondary"
-                      disabled={disabled || !!pending}
-                      onClick={() => answerReuse('Sí')}
-                    >
-                      Sí, añadir información
-                    </button>
-                  </div>
-                )}
                 {!!unpositionedProposals?.length && (
                   <details className="historical-card">
                     <summary>

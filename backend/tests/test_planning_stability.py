@@ -428,10 +428,10 @@ def test_thesis_reuse_and_multiturn_welch_with_other_names(local, extension, pro
     file = upload(client, initial, f"datos.{extension}", original)
     path = new(client, store)
     assert turn(client, path, action="reuse", file_ids=[file["id"]]).status_code == 200
-    assert turn(client, path, content="No").status_code == 200
     request = "Prepara un plan para contrastar el promedio de temperatura entre Norte y Sur según zona mediante Welch bilateral."
     confirmation = "Cada fila corresponde a una unidad independiente, sin parejas. Usa filas completas y reporta valor p y medias por grupo."
     responses = [
+        reply(suggested_stage="goal"),
         reply(clarification_required=True, questions=["¿Qué diseño y política de ausencias usaste?"]),
         reply(proposals=[welch_proposal(file, "temperatura", "zona", ("Norte", "Sur"))]),
     ]
@@ -441,6 +441,7 @@ def test_thesis_reuse_and_multiturn_welch_with_other_names(local, extension, pro
     else:
         provider.replies.extend(responses)
         calls = provider.contexts
+    assert turn(client, path, content="No").status_code == 200
     assert turn(client, path, content=request).status_code == 200
     assert client.get(path).json()["conversation"]["current_stage"] == "clarification"
     assert turn(client, path, content=confirmation).status_code == 200
@@ -449,7 +450,8 @@ def test_thesis_reuse_and_multiturn_welch_with_other_names(local, extension, pro
     assert component["statistics"]["t"] == pytest.approx(expected.statistic)
     assert component["statistics"]["df"] == pytest.approx(expected.df)
     assert component["statistics"]["p"] == pytest.approx(expected.pvalue)
-    assert len(calls) == 2 and store.objects[file["storage_path"]] == original
+    assert len(calls) == 3 and store.objects[file["storage_path"]] == original
     contexts = [json.loads(call["input"]) if provider_id == "openai" else call[0] for call in calls]
+    assert contexts[0]["interaction_mode"] == "understanding"
     assert all(context["research_context"]["revision"] == 1 for context in contexts)
     assert store.data["research_contexts"] == original_context

@@ -326,6 +326,9 @@ async def preparation_turn(store, project, conversation, turn, settings):
             )
         answers[q["id"]] = answer
         reviewing = None
+    from app.services.variable_types import check_study_revision
+
+    await check_study_revision(plan, store, project)
     originals = await originals_for(store, project, conversation, plan, settings)
     context = await preparation_context(
         store, project, {**conversation, "stage_data": {**data, "execution_preparation": previous}}, answers

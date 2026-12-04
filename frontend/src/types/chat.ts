@@ -54,6 +54,7 @@ export interface Conversation {
       { proposal_id: string; result: ExecutionPreparation; paused?: boolean }
     >
     awaiting_reuse_update?: boolean
+    adding_reuse_context?: boolean
     reuse_file_ids?: string[]
     goal_change?: {
       goal: string | null
@@ -70,6 +71,8 @@ export interface Message {
   message_type: string
   metadata: {
     technical_details?: boolean
+    reuse_question?: boolean
+    review_proposal_ids?: string[]
     selected_provider?: AssistantProviderId
     generation?: Generation | null
     source?: string

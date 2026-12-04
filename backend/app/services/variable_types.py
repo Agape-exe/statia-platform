@@ -43,17 +43,22 @@ def confirmed_files(plan, files):
 
 def capture_confirmations(content, files, previous):
     decisions = {(d["variable"]["file_id"], d["variable"]["sheet"], d["variable"]["column"]): d for d in previous}
-    # Una forma deliberadamente explícita. Si el nombre existe en varias tablas,
-    # se pide desambiguar en vez de aplicar la decisión globalmente.
-    for match in re.finditer(r"confirmo que `([^`]+)` es cuantitativa (discreta|continua)\b", content, re.IGNORECASE):
+    declaration = (
+        r"(?:^|[.;\n]\s*)(?:confirmo que |la variable )?`?([^`\n:;?]+?)`?"
+        r"(?: es |:\s*)(?:(?:una )?(?:variable |cantidad )?)?(?:cuantitativa )?(discreta|continua)"
+        r"(?=\s*(?:[.;\n]|$))"
+    )
+    for match in re.finditer(declaration, content.strip(), re.IGNORECASE):
         name, kind = match.groups()
         candidates = [
             (f, c)
             for f in files
             if f["file_role"] == "dataset"
             for c in f["metadata"].get("profile", {}).get("columns", [])
-            if c["name"] == name
+            if c["name"].casefold() == name.strip().casefold()
         ]
+        if not candidates and not match[0].strip().casefold().startswith("confirmo que"):
+            continue
         if len(candidates) != 1:
             raise PlanningError(
                 "variable_type",
@@ -68,14 +73,47 @@ def capture_confirmations(content, files, previous):
         variable = {
             "file_id": file["id"],
             "sheet": file["metadata"]["selected_sheet"],
-            "column": name,
+            "column": column["name"],
             "role": "description",
         }
-        decisions[(file["id"], variable["sheet"], name)] = {
+        decisions[(file["id"], variable["sheet"], column["name"])] = {
             "variable": variable,
             "statistical_type": "discrete" if kind.lower() == "discreta" else "continuous",
         }
     return list(decisions.values())
+
+
+def study_confirmations(research, files, previous):
+    if not research:
+        return previous
+    documented = {}
+    for item in research["document"].get("variables", []):
+        try:
+            declarations = capture_confirmations(item, files, [])
+        except PlanningError:
+            continue
+        for decision in declarations:
+            v = decision["variable"]
+            ref = v["file_id"], v["sheet"], v["column"]
+            documented.setdefault(ref, {})[decision["statistical_type"]] = decision
+    explicit = {(d["variable"]["file_id"], d["variable"]["sheet"], d["variable"]["column"]) for d in previous}
+    return previous + [
+        {**next(iter(values.values())), "research_revision": research["revision"]}
+        for ref, values in documented.items()
+        if len(values) == 1 and ref not in explicit
+    ]
+
+
+async def check_study_revision(plan, store, project):
+    from fastapi import HTTPException
+
+    from app.services.research_context import current_context
+
+    revisions = {d.research_revision for d in plan.type_confirmations if d.research_revision is not None}
+    if revisions:
+        research = await current_context(store, project)
+        if not research or revisions != {research["revision"]}:
+            raise HTTPException(409, "Cambió la documentación de las escalas. Solicita una propuesta actualizada.")
 
 
 def bind_confirmations(reply, decisions, files):
@@ -84,7 +122,11 @@ def bind_confirmations(reply, decisions, files):
     for plan in reply.proposals:
         selected = {(v.file_id, v.sheet, v.column): v for v in plan.variables}
         plan.type_confirmations = [
-            TypeConfirmation(variable=selected[key], statistical_type=d["statistical_type"])
+            TypeConfirmation(
+                variable=selected[key],
+                statistical_type=d["statistical_type"],
+                research_revision=d.get("research_revision"),
+            )
             for d in decisions
             if (key := (d["variable"]["file_id"], d["variable"]["sheet"], d["variable"]["column"])) in selected
         ]

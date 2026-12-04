@@ -33,6 +33,8 @@ TARGETS = [
     "app/services/providers.py",
     "app/services/plan_capabilities.py",
     "app/services/recommendations.py",
+    "app/services/alternatives.py",
+    "tests/test_catalog_conversation.py",
     "tests/test_openai_provider.py",
     "tests/test_provider_selection.py",
     "app/api/research_context.py",

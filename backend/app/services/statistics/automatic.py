@@ -41,11 +41,37 @@ from app.services.statistics.preparation import (
     validate_spec,
 )
 
-FREQUENCY_OUTPUTS = {
-    label
-    for label, kinds in OUTPUTS.items()
-    if set(kinds) <= {"frequencies", "grouped_frequencies", "group_frequencies"}
-}
+
+def accepts_unordered_codes(plan, owners):
+    steps = sources(plan)
+    for index in owners:
+        step = steps[index]
+        if named_methods(step) in ({"chi_square"}, {"fisher_exact"}):
+            continue
+        if step.procedure not in {"descriptive", "exploratory"}:
+            return False
+        compatible = {
+            "frequencies",
+            "grouped_frequencies",
+            "group_frequencies",
+            "valid_n",
+            "missing_n",
+            "global",
+            "grouped",
+            "no_intervals",
+        }
+        for binding, literal in map(output_request, plan.expected_outputs):
+            if binding in (index, None) and OUTPUTS.get(literal) == ("global",) and not plan.catalog_exploration:
+                # Un plan histórico puede prometer tendencia central en su objetivo.
+                # Sin recuentos explícitos, conservar la decisión de escala pendiente.
+                if not any(
+                    b in (index, None) and OUTPUTS.get(label) in (("valid_n",), ("frequencies",), ("missing_n",))
+                    for b, label in map(output_request, plan.expected_outputs)
+                ):
+                    return False
+            if binding in (index, None) and not set(OUTPUTS.get(literal, ("unknown",))) <= compatible:
+                return False
+    return bool(owners)
 
 
 def digest(value):
@@ -84,7 +110,7 @@ def dependence_hint(columns, records):
     return None
 
 
-def assess(job):
+def assess(job, *, originals=None):
     plan = Plan.model_validate(job["plan"])
     settings = Settings(_env_file=None, **job.get("limits", {}))
     direct = job.get("direct", False)
@@ -93,7 +119,7 @@ def assess(job):
     require({v.file_id for v in plan.variables} == {f["id"] for f in job["files"]}, "Faltan originales del plan.")
     for file in job["files"]:
         data = base64.b64decode(file["data"], validate=True)
-        profile, records = original_table(file, data, settings)
+        profile, records = originals[file["id"]] if originals else original_table(file, data, settings)
         tables[file["id"]] = (file, data, {c["name"]: c for c in profile["columns"]}, records)
         provenance.append(
             {
@@ -200,7 +226,7 @@ def assess(job):
         block("Las uniones entre tablas no están implementadas. Solicita análisis separados.")
     if not sources(plan):
         block("El plan integral antiguo no declara componentes. Solicita una propuesta actualizada.")
-    if job.get("thesis") and not plan.methodology_confirmed:
+    if job.get("thesis") and not plan.thesis_reviewable:
         block("La metodología de tesis requiere una propuesta revisada y confirmada.")
 
     decisions = []
@@ -237,8 +263,18 @@ def assess(job):
                     for f, _, cols, _ in tables.values()
                 ],
             )
-            kind = next(d.statistical_type for d in plan.type_confirmations if key(d.variable) == key(v))
-            note(v.column, "user", "Tipo cuantitativo confirmado expresamente por el investigador: " + kind)
+            decision = next(d for d in plan.type_confirmations if key(d.variable) == key(v))
+            kind = decision.statistical_type
+            source = (
+                f"Contexto de tesis, revisión {decision.research_revision}"
+                if decision.research_revision
+                else "Declaración del investigador"
+            )
+            note(
+                v.column,
+                "user",
+                source + ". Escala cuantitativa " + ("discreta." if kind == "discrete" else "continua."),
+            )
         elif column["statistical_type"] == "quantitative":
             kind = "continuous"
             note(
@@ -250,15 +286,15 @@ def assess(job):
             kind = "nominal"
             note(v.column, "inferred", "Valores categóricos; no se impone un orden entre categorías.")
         elif (
-            all(s.procedure in {"descriptive", "exploratory"} for s in sources(plan))
-            and column["physical_type"] == "numeric"
-            and all(output_request(text)[1] in FREQUENCY_OUTPUTS for text in plan.expected_outputs)
+            column["physical_type"] == "numeric"
+            and column["statistical_type"] == "categorical_or_ordinal"
+            and accepts_unordered_codes(plan, owners)
         ):
             kind = "nominal"
             note(
                 v.column,
                 "inferred",
-                "Códigos de escala desconocida: se mostrarán frecuencias de valores sin calcular medias ni imponer un orden.",
+                "Se cuentan los valores como categorías observadas. Su escala no permite interpretar distancias ni imponer un orden.",
             )
         else:
             kind = ask(
@@ -633,7 +669,10 @@ def assess(job):
                     # Este control examina un componente, no le atribuye todos
                     # los productos raíz de los otros componentes de la integral.
                     validate_spec(plan, selected, require_confirmation=False, check_products=False)
-                    prepared = {fid: prepare(file, data, local, settings) for fid, (file, data, _, _) in tables.items()}
+                    prepared = {
+                        fid: prepare(file, data, local, settings, original=originals[fid] if originals else None)
+                        for fid, (file, data, _, _) in tables.items()
+                    }
                     check_conditions(plan, selected, prepared)
                 except AnalysisError as exc:
                     problems.append(str(exc))
