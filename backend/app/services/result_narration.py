@@ -51,6 +51,7 @@ MIN_WORDS_PER_CHART = 10
 CLOSING = "¿Quieres que profundicemos en alguno de estos resultados?"
 
 MARKER = re.compile(r"\{\{\s*(tabla|gr[aá]fico)\s*:\s*(\d{1,3})\s*\}\}", re.I)
+OWN_LINE_MARKER = re.compile(r"^[ \t]*(\{\{\s*(?:tabla|gr[aá]fico)\s*:\s*\d{1,3}\s*\}\})[ \t]*$", re.I | re.M)
 # Una tabla Markdown copiada (fila separadora) o una imagen; las tablas las inserta Statia.
 MARKDOWN_TABLE = re.compile(r"^\s*\|?\s*:?-{3,}:?\s*(?:\|\s*:?-{3,}:?\s*)+\|?\s*$", re.M)
 IMAGE = re.compile(r"!\[[^\]]*\]\([^)]*\)|<img\b", re.I)
@@ -248,9 +249,38 @@ def tidy_numbers(value):
 
 
 def normalize_markers(text):
-    """Cada marcador en un párrafo propio y con su forma canónica, sin alterar la prosa."""
-    text = MARKER.sub(lambda m: "\n\n{{" + canonical(m[1], m[2]) + "}}\n\n", text)
-    return re.sub(r"\n{3,}", "\n\n", text).strip()
+    """Cada marcador en un párrafo propio y con su forma canónica, sin cortar frases.
+
+    Un marcador en su propia línea pasa a ser un párrafo en ese lugar. Uno incrustado en una frase
+    («… 3,65 {{tabla:2}}.») se coloca justo después del párrafo que lo comenta.
+    """
+    text = OWN_LINE_MARKER.sub(lambda m: "\n\n" + m[1] + "\n\n", text)
+    blocks = []
+    for paragraph in re.split(r"\n[ \t]*\n", text):
+        if not paragraph.strip():
+            continue
+        keys = [canonical(m[1], m[2]) for m in MARKER.finditer(paragraph)]
+        prose = MARKER.sub("", paragraph)
+        prose = re.sub(r"[ \t]+([.,;:)])", r"\1", prose)
+        prose = re.sub(r"[ \t]{2,}", " ", prose).strip()
+        if prose:
+            blocks.append(prose)
+        blocks += ["{{" + key + "}}" for key in keys]
+    return "\n\n".join(blocks)
+
+
+def deduplicate_markers(text):
+    """Conserva la primera aparición de cada marcador; las repeticiones no añaden contenido."""
+    seen = set()
+
+    def keep(match):
+        key = canonical(match[1], match[2])
+        if key in seen:
+            return ""
+        seen.add(key)
+        return match[0]
+
+    return normalize_markers(MARKER.sub(keep, text))
 
 
 def assess_narration(text, context, markers, part_components, result, *, last):
@@ -277,7 +307,7 @@ def assess_narration(text, context, markers, part_components, result, *, last):
                 PlanningIssue("narration_marker", f"El marcador «{match[0]}» pertenece a otra parte de la explicación.")
             )
         elif key in seen:
-            issues.append(PlanningIssue("narration_marker", f"El marcador «{match[0]}» aparece más de una vez."))
+            issues.append(PlanningIssue("narration_duplicate", f"El marcador «{match[0]}» aparece más de una vez."))
         seen.append(key)
     shown = {markers[k]["component"] for k in seen if k in markers and markers[k]["kind"] == "table"}
     for index in part_components:
@@ -457,9 +487,12 @@ async def narrate(store, project, conversation, row, session):
         if not issues:
             break
         log_issues(issues, attempts)
-        repairable = {"narration_coverage", "narration_closing"}
+        repairable = {"narration_coverage", "narration_closing", "narration_duplicate"}
         if attempts == 2:
             if all(issue.category in repairable for issue in issues):
+                duplicated = any(issue.category == "narration_duplicate" for issue in issues)
+                if duplicated:
+                    text = deduplicate_markers(text)
                 notes = (
                     failure_notes(
                         result,
@@ -472,7 +505,7 @@ async def narrate(store, project, conversation, row, session):
                 closed = closes_with_question(text)
                 text = repair(text, missing, notes, last=last)
                 repaired = (
-                    (["markers"] if missing else [])
+                    (["markers"] if missing or duplicated else [])
                     + (["failure_note"] if notes else [])
                     + (["closing"] if last and not closed else [])
                 )

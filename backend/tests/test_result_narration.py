@@ -28,6 +28,7 @@ from app.services.result_narration import (
     CLOSING,
     MARKER,
     marker_catalog,
+    normalize_markers,
     plan_parts,
     tidy_number,
 )
@@ -335,6 +336,30 @@ def test_duplicate_markers_are_rejected(described):
     assert "aparece más de una vez" in provider.contexts[1][1]
 
 
+def test_repeated_markers_after_correction_keep_only_the_first(described):
+    """Observado en vivo con Gemini: repetía {{tabla:N}} al hablar de cada variable."""
+    client, store, _, run_id, _ = described
+    repeated = lambda c: narrated(c, extra="Volvamos a la tabla resumen.\n\n{{tabla:1}}")  # noqa: E731
+    client.app.state.provider = Narrator(repeated, repeated)
+    response = client.post(narration_url(store, run_id))
+    assert response.status_code == 200, response.text
+    part = response.json()["narration"]["parts"][0]
+    assert part["repaired"] == ["markers"] and part["attempts"] == 2
+    assert part["text"].count("{{tabla:1}}") == 1
+    assert "Volvamos a la tabla resumen." in part["text"]
+
+
+def test_inline_markers_move_after_their_paragraph_without_cutting_sentences():
+    text = (
+        "La edad media fue 24,04 años {{tabla:2}}. Es simétrica {{grafico:9}} y {{grafico:10}}.\n"
+        "{{grafico:11}}\nEl semestre medio fue 6,65."
+    )
+    assert normalize_markers(text) == (
+        "La edad media fue 24,04 años. Es simétrica y.\n\n{{tabla:2}}\n\n{{grafico:9}}\n\n{{grafico:10}}"
+        "\n\n{{grafico:11}}\n\nEl semestre medio fue 6,65."
+    )
+
+
 def test_missing_charts_after_correction_are_inserted_deterministically(described):
     client, store, _, run_id, _ = described
 
@@ -582,3 +607,19 @@ def test_understanding_records_the_understood_files(api):  # noqa: F811
     assert turn(client, path, action="files_ready").status_code == 200
     conversation = store.data["conversations"][0]
     assert conversation["stage_data"]["understood_files"] == [f"{fid}:tabla"]
+
+
+def test_interval_bounds_of_the_mean_are_not_read_as_the_mean():
+    """Falso positivo observado en vivo con Gemini: «intervalo de confianza para la media de 6.32 a 6.98»."""
+    from app.services.analysis_context import validate_descriptive_claims
+    from app.services.planning_errors import PlanningError
+
+    row = {"Variable": "Current_semester", "Media": 6.6525, "IC inferior": 6.322, "IC superior": 6.983}
+    result = {"confidence_level": 0.95, "components": [{"tables": [{"rows": [row]}], "charts": []}]}
+    context = {"analysis_results": [result]}
+    validate_descriptive_claims("El intervalo de confianza para la media de 6.32 a 6.98 semestres.", context)
+    validate_descriptive_claims("El intervalo de confianza del 95 % para la media de 6,32 a 6,98.", context)
+    validate_descriptive_claims("La media es 6.65.", context)
+    for invented in ("La media de 6.32 semestres.", "El intervalo de confianza para la media de 7.5 a 8."):
+        with pytest.raises(PlanningError):
+            validate_descriptive_claims(invented, context)

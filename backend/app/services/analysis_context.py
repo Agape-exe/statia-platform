@@ -514,6 +514,12 @@ def validate_numeric_claims(text, context):
 # Sujeto breve opcional entre la medida y su cifra: «la media de `CGPA` es 3,2».
 SUBJECT = r"(?:\s+(?:de|del)\s+(?:`[^`\n]{1,80}`|[\w-]{1,40}))?"
 
+# La medida es el objeto de un intervalo o de un error estándar, no la cifra que sigue.
+ESTIMATE_OF = re.compile(
+    r"(?i)(?:intervalo de confianza|\bIC\b|error est[aá]ndar)(?:\s+del?\s+\d+(?:[.,]\d+)?\s*%)?"
+    r"\s+(?:para|de)\s+(?:la|el)\s*$"
+)
+
 DESCRIPTIVE_METRICS = {
     "media": "Media",
     "promedio": "Media",
@@ -568,6 +574,10 @@ def validate_descriptive_claims(text, context):
         values = [
             row[metrics[metric.lower()]] for row in rows if isinstance(row.get(metrics[metric.lower()]), (int, float))
         ] + described
+        if ESTIMATE_OF.search(text[max(0, match.start() - 60) : match.start()]):
+            # «intervalo de confianza para la media de 6,32 a 6,98»: la cifra es un límite del
+            # intervalo, no la media; se comprueba igualmente contra las cifras guardadas.
+            values += [v for row in rows for v in row.values() if isinstance(v, (int, float))]
         if not matches_rounded(literal, values):
             raise numeric_error(
                 "La cifra descriptiva no coincide con las tablas ni con los gráficos guardados. Cita únicamente valores guardados, sin calcular ni inventar agregados.",
