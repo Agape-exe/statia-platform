@@ -195,3 +195,29 @@ y vectorizado con memoria acotada— la cubre Parquet + DuckDB, que es lo implem
 - Excel: una celda con fórmula de matriz (`ArrayFormula`) se representa como texto de la
   fórmula, igual que antes; sigue sin evaluarse.
 - Encabezados raros de Excel, uniones, apilado y multihoja: Sesión 4.
+
+## 9. Corrección posterior de CI
+
+- **Síntoma:** el check `Validaciones / backend` del PR #21 (run `47399279221`, commit
+  `2d84afd`) falló en `tests/test_analysis_api.py` con 6 errores `TypeError: get_logger() takes
+  1 positional argument but 3 positional arguments (and 1 keyword-only argument) were given`,
+  originados en `fastapi/telemetry/_asgi.py:332`, no en el código de la sesión.
+- **Causa:** `fastapi>=0.115,<1` resolvió `fastapi 0.165.1`, que trae `opentelemetry-api>=1.44`
+  como dependencia transitiva. El último CI verde de `develop` (run `47344983595`) instaló
+  `opentelemetry-api 1.45.3`; este run instaló la recién publicada `1.46.0`, que cambió la firma
+  de `get_logger`. El entorno local tenía `fastapi 0.163.1`, que no usa esa telemetría.
+- **Reproducción:** venv limpio temporal (Windows, Python 3.12.10) con `requirements-dev.txt`
+  sin cambios: `fastapi 0.165.1`, `starlette 1.10.0`, `opentelemetry-api 1.46.0` →
+  `test_analysis_api.py` 6 failed, 2 passed, mismo `TypeError`.
+- **Corrección:** `backend/requirements.txt` añade `opentelemetry-api>=1.44,<1.46` con un
+  comentario; hay que revisarlo y retirar el tope cuando `fastapi` publique la compatibilidad.
+  No hizo falta acotar `fastapi`.
+- **Verificación** (venv limpio recreado con el pin: `fastapi 0.165.1`, `starlette 1.10.0`,
+  `opentelemetry-api 1.45.3`): batería módulo por módulo como el CI, 40 módulos, **884 passed,
+  1 skipped** (E2E-05, previo); `check_analysis_quality.py` (ruff y formato) OK; `pip check` OK;
+  `measure_analysis_memory.py` completado (pico del hijo 235,7 MiB).
+- **Aviso no bloqueante:** `starlette 1.10.0` emite `StarletteDeprecationWarning` por usar
+  `httpx` con su `TestClient`. No falla ninguna prueba; queda anotado para una sesión futura.
+- **Riesgo:** sin este pin, cualquier instalación nueva (por ejemplo un despliegue en Render)
+  resolvería `opentelemetry-api 1.46.0` y la API fallaría en cada petición al pasar por la
+  telemetría de `fastapi`. Las dependencias no fijadas siguen expuestas a este tipo de rotura.
