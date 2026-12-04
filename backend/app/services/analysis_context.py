@@ -70,9 +70,20 @@ def visual_question(question):
     return bool(re.search(r"\b(?:gr[aá]fic[oa]s?|diagramas?|histogramas?|figuras?|tablas?|ejes?)\b", question, re.I))
 
 
-def chart_context(component, artifacts):
+HISTORICAL_SHAPE = (
+    "Este resultado se guardó antes de registrar la forma del gráfico. El gráfico existe; "
+    "solo se conservan los metadatos y agregados de esta entrada, sin descriptor de tendencia, densidad ni atípicos."
+)
+PRIVATE_CHART = "Gráfico guardado, omitido del contexto: sus variables o grupos pueden identificar personas."
+
+
+def chart_context(component, artifacts, private=False):
+    """Inventario completo de los gráficos guardados del componente, con su descriptor agregado."""
     details = []
     for index, name in enumerate(component.charts, 1):
+        if private:
+            details.append({"number": index, "omitted": PRIVATE_CHART})
+            continue
         if name not in artifacts:
             details.append({"number": index, "missing": "El recurso gráfico no figura entre los archivos guardados."})
             continue
@@ -84,12 +95,11 @@ def chart_context(component, artifacts):
                 "y": next((v.column for v in component.variables if v.role == "outcome"), ""),
                 "source": "Formato histórico del método. Consultar grupos en la tabla. Sin coordenadas guardadas.",
             }
-        details.append(
-            {
-                "number": index,
-                **safe_aggregate(chart or {"missing": "No se guardaron los ejes de este gráfico histórico."}),
-            }
-        )
+        if not chart:
+            chart = {"missing": "No se guardaron los ejes de este gráfico histórico."}
+        elif "shape" not in chart:
+            chart = {**chart, "shape_missing": HISTORICAL_SHAPE}
+        details.append({"number": index, **safe_aggregate(chart)})
     return details
 
 
@@ -154,14 +164,13 @@ async def saved_results_context(store, conversation, question=""):
                 if name in {"group_1", "group_2", "variable_x", "variable_y"}
             )
 
-        artifacts = set()
-        if visual_question(question):
-            artifacts = {
-                a["name"]
-                for a in await store.rows(
-                    "analysis_artifacts", {"project_id": conversation["project_id"], "run_id": row["id"]}, select="name"
-                )
-            }
+        # El inventario de gráficos acompaña cualquier consulta del resultado, no solo las visuales.
+        artifacts = {
+            a["name"]
+            for a in await store.rows(
+                "analysis_artifacts", {"project_id": conversation["project_id"], "run_id": row["id"]}, select="name"
+            )
+        }
         components = []
         ordered = sorted(
             result.components, key=lambda c: not any(str(v).casefold() in question.casefold() for v in c.scope.values())
@@ -187,11 +196,9 @@ async def saved_results_context(store, conversation, question=""):
                     "status": c.status,
                     "error": safe_text(c.error) if c.error else None,
                     "tables": tables,
-                    "charts": chart_context(c, artifacts)
-                    if visual_question(question)
-                    and not sensitive_group
-                    and not any(SENSITIVE.search(v.column) for v in c.variables)
-                    else [],
+                    "charts": chart_context(
+                        c, artifacts, private=sensitive_group or any(SENSITIVE.search(v.column) for v in c.variables)
+                    ),
                     "warnings": [safe_text(w) for w in c.warnings[:4]],
                     "assumptions": [safe_aggregate(a.model_dump(mode="json")) for a in c.assumptions[:6]],
                     "tables_omitted": max(0, len(c.tables) - len(tables)),
@@ -236,6 +243,12 @@ async def saved_results_context(store, conversation, question=""):
             ]
         if len(json.dumps(summary, ensure_ascii=False)) > 14000:
             for component in components:
+                for chart in component["charts"]:
+                    shape = chart.get("shape")
+                    if isinstance(shape, dict) and ("density_grid" in shape or "y_by_x_bins" in shape):
+                        shape.pop("density_grid", None)
+                        shape.pop("y_by_x_bins", None)
+                        shape["detail_limited"] = True
                 for table in component["tables"]:
                     table["rows_omitted"] += len(table["rows"][3:])
                     table["rows"] = table["rows"][:3]
@@ -246,6 +259,29 @@ async def saved_results_context(store, conversation, question=""):
         if len(json.dumps(summaries + [summary], ensure_ascii=False)) <= 16000:
             summaries.append(summary)
     return summaries
+
+
+def chart_shapes(results):
+    return [
+        chart["shape"]
+        for result in results
+        for component in result.get("components", [])
+        for chart in component.get("charts", [])
+        if isinstance(chart.get("shape"), dict)
+    ]
+
+
+def shape_numbers(value):
+    """Cifras agregadas de los descriptores guardados; permiten citarlas sin recalcular."""
+    if isinstance(value, bool):
+        return []
+    if isinstance(value, (int, float)):
+        return [value]
+    if isinstance(value, dict):
+        return [n for item in value.values() for n in shape_numbers(item)]
+    if isinstance(value, list):
+        return [n for item in value for n in shape_numbers(item)]
+    return []
 
 
 def validate_numeric_claims(text, context):
@@ -315,6 +351,10 @@ def validate_numeric_claims(text, context):
                 ]:
                     if isinstance(pair.get(name), (int, float)):
                         values[symbol].append(pair[name])
+    for shape in chart_shapes(results):
+        for symbol, name in [("r", "pearson_r"), ("rho", "spearman_rho")]:
+            if isinstance(shape.get(name), (int, float)):
+                values[symbol].append(shape[name])
     for claim in claims:
         symbol, operator, literal = claim.groups()
         literal = literal.replace(",", ".")
@@ -387,11 +427,12 @@ def validate_descriptive_claims(text, context):
         ]
         if boxes and not matches_rounded(literal, values):
             raise PlanningError("response_content", "La cifra no corresponde al grupo del gráfico guardado.")
+    described = [n for shape in chart_shapes(results) for n in shape_numbers(shape)]
     for match in re.finditer(r"(?i)\b(" + "|".join(metrics) + r")\s*(?:es|fue|de|en|=|:)\s*" + number, text):
         metric, literal = match.groups()
         values = [
             row[metrics[metric.lower()]] for row in rows if isinstance(row.get(metrics[metric.lower()]), (int, float))
-        ]
+        ] + described
         if not matches_rounded(literal, values):
             raise PlanningError(
                 "response_content",
@@ -402,6 +443,7 @@ def validate_descriptive_claims(text, context):
         percentages = [
             row["Porcentaje válido"] for row in rows if isinstance(row.get("Porcentaje válido"), (int, float))
         ] + [r["confidence_level"] * 100 for r in results if isinstance(r.get("confidence_level"), (int, float))]
+        percentages += described
         if not matches_rounded(literal, percentages):
             raise PlanningError(
                 "response_content",

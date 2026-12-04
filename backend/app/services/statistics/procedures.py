@@ -7,6 +7,7 @@ from scipy import stats
 from app.models.analysis import Assumption, ComponentResult
 from app.services.statistics.additional import association, independent_ranks, paired
 from app.services.statistics.catalog import CATALOG
+from app.services.statistics.chart_shape import scatter_shape
 from app.services.statistics.charts import Charts
 from app.services.statistics.common import inference_text, label, p_text, table
 from app.services.statistics.numerics import (
@@ -156,7 +157,7 @@ def correlate(result, source, prepared, component, spec, charts):
     measures = [v for v in source.variables if v.role not in {"group", "time", "pair_id"}]
     exploratory = component.design == "exploratory"
     limitation = "Coeficiente exploratorio. Las dos medidas están registradas en la misma fila. El diseño no acredita independencia entre filas; por eso se omiten el valor p y el intervalo de confianza."
-    pairs, rows = [], []
+    pairs, rows, shapes = [], [], []
     matrix = np.full((len(measures), len(measures)), np.nan)
     for (i, a), (j, b) in combinations(enumerate(measures), 2):
         values = [
@@ -181,8 +182,10 @@ def correlate(result, source, prepared, component, spec, charts):
             if exploratory:
                 pair["inference_limitation"] = limitation
             matrix[i, j] = matrix[j, i] = computed["coefficient"]
+            shape = scatter_shape(x, y)
+            shapes.append((a.column, b.column, shape))
             if len(pairs) < 3:
-                charts.scatter(x, y, label(a, prepared), label(b, prepared))
+                charts.scatter(x, y, label(a, prepared), label(b, prepared), shape=shape)
             if result.method == "spearman":
                 if len(set(x)) < len(x) or len(set(y)) < len(y):
                     result.warnings.append(f"{a.column} / {b.column}: hay empates; se usan rangos medios.")
@@ -237,11 +240,7 @@ def correlate(result, source, prepared, component, spec, charts):
                 if exploratory
                 else "Confirmada por el investigador en las decisiones de ejecución. El dataset no verifica empíricamente el diseño de recolección.",
             ),
-            Assumption(
-                name="Forma de asociación",
-                status="pending",
-                detail="Revisa dispersión, atípicos y relación lineal (Pearson) o monótona (Spearman). La normalidad bivariada de Pearson no se verifica con un test univariado.",
-            ),
+            association_shape(shapes, result.method),
         ]
     )
     result.interpretation = (
@@ -256,6 +255,32 @@ def correlate(result, source, prepared, component, spec, charts):
     if exploratory:
         result.interpretation += limitation
         result.warnings.append(limitation)
+
+
+def association_shape(shapes, method):
+    """Refleja el descriptor determinista de la nube; no es una prueba formal de linealidad."""
+    expected = "lineal (Pearson)" if method == "pearson" else "monótona (Spearman)"
+    caution = (
+        " La normalidad bivariada de Pearson no se verifica con un test univariado." if method == "pearson" else ""
+    )
+    described = [(x, y, shape) for x, y, shape in shapes if "pearson_r" in shape]
+    if not described:
+        return Assumption(
+            name="Forma de asociación",
+            status="pending",
+            detail=f"Sin descriptor calculable de la dispersión. Revisa atípicos y relación {expected}.{caution}",
+        )
+    lines = [f"{x} / {y}: " + " ".join(shape["notes"]) for x, y, shape in described[:3]]
+    if len(described) > 3:
+        lines.append(f"Otras {len(described) - 3} parejas tienen descriptor calculado sin gráfico propio.")
+    return Assumption(
+        name="Forma de asociación",
+        origin="verified",
+        status="evaluated",
+        detail=f"Descriptor de la dispersión con todos los pares válidos (señal descriptiva para relación {expected}, no prueba formal). "
+        + " ".join(lines)
+        + caution,
+    )
 
 
 def diagnostics(arrays, labels, alpha):

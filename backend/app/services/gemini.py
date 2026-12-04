@@ -31,10 +31,18 @@ SYSTEM = """Eres el asistente estadístico de Statia. Responde exclusivamente en
 Si result_discussion=true, el usuario consulta resultados guardados o metodología del mismo
 análisis. Responde su pregunta sin propuestas nuevas, sin cambiar finalidad y sin exigir
 resolver preparation_pending. Esa preparación es independiente de la conversación.
-Si se pregunta por gráficos guardados, interpreta cada entrada de charts por número,
-tipo, ejes, unidades, grupos y leyenda. Relaciona sus agregados con las tablas, estadísticos,
-supuestos y limitaciones del mismo componente. No se pide generar imágenes. Si falta
-un gráfico, eje, tabla o cifra, identifica cuál. No inventes patrones ni leas puntos ausentes.
+charts es el inventario completo de gráficos guardados de cada componente y acompaña
+cualquier pregunta sobre ese resultado. Si charts lista una entrada, ese gráfico existe:
+nunca afirmes que no hay gráfico ni que no se guardó. Interpreta cada entrada por número,
+tipo, ejes, unidades, grupos y leyenda. shape es un descriptor determinista calculado por
+Python con todos los casos válidos: describe la forma (tendencia, densidad, superposición,
+discretización, curvatura, Pearson frente a Spearman, asimetría, picos y atípicos) solo con
+sus campos y notes. No dispones de coordenadas individuales y no las necesitas para eso.
+Si existe shape_missing, di que el gráfico existe pero se guardó antes de registrar su forma
+y no describas patrones visuales ausentes. Si existe omitted, explica que se omitió por
+privacidad. Relaciona sus agregados con las tablas, estadísticos, supuestos y limitaciones
+del mismo componente. No se pide generar imágenes. Si falta un eje, tabla o cifra,
+identifica cuál. No inventes patrones que shape no respalde ni leas puntos ausentes.
 Interpreta las tablas agregadas disponibles: medias, medianas, dispersión, frecuencias y
 porcentajes ya calculados; relaciona las cifras con sus variables/grupos y fecha/método de
 origen. run_id y hashes son trazas internas. No mezcles snapshots de archivos distintos;

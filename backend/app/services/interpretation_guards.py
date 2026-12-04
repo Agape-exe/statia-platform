@@ -4,6 +4,7 @@ import re
 
 from app.services.plan_capabilities import normalized
 from app.services.planning_errors import PlanningError
+from app.services.statistics.chart_shape import SKEW_SYMMETRIC
 
 UUID = r"[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}"
 PLAN_NOUN = r"(?:propuestas?|plan(?:es)?|alternativas?)"
@@ -110,7 +111,9 @@ def validate_explanation(text, context):
                 )
     if not context.get("analysis_results"):
         return
-    has_skewness = any(
+    validate_chart_inventory(literal, context)
+    components = [c for result in context["analysis_results"] for c in result.get("components", [])]
+    computed = any(
         "skewness" in c.get("statistics", {})
         or any(
             any(
@@ -119,17 +122,74 @@ def validate_explanation(text, context):
             )
             for table in c.get("tables", [])
         )
-        for result in context["analysis_results"]
-        for c in result.get("components", [])
+        for c in components
     )
-    if not has_skewness:
-        for sentence in re.split(r"[.!?\n]", literal):
-            if (
-                re.search(r"asimetr", sentence)
-                and re.search(r"evidencia|demuestra|confirma", sentence)
-                and not re.search(r"\bno\b|insuficiente|no basta|no permite|podria|requiere|sin evidencia", sentence)
-            ):
-                raise PlanningError(
-                    "response_content",
-                    "La media y la mediana no confirman asimetría ni su intensidad. Distingue la hipótesis de un hecho calculado y no inventes medidas.",
-                )
+    if computed:
+        return
+    # El descriptor del histograma respalda una asimetría solo si la afirmación coincide con la calculada.
+    described = [
+        chart["shape"]["skewness"]
+        for c in components
+        for chart in c.get("charts", [])
+        if isinstance(chart.get("shape"), dict) and isinstance(chart["shape"].get("skewness"), (int, float))
+    ]
+    for sentence in re.split(r"[.!?\n]", literal):
+        if not (
+            re.search(r"asimetr", sentence)
+            and re.search(r"evidencia|demuestra|confirma", sentence)
+            and not re.search(r"\bno\b|insuficiente|no basta|no permite|podria|requiere|sin evidencia", sentence)
+        ):
+            continue
+        sign = 1 if re.search(r"positiv|derecha", sentence) else -1 if re.search(r"negativ|izquierda", sentence) else 0
+        if any(abs(value) >= SKEW_SYMMETRIC and (not sign or value * sign > 0) for value in described):
+            continue
+        detail = (
+            f" El descriptor del histograma registra una asimetría de {', '.join(map(str, described))}"
+            f" (aproximadamente simétrica si es menor que {SKEW_SYMMETRIC} en valor absoluto)."
+            if described
+            else ""
+        )
+        raise PlanningError(
+            "response_content",
+            "La media y la mediana no confirman asimetría ni su intensidad. Distingue la hipótesis de un hecho calculado y no inventes medidas."
+            + detail,
+        )
+
+
+CHART_KINDS = {
+    "dispersion": "dispersión",
+    "caja": "caja",
+    "cajas": "caja",
+    "histograma": "histograma",
+    "barras": "barras",
+    "matriz": "matriz de correlaciones",
+    "mapa": "mapa de frecuencias",
+}
+CHART_DENIAL = re.compile(
+    r"\b(?:no (?:hay|existe|existen|tengo|tenemos|dispongo de|disponemos de|cuento con|contamos con|se (?:guardo|guardaron|genero|generaron|incluye|incluyen|dispone de))"
+    r")\s+(?:(?:un|una|el|los|las|ningun|ninguna|algun|alguna|grafico|graficos)\s+)*"
+    r"(?:grafico|graficos|histograma|diagrama|figura)s?(?:\s+de\s+(\w+))?"
+)
+
+
+def validate_chart_inventory(literal, context):
+    """El texto no puede negar un gráfico que el inventario guardado sí lista."""
+    kinds = {
+        normalized(str(chart.get("kind", "")))
+        for result in context.get("analysis_results", [])
+        for component in result.get("components", [])
+        for chart in component.get("charts", [])
+        if "missing" not in chart
+    }
+    if not kinds:
+        return
+    for match in CHART_DENIAL.finditer(literal):
+        named = CHART_KINDS.get(match[1] or "")
+        if "histograma" in match[0]:
+            named = "histograma"
+        if named and normalized(named) not in kinds and "" not in kinds:
+            continue
+        raise PlanningError(
+            "response_content",
+            "El resultado incluye gráficos guardados en charts. No afirmes que no existen; descríbelos con su descriptor shape o indica que shape_missing limita la descripción.",
+        )
