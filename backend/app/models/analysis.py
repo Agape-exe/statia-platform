@@ -207,6 +207,52 @@ class RunView(StrictModel):
     artifacts: list[Artifact] = Field(default_factory=list)
 
 
+class NarrationMarker(StrictModel):
+    """Referencia determinista de un marcador {{tabla:N}} o {{grafico:N}} a un recurso guardado."""
+
+    kind: Literal["table", "chart"]
+    component: int = Field(ge=0)
+    index: int | None = Field(default=None, ge=0)
+    name: str | None = Field(default=None, max_length=300)
+    caption: str = Field(max_length=300)
+    alt: str = Field(default="", max_length=600)
+
+
+class NarrationPart(StrictModel):
+    index: int = Field(ge=0, le=7)
+    components: list[int] = Field(max_length=4)
+    text: str = Field(min_length=1, max_length=14000)
+    provider: Literal["gemini", "openai"]
+    model: str = Field(max_length=120)
+    generated_at: datetime
+    attempts: int = Field(ge=1, le=2)
+    validation: list[list[str]] = Field(default_factory=list, max_length=2)
+    repaired: list[Literal["markers", "failure_note", "closing"]] = Field(default_factory=list)
+
+
+class ResultNarration(StrictModel):
+    """Explicación redactada por el proveedor; las cifras siguen perteneciendo al resultado guardado."""
+
+    version: Literal[1] = 1
+    status: Literal["in_progress", "complete"]
+    plan: list[list[int]] = Field(min_length=1, max_length=8)
+    parts_total: int = Field(ge=1, le=8)
+    parts_done: int = Field(ge=0, le=8)
+    markers: dict[str, NarrationMarker]
+    parts: list[NarrationPart] = Field(max_length=8)
+    created_at: datetime
+    completed_at: datetime | None = None
+
+
+class NarrationView(StrictModel):
+    message_id: UUID
+    run_id: UUID
+    status: Literal["in_progress", "complete"]
+    parts_done: int
+    parts_total: int
+    narration: ResultNarration
+
+
 class ProcedureInfo(StrictModel):
     code: Method
     name: str
