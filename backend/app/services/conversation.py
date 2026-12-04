@@ -161,7 +161,7 @@ async def process_turn(store, project, conversation, turn, files, provider, sett
     if stage in ('instrument', 'reuse'):
         raise HTTPException(422, 'Responde primero la pregunta inicial con las opciones disponibles.')
     datasets = [f for f in files if f['file_role'] == 'dataset']
-    from app.services.reply_contract import NON_PLANNING, normalize_reply
+    from app.services.reply_contract import NON_PLANNING, normalize_reply, tidy_questions
     mode = interaction_mode(turn)
     explicit_proposal = action == 'message' and proposal_limit(turn.content) is not None
     if action == 'message' and mode in ('planning', 'methodology') and any(f['file_role'] == 'instrument' for f in files) and not statistical_request(turn.content):
@@ -360,6 +360,7 @@ async def process_turn(store, project, conversation, turn, files, provider, sett
             validate_document_claims(reply.response, context)
             if uses_thematic_evidence(context):
                 reply = reply.model_copy(update={'questions': [], 'warnings': [], 'context_summary': None})
+            reply = tidy_questions(reply, mode)
             validate_explanation(reply.response, context)
             reply = humanize_reply(reply, files, result_ids(context) if context['technical_details'] else ())
             assessment = assess_reply(reply, files, project, context, invalid_positions)

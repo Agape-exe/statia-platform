@@ -107,18 +107,23 @@ def _plan(planning):
 
 
 def reply_schema(interaction_mode=None, *, structured=True):
-    """Nueva instancia por llamada: el SDK puede transformar el diccionario."""
+    """Nueva instancia por llamada: el SDK puede transformar el diccionario.
+
+    warnings no forma parte del transporte: los avisos operativos los añade el servidor.
+    Pedirlos como campo obligatorio hacía que el proveedor rellenara descargos genéricos.
+    """
     properties = {
         'response': _text('Respuesta conversacional en español; no inventar estadísticas.'),
         'suggested_stage': _text(enum=['understanding', 'clarification', 'goal', 'proposal']),
         'detected_goal': _text(nullable=True),
         'suggested_title': _text(nullable=True),
-        'questions': _array(_text()),
+        'questions': _array(_text('Solo preguntas imprescindibles que bloquean una propuesta '
+                                  '(clarification_required=true). Vacío en descripciones y explicaciones; '
+                                  'nunca repitas una pregunta ya escrita en response.')),
         'clarification_required': {'type': 'boolean'},
         'involved_file_ids': _array(_text()),
         'selected_variables': _array(_variable(planning=structured)),
         'proposals': _array(_plan(structured)),
-        'warnings': _array(_text()),
         'confirmation_required': {'type': 'boolean'},
         'goal_change': {'type': 'boolean'},
         'goal_change_reason': _text(nullable=True),

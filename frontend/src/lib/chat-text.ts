@@ -53,3 +53,45 @@ export function visibleChatText(
     (id) => (technical && runIds.includes(id) ? id : 'archivo del proyecto'),
   )
 }
+
+function plainWords(text: string): string[] {
+  return (
+    text
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .toLowerCase()
+      .match(/[\p{L}\p{N}_]+/gu) ?? []
+  )
+}
+
+/** Preguntas que no repiten la prosa: el mismo texto no se muestra dos veces. */
+export function distinctQuestions(
+  content: string,
+  questions: string[],
+): string[] {
+  const prose = ` ${plainWords(content).join(' ')} `
+  const asked = content.match(/[^.!?¿\n]*\?/g) ?? []
+  return questions.filter((question) => {
+    const words = plainWords(question)
+    if (!words.length || prose.includes(` ${words.join(' ')} `)) return false
+    const own = new Set(words)
+    return !asked.some((sentence) => {
+      const other = new Set(plainWords(sentence))
+      const shared = [...own].filter((word) => other.has(word)).length
+      const union = new Set([...own, ...other]).size
+      return union > 0 && shared / union >= 0.7
+    })
+  })
+}
+
+/**
+ * Los avisos operativos solo acompañan propuestas (alternativas parciales o únicas).
+ * Las respuestas conversacionales históricas pueden traer descargos genéricos del
+ * proveedor; ya no se generan y no se muestran como bloque de advertencias.
+ */
+export function proposalWarnings(
+  messageType: string,
+  warnings: string[] | undefined,
+): string[] {
+  return messageType === 'proposal' ? (warnings ?? []) : []
+}
