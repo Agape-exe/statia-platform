@@ -26,6 +26,14 @@ en `fb73642` (fusión del PR #7). Sin push, PR, despliegue ni cambios de configu
 
 ## Comportamiento implementado
 
+**Actualización (sesión de resultados narrados, ver [informe](SESION_RESULTADOS_NARRADOS_REPORT.md)):**
+el aviso «Información compartida con …» del compositor y la confirmación de cambio de
+proveedor indican que, al terminar cada ejecución, se envían al proveedor los resultados
+agregados (tablas, muestra y exclusiones, supuestos y advertencias del motor y descriptores
+de los gráficos) para redactar la explicación, nunca filas ni imágenes. La explicación
+narrada muestra su procedencia («Explicación de {proveedor} · cifras, tablas y gráficos
+calculados por Python»).
+
 - Catálogo autenticado `GET assistant-providers` independiente del historial: carga,
   disponibilidad, modelo, experimental y recuperación explícita ante fallo. No hay catálogo simulado en producción.
 - Selector compacto en el encabezado. Terra deshabilitado o sin configurar permanece

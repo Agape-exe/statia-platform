@@ -1,5 +1,33 @@
 # Arquitectura
 
+## Resultados narrados en el chat
+
+`services/result_narration.py` redacta la explicación de una ejecución terminada sin tocar el
+motor ni el contrato de `analysis_runs.result`. `marker_catalog` numera de forma global y
+determinista las tablas (`tabla:N`) y los gráficos (`grafico:N`) y guarda leyenda y texto
+alternativo descriptivo. `plan_parts` agrupa componentes consecutivos en partes de como mucho
+8 gráficos, 3 componentes y 14 000 caracteres de contexto. Cada `POST
+/projects/{p}/analysis-runs/{run}/narration` genera la siguiente parte pendiente con el
+proveedor de la conversación (Terra o Gemini, mismas instrucciones en `SYSTEM`), usando el
+contexto agregado de `analysis_context.component_context` (mismos límites y `safe_aggregate`
+que las consultas de resultados). `assess_narration` reutiliza `validate_explanation` y los
+validadores numéricos y añade las categorías `narration_marker`, `narration_coverage` y
+`narration_content` (también prosa insuficiente), `narration_closing`, `narration_duplicate`
+y `narration_inline`. El contexto de la
+narración redondea las cifras (`tidy_numbers`) sin tocar el resultado. Tras una corrección
+fallida solo se reparan de forma determinista los marcadores ausentes o repetidos, las
+notas de componentes fallidos y una pregunta de cierre fija; cualquier otro incumplimiento
+responde 502 con `X-Statia-Error: narration_validation`. Cada parte se guarda en
+`messages.metadata.narration` del evento de la ejecución mediante un PATCH condicional
+(`metadata->narration=is.null` o `parts_done=eq.N`) con el JWT del usuario: RLS
+`messages_owner`, sin migración ni credenciales administrativas. Una carrera perdida relee y
+devuelve lo guardado; `app.state.narrating` evita dos redacciones simultáneas de la misma
+ejecución en el proceso. El frontend (`NarratedResult`, `NarrationMarkdown`, `ResultParts`)
+pinta la prosa con el Markdown seguro existente y sustituye cada marcador por
+`StatisticalTable` o `PrivateChart`; sin `dangerouslySetInnerHTML`. La comprensión de
+archivos registra `stage_data.understood_files` (`id:hoja`) para no volver a ofrecerla si los
+archivos no cambiaron. Detalle en [el informe](SESION_RESULTADOS_NARRADOS_REPORT.md).
+
 ## Descripción inicial del dataset y respuestas conversacionales
 
 En modo `understanding`, `conversation.process_turn` añade a cada dataset del contexto
