@@ -499,6 +499,39 @@ export function StatisticalChat({ project }: { project: Project }) {
       ],
       technical,
     )
+  // Comprender archivos solo es un paso pendiente si nunca se hizo o si cambiaron los
+  // archivos u hojas desde la última comprensión (firmas `id:hoja` guardadas por el backend).
+  const comprehension = ((): 'first' | 'again' | 'continue' | null => {
+    if (
+      !detail ||
+      !conversation ||
+      conversation.stage_data.awaiting_reuse_update ||
+      !detail.files.some(
+        (file) => file.metadata.profile || file.metadata.sheet_profiles,
+      ) ||
+      !['upload_dataset', 'understanding', 'upload_instrument'].includes(
+        conversation.current_stage,
+      )
+    )
+      return null
+    if (conversation.stage_data.adding_reuse_context) return 'continue'
+    const understood = conversation.stage_data.understood_files
+    if (understood) {
+      const current = detail.files.map(
+        (file) => `${file.id}:${file.metadata.selected_sheet || ''}`,
+      )
+      return current.every((signature) => understood.includes(signature))
+        ? null
+        : 'again'
+    }
+    // Conversaciones anteriores al registro: una descripción ya hecha no se ofrece de nuevo.
+    const described = detail.messages.some(
+      (message) =>
+        message.role === 'assistant' &&
+        message.metadata.interaction_mode === 'understanding',
+    )
+    return described ? null : 'first'
+  })()
   const answerReuse = (content: string) =>
     perform(() =>
       submitTurn(selectedRef.current, {
@@ -1502,36 +1535,27 @@ export function StatisticalChat({ project }: { project: Project }) {
                     Continuar con los datasets
                   </button>
                 )}
-                {!conversation.stage_data.awaiting_reuse_update &&
-                  detail.files.some(
-                    (file) =>
-                      file.metadata.profile || file.metadata.sheet_profiles,
-                  ) &&
-                  [
-                    'upload_dataset',
-                    'understanding',
-                    'upload_instrument',
-                  ].includes(conversation.current_stage) && (
-                    <button
-                      className="btn primary"
-                      disabled={disabled || !!pending}
-                      onClick={() =>
-                        send(
-                          conversation.stage_data.adding_reuse_context &&
-                            text.trim()
-                            ? 'message'
-                            : 'files_ready',
-                        )
-                      }
-                    >
-                      {conversation.stage_data.adding_reuse_context
-                        ? 'Continuar con '
-                        : conversation.stage_data.context_summary
-                          ? 'Volver a comprender archivos con '
-                          : 'Comprender archivos con '}
-                      {providerName(selectedProvider)}
-                    </button>
-                  )}
+                {comprehension && (
+                  <button
+                    className={`btn ${comprehension === 'first' || comprehension === 'continue' ? 'primary' : 'secondary'}`}
+                    disabled={disabled || !!pending}
+                    onClick={() =>
+                      send(
+                        conversation.stage_data.adding_reuse_context &&
+                          text.trim()
+                          ? 'message'
+                          : 'files_ready',
+                      )
+                    }
+                  >
+                    {comprehension === 'continue'
+                      ? 'Continuar con '
+                      : comprehension === 'again'
+                        ? 'Volver a comprender archivos con '
+                        : 'Comprender archivos con '}
+                    {providerName(selectedProvider)}
+                  </button>
+                )}
                 {!!unpositionedProposals?.length && (
                   <details className="historical-card">
                     <summary>
