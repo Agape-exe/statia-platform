@@ -476,7 +476,13 @@ async def process_turn(store, project, conversation, turn, files, provider, sett
         # puede referirse a alternativas que no existen.
         reply.questions = []
     if context.get('recommendations_requested') and context.get('multiple_candidates') is False and len(reply.proposals) == 1 and not context.get('proposal_limit'):
-        reply.warnings.append('Se presenta una opción. En las hojas revisadas no se identificó una combinación apta para sugerir correlación, comparación de medias o asociación categórica con variación y tamaño suficientes.')
+        # Informativo: va en la prosa, no como aviso. Dice qué falta y qué puede hacer el usuario.
+        from app.services.conversation_text import with_note
+        reply.response = with_note(reply.response, (
+            'Por ahora te propongo una sola opción: en las hojas revisadas no encontré una combinación con variación '
+            'y casos suficientes para sugerir una correlación, una comparación de medias o una asociación entre '
+            'categorías. Si añades más registros, una variable de grupo con casos en cada nivel o dos medidas que '
+            'quieras relacionar, podré proponerte más análisis.'))
     if mode in NON_PLANNING:
         reply.detected_goal = reply.suggested_title = None
         reply.goal_change = False

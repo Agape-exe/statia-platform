@@ -308,7 +308,7 @@ async def recover_options(text, files, project, context, previous, valid, store,
     if not plans and (global_only or scope and not previous):
         return None
     limitation = (
-        "La selección depende de las hojas elegidas, la escala, la variación y los grupos disponibles. "
+        "La selección depende de las hojas revisadas, la escala, la variación y los grupos disponibles. "
         "Se omiten preguntas repetidas y métodos incompatibles con el alcance."
     )
     if len(context.get("available_analyses", [])) == 1 and "association" not in choices:
@@ -321,7 +321,11 @@ async def recover_options(text, files, project, context, previous, valid, store,
         if plans
         else "Se agotaron las alternativas distintas que pude validar. " + limitation
     )
-    warnings = [limitation] if plans and not global_only and len(plans) < (requested or limit) else []
+    if plans and not global_only and len(plans) < (requested or limit):
+        # Por qué hay menos opciones: cambia la interpretación, así que va en la prosa y no como aviso.
+        response += " Hay menos opciones de las pedidas. " + limitation
+    # Solo queda como aviso lo que es un límite del sistema.
+    warnings = []
     if requested and requested > 4:
         warnings.append("Se pueden revisar hasta cuatro propuestas por turno. Puedes pedir más opciones después.")
     pending = bool(scope and not plans)
