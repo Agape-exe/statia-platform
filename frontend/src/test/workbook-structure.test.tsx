@@ -1,19 +1,9 @@
 import { describe, expect, it, vi } from 'vitest'
-import { render, screen, within } from '@testing-library/react'
-import userEvent from '@testing-library/user-event'
-import { WorkbookStructurePanel } from '../components/WorkbookStructurePanel'
+import { render, screen } from '@testing-library/react'
+import { DatasetCard } from '../components/DatasetCard'
 import { ProposalCard } from '../components/ProposalCard'
-import {
-  describeDataSource,
-  showsStructure,
-  viewTraceText,
-} from '../lib/workbook'
-import type {
-  DataSource,
-  ProjectFile,
-  Proposal,
-  WorkbookStructure,
-} from '../types/chat'
+import { describeDataSource, viewTraceText } from '../lib/workbook'
+import type { DataSource, ProjectFile, Proposal } from '../types/chat'
 
 const column = (name: string) => ({
   name,
@@ -79,165 +69,22 @@ const file: ProjectFile = {
     ],
   },
 }
-const structure: WorkbookStructure = {
-  status: 'available',
-  pattern: 'related',
-  summary:
-    '`Pacientes` y `Mediciones` se relacionan por `id_paciente` (100 % de las filas con pareja).',
-  relations: [
-    {
-      id: 'r1',
-      kind: 'joined',
-      left: 'Pacientes',
-      right: 'Mediciones',
-      keys: [{ left: 'id_paciente', right: 'id_paciente' }],
-      key_match: 'exact',
-      cardinality: 'one_to_many',
-      confidence: 'fuerte',
-      coverage_pct: 100,
-      left_rows: 40,
-      right_rows: 120,
-    },
-  ],
-}
-
-function panel(props: Partial<Parameters<typeof WorkbookStructurePanel>[0]>) {
-  const onCorrect = vi.fn()
-  const onHeaderRow = vi.fn()
-  render(
-    <WorkbookStructurePanel
-      file={file}
-      structure={structure}
-      corrections={[]}
-      busy={false}
-      onCorrect={onCorrect}
-      onHeaderRow={onHeaderRow}
-      {...props}
-    />,
-  )
-  return { onCorrect, onHeaderRow }
-}
-
-describe('Estructura del libro', () => {
-  it('muestra roles, notas de lectura y relaciones con su confianza', () => {
-    panel({})
-    const table = screen.getByRole('table', { name: /Hojas y papel/ })
-    expect(within(table).getByText(/Auxiliar \(contexto/)).toBeTruthy()
-    expect(within(table).getByText(/Encabezado en la fila 3/)).toBeTruthy()
-    expect(within(table).getByText(/totales conservadas: 125/)).toBeTruthy()
+describe('Tarjeta del archivo en el chat', () => {
+  it('solo muestra nombre, tipo, tamaño y descarga', () => {
+    render(
+      <DatasetCard file={file} busy={false} compact onDownload={vi.fn()} />,
+    )
+    expect(screen.getByText('pacientes.xlsx')).toBeInTheDocument()
+    expect(screen.getByText('XLSX · 0.9 KB')).toBeInTheDocument()
     expect(
-      screen.getByText(/«Pacientes» y «Mediciones» se relacionan/),
-    ).toBeTruthy()
-    expect(screen.getByText('Evidencia fuerte')).toBeTruthy()
-    expect(screen.getByText(/1:N \(varias filas por unidad\)/)).toBeTruthy()
-    expect(screen.getByText(/nunca filas ni el texto/)).toBeTruthy()
-  })
-
-  it('envía la corrección de independencia y la unión por columna', async () => {
-    const user = userEvent.setup()
-    const { onCorrect } = panel({})
-    await user.click(
-      screen.getByRole('button', { name: 'Estas hojas no se relacionan' }),
-    )
-    expect(onCorrect).toHaveBeenCalledWith({
-      sheets: ['Pacientes', 'Mediciones'],
-      decision: 'independent',
-    })
-    const join = screen.getByRole('group', { name: 'Indicar una relación' })
-    const joinButton = within(join).getByRole('button', {
-      name: 'Unir por esta columna',
-    })
-    expect((joinButton as HTMLButtonElement).disabled).toBe(true)
-    await user.selectOptions(
-      within(join).getByLabelText('Columna clave en la primera hoja'),
-      'id_paciente',
-    )
-    await user.selectOptions(
-      within(join).getByLabelText('Segunda hoja'),
-      'Mediciones',
-    )
-    await user.selectOptions(
-      within(join).getByLabelText('Columna clave en la segunda hoja'),
-      'id_paciente',
-    )
-    await user.click(joinButton)
-    expect(onCorrect).toHaveBeenLastCalledWith({
-      sheets: ['Pacientes', 'Mediciones'],
-      decision: 'join',
-      keys: [{ left: 'id_paciente', right: 'id_paciente' }],
-    })
-  })
-
-  it('refleja una corrección previa y permite restablecerla', async () => {
-    const user = userEvent.setup()
-    const { onCorrect } = panel({
-      corrections: [
-        { sheets: ['Mediciones', 'Pacientes'], decision: 'independent' },
-      ],
-    })
-    expect(screen.getByText(/Indicaste que no se relacionan/)).toBeTruthy()
+      screen.getByRole('button', { name: 'Descargar original' }),
+    ).toBeInTheDocument()
+    expect(screen.queryByRole('table')).not.toBeInTheDocument()
+    expect(screen.queryByText(/Tipos tentativos/)).not.toBeInTheDocument()
     expect(
-      screen.queryByRole('button', { name: 'Estas hojas no se relacionan' }),
-    ).toBeNull()
-    await user.click(
-      screen.getByRole('button', { name: 'Restablecer lo detectado' }),
-    )
-    expect(onCorrect).toHaveBeenCalledWith({
-      sheets: ['Pacientes', 'Mediciones'],
-      decision: 'reset',
-    })
-  })
-
-  it('corrige la fila de encabezado de una hoja', async () => {
-    const user = userEvent.setup()
-    const { onHeaderRow } = panel({})
-    const form = screen.getByRole('group', {
-      name: 'Corregir la fila de encabezado',
-    })
-    await user.selectOptions(within(form).getByLabelText('Hoja'), 'Mediciones')
-    const input = within(form).getByLabelText('Fila de encabezado')
-    expect((input as HTMLInputElement).value).toBe('3')
-    await user.clear(input)
-    await user.type(input, '1')
-    await user.click(
-      within(form).getByRole('button', { name: 'Leer desde esta fila' }),
-    )
-    expect(onHeaderRow).toHaveBeenCalledWith('Mediciones', 1)
-  })
-
-  it('informa estados de carga y fallo sin inventar relaciones', () => {
-    const { unmount } = render(
-      <WorkbookStructurePanel
-        file={file}
-        structure={{ status: 'pending' }}
-        corrections={[]}
-        busy={false}
-        onCorrect={vi.fn()}
-        onHeaderRow={vi.fn()}
-      />,
-    )
-    expect(screen.getByRole('status').textContent).toMatch(
-      /Calculando la estructura/,
-    )
-    unmount()
-    panel({ structure: { status: 'failed' } })
-    expect(screen.getByRole('alert').textContent).toMatch(/No se pudo calcular/)
-    expect(screen.queryByText('Evidencia fuerte')).toBeNull()
-  })
-
-  it('solo aparece en libros con varias hojas o lectura no trivial', () => {
-    const single: ProjectFile = {
-      ...file,
-      metadata: {
-        ...file.metadata,
-        sheet_profiles: [
-          { ...file.metadata.sheet_profiles![0]!, layout: undefined },
-        ],
-      },
-    }
-    expect(showsStructure(file)).toBe(true)
-    expect(showsStructure(single)).toBe(false)
-    expect(showsStructure({ ...file, file_type: 'csv' })).toBe(false)
+      screen.queryByText(/se examinan por separado/),
+    ).not.toBeInTheDocument()
+    expect(screen.queryByRole('combobox')).not.toBeInTheDocument()
   })
 })
 
