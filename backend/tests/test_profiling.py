@@ -45,8 +45,9 @@ def test_xlsx_explicit_sheet_and_profile():
     data = xlsx(True)
     metadata = inspect_file('libro.xlsx', data, 'dataset', Settings())
     assert metadata['sheets'] == ['Mediciones', 'Instrumento']
-    # Una sola hoja de datos: se elige sola.
+    # Una sola hoja de datos: se elige sola. La hoja de solo encabezados es auxiliar, no ilegible.
     assert metadata['selected_sheet'] == 'Mediciones' and not metadata['needs_sheet_selection']
+    assert metadata['sheet_profiles'][1]['role'] == 'auxiliar'
     selected = inspect_file('libro.xlsx', data, 'dataset', Settings(), 'Mediciones')
     assert selected['profile']['row_count'] == 2
     assert selected['selected_sheet'] == 'Mediciones'

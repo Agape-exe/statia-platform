@@ -49,8 +49,12 @@ def first_column_terms(headers, records, limit=300):
     return {plain(r[0]) for r in records if r and isinstance(r[0], str) and r[0].strip()}
 
 
-def classify(entry, terms=None, other_columns=None):
-    """Asigna role, role_reason y aux_kind a una entrada de `sheet_profiles`."""
+def classify(entry, terms=None, other_columns=None, textual=False):
+    """Asigna role, role_reason y aux_kind a una entrada de `sheet_profiles`.
+
+    `textual` indica que la hoja sin tabla legible contiene texto (una cita, instrucciones):
+    se trata como auxiliar. `ilegible` queda para fallos reales de lectura o límites.
+    """
     name = entry["sheet"]
     profile = entry.get("profile")
     kind = aux_kind_by_name(name)
@@ -99,6 +103,13 @@ def classify(entry, terms=None, other_columns=None):
             role="auxiliar",
             aux_kind=kind,
             role_reason=f"El nombre «{name}» indica una hoja de {kind} y no contiene una tabla de datos legible.",
+        )
+    if textual:
+        return dict(
+            role="auxiliar",
+            aux_kind="notas",
+            role_reason="Contiene texto (por ejemplo una cita o instrucciones) pero no una tabla de datos: "
+            "se usa solo como contexto.",
         )
     reason = " ".join(entry.get("warnings", [])) or "No se encontró una tabla legible."
     return dict(role="ilegible", aux_kind=None, role_reason=reason)

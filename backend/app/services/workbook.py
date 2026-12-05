@@ -1,6 +1,7 @@
 """Perfiles independientes en una sola apertura incremental del libro, sin uniones."""
 
 import io
+import re
 import zipfile
 
 from fastapi import HTTPException
@@ -16,6 +17,7 @@ LEGACY_WORKBOOK_DISCLAIMER = (
     "Los tipos son tentativos. Las hojas se examinan por separado; no se combinan ni se presupone correspondencia "
     "entre filas."
 )
+LIMIT_ERROR = re.compile(r"l[ií]mite|supera", re.IGNORECASE)
 # Versión 2: lectura tolerante (`layout`) y rol de cada hoja. La 1 se amplía de forma efímera.
 WORKBOOK_PROFILE_VERSION = 2
 
@@ -40,6 +42,14 @@ def stored_layout(metadata, sheet):
         return metadata["layout"]
     entry = next((e for e in metadata.get("sheet_profiles") or [] if e.get("sheet") == sheet), None)
     return (entry or {}).get("layout")
+
+
+def has_text(tab, rows=50, columns=50):
+    """Si las primeras celdas de una hoja sin tabla contienen texto; no se guarda su contenido."""
+    for row in tab.iter_rows(values_only=True, max_row=rows, max_col=columns):
+        if any(isinstance(value, str) and value.strip() for value in row):
+            return True
+    return False
 
 
 def principal_sheet(entries):
@@ -84,7 +94,7 @@ def inspect_workbook(data, settings, sheet=None, header_rows=None):
         if sheet is not None and sheet not in names:
             raise HTTPException(422, "La hoja seleccionada no existe en el libro.")
         merged = merged_ranges(data)
-        profiles, terms = [], {}
+        profiles, terms, textual = [], {}, {}
         # Presupuesto agregado, coherente con las 400 000 celdas del motor.
         remaining = min(400000, settings.max_rows * settings.max_columns)
         # La revalidación de una hoja explícita (preparación/ejecución histórica)
@@ -121,12 +131,19 @@ def inspect_workbook(data, settings, sheet=None, header_rows=None):
                 ]
             except HTTPException as exc:
                 entry["warnings"] = [str(exc.detail)]
+                # Una hoja con texto pero sin tabla (una cita, instrucciones) es auxiliar, no ilegible.
+                # Los fallos por límites no se examinan de nuevo.
+                if not LIMIT_ERROR.search(str(exc.detail)):
+                    textual[name] = has_text(tab)
             profiles.append(entry)
         for entry in profiles:
             others = [
                 c["name"] for e in profiles if e is not entry and e.get("profile") for c in e["profile"]["columns"]
             ]
-            entry.update(classify(entry, terms.get(entry["sheet"]), others))
+            entry.update(classify(entry, terms.get(entry["sheet"]), others, textual.get(entry["sheet"], False)))
+            if entry["role"] == "auxiliar":
+                # Las notas de lectura (encabezados renombrados, notas al pie) no aplican a una hoja de contexto.
+                entry["warnings"] = []
         selected = sheet if sheet is not None else principal_sheet(profiles) or (names[0] if len(names) == 1 else None)
         metadata = {
             "file_type": "xlsx",

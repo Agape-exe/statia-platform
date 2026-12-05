@@ -245,10 +245,10 @@ def test_global_profiles_are_independent_heterogeneous_and_open_book_once():
     assert economy["profile"]["columns"][0]["ambiguous_missing"] == {"NA": 1}
     assert economy["profile"]["columns"][1]["inferred_type"] == "mixed"
     assert empty["status"] == "unavailable" and empty["warnings"] and empty["role"] == "ilegible"
-    # Encabezado repetido: se nombra con aviso visible y la hoja de una fila de texto queda como auxiliar.
+    # Encabezado repetido: se nombra, pero la hoja de una fila de texto es auxiliar y no muestra avisos de lectura.
     assert notes["status"] == "available" and notes["role"] == "auxiliar"
     assert [c["name"] for c in notes["profile"]["columns"]] == ["título", "título (2)"]
-    assert any("repetido" in w for w in notes["warnings"])
+    assert notes["warnings"] == []
 
 
 @pytest.mark.parametrize("mode", ["general", "thesis"])
