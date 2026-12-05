@@ -2,7 +2,11 @@ import { describe, expect, it, vi } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import { DatasetCard } from '../components/DatasetCard'
 import { ProposalCard } from '../components/ProposalCard'
-import { describeDataSource, viewTraceText } from '../lib/workbook'
+import {
+  describeDataSource,
+  viewTraceText,
+  workbookSummary,
+} from '../lib/workbook'
 import type { DataSource, ProjectFile, Proposal } from '../types/chat'
 
 const column = (name: string) => ({
@@ -85,6 +89,22 @@ describe('Tarjeta del archivo en el chat', () => {
       screen.queryByText(/se examinan por separado/),
     ).not.toBeInTheDocument()
     expect(screen.queryByRole('combobox')).not.toBeInTheDocument()
+  })
+
+  it('resume el libro por sus hojas de datos, sin destacar una hoja', () => {
+    // Dos hojas de datos y un diccionario: el diccionario no cuenta y no se nombra ninguna hoja.
+    expect(workbookSummary(file)).toBe('2 hojas')
+    render(<DatasetCard file={file} busy={false} onDownload={vi.fn()} />)
+    expect(screen.getAllByText(/2 hojas/).length).toBeGreaterThan(0)
+    expect(screen.queryByText(/Hoja: Mediciones/)).not.toBeInTheDocument()
+    const single: ProjectFile = {
+      ...file,
+      metadata: {
+        ...file.metadata,
+        sheet_profiles: file.metadata.sheet_profiles!.slice(1),
+      },
+    }
+    expect(workbookSummary(single)).toBe('1 hoja · 120 filas · 3 columnas')
   })
 })
 

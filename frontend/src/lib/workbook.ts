@@ -1,5 +1,5 @@
 import type { ViewTrace } from '../types/analysis'
-import type { DataSource } from '../types/chat'
+import type { DataSource, ProjectFile } from '../types/chat'
 
 const percent = (value?: number | null) =>
   typeof value === 'number'
@@ -54,4 +54,30 @@ export function viewTraceText(trace: ViewTrace) {
       ? 'emparejamiento por identificador'
       : 'unión por clave'
   return `Tabla derivada por ${kind} de ${sheets} con la clave ${keys} (${join}): ${trace.output_rows} filas resultantes, ${percent(trace.coverage_pct) ?? '—'} de coincidencia. ${parts}.`
+}
+
+/** Hojas de datos legibles de un libro (las auxiliares e ilegibles no cuentan). */
+export function dataSheets(file: ProjectFile) {
+  const entries = file.metadata.sheet_profiles ?? []
+  return entries.filter(
+    (entry) =>
+      entry.status === 'available' &&
+      entry.profile &&
+      (entry.role ?? 'datos') === 'datos',
+  )
+}
+
+/**
+ * Resumen del libro sin destacar ninguna hoja: «Notas.xlsx · 4 hojas». Con una sola hoja de
+ * datos se añaden sus dimensiones.
+ */
+export function workbookSummary(file: ProjectFile) {
+  const data = dataSheets(file)
+  const count = data.length || file.metadata.sheets.length
+  const sheets = `${count} ${count === 1 ? 'hoja' : 'hojas'}`
+  const only = data.length === 1 ? data[0].profile : undefined
+  const profile = only ?? (data.length ? undefined : file.metadata.profile)
+  return profile
+    ? `${sheets} · ${profile.row_count} filas · ${profile.column_count} columnas`
+    : sheets
 }
