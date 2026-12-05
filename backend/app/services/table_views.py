@@ -4,9 +4,10 @@ Una vista es una tabla más: los planes la referencian como `(file_id, "[vista] 
 Nada se combina sin un plan aceptado; la vista se materializa en el subproceso de cálculo,
 leyendo solo las columnas usadas, con validación de conteos antes de construir filas.
 
-Para no tocar el motor ni los validadores, cada hoja distinta de `selected_sheet` y cada
-vista se «virtualiza» como un archivo con identificador derivado (UUID5) y esa hoja como
-`selected_sheet`. Las salidas se devuelven siempre con el identificador real del archivo.
+Para no tocar el motor ni los validadores, cada hoja de datos (salvo la que ya tiene su perfil en
+`metadata.profile`, valor interno de compatibilidad) y cada vista se «virtualiza» como un archivo
+con identificador derivado (UUID5) y esa hoja como `selected_sheet`. Ninguna hoja es «principal»:
+un plan sin vista usa la hoja de sus variables. Las salidas se devuelven con el identificador real.
 """
 
 import copy
@@ -273,8 +274,9 @@ def virtual_tables(payload, files, source=None):
     for file_id, sheet in tables:
         file = known.get(file_id)
         selected = (file or {}).get("metadata", {}).get("selected_sheet")
-        # Sin hoja principal elegida no hay análisis (contrato previo): ni otras hojas ni vistas.
-        if not file or not selected or sheet == selected:
+        # Cualquier hoja de datos legible o vista vigente es una tabla del plan. `selected_sheet` es
+        # solo un valor interno de compatibilidad: la hoja cuyo perfil está en `metadata.profile`.
+        if not file or (sheet == selected and (file.get("metadata") or {}).get("profile")):
             continue
         profile = table_profile_for(file, sheet, source)
         if profile is None:

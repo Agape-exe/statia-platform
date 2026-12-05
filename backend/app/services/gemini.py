@@ -709,6 +709,7 @@ def validate_plan(plan, files, project, context=None):
     # Fuente declarada (vista) frente a evidencia y correcciones; después, cada hoja o vista
     # se valida como una tabla propia con los mismos validadores de siempre.
     validate_data_source(plan, files)
+    original = plan
     plan, files = virtualize_plan(plan, files)
     files = confirmed_files(plan, files)
     known = {f['id']: f for f in files}
@@ -723,7 +724,10 @@ def validate_plan(plan, files, project, context=None):
         c.procedure in ('descriptive', 'exploratory') or len({(v.file_id, v.sheet) for v in c.variables}) == 1
         for c in plan.components)
     if len(tables) > 1 and plan.procedure not in ('descriptive', 'exploratory') and not plan.joins and not per_table:
-        raise PlanningError('cross_table_relation', 'El análisis conjunto de tablas requiere una relación explícita justificada y confirmada. Puedes proponer exploraciones independientes.')
+        names = ', '.join(f'«{sheet}»' for sheet in sorted({v.sheet for v in original.variables}))
+        raise PlanningError('cross_table_relation', f'Las variables de este análisis vienen de tablas distintas ({names}) sin una relación explícita entre ellas. '
+                            'Usa una vista de candidate_views (apilado, unión o pareado) o analiza cada hoja por separado, '
+                            'un componente por hoja. Puedes proponer exploraciones independientes.')
     if project['project_type'] == 'thesis' and not plan.thesis_reviewable:
         raise PlanningError('essential_clarification', 'Solicita las aclaraciones metodológicas antes de proponer un plan de tesis.')
     from app.services.plan_capabilities import validate_products

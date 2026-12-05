@@ -375,17 +375,18 @@ def test_server_binds_data_source_and_validates_view_plan():
         bind_data_sources(reply, [file])
 
 
-def test_view_requires_selected_sheet_like_any_analysis():
+def test_view_and_any_sheet_work_without_internal_sheet():
     data = wf.relational()
     file = structured(book_file(data), data)
-    # Conversaciones históricas con un libro aún sin hoja principal (antes de resolverse en su turno).
+    # Libro histórico aún sin hoja interna: cualquier hoja de datos y cualquier vista vigente sirven.
     for key in ("profile", "layout"):
         file["metadata"].pop(key, None)
     file["metadata"].update(selected_sheet=None, needs_sheet_selection=True)
     source, plan = view_plan(file, ["presion_sistolica"])
     plan["data_source"] = source
-    with pytest.raises(PlanningError, match="no seleccionada"):
-        validate_plan(Plan.model_validate(plan), [file], GENERAL)
+    validate_plan(Plan.model_validate(plan), [file], GENERAL)
+    sheet = plan_for([{"file_id": file["id"], "sheet": "Pacientes", "column": "edad", "role": "outcome"}])
+    validate_plan(Plan.model_validate(sheet), [file], GENERAL)
 
 
 def test_other_data_sheet_is_a_table_once_a_sheet_is_selected():
