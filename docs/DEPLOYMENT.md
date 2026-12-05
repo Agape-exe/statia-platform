@@ -67,7 +67,7 @@ Variables del servicio (tomar nombres de `backend/.env.example`):
 | GEMINI_TIMEOUT_SECONDS / GEMINI_CONTEXT_CHARS | 35 / 45000 inicialmente |
 | MAX_FILE_BYTES / MAX_ROWS / MAX_COLUMNS | 52428800 / 1000000 / 2000 (50 MB = máximo por archivo de Supabase Free) |
 | MAX_TABLE_CELLS / MAX_WORKBOOK_CELLS / MAX_JSON_BYTES | 30000000 / 30000000 / 10485760 |
-| MAX_XLSX_EXPANDED_BYTES / MAX_EXECUTION_CELLS | 805306368 / 800000 (calibrado: hijo de 286 MiB con barrera de 320 MiB) |
+| MAX_XLSX_EXPANDED_BYTES / MAX_EXECUTION_CELLS | 805306368 / 600000 (calibrado en Linux: hijo de 288 MiB con barrera de 320 MiB; 800 000 llegaba a 318,7 MiB) |
 | INGEST_TIMEOUT_SECONDS / INGEST_WAIT_SECONDS | 900 / 20 |
 | DUCKDB_MEMORY_MB / DUCKDB_TEMP_MB / DERIVED_CACHE_MB | 96 / 2048 / 512 (disco efímero de Render; no requiere disco persistente) |
 | MAX_EXPANDED_BYTES / MAX_CONVERSATION_FILES | 31457280 / 12 |

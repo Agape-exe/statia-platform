@@ -88,12 +88,13 @@ observar el pico real; con el valor predeterminado se rechazaría antes de carga
 | 5 000 × 602 | 5,8 / 1,2 MiB | 19,4 s | 204,5 MiB | 0,188 s | completed, 9,7 s | 180,7 MiB |
 
 ⚠ supera la barrera de 320 MiB del hijo: en la aplicación se detendría con el mensaje de
-memoria. Por eso `MAX_EXECUTION_CELLS` queda en **800 000** (≈ 155 bytes por celda sobre una
-base de ~168 MiB; 286 MiB medidos). El Welch cargó 4 columnas (`medida`, `grupo` y los
+memoria. En Windows se calibró `MAX_EXECUTION_CELLS` en 800 000 (286 MiB medidos); la
+medición posterior en Linux (sección 10) lo dejó en **600 000** porque allí 800 000 celdas
+llegan a 318,7 MiB. El Welch cargó 4 columnas (`medida`, `grupo` y los
 identificadores `participante` y `codigo`). Antes el tope era 400 000 celdas **del archivo
 completo**; ahora son filas totales × columnas cargadas. Consecuencia real con el valor
 predeterminado: una tabla de 1 M de filas se carga, perfila y pagina, pero solo se analiza
-hasta ~200 000 filas con 4 columnas (o ~800 000 con una). Analizar 1 M de filas exigiría
+hasta ~150 000 filas con 4 columnas (o ~600 000 con una). Analizar 1 M de filas exigiría
 ≈ 800 MiB en el hijo, es decir, un plan con más memoria (p. ej. 2 GB) y subir las barreras y
 `MAX_EXECUTION_CELLS` tras medir de nuevo: **decisión del usuario**.
 
@@ -103,10 +104,14 @@ recuentos en CSV (mismo resultado, pruebas doradas) y bajó a 224 MiB. Los tiemp
 con otras pruebas ejecutándose en paralelo: son orientativos; la memoria no depende de ello.
 En Render Free (0,1 CPU) los tiempos serán mayores; no se midió en Render.
 
-Linux/WSL: no medido. La distribución WSL disponible no tiene un entorno con las
-dependencias y crearlo exige descargar paquetes; queda para el usuario
-(`python -m venv .venv && .venv/bin/pip install -r requirements.txt && .venv/bin/python
-scripts/measure_large_datasets.py`).
+Linux (WSL Ubuntu 24.04, Python 3.13, 8 núcleos, sin carga paralela), medido tras la corrección
+de la sección 10, con «Ver datos» ya en su proceso hijo:
+
+| Escenario | Ingesta | Pico hijo ingesta | Ver datos (última página, hijo) | Ejecución Welch | Pico hijo ejecución |
+| --- | --- | --- | --- | --- | --- |
+| 100 000 × 7 | 4,8 s | 148,4 MiB | 0,91 s · 103,0 MiB | 4,9 s | 258,1 MiB |
+| 150 000 × 7 (600 000 celdas) | 7,6 s | 156,3 MiB | 1,54 s · 102,2 MiB | 7,2 s | 288,0 MiB |
+| 200 000 × 7 (800 000 celdas) | 6,2 s | 159,5 MiB | 1,73 s · 102,2 MiB | 12,8 s | 318,7 MiB ⚠ |
 
 ### Validación en vivo (proveedores reales; Auth/REST/Storage en memoria)
 
@@ -154,7 +159,7 @@ Supabase real (migración 011 no aplicada en remoto) y Render.
 | JSON tabular | 10 MB (`MAX_JSON_BYTES`) | Se interpreta completo en memoria |
 | Instrumentos PDF/DOCX | 10 MB y 30 MB expandidos | Sin cambios |
 | Filas / columnas por tabla | 1 000 000 / 2000 | Techos de cordura; no son topes de memoria |
-| Celdas usadas por ejecución | 800 000 (`MAX_EXECUTION_CELLS`) | Barrera de 320 MiB del hijo / 450 MiB combinados (Render Free 512 MB) |
+| Celdas usadas por ejecución | 600 000 (`MAX_EXECUTION_CELLS`, calibrado en Linux) | Barrera de 320 MiB del hijo / 450 MiB combinados (Render Free 512 MB) |
 | Tiempo de ingesta | 900 s | 0,1 CPU de Render Free (ver mediciones) |
 
 - Con Supabase Free, un CSV de 50 MB ronda 1 M de filas de 7 columnas. Más tamaño exige un
@@ -162,7 +167,7 @@ Supabase real (migración 011 no aplicada en remoto) y Render.
   bucket y `MAX_FILE_BYTES`. **Decisión del usuario**; no se cambió ningún plan.
 - Render Free (512 MB, 0,1 CPU): ingesta y perfil de 1 M de filas caben (224 MiB en el hijo),
   pero la CPU fraccionaria multiplica los tiempos locales (40 s → varios minutos; el tope de
-  ingesta es 900 s). La ejecución queda en 800 000 celdas. Analizar 1 M de filas o tener
+  ingesta es 900 s). La ejecución queda en 600 000 celdas. Analizar 1 M de filas o tener
   tiempos interactivos exige un plan con más memoria y CPU completa (consultar la tabla
   vigente de Render; p. ej. 2 GB y 1 CPU). **Decisión del usuario**; no se cambió nada.
 - El disco temporal de Render es efímero: la caché de derivados se reconstruye desde
@@ -221,3 +226,48 @@ y vectorizado con memoria acotada— la cubre Parquet + DuckDB, que es lo implem
 - **Riesgo:** sin este pin, cualquier instalación nueva (por ejemplo un despliegue en Render)
   resolvería `opentelemetry-api 1.46.0` y la API fallaría en cada petición al pasar por la
   telemetría de `fastapi`. Las dependencias no fijadas siguen expuestas a este tipo de rotura.
+
+## 10. Corrección posterior de CI: memoria en Linux
+
+- **Síntoma:** con el pin de la sección 9, el CI (run `47431428702`) llegó más lejos y falló en
+  `tests/test_analysis_api.py`: 3 pruebas recibieron 413 «El análisis supera el límite de
+  memoria». No tiene relación con la migración 011 (las pruebas usan Storage en memoria).
+- **Causa (reproducida en WSL Ubuntu 24.04 con las mismas dependencias que el CI):** en Linux,
+  DuckDB retiene ~30 MiB fijos al abrir la primera conexión y ~40-60 MiB en total por proceso
+  que lo usa, sin devolverlos al cerrar; ningún ajuste del asignador lo reduce. Esta rama
+  importaba DuckDB en el proceso de la API y derivaba en él los archivos históricos (y
+  ejecutaba «Ver datos» y la reinspección de libros antiguos). La barrera conjunta (API + hijo,
+  450 MiB) suma ese proceso: en `test_analysis_api` la API pasaba de 211,5 MiB (`develop`) a
+  271,1 MiB, y con un hijo de 221 MiB la suma llegaba a ~492 MiB. En Windows esa retención es
+  mucho menor, por eso no se vio en local. En Render (Linux) habría ocurrido lo mismo: la API
+  pasaba de 157,5 MiB a 214,4 MiB tras el primer uso de DuckDB.
+- **Corrección:**
+  - `columnar.py` importa DuckDB de forma diferida; la API no lo carga nunca
+    (`test_api_process_never_loads_duckdb`).
+  - `opened_tables` ya no deriva: para un histórico solo descarga el original y el hijo lo
+    deriva con `derived.local_table`.
+  - «Ver datos» corre en `services/table_worker.py` y la reinspección de libros antiguos en el
+    hijo de ingesta, ambos con `run_calculation` y el cerrojo del motor. Una prueba verifica
+    que «Ver datos» no abre DuckDB en el proceso de la API.
+  - `MAX_EXECUTION_CELLS` pasa de 800 000 a **600 000**: en Linux 800 000 celdas llevaban el
+    hijo a 318,7 MiB (barrera 320); 600 000 lo dejan en 288,0 MiB (tabla de la sección 4).
+  - La barrera conjunta pasa a la constante `analysis_worker.COMBINED_MEMORY_MB` (450 en
+    producción). `tests/conftest.py` la eleva a 500 **solo en pruebas**: el proceso de pytest
+    hace de API y además ejecuta en su interior el motor y el perfilador (DuckDB incluido), lo
+    que en Linux le suma ~35 MiB que la API real no tiene. La barrera del hijo (320 MiB) no
+    cambia y la conjunta real se sigue midiendo en CI con `measure_analysis_memory.py`.
+- **Verificación:**
+  - Linux (WSL, Python 3.13, mismas versiones que el CI): 39 módulos pasan;
+    `test_provider_rollback` da error solo porque esa distribución no tiene `node` (en el CI sí
+    hay Node y pasa en `develop`). `check_analysis_quality.py` y `pip check` OK.
+    `measure_analysis_memory.py`: API 145,8 MiB, hijo 271,8 MiB, total 435,2 MiB (< 450).
+  - Windows: 40 módulos, **885 passed, 1 skipped** (E2E-05, previo); calidad y `pip check` OK.
+- **Coste:** «Ver datos» arranca un proceso por página: ~0,9-1,7 s en Linux frente a ~0,05 s
+  antes. El hijo de ejecución pesa ~35 MiB más que en `develop` porque lee Parquet con DuckDB,
+  por lo que el margen conjunto en un servidor de 512 MB es menor (435 de 450 MiB en la
+  medición del CI).
+- **Hosting:** el profesor pidió dejar Render porque la red de la universidad bloquea esas
+  aplicaciones. Nada de esta corrección depende de Render, pero las barreras y
+  `MAX_EXECUTION_CELLS` suponen un servidor Linux de 512 MB: con el nuevo proveedor hay que
+  medir de nuevo con `scripts/measure_large_datasets.py`. Elegir proveedor y plan es decisión
+  del usuario.

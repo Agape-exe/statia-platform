@@ -26,23 +26,31 @@ ejecución reproducen exactamente las lecturas anteriores (`str.strip()`, «007�
   `sheet_profiles`, calculado por columna sobre el derivado (lotes `UNPIVOT` en tablas
   anchas y huella SHA-256 encadenada por lotes de 96 columnas para las filas duplicadas). Las
   pruebas doradas lo comparan con el código anterior (commit `431dc7c`).
-- **Ver datos** (`services/data_preview.py`): `LIMIT/OFFSET` sobre el derivado, mismo
-  contrato `FileRows`; lecturas por lotes de columnas.
+- **DuckDB solo en procesos hijos**: en Linux (Render) DuckDB retiene ~30-60 MiB por proceso
+  que lo usa, y la barrera conjunta (API + hijo, 450 MiB) suma el proceso de la API. Por eso
+  `columnar.py` importa DuckDB de forma diferida y la API no lo carga nunca
+  (`test_api_process_never_loads_duckdb`): ingesta, «Ver datos», ejecución y la reinspección
+  de libros antiguos corren en subprocesos acotados por `run_calculation`, de uno en uno
+  bajo el cerrojo del motor.
+- **Ver datos** (`services/table_worker.py` → `services/data_preview.py`): `LIMIT/OFFSET`
+  sobre el derivado en un proceso hijo, mismo contrato `FileRows`; lecturas por lotes de
+  columnas. Arrancar el hijo añade ~1-2 s por página.
 - **Ejecución** (`execution_preparation.originals_for` → `statistics/preparation.py`): el
   subproceso recibe la ruta local del derivado (descargado y verificado por SHA-256, con
   caché LRU `DERIVED_CACHE_MB`) y carga solo las columnas del plan, de la especificación,
   las de sujeto/identificador necesarias para la independencia y nada más. El tope pasa a ser
-  `MAX_EXECUTION_CELLS` (filas × columnas usadas). La procedencia (`sha256`, `bytes`) sigue
+  `MAX_EXECUTION_CELLS` (filas × columnas usadas), calibrado en Linux: 600 000. La procedencia (`sha256`, `bytes`) sigue
   siendo la del original, por lo que las huellas de preparación no cambian.
-- **Históricos** (sin `derived`): se derivan de forma efímera desde el original con el mismo
-  código, sin migrar ni reescribir datos. Si Storage rechaza el Parquet (migración 011 no
+- **Históricos** (sin `derived`): la API solo descarga el original; el proceso hijo que lo usa
+  lo deriva de forma efímera (`derived.local_table`) con el mismo código, sin migrar ni
+  reescribir datos. Si Storage rechaza el Parquet (migración 011 no
   aplicada o límite del bucket), el archivo queda `listo` con `ingestion.warning` y se usa la
   misma derivación efímera.
 - **Proveedor** (`gemini.compact_wide_columns`): en tablas anchas el contexto primero reduce
   el detalle por columna (`columns_reduced`) y, si no basta, omite columnas (`columns_omitted`)
   priorizando las citadas en la conversación. Gemini y Terra siguen recibiendo solo agregados.
-- **Sesión 4**: `services/derived.py` (`opened_tables`) ya abre varias tablas de un mismo
-  libro en un directorio y una conexión DuckDB; uniones, apilado y multihoja siguen fuera.
+- **Sesión 4**: `services/derived.py` (`opened_tables`) ya prepara varias tablas locales para
+  un mismo proceso hijo; uniones, apilado y multihoja siguen fuera.
 
 Instrumentos PDF/DOCX conservan su flujo y sus límites. Detalle, mediciones y límites reales
 en [el informe](SESION_DATASETS_GRANDES_REPORT.md).
@@ -347,7 +355,7 @@ conserva el rechazo 409 una vez fijado el perfil y revalida ese estado dentro
 del semáforo antes de escribir (un worker por proceso, como en SETUP).
 
 Los libros antiguos se amplían de forma efímera al consultar perfiles o
-comprender archivos; no se persisten ni reemplazan su perfil, selección, hashes
+comprender archivos, en el mismo proceso hijo de la ingesta; no se persisten ni reemplazan su perfil, selección, hashes
 u otros metadatos históricos. El navegador reutiliza esa respuesta durante la
 vista; una nueva consulta de un libro antiguo puede requerir otra lectura. La
 interpretación de resultados históricos no exige volver a descargar el libro.
