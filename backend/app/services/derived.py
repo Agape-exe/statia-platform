@@ -4,15 +4,16 @@ Una referencia (file_id, hoja) se resuelve así:
 1. Derivado vigente (ingesta lista, misma huella del original y versión de esquema):
    se descarga de Storage por bloques, se verifica su SHA-256 y se guarda en una caché
    local acotada, nombrada por esa huella. Solo se usa tras leer el registro con RLS.
-2. Archivo histórico o derivado ausente: se descarga el original y se deriva de forma
-   efímera en un directorio temporal que se elimina al terminar. No se persiste nada.
+2. Archivo histórico o derivado ausente: se descarga el original a un directorio temporal
+   y el proceso hijo que lo use (ejecución o «Ver datos») lo deriva de forma efímera en su
+   propio directorio. El proceso de la API nunca carga DuckDB. No se persiste nada.
 """
 
 import asyncio
 import os
 import tempfile
 import time
-from contextlib import asynccontextmanager
+from contextlib import asynccontextmanager, contextmanager
 from pathlib import Path
 
 from fastapi import HTTPException
@@ -126,11 +127,15 @@ async def fetch_derived(store, entry, settings):
 
 
 @asynccontextmanager
-async def opened_tables(store, settings, lock=None):
-    """Abre tablas locales para una operación y elimina los temporales al salir."""
+async def opened_tables(store, settings):
+    """Prepara tablas locales para un proceso hijo y elimina los temporales al salir.
+
+    Devuelve ``{"path"}`` (derivado verificado) u ``{"original"}`` (original descargado que
+    el hijo deriva con ``local_table``), siempre con la huella y el tamaño del original.
+    """
     workdirs = []
 
-    async def open_table(file, sheet, *, preview=False):
+    async def open_table(file, sheet):
         entry = derived_entry(file, sheet)
         if entry is not None:
             try:
@@ -144,20 +149,23 @@ async def opened_tables(store, settings, lock=None):
         workdirs.append(workdir)
         source = workdir / f"original.{file['file_type']}"
         size, digest = await store.download_to(file["storage_path"], source, max_bytes=settings.max_file_bytes)
-
-        def build():
-            return derive_original(file["file_type"], source, settings, workdir, sheet, preview=preview)
-
-        if lock is None:
-            table = await asyncio.to_thread(build)
-        else:
-            async with lock:
-                table = await asyncio.to_thread(build)
-        source.unlink()
-        return {"path": table["path"], "sha256": digest, "bytes": size}
+        return {"original": str(source), "sha256": digest, "bytes": size}
 
     try:
         yield open_table
     finally:
         for workdir in workdirs:
             await asyncio.to_thread(remove_tree, workdir)
+
+
+@contextmanager
+def local_table(table, file_type, sheet, settings, *, preview=False):
+    """En el proceso hijo: ruta del Parquet, derivando antes si solo llegó el original."""
+    if "original" not in table:
+        yield table["path"]
+        return
+    workdir = new_workdir()
+    try:
+        yield derive_original(file_type, Path(table["original"]), settings, workdir, sheet, preview=preview)["path"]
+    finally:
+        remove_tree(workdir)

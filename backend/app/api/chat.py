@@ -18,7 +18,7 @@ from app.services.gemini import validate_reply
 from app.services.conversation import ACTION_LABELS, linked_files, process_turn
 from app.services.columnar import new_workdir, remove_tree
 from app.services.ingestion import effective, new_state, receive, start, status, visible
-from app.services.profiling import MIMES, inspect_file, instrument_limit, safe_name
+from app.services.profiling import MIMES, instrument_limit, safe_name
 from app.services.execution_preparation import EXECUTION_ACTIONS, normalized_preparation
 from app.services.titles import title_completed_activity
 
@@ -428,10 +428,23 @@ async def with_workbook(file, request, user):
     """Ampliación efímera de perfiles antiguos; jamás reescribe su selección o perfil."""
     if file['file_type'] != 'xlsx' or file['metadata'].get('workbook_profile_version') == 1:
         return file
+    from app.services.analysis_worker import run_calculation
+    from app.services.ingestion import MESSAGES
+    from app.services.ingestion_worker import limits
     settings = request.app.state.settings
-    async with request.app.state.profile_lock:
-        data = await user.store.download(file['storage_path'], max_bytes=settings.max_file_bytes)
-        inspected = await asyncio.to_thread(inspect_file, file['original_name'], data, 'dataset', settings)
+    workdir = new_workdir()
+    try:
+        source = workdir / 'original.xlsx'
+        await user.store.download_to(file['storage_path'], source, max_bytes=settings.max_file_bytes)
+        # Se inspecciona en el mismo proceso hijo acotado de la ingesta: la API no carga DuckDB.
+        async with request.app.state.profile_lock:
+            output = await run_calculation(
+                {'name': file['original_name'], 'path': str(source), 'workdir': str(workdir), 'limits': limits(settings)},
+                timeout=settings.ingest_timeout_seconds, memory_mb=320, module='app.services.ingestion_worker',
+                messages=MESSAGES, output_limit=128 * 1024 * 1024)
+    finally:
+        await asyncio.to_thread(remove_tree, workdir)
+    inspected = output['metadata']
     return {**file, 'metadata': {**file['metadata'], **{k: inspected[k] for k in ('sheets', 'sheet_profiles', 'workbook_profile_version')}}}
 
 
@@ -460,8 +473,11 @@ async def get_profile(project_id: UUID, file_id: UUID, user: CurrentUser, reques
 async def get_rows(project_id: UUID, file_id: UUID, request: Request, user: CurrentUser, response: Response,
                    offset: int = Query(default=0, ge=0, le=20_000_000), limit: int = Query(default=50, ge=1, le=100),
                    sheet: str | None = Query(default=None, min_length=1, max_length=31)):
-    from app.services.data_preview import preview_table, requested_sheet
+    from app.services.analysis_worker import run_calculation
+    from app.services.data_preview import requested_sheet
     from app.services.derived import opened_tables
+    from app.services.ingestion_worker import limits
+    from app.services.table_worker import MESSAGES
     await project_for(user, project_id)
     file = await user.store.one('project_files', {'id': str(file_id), 'project_id': str(project_id)})
     if file['file_role'] != 'dataset':
@@ -474,9 +490,15 @@ async def get_rows(project_id: UUID, file_id: UUID, request: Request, user: Curr
     sheet = requested_sheet(file, sheet)
     if file['file_type'] == 'xlsx' and sheet not in (file['metadata'].get('sheets') or [sheet]):
         raise HTTPException(422, 'La hoja seleccionada no existe en el original.')
-    async with opened_tables(user.store, settings, request.app.state.profile_lock) as open_table:
-        table = await open_table(file, sheet, preview=True)
-        page = await asyncio.to_thread(preview_table, table['path'], settings, offset, limit, sheet)
+    # DuckDB solo en un proceso hijo acotado y con el cerrojo del motor: un único hijo a la vez.
+    async with opened_tables(user.store, settings) as open_table:
+        table = await open_table(file, sheet)
+        async with request.app.state.profile_lock:
+            page = await run_calculation(
+                {'table': table, 'file_type': file['file_type'], 'sheet': sheet, 'offset': offset, 'limit': limit,
+                 'limits': limits(settings)},
+                timeout=settings.ingest_timeout_seconds, memory_mb=320, module='app.services.table_worker',
+                messages=MESSAGES, output_limit=16 * 1024 * 1024)
     response.headers['Cache-Control'] = 'no-store'
     return page
 

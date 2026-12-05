@@ -394,10 +394,15 @@ def original_table(file, path, settings, needed):
 
 
 def load_original(file, settings, needed):
-    """(perfil, filas, huella) desde el derivado o, en trabajos con bytes en línea, derivando antes."""
+    """(perfil, filas, huella) desde el derivado o derivando antes (original en disco o en línea)."""
     if "table" in file:
+        from app.services.derived import local_table
+
         source = file["table"]
-        profile, records = original_table(file, source["path"], settings, needed)
+        sheet = file["metadata"].get("selected_sheet") if file["file_type"] == "xlsx" else "tabla"
+        require(file["file_type"] != "xlsx" or sheet, "Selecciona la hoja antes de ejecutar.")
+        with local_table(source, file["file_type"], sheet, settings) as path:
+            profile, records = original_table(file, path, settings, needed)
         return profile, records, {"sha256": source["sha256"], "bytes": source["bytes"]}
     import base64
     import hashlib

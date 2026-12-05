@@ -9,6 +9,10 @@ El derivado conserva cada celda como texto sin pérdida y, en JSON/XLSX, el tipo
 Nunca se convierten ni limpian valores al derivar: la tipificación sigue siendo la del
 perfilador y las decisiones del usuario. Las columnas se nombran por posición para no
 depender de los encabezados del usuario dentro de SQL.
+
+DuckDB se importa solo dentro de las funciones que lo usan: en Linux su biblioteca y su
+asignador retienen ~40-60 MiB por proceso, así que el proceso de la API nunca lo carga y
+todo el trabajo columnar ocurre en procesos hijos acotados.
 """
 
 import hashlib
@@ -16,7 +20,6 @@ import json
 import tempfile
 from pathlib import Path
 
-import duckdb
 import numpy as np
 
 SCHEMA_VERSION = 1
@@ -29,6 +32,8 @@ NON_FINITE = ("inf", "-inf", "nan")
 
 def connect(settings, workdir=None, *, memory_mb=None):
     """Una conexión acotada: memoria, un hilo, derrame a un directorio temporal propio."""
+    import duckdb
+
     con = duckdb.connect(config={"autoinstall_known_extensions": False, "autoload_known_extensions": False})
     temp = Path(workdir or tempfile.gettempdir()) / "duckdb-spill"
     con.execute(f"SET memory_limit='{int(memory_mb or settings.duckdb_memory_mb)}MB'")
@@ -93,6 +98,8 @@ class TableWriter:
         self.batch = max(256, min(50_000, 400_000 // max(1, width)))
         self.buffer, self.overlays = [], []
         self.db = Path(workdir) / f"{name}.duckdb"
+        import duckdb
+
         self.con = duckdb.connect(
             str(self.db), config={"autoinstall_known_extensions": False, "autoload_known_extensions": False}
         )
@@ -127,6 +134,8 @@ class TableWriter:
             for i in range(self.width):
                 frame[f"t{i}"] = np.array([row[i][1] for row in self.buffer], dtype=object)
                 frame[f"o{i}"] = np.array([(o or {}).get(i) for o in self.overlays], dtype=object)
+        import duckdb
+
         self.con.register("batch", frame)
         try:
             self.con.execute("INSERT INTO data SELECT " + ", ".join(self.names) + " FROM batch")

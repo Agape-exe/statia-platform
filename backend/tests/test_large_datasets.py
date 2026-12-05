@@ -467,7 +467,14 @@ def test_interrupted_ingestion_is_shown_as_failed_and_retried(large_api):
     assert client.post(base + "/ingestion").status_code == 409
 
 
-def test_historical_file_without_derived_pages_and_loads_columns(large_api):
+def test_api_process_never_loads_duckdb():
+    # En Linux DuckDB retiene ~40-60 MiB por proceso: la API no debe cargarlo nunca.
+    code = "import sys, app.main; print('duckdb' in sys.modules)"
+    output = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, check=True)
+    assert output.stdout.strip() == "False"
+
+
+def test_historical_file_without_derived_pages_and_loads_columns(large_api, monkeypatch):
     client, store, _, app = large_api
     data = (FIXTURES / "penguins.csv").read_bytes()
     metadata = inspect_file("penguins.csv", data, "dataset", Settings(_env_file=None))
@@ -490,16 +497,24 @@ def test_historical_file_without_derived_pages_and_loads_columns(large_api):
         )
     )[0]
     base = f"/projects/{store.project_id}/files/{record['id']}"
-    page = client.get(base + "/rows", params={"offset": 340, "limit": 10}).json()
+    import duckdb
+
+    def forbidden(*args, **kwargs):
+        raise AssertionError("El proceso de la API no debe abrir DuckDB.")
+
+    with monkeypatch.context() as patch:
+        patch.setattr(duckdb, "connect", forbidden)  # «Ver datos» deriva y pagina en un hijo.
+        page = client.get(base + "/rows", params={"offset": 340, "limit": 10}).json()
     assert page["total_rows"] == 344 and len(page["rows"]) == 4
     assert client.get(base + "/ingestion").json()["status"] == "listo"
 
     async def load():
         async with opened_tables(store, app.state.settings) as open_table:
             table = await open_table(record, "tabla")
-            assert Path(table["path"]).exists()
+            # Histórico: la API solo descarga el original; el hijo deriva en su propio directorio.
+            assert "path" not in table and Path(table["original"]).exists()
             loaded = load_original({**record, "table": table}, app.state.settings, {"body_mass_g"})
-        assert not Path(table["path"]).exists()  # Derivación efímera eliminada al salir.
+        assert not Path(table["original"]).exists()  # Temporales eliminados al salir.
         return loaded
 
     profile, records, source = asyncio.run(load())
