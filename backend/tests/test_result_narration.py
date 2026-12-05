@@ -658,7 +658,11 @@ def test_long_frequency_table_is_summarized_and_its_figures_can_be_cited():
     from types import SimpleNamespace
 
     from app.models.analysis import ResultTable
-    from app.services.analysis_context import TOP_CATEGORIES, result_tables, validate_descriptive_claims
+    from app.services.analysis_context import (
+        TOP_CATEGORIES,
+        result_tables,
+        validate_descriptive_claims,
+    )
     from app.services.planning_errors import PlanningError
     from app.services.result_narration import NO_ACCESS
 
