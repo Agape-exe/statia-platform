@@ -286,6 +286,9 @@ async def preparation_turn(store, project, conversation, turn, settings):
         raise HTTPException(
             422, "El plan antiguo no tiene un contrato válido. Solicita una propuesta revisada."
         ) from None
+    from app.services.workbook_context import check_corrections
+
+    check_corrections(plan, data)
     archives = dict(data.get("execution_preparations", {}))
     if previous.get("proposal_id") and previous["proposal_id"] != proposal_id:
         archives[previous["proposal_id"]] = previous

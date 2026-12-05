@@ -86,6 +86,9 @@ async def execute(store, identity, project, conversation, proposal, body, settin
                 "La metodología de tesis no está confirmada en el plan actual. Solicita una propuesta revisada."
             )
         validate_spec(plan, body.specification)
+        from app.services.workbook_context import check_corrections
+
+        check_corrections(plan, conversation.get("stage_data", {}))
     except (ValidationError, AnalysisError) as exc:
         raise HTTPException(
             422,

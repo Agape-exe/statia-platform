@@ -238,8 +238,21 @@ def original_table(file, data, settings):
     # Reutiliza los límites y criterios de perfilado, con overrides globales desactivados.
     metadata = file["metadata"]
     sheet = metadata.get("selected_sheet")
+    if metadata.get("view"):
+        # Vista declarada en el plan: se materializa aquí, en el subproceso acotado.
+        from app.services.table_views import ViewError, view_table
+
+        try:
+            return view_table(file, data, settings, metadata.get("view_columns") or [])
+        except ViewError as exc:
+            raise AnalysisError(str(exc)) from None
     fresh = inspect_file(
-        file["original_name"], data, "dataset", settings.model_copy(update={"missing_value_overrides": {}}), sheet
+        file["original_name"],
+        data,
+        "dataset",
+        settings.model_copy(update={"missing_value_overrides": {}}),
+        sheet,
+        metadata.get("header_overrides"),
     )
     require(not fresh.get("needs_sheet_selection"), "Selecciona la hoja antes de ejecutar.")
     require(fresh["selected_sheet"] == sheet, "La hoja original no coincide con la seleccionada.")
@@ -252,11 +265,15 @@ def original_table(file, data, settings):
         "La ejecución admite como máximo 400 000 celdas por archivo. Reduce la tabla.",
     )
     if file["file_type"] == "xlsx":
+        from app.services.sheet_layout import read_table
+
         book = load_workbook(io.BytesIO(data), read_only=True, data_only=False, keep_links=False)
         try:
-            iterator = book[sheet].iter_rows(values_only=True)
-            headers = next(iterator)
-            records = list(iterator)
+            # Misma región que el perfil recién calculado (fila de encabezado y columnas).
+            layout = fresh.get("layout")
+            headers, records, _ = read_table(
+                book[sheet], settings.max_rows, settings.max_columns, layout=layout, header_row=None if layout else 1
+            )
         finally:
             book.close()
     else:
