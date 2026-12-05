@@ -26,6 +26,9 @@ def kill_process_tree(pid):
         pass
 
 
+# Barrera conjunta (API + hijo) para no agotar los 512 MB de Render Free.
+COMBINED_MEMORY_MB = 450
+
 ANALYSIS_MESSAGES = {
     "memory": "El análisis supera el límite de memoria. Reduce filas, columnas o componentes.",
     "timeout": "El cálculo superó los 45 segundos y se detuvo. Reduce el trabajo y vuelve a intentar.",
@@ -109,7 +112,7 @@ async def _run(job, timeout, memory_mb, stopped=None, *, module, messages, on_ti
                     child = psutil.Process(process.pid)
                     rss = child.memory_info().rss + sum(p.memory_info().rss for p in child.children(recursive=True))
                     total_rss = rss + psutil.Process().memory_info().rss
-                    if rss > memory_mb * 1024 * 1024 or total_rss > 450 * 1024 * 1024:
+                    if rss > memory_mb * 1024 * 1024 or total_rss > COMBINED_MEMORY_MB * 1024 * 1024:
                         raise HTTPException(413, messages["memory"])
                 except psutil.NoSuchProcess:
                     pass
