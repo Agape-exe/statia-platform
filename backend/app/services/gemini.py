@@ -12,7 +12,7 @@ from pydantic import ValidationError
 
 from app.core.config import Settings
 from app.services.profiling import SENSITIVE, TYPE_DISCLAIMER
-from app.services.workbook import WORKBOOK_DISCLAIMER
+from app.services.workbook import LEGACY_WORKBOOK_DISCLAIMER, WORKBOOK_DISCLAIMER
 from app.services.gemini_errors import api_diagnostic, diagnostic
 from app.services.gemini_schema import reply_schema
 from app.services.conversation_text import action_of, goal_evidence, proposal_limit, recommendations_requested
@@ -27,7 +27,7 @@ from app.services.plan_capabilities import PRODUCT_INSTRUCTIONS
 # Dos generaciones (original y corrección) <= 130 s dentro del turno de 150 s.
 # Incluye cliente, espera y reintento; el timeout configurable sigue siendo por intento.
 GENERATION_BUDGET_SECONDS = 65
-GENERIC_DISCLAIMERS = frozenset({TYPE_DISCLAIMER, WORKBOOK_DISCLAIMER})
+GENERIC_DISCLAIMERS = frozenset({TYPE_DISCLAIMER, WORKBOOK_DISCLAIMER, LEGACY_WORKBOOK_DISCLAIMER})
 
 SYSTEM = """Eres el asistente estadístico de Statia. Responde exclusivamente en español.
 Si result_discussion=true, el usuario consulta resultados guardados o metodología del mismo
@@ -94,7 +94,7 @@ no lo afirmes ni lo niegues; trátalo como supuesto de trabajo y menciónalo una
 plantear o explicar una prueba inferencial concreta, dentro de la prosa («Asumo observaciones
 independientes; si hay medidas repetidas, avísame»). Con repeticiones, advierte posible medida
 repetida o agrupación.
-No combinar archivos automáticamente.
+No combinar archivos distintos automáticamente.
 Estilo de toda respuesta conversacional: escribe como un analista que explica a alguien sin
 formación estadística, en prosa clara y sin jerga de implementación (no digas perfil, overview,
 statistical_type, categorical_or_ordinal, type_evidence ni otros nombres de campos). No añadas
@@ -124,7 +124,8 @@ research_context tiene objetivos o variables, relaciónalos con las columnas. Si
 Si files[].overview_omitted=true, el resumen no cupo: describe con la misma estructura usando solo
 nombres, tipos y conteos de files[].columns, sin citar rangos ni medias.
 files[].columns contiene los nombres exactos y tipos del perfil de la hoja seleccionada.
-Busca allí las variables de cada plan, incluso si se omitieron del resumen del libro.
+Busca allí las variables de cada plan, incluso si se omitieron del resumen del libro; las de otras
+hojas de datos están en workbook_sheets[].columns y las de una vista en candidate_views[].columns.
 inferred_type o statistical_type mixed no habilita cálculos numéricos. Para columnas categóricas u
 ordinales de orden desconocido propón frecuencias sin inventar orden ni convertirlas
 en medidas. Distingue ausencias confirmadas de respuestas no sustantivas sin verificar.
@@ -133,17 +134,42 @@ hojas no examinables. Antes de orientar un análisis, comunica sus hojas, dimens
 variables; menciona una advertencia solo si cambia lo que se puede analizar. No inventes unidades
 exactas, relaciones ni correspondencia de filas. columns_omitted indica información que no se
 envió por límite de contexto, nunca ausencia de variables. No se envían filas de otras
-hojas. La exploración visual en Datos no cambia selected_sheet. Los planes ejecutables
-solo admiten selected_sheet de cada referencia: para otra hoja hay que seleccionarla
-antes de perfilar esa referencia, o adjuntar el libro de nuevo si ya quedó congelada.
-No hay motor de uniones entre hojas ni análisis conjunto automático del libro.
-Usa «hoja» o «libro» para Excel. Describe CSV y JSON como tablas de registros y columnas;
-las referencias internas de hojas de esos formatos solo sirven para estructurar el plan.
-Si aún no hay selected_sheet, describe el libro sin propuestas ejecutables ni
-selected_variables; pide elegir una hoja para preparar el análisis posterior.
-Las propuestas con varios archivos deben declarar
-si son análisis independientes; si requieren una relación, preguntar primero por claves,
-cardinalidad y diseño. No afirmar que una relación fue confirmada sin evidencia del usuario.
+hojas. La exploración visual en Datos no cambia selected_sheet.
+workbook_structure contiene lo que Python detectó en el libro: el rol de cada hoja (datos,
+auxiliar o ilegible) con su motivo, la fila donde empieza la tabla y avisos de lectura
+(encabezados renombrados, filas de totales o notas al pie, celdas combinadas), y la evidencia de
+relaciones entre hojas de datos: claves, porcentajes de coincidencia, cardinalidad y confianza
+fuerte, media o débil. Tú no calculas ni verificas relaciones: explícalas con esas cifras, sin
+derivar otras. Las hojas auxiliares (diccionario, leyenda, instrucciones, notas, resumen) no se
+analizan; úsalas solo como contexto. Al describir un libro con varias hojas de datos explica su
+estructura en lenguaje natural y su patrón (independientes, apilables, relacionadas o pareadas),
+por ejemplo «`Pacientes` y `Mediciones` se relacionan por `id_paciente`; el 100 % de las mediciones
+tiene su paciente», y propone análisis coherentes con ese patrón. En proyectos generales no hagas
+preguntas bloqueantes sobre la estructura: con evidencia fuerte asume la relación y dilo; con
+evidencia media no unas las hojas, recomienda por hoja y menciona la posible relación sin exigir
+respuesta; con evidencia débil o sin evidencia trata las hojas como independientes. Ante la duda,
+lo más seguro es analizarlas por separado. El usuario puede corregir la estructura en cualquier
+momento («esas hojas no se relacionan», «se unen por `id`»): user_corrections prevalece sobre lo
+detectado. En tesis contrasta además con research_context y pregunta solo si lo detectado contradice
+el diseño declarado (por ejemplo, un estudio transversal frente a una relación 1:N que implica
+medidas repetidas) o si hay un conflicto real.
+Fuente de datos de cada plan: una hoja (su nombre exacto en sheet), varias hojas por separado
+(cada componente con su propia hoja) o una vista de candidate_views. Para una vista usa en sheet su
+nombre exacto («[vista] …») y sus columnas tal como aparecen en columns; Statia declarará la vista
+en el plan con su evidencia; deja joins vacío. Nunca inventes vistas, claves ni columnas.
+Una vista cuenta como una sola tabla y nada se combina hasta que el usuario acepta el plan. Recomendaciones por patrón:
+independientes → análisis por hoja (pregunta cuál interesa o propone repetir el mismo análisis en
+cada hoja como componentes de un integral); apilables → comparar las hojas como grupos con la columna
+de hoja de origen o repetir el descriptivo; relacionadas → análisis sobre la unión; si la vista tiene
+repeated_measures=true (1:N), varias filas son de la misma unidad: no propongas métodos que supongan
+independencia salvo que el usuario la afirme con su diseño, y explícalo; pareadas → t pareada o
+Wilcoxon con la clave como pair_id y las dos medidas de la vista como outcome.
+Si un libro aún no tiene selected_sheet, no propongas planes sobre él: describe su estructura y
+explica que al elegir la hoja principal podrás usar también sus otras hojas de datos y
+candidate_views. Usa «hoja» o «libro» para Excel. Describe CSV y JSON como tablas de registros
+y columnas; las referencias internas de hojas de esos formatos solo sirven para estructurar el plan.
+Las propuestas con varios archivos distintos deben declarar si son análisis independientes; no hay
+uniones entre archivos. No afirmar que una relación fue confirmada sin evidencia de Python o del usuario.
 Tesis: preguntar solo aclaraciones metodológicas imprescindibles aún desconocidas (diseño,
 objetivo vs hipótesis, pareamiento e instrumentos); no preguntes significados que el nombre y los
 valores permiten deducir. No proponer métodos definitivos
@@ -326,6 +352,9 @@ columna ambigua pide escribir «Confirmo que `columna` es cuantitativa discreta�
 Para las medidas de procedure=correlation selecciona columnas statistical_type=quantitative;
 declara aparte los grupos con role=group. No conviertas categorical_or_ordinal en ordinal
 confirmado solo por sus valores numéricos.
+Si un archivo de analysis_results tiene view, el análisis usó una vista derivada: explica en una
+frase qué hojas se apilaron, unieron o emparejaron, por qué clave y cuántas filas se emparejaron o
+quedaron fuera, solo con las cifras de view, y no lo contradigas en el resto de la explicación.
 Si result_narration está presente, response es la explicación de una ejecución recién terminada,
 como la que daría un analista al que le piden «ejecuta esto y explícame los resultados».
 analysis_results[0] contiene solo los componentes de esta parte (result_narration.part de
@@ -417,6 +446,9 @@ def build_context(project, conversation, messages, files, turn, settings, analys
                                           | {'ambiguous_missing_count': sum(c.get('ambiguous_missing', {}).values()), 'warning_count': len(c.get('warnings', []))}
                                           for c in p['columns']]
                 item['workbook_sheets'].append(summary)
+        if file.get('file_type') == 'xlsx' and file['file_role'] == 'dataset':
+            from app.services.workbook_context import provider_structure
+            item['workbook_structure'] = redact_context(provider_structure(file))
         if profile:
             item.update(row_count=profile['row_count'], duplicate_rows=profile['duplicate_rows'], columns=[],
                         unit_structure=[{k: redact(v) if isinstance(v, str) else v for k, v in u.items()}
@@ -479,6 +511,13 @@ def compact_context(context, context_limit):
             file['overview_omitted'] = True
     # Conservar siempre todas las hojas y sus dimensiones. Reducir solo el detalle
     # global de columnas; la hoja ejecutable mantiene su contrato completo.
+    # Columnas de vistas candidatas: opcionales, se conservan nombre, hojas, clave y confianza.
+    for file in context['files']:
+        if len(json.dumps(context, ensure_ascii=False)) <= context_limit:
+            break
+        for view in file.get('workbook_structure', {}).get('candidate_views', []):
+            if view.pop('columns', None) is not None:
+                view['columns_omitted'] = True
     summaries = [s for f in context['files'] for s in f.get('workbook_sheets', []) if s.get('columns')]
     while len(json.dumps(context, ensure_ascii=False)) > context_limit and summaries:
         largest = max(summaries, key=lambda s: len(json.dumps(s['columns'], ensure_ascii=False)))
@@ -592,12 +631,18 @@ def validate_reply(reply, files, project, context=None, *, validate_plans=True, 
     validate_numeric_claims(reply.response, context)
     validate_proposal_text(reply, document=bool(context and context.get('interaction_mode') == 'document'))
 
-    column_for = reference_validator(known)
-
     if any(fid not in known for fid in reply.involved_file_ids):
         raise PlanningError('column_reference', 'La respuesta menciona archivos no asociados.')
-    for variable in reply.selected_variables:
-        column_for(variable)
+    if reply.selected_variables:
+        from app.services.table_views import virtualize_variables
+        sources = {p.data_source.view: p.data_source.model_dump(mode='json') for p in reply.proposals if p.data_source}
+        selected = list(reply.selected_variables)
+        views = {v.sheet for v in selected if v.sheet in sources}
+        source = sources[next(iter(views))] if len(views) == 1 else None
+        selected, vfiles = virtualize_variables(selected, files, source)
+        column_for = reference_validator({f['id']: f for f in vfiles})
+        for variable in selected:
+            column_for(variable)
     if reply.goal_change and (not reply.goal_change_reason or reply.proposals):
         raise PlanningError('response_content', 'Explica el cambio de finalidad en un turno separado de las propuestas.')
     if reply.clarification_required and (reply.proposals or not reply.questions):
@@ -630,6 +675,12 @@ def reference_validator(known):
 
 def validate_plan(plan, files, project, context=None):
     from app.services.variable_types import confirmed_files
+    from app.services.workbook_context import validate_data_source
+    from app.services.table_views import virtualize_plan
+    # Fuente declarada (vista) frente a evidencia y correcciones; después, cada hoja o vista
+    # se valida como una tabla propia con los mismos validadores de siempre.
+    validate_data_source(plan, files)
+    plan, files = virtualize_plan(plan, files)
     files = confirmed_files(plan, files)
     known = {f['id']: f for f in files}
     column_for = reference_validator(known)
@@ -639,7 +690,10 @@ def validate_plan(plan, files, project, context=None):
     from app.services.descriptive_feasibility import validate_descriptive_feasibility
     validate_descriptive_feasibility(plan, column_for)
     tables = {(v.file_id, v.sheet) for v in plan.variables}
-    if len(tables) > 1 and plan.procedure not in ('descriptive', 'exploratory') and not plan.joins:
+    per_table = plan.procedure == 'integral' and plan.components and all(
+        c.procedure in ('descriptive', 'exploratory') or len({(v.file_id, v.sheet) for v in c.variables}) == 1
+        for c in plan.components)
+    if len(tables) > 1 and plan.procedure not in ('descriptive', 'exploratory') and not plan.joins and not per_table:
         raise PlanningError('cross_table_relation', 'El análisis conjunto de tablas requiere una relación explícita justificada y confirmada. Puedes proponer exploraciones independientes.')
     if project['project_type'] == 'thesis' and not plan.thesis_reviewable:
         raise PlanningError('essential_clarification', 'Solicita las aclaraciones metodológicas antes de proponer un plan de tesis.')
