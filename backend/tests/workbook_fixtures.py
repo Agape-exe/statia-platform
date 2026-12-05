@@ -92,6 +92,51 @@ def paired(n=30):
     return save(book)
 
 
+def sections_pre_post(n=23):
+    """(j) Dos secciones con pretest y postest: 4 hojas, mismas columnas por tipo de hoja.
+
+    Réplica estructural sintética de un libro de notas real: nombre (ficticio), tres cuadernos, una
+    columna vacía y promedios; las hojas Pretest incluyen además el promedio posterior y la ganancia.
+    """
+    rnd = random.Random(9)
+    book = Workbook()
+    first = True
+    for section in ("2°A", "2°B"):
+        names = [f"Estudiante {section} {i:02d}" for i in range(n)]
+        pre = [[rnd.randint(13, 19) for _ in range(3)] for _ in range(n)]
+        post = [[min(20, v + rnd.randint(-1, 3)) for v in row] for row in pre]
+        rows = []
+        for name, a, b in zip(names, pre, post):
+            before, after = sum(a) / 3, sum(b) / 3
+            rows.append((name, *a, None, before, after, after - before))
+        sheet(
+            book,
+            f"{section} Pretest",
+            [
+                (
+                    "NOMBRES Y APELLIDOS",
+                    "CUADERNO 1",
+                    "CUADERNO 2",
+                    "CUADERNO 3",
+                    None,
+                    "Promedio Pretest",
+                    "Promedio Posttest",
+                    "Ganancia",
+                )
+            ]
+            + rows,
+            first=first,
+        )
+        first = False
+        sheet(
+            book,
+            f"{section} Postest",
+            [("NOMBRES Y APELLIDOS", "CUADERNO 1", "CUADERNO 2", "CUADERNO 3", None, "Promedio")]
+            + [(name, *b, None, sum(b) / 3) for name, b in zip(names, post)],
+        )
+    return save(book)
+
+
 def with_dictionary():
     """(e) Datos más un diccionario de variables y unas instrucciones."""
     rnd = random.Random(5)
