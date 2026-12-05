@@ -706,6 +706,9 @@ def structure_numbers(value):
 def validate_overview_claims(text, context):
     """Cifras de la descripción inicial: deben proceder del resumen determinista del perfil."""
     overviews = [f["overview"] for f in (context or {}).get("files", []) if isinstance(f.get("overview"), dict)]
+    overviews += [
+        o for f in (context or {}).get("files", []) for o in f.get("sheet_overviews") or [] if isinstance(o, dict)
+    ]
     if not overviews or (context or {}).get("analysis_results"):
         return
     from app.services.dataset_overview import overview_numbers, overview_percents

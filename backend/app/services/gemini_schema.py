@@ -27,7 +27,7 @@ def _array(items):
 def _variable(*, planning=False):
     return _object({
         'file_id': _text('ID exacto de un dataset asociado.'),
-        'sheet': _text('Hoja seleccionada, exactamente como aparece en el contexto.'),
+        'sheet': _text('Hoja de datos o vista, exactamente como aparece en el contexto.'),
         'column': _text('Nombre exacto de una columna existente.'),
         'role': _text(enum=['outcome', 'predictor', 'group', 'time', 'pair_id', 'description'] + (['filter'] if planning else [])),
     })

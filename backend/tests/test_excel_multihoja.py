@@ -268,10 +268,14 @@ def test_understanding_with_automatic_sheet_and_context_privacy(local, mode):
     summaries = context["files"][0]["workbook_sheets"]
     assert len(summaries) == 4 and context["project_mode"] == mode
     assert summaries[0]["columns"][1]["statistical_type"] == "identifier"
-    assert context["files"][0]["selected_sheet"] == "Medición física"
-    # Las demás hojas solo viajan como agregados: sin muestras, niveles ni distribuciones.
+    # Ninguna hoja es «principal»: todas las hojas de datos viajan con el mismo detalle agregado.
+    assert "selected_sheet" not in context["files"][0]
+    assert context["files"][0]["data_sheets"] == ["Medición física", "Economía 日本"]
+    # Solo agregados: sin muestras ni distribuciones, y los identificadores sin valores.
     encoded = json.dumps(summaries)
-    assert '"samples"' not in encoded and '"levels"' not in encoded and '"distribution"' not in encoded
+    assert '"samples"' not in encoded and '"distribution"' not in encoded
+    identifiers = [c for s in summaries for c in s.get("columns") or [] if c.get("possible_identifier")]
+    assert identifiers and not any("levels" in c or "min" in c for c in identifiers)
     assert "r-122" not in json.dumps(context) and len(json.dumps(context)) < 45000
     assert client.get(path).json()["files"][0]["id"] == file["id"]
 

@@ -218,6 +218,10 @@ async def process_turn(store, project, conversation, turn, files, provider, sett
     if action == 'message' and (found := text_correction(turn.content, files)):
         # Corrección explícita de la estructura: prevalece sobre la inferencia desde este turno.
         data = apply_correction(data, found[0]['id'], found[1])
+    from app.services.workbook_context import sheet_command
+    if action == 'message' and (focused := sheet_command(turn.content, files)):
+        # «usa la hoja X» ya no cambia un estado global: enfoca las propuestas en esa hoja.
+        data['focus_sheets'] = [{'file_id': focused[0]['id'], 'sheet': focused[1]}]
     from app.services.variable_types import bind_confirmations, capture_confirmations
     try:
         confirmations = capture_confirmations(turn.content if turn.action == 'message' else '', files, data.get('confirmed_variable_types', []))
@@ -272,12 +276,20 @@ async def process_turn(store, project, conversation, turn, files, provider, sett
                             [] if visual and discussion else files, turn, settings, analysis_results,
                             None if visual and discussion else research)
     context['interaction_mode'] = mode
+    known_ids = {f['id'] for f in files}
+    if focus := [f for f in data.get('focus_sheets', []) if f['file_id'] in known_ids]:
+        context['focus_sheets'] = focus
     if mode == 'understanding':
         # Descripción inicial: resumen determinista y agregado; el proveedor solo redacta.
-        from app.services.dataset_overview import dataset_overview
+        from app.services.dataset_overview import dataset_overview, sheet_overviews
         by_id = {f['id']: f for f in files if f['file_role'] == 'dataset'}
         for item in context['files']:
-            if item['file_id'] in by_id and (overview := dataset_overview(by_id[item['file_id']])):
+            if item['file_id'] not in by_id:
+                continue
+            if 'data_sheets' in item:
+                # Libro con varias hojas de datos: un resumen por hoja, todas con la misma profundidad.
+                item['sheet_overviews'] = sheet_overviews(by_id[item['file_id']])
+            elif overview := dataset_overview(by_id[item['file_id']]):
                 item['overview'] = overview
     if decisions:
         context['confirmed_variable_types'] = decisions
@@ -294,6 +306,8 @@ async def process_turn(store, project, conversation, turn, files, provider, sett
             except ValidationError:
                 continue
         allowed = {(f['file_id'], f.get('selected_sheet'), c['name']) for f in context['files'] for c in f.get('columns', [])}
+        allowed |= {(f['file_id'], s['sheet'], c['name']) for f in context['files'] for s in f.get('workbook_sheets', [])
+                    if 'data_sheets' in f for c in s.get('columns') or []}
         context['previous_options'] = [
             {'procedure': p.procedure, 'columns': [v.column for v in p.variables if (v.file_id, v.sheet, v.column) in allowed]}
             for p in previous[:8]
@@ -311,7 +325,7 @@ async def process_turn(store, project, conversation, turn, files, provider, sett
             raise HTTPException(413, 'El contexto con los productos solicitados supera el límite del proveedor. El alcance se conserva; reduce el contexto antes de reintentar.')
     if discussion:
         from app.services.analysis_context import safe_text
-        context['files'] = [{k: f[k] for k in ('file_id', 'file_name', 'role', 'sheets', 'selected_sheet') if k in f} | {'columns': [{k: c[k] for k in ('name', 'physical_type', 'statistical_type') if k in c} for c in f.get('columns', [])]} for f in context['files']]
+        context['files'] = [{k: f[k] for k in ('file_id', 'file_name', 'role', 'sheets', 'selected_sheet', 'data_sheets') if k in f} | {'columns': [{k: c[k] for k in ('name', 'physical_type', 'statistical_type') if k in c} for c in f.get('columns', [])]} for f in context['files']]
         if visual:
             context['history'] = context['history'][-1:]
             context['files'] = []
