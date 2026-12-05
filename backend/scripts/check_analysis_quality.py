@@ -70,6 +70,13 @@ TARGETS = [
     "app/services/result_narration.py",
     "tests/test_result_narration.py",
     "scripts",
+    "app/services/sheet_layout.py",
+    "app/services/sheet_roles.py",
+    "app/services/workbook_relations.py",
+    "app/services/table_views.py",
+    "app/services/workbook_context.py",
+    "tests/workbook_fixtures.py",
+    "tests/test_excel_relaciones.py",
 ]
 
 if __name__ == "__main__":

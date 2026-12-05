@@ -26,6 +26,7 @@ from app.services.analysis_context import (
     compact_summary,
     component_context,
     component_states_context,
+    result_files,
     safe_text,
     validate_numeric_claims,
 )
@@ -49,6 +50,8 @@ PART_CONTEXT_CHARS = 14000
 MIN_WORDS_PER_COMPONENT = 50
 MIN_WORDS_PER_CHART = 10
 CLOSING = "¿Quieres que profundicemos en alguno de estos resultados?"
+SOURCE_WORDS = re.compile(r"\b(?:uni[oó]n|unid[oa]s?|apil\w*|emparej\w*|parea\w*|combin\w*)\b", re.I)
+ROW_COUNT = re.compile(r"(\d[\d\s.,]*)\s*(?:filas|registros)\b", re.I)
 
 MARKER = re.compile(r"\{\{\s*(tabla|gr[aá]fico)\s*:\s*(\d{1,3})\s*\}\}", re.I)
 OWN_LINE_MARKER = re.compile(r"^[ \t]*(\{\{\s*(?:tabla|gr[aá]fico)\s*:\s*\d{1,3}\s*\}\})[ \t]*$", re.I | re.M)
@@ -195,6 +198,7 @@ def part_context(project, conversation, row, result, artifacts, markers, plan, p
         "date": row["created_at"],
         "confidence_level": result.specification.confidence_level,
         "multiplicity": result.specification.multiplicity,
+        "files": result_files(result),
         "components": [component_entry(result, i, artifacts, grouped) for i in plan[part_index]],
         "components_in_other_parts": [
             safe_text(result.components[i].title) for part in plan for i in part if i not in plan[part_index]
@@ -288,6 +292,55 @@ def deduplicate_markers(text):
     return normalize_markers(MARKER.sub(keep, text))
 
 
+def derived_views(context):
+    return [
+        f["view"]
+        for r in context.get("analysis_results", [])
+        for f in r.get("files", [])
+        if isinstance(f.get("view"), dict)
+    ]
+
+
+def source_issues(text, context):
+    """Una vista derivada se explica (hojas y unión) en la primera parte y sus conteos no se contradicen."""
+    views = derived_views(context)
+    if not views:
+        return []
+    issues = []
+    prose = normalized(text)
+    if context["result_narration"]["first"] and not any(
+        SOURCE_WORDS.search(text) or any(normalized(s) in prose for s in v.get("sheets", [])) for v in views
+    ):
+        issues.append(
+            PlanningIssue(
+                "narration_source",
+                "El análisis usó una tabla derivada de varias hojas: explica en una frase qué hojas se apilaron, "
+                "unieron o emparejaron, por qué clave y cuántas filas quedaron, solo con las cifras de files[].view.",
+            )
+        )
+    allowed = {int(n) for n in re.findall(r"\d+", json.dumps(context["analysis_results"], ensure_ascii=False))}
+    for sentence in re.split(r"(?<=[.;!?])\s+|\n+", text):
+        if not (SOURCE_WORDS.search(sentence) or any(s in sentence for v in views for s in v.get("sheets", []))):
+            continue
+        for match in ROW_COUNT.finditer(sentence):
+            digits = re.sub(r"[\s.,]", "", match[1])
+            if digits and int(digits) not in allowed:
+                issues.append(
+                    PlanningIssue(
+                        "narration_source",
+                        f"«{match[0].strip()}» no coincide con los conteos guardados de la tabla derivada. "
+                        "Usa solo las filas de files[].view.",
+                    )
+                )
+                break
+    return issues
+
+
+def source_note(context):
+    views = derived_views(context)
+    return views[0].get("description") if views and context["result_narration"]["first"] else None
+
+
 def assess_narration(text, context, markers, part_components, result, *, last):
     """Incumplimientos de la parte y lo que se puede completar de forma determinista."""
     issues, missing, unacknowledged = [], [], []
@@ -359,6 +412,7 @@ def assess_narration(text, context, markers, part_components, result, *, last):
                 "Termina con una invitación breve y natural a profundizar, con una única pregunta al final.",
             )
         )
+    issues += source_issues(prose, context)
     for check in (validate_numeric_claims, validate_explanation):
         try:
             check(prose, context)
@@ -503,7 +557,18 @@ async def narrate(store, project, conversation, row, session):
             break
         log_issues(issues, attempts)
         repairable = {"narration_coverage", "narration_closing", "narration_duplicate", "narration_inline"}
+        unexplained = [i for i in issues if i.category == "narration_source" and "no coincide" not in i.message]
+        if attempts == 2 and unexplained and source_note(context):
+            # La procedencia sale de la traza guardada, no del modelo: se antepone tal cual.
+            text = source_note(context) + "\n\n" + text
+            issues = [i for i in issues if i not in unexplained]
+            repaired_source = True
+        else:
+            repaired_source = False
         if attempts == 2:
+            if not issues:
+                repaired = ["source_note"]
+                break
             if all(issue.category in repairable for issue in issues):
                 duplicated = any(issue.category == "narration_duplicate" for issue in issues)
                 if duplicated:
@@ -523,6 +588,7 @@ async def narrate(store, project, conversation, row, session):
                     (["markers"] if missing or duplicated or inline else [])
                     + (["failure_note"] if notes else [])
                     + (["closing"] if last and not closed else [])
+                    + (["source_note"] if repaired_source else [])
                 )
                 break
             raise HTTPException(

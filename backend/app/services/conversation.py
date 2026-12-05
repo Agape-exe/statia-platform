@@ -90,6 +90,8 @@ async def process_turn(store, project, conversation, turn, files, provider, sett
     action = turn.action
     normalized = normalize(turn.content)
     data = dict(conversation.get('stage_data', {}))
+    if action == 'workbook_structure':
+        return await workbook_correction_turn(store, conversation, turn, files, data, settings, analysis_lock)
     if action == 'message' and normalized == 'hagamoslo':
         rows = await store.rows('analysis_proposals', {'conversation_id': conversation['id']}, order='created_at.desc')
         if rows:
@@ -212,6 +214,10 @@ async def process_turn(store, project, conversation, turn, files, provider, sett
             return result
     data = dict(conversation.get('stage_data', {}))
     data['independence_evidence'] = user_independence_evidence(messages, data.get('independence_evidence'))
+    from app.services.workbook_context import apply_correction, text_correction
+    if action == 'message' and (found := text_correction(turn.content, files)):
+        # Corrección explícita de la estructura: prevalece sobre la inferencia desde este turno.
+        data = apply_correction(data, found[0]['id'], found[1])
     from app.services.variable_types import bind_confirmations, capture_confirmations
     try:
         confirmations = capture_confirmations(turn.content if turn.action == 'message' else '', files, data.get('confirmed_variable_types', []))
@@ -253,6 +259,12 @@ async def process_turn(store, project, conversation, turn, files, provider, sett
         result = reply_result(scope_question(scope), conversation, files=files, scope=scope)
         result['metadata']['interaction_mode'] = mode
         return result
+    if mode != 'document' and not discusses_results:
+        from app.services.workbook_context import ensure_structure
+        data = await ensure_structure(store, files, data, settings, analysis_lock)
+        conversation = {**conversation, 'stage_data': data}
+    from app.services.workbook_context import attach_structure
+    files = attach_structure(files, data)
     research = await current_context(store, project)
     from app.services.variable_types import study_confirmations
     decisions = study_confirmations(research, files, data.get('confirmed_variable_types', []))
@@ -365,6 +377,8 @@ async def process_turn(store, project, conversation, turn, files, provider, sett
                     steps = proposed.components if proposed.procedure == 'integral' else [proposed]
                     if any(step.procedure == 'group_comparison' for step in steps) and 'Sin comparaciones post hoc' not in proposed.expected_outputs:
                         proposed.expected_outputs.append('Sin comparaciones post hoc')
+            from app.services.workbook_context import bind_data_sources
+            reply = bind_data_sources(reply, files)
             reply = bind_confirmations(reply, decisions, files)
             from app.services.interpretation_guards import result_ids, validate_explanation
             from app.services.instrument_context import uses_thematic_evidence, validate_document_claims
@@ -534,3 +548,28 @@ def reply_result(reply: AssistantReply, conversation, *, files=None, scope=...):
     return {'stage': stage, 'content': reply.response, 'message_type': kind, 'stage_data': data,
             'goal': reply.detected_goal, 'title': title, 'metadata': metadata,
             'proposals': [p.model_dump(mode='json') for p in reply.proposals]}
+
+
+async def workbook_correction_turn(store, conversation, turn, files, data, settings, analysis_lock):
+    """Corrección desde el panel «Estructura del libro»: determinista, sin proveedor."""
+    from app.services.sheet_roles import roles_for
+    from app.services.workbook_context import apply_correction, correction_message, ensure_structure
+    correction = turn.correction
+    file = next((f for f in files if correction and f['id'] == str(correction.file_id)), None)
+    if not file or file.get('file_type') != 'xlsx':
+        raise HTTPException(422, 'Selecciona un libro de Excel asociado a esta conversación.')
+    entries = {e['sheet']: e for e in roles_for(file['metadata'])}
+    if any(entries.get(s, {}).get('role') != 'datos' for s in correction.sheets) or len(set(correction.sheets)) != len(correction.sheets):
+        raise HTTPException(422, 'La corrección debe nombrar hojas de datos distintas del libro.')
+    if correction.decision == 'join':
+        if len(correction.sheets) != 2 or not correction.keys:
+            raise HTTPException(422, 'Para unir indica dos hojas y la columna clave de cada una.')
+        for sheet, column in zip(correction.sheets, (correction.keys[0].left, correction.keys[0].right)):
+            if column not in {c['name'] for c in entries[sheet]['profile']['columns']}:
+                raise HTTPException(422, f'La columna «{column}» no existe en la hoja «{sheet}».')
+    item = {**correction.model_dump(mode='json', exclude={'file_id'}), 'source': 'panel'}
+    data = apply_correction(data, file['id'], item)
+    data = await ensure_structure(store, files, data, settings, analysis_lock)
+    result = static_result({**conversation, 'stage_data': data}, conversation['current_stage'], correction_message(item))
+    result['metadata']['workbook_correction'] = {'file_id': file['id'], **item}
+    return result

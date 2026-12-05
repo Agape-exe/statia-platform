@@ -235,11 +235,11 @@ def table_profile(headers, records, settings, source='native'):
             'samples': [dict(zip(headers, r)) for r in rows[:3]]}
 
 
-def inspect_file(name: str, data: bytes, role: str, settings: Settings, sheet: str | None = None):
-    return _inspect_file(name, data, role, settings, sheet)
+def inspect_file(name: str, data: bytes, role: str, settings: Settings, sheet: str | None = None, header_rows=None):
+    return _inspect_file(name, data, role, settings, sheet, header_rows)
 
 
-def _inspect_file(name: str, data: bytes, role: str, settings: Settings, sheet: str | None = None):
+def _inspect_file(name: str, data: bytes, role: str, settings: Settings, sheet: str | None = None, header_rows=None):
     if not data:
         invalid('El archivo está vacío.')
     if len(data) > settings.max_file_bytes:
@@ -255,7 +255,7 @@ def _inspect_file(name: str, data: bytes, role: str, settings: Settings, sheet: 
             return extract_instrument(extension, data, settings)
         if extension == 'xlsx':
             from app.services.workbook import inspect_workbook
-            return inspect_workbook(data, settings, sheet)
+            return inspect_workbook(data, settings, sheet, header_rows)
         else:
             try:
                 text = data.decode('utf-8-sig')

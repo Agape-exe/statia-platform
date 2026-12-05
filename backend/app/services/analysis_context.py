@@ -7,6 +7,7 @@ import re
 from app.models.analysis import AnalysisResult
 from app.services.planning_errors import PlanningError
 from app.services.profiling import SENSITIVE
+from app.services.table_views import trace_summary, trace_text
 
 PRIVATE_VALUE = re.compile(
     r"[\w.+-]+@[\w.-]+\.[A-Za-z]{2,}|\b[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}\b|(?<!\w)\+?\d[\d ()-]{7,}\d(?!\w)",
@@ -147,6 +148,17 @@ def chart_context(component, artifacts, private=False):
     return details
 
 
+def result_files(result):
+    """Archivos del resultado; una vista derivada añade su procedencia agregada (hojas, clave, conteos)."""
+    files = []
+    for f in result.files:
+        entry = {"id": f.get("id"), "sheet": f.get("sheet"), "sha256": f.get("sha256")}
+        if isinstance(f.get("view"), dict):
+            entry["view"] = {**trace_summary(f["view"]), "description": trace_text(f["view"])}
+        files.append(entry)
+    return files
+
+
 async def saved_results_context(store, conversation, question=""):
     ids = re.findall(r"\b[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}\b", question, re.I)
     filters = {
@@ -213,7 +225,7 @@ async def saved_results_context(store, conversation, question=""):
             "date": row["created_at"],
             "status": row["status"],
             "proposal_id": str(result.proposal_id),
-            "files": [{"id": f.get("id"), "sheet": f.get("sheet"), "sha256": f.get("sha256")} for f in result.files],
+            "files": result_files(result),
             "confidence_level": result.specification.confidence_level,
             "multiplicity": result.specification.multiplicity,
             "components": components,
@@ -598,6 +610,19 @@ def validate_descriptive_claims(text, context):
             )
 
 
+def structure_numbers(value):
+    """Valores numéricos agregados de la estructura del libro (nunca valores de observaciones)."""
+    if isinstance(value, bool):
+        return []
+    if isinstance(value, (int, float)):
+        return [value]
+    if isinstance(value, dict):
+        return [n for item in value.values() for n in structure_numbers(item)]
+    if isinstance(value, list):
+        return [n for item in value for n in structure_numbers(item)]
+    return []
+
+
 def validate_overview_claims(text, context):
     """Cifras de la descripción inicial: deben proceder del resumen determinista del perfil."""
     overviews = [f["overview"] for f in (context or {}).get("files", []) if isinstance(f.get("overview"), dict)]
@@ -607,6 +632,15 @@ def validate_overview_claims(text, context):
 
     allowed = [n for overview in overviews for n in overview_numbers(overview)]
     percents = [n for overview in overviews for n in overview_percents(overview)]
+    # Cifras de la estructura del libro calculadas por Python (coberturas de claves, filas por hoja).
+    structure = [
+        n
+        for f in (context or {}).get("files", [])
+        for key in ("workbook_structure", "workbook_sheets")
+        for n in structure_numbers(f.get(key))
+    ]
+    allowed += structure
+    percents += structure
     nouns = r"registros|filas|columnas|variables|observaciones|casos|duplicad\w*|ausen\w*|faltantes|niveles|categor[ií]as|valores distintos"
     patterns = [
         r"(?i)\b(?:"

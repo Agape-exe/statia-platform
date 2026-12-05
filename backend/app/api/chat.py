@@ -9,7 +9,7 @@ from fastapi import APIRouter, File, Form, HTTPException, Query, Request, Respon
 from pydantic import ValidationError
 
 from app.core.auth import CurrentUser
-from app.models.chat import AssistantReply, ConversationCreate, Decision, FileRows, Plan, ProviderChange, Rename, Turn
+from app.models.chat import AssistantReply, ConversationCreate, Decision, FileRows, HeaderRow, Plan, ProviderChange, Rename, Turn
 from app.services.providers import (DEFAULT_PROVIDER, catalog, check_available, check_default_available,
                                     require_rollback_safety, session_for)
 from app.services.plan_capabilities import descriptive_warnings
@@ -225,7 +225,8 @@ async def decide(project_id: UUID, conversation_id: UUID, proposal_id: UUID, bod
             from app.services.variable_types import check_study_revision
             project = await project_for(user, project_id)
             await check_study_revision(plan, user.store, project)
-            files = await linked_files(user.store, conversation)
+            from app.services.workbook_context import attach_structure
+            files = attach_structure(await linked_files(user.store, conversation), conversation.get('stage_data', {}))
             validate_reply(AssistantReply(response='Validación del plan', suggested_stage='proposal', proposals=[plan]),
                            files, project, conversation.get('stage_data', {}))
             from app.services.requested_scope import proposal_scope, validate_plan_scope
@@ -326,14 +327,52 @@ async def select_sheet(project_id: UUID, file_id: UUID, body: Rename, request: R
         return (await user.store.update('project_files', {'id': str(file_id)}, {'metadata': metadata}))[0]
 
 
+@router.put('/files/{file_id}/sheets/{sheet}/header', summary='Corregir la fila de encabezado de una hoja no congelada')
+async def set_header_row(project_id: UUID, file_id: UUID, sheet: str, body: HeaderRow, request: Request, user: CurrentUser):
+    await project_for(user, project_id)
+    file = await user.store.one('project_files', {'id': str(file_id), 'project_id': str(project_id)})
+    if file['file_type'] != 'xlsx' or file['file_role'] != 'dataset':
+        raise HTTPException(422, 'Solo los libros XLSX de datos permiten corregir la fila de encabezado.')
+    settings = request.app.state.settings
+    async with request.app.state.profile_lock:
+        current = await user.store.one('project_files', {'id': str(file_id), 'project_id': str(project_id)})
+        metadata = current['metadata']
+        if sheet not in (metadata.get('sheets') or []):
+            raise HTTPException(422, 'La hoja no existe en el libro.')
+        # La hoja seleccionada se congela en cuanto sostiene resultados: su lectura ya no cambia.
+        # Antes de la primera ejecución sí se corrige; los planes previos se revalidan al aceptar y ejecutar.
+        selected = metadata.get('profile') and metadata.get('selected_sheet') == sheet
+        if selected and await user.store.rows('analysis_runs', {'project_id': str(project_id)}, limit=1, select='id'):
+            raise HTTPException(409, 'Esta hoja ya sostiene resultados guardados y está congelada. Adjunta el libro de nuevo para leerla desde otra fila.')
+        overrides = dict(metadata.get('header_overrides') or {})
+        if body.header_row is None:
+            overrides.pop(sheet, None)
+        else:
+            overrides[sheet] = body.header_row
+        data = await user.store.download(current['storage_path'], max_bytes=settings.max_file_bytes)
+        inspected = await asyncio.to_thread(inspect_file, current['original_name'], data, 'dataset', settings, None, overrides)
+        entry = next(e for e in inspected['sheet_profiles'] if e['sheet'] == sheet)
+        if entry['status'] != 'available':
+            raise HTTPException(422, 'Con esa fila de encabezado la hoja no es legible: ' + ' '.join(entry['warnings']))
+        updated = {**metadata, **{k: inspected[k] for k in ('sheets', 'sheet_profiles', 'workbook_profile_version')},
+                   'header_overrides': overrides}
+        if selected:
+            from app.services.workbook import select_profile
+            updated.pop('layout', None)
+            updated = select_profile(updated, sheet)
+        return (await user.store.update('project_files', {'id': str(file_id)}, {'metadata': updated}))[0]
+
+
 async def with_workbook(file, request, user):
     """Ampliación efímera de perfiles antiguos; jamás reescribe su selección o perfil."""
-    if file['file_type'] != 'xlsx' or file['metadata'].get('workbook_profile_version') == 1:
+    from app.services.workbook import WORKBOOK_PROFILE_VERSION
+    if file['file_type'] != 'xlsx' or (file['metadata'].get('workbook_profile_version') or 0) >= WORKBOOK_PROFILE_VERSION:
         return file
     settings = request.app.state.settings
     async with request.app.state.profile_lock:
         data = await user.store.download(file['storage_path'], max_bytes=settings.max_file_bytes)
-        inspected = await asyncio.to_thread(inspect_file, file['original_name'], data, 'dataset', settings)
+        inspected = await asyncio.to_thread(inspect_file, file['original_name'], data, 'dataset', settings,
+                                            None, file['metadata'].get('header_overrides'))
     return {**file, 'metadata': {**file['metadata'], **{k: inspected[k] for k in ('sheets', 'sheet_profiles', 'workbook_profile_version')}}}
 
 

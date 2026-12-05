@@ -402,6 +402,157 @@ Object.assign(researchContextService, {
     return { context: savedContext }
   },
 })
+// ?libro: libro multihoja sintético con evidencia agregada y una propuesta sobre una vista.
+if (new URLSearchParams(location.search).has('libro')) {
+  const column = (name: string, statistical_type = 'continuous') => ({
+    name,
+    physical_type: statistical_type === 'categorical' ? 'text' : 'numeric',
+    semantic_hint: '',
+    statistical_type,
+    missing: 0,
+    unique: 12,
+  })
+  const sheetProfile = (
+    columns: ReturnType<typeof column>[],
+    rows: number,
+  ) => ({
+    profile_version: 2,
+    row_count: rows,
+    column_count: columns.length,
+    missing_count: 0,
+    duplicate_rows: 0,
+    columns,
+  })
+  const pacientes = sheetProfile(
+    [
+      column('id_paciente', 'identifier'),
+      column('sexo', 'categorical'),
+      column('edad'),
+    ],
+    40,
+  )
+  const mediciones = sheetProfile(
+    [
+      column('id_paciente', 'identifier'),
+      column('visita'),
+      column('presion_sistolica'),
+    ],
+    120,
+  )
+  files.push({
+    id: 'libro',
+    original_name: 'pacientes_mediciones.xlsx',
+    file_role: 'dataset',
+    file_type: 'xlsx',
+    file_size: 21000,
+    metadata: {
+      sheets: ['Pacientes', 'Mediciones', 'Diccionario'],
+      selected_sheet: 'Mediciones',
+      profile: mediciones,
+      warnings: [],
+      sheet_profiles: [
+        {
+          sheet: 'Pacientes',
+          status: 'available',
+          warnings: [],
+          profile: pacientes,
+          role: 'datos',
+          role_reason: 'Tabla de 40 registros y 3 columnas.',
+          layout: { header_row: 1, legacy: true },
+        },
+        {
+          sheet: 'Mediciones',
+          status: 'available',
+          warnings: [
+            'La tabla empieza en la fila 3; se omitió 1 fila superior (título o notas).',
+          ],
+          profile: mediciones,
+          role: 'datos',
+          role_reason: 'Tabla de 120 registros y 3 columnas.',
+          layout: {
+            header_row: 3,
+            legacy: false,
+            skipped_rows_above: 1,
+            total_rows: [124],
+          },
+        },
+        {
+          sheet: 'Diccionario',
+          status: 'available',
+          warnings: [],
+          profile: sheetProfile(
+            [
+              column('variable', 'categorical'),
+              column('descripcion', 'categorical'),
+            ],
+            5,
+          ),
+          role: 'auxiliar',
+          aux_kind: 'diccionario',
+          role_reason:
+            'Su primera columna nombra columnas de otras hojas: diccionario de variables.',
+        },
+      ],
+    },
+  })
+  detail.conversation.stage_data = {
+    workbook_structure: {
+      libro: {
+        status: 'available',
+        pattern: 'related',
+        summary:
+          '`Pacientes` y `Mediciones` se relacionan por `id_paciente` (100 % de las filas con pareja; 1:N, una fila de la primera por varias de la segunda; evidencia fuerte).',
+        relations: [
+          {
+            id: 'r1',
+            kind: 'joined',
+            left: 'Pacientes',
+            right: 'Mediciones',
+            keys: [{ left: 'id_paciente', right: 'id_paciente' }],
+            key_match: 'exact',
+            cardinality: 'one_to_many',
+            confidence: 'fuerte',
+            coverage_pct: 100,
+            left_rows: 40,
+            right_rows: 120,
+          },
+        ],
+      },
+    },
+  }
+  const view = '[vista] unión: Pacientes + Mediciones'
+  detail.proposals.push({
+    ...proposal,
+    id: 'vista',
+    title: 'Presión sistólica por sexo',
+    objective:
+      'Describir presion_sistolica según sexo en la unión de las dos hojas.',
+    analysis_plan: {
+      ...proposal.analysis_plan,
+      title: 'Presión sistólica por sexo',
+      variables: [
+        {
+          file_id: 'libro',
+          sheet: view,
+          column: 'presion_sistolica',
+          role: 'outcome',
+        },
+        { file_id: 'libro', sheet: view, column: 'sexo', role: 'group' },
+      ],
+      data_source: {
+        kind: 'joined',
+        file_id: 'libro',
+        view,
+        sheets: ['Pacientes', 'Mediciones'],
+        keys: [{ left: 'id_paciente', right: 'id_paciente' }],
+        join_type: 'inner',
+        cardinality: 'one_to_many',
+        key_match: 'exact',
+        evidence: { confidence: 'fuerte', coverage_pct: 100 },
+      },
+    },
+  })
+}
 const screen = new URLSearchParams(location.search).get('screen') || 'dashboard'
 const route =
   screen === 'dashboard'

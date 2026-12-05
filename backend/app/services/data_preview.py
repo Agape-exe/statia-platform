@@ -50,10 +50,22 @@ def preview_rows(file, data, settings, offset, limit, sheet=None):
             if sheet not in book.sheetnames:
                 invalid("La hoja seleccionada no existe en el original.")
             tab = book[sheet]
-            if (tab.max_row or 0) > settings.max_rows + 1 or (tab.max_column or 0) > settings.max_columns:
+            if (tab.max_row or 0) > settings.max_rows + 101 or (tab.max_column or 0) > settings.max_columns:
                 invalid("La hoja supera los límites de filas o columnas.")
-            iterator = tab.iter_rows(values_only=True)
-            headers = list(next(iterator, []))
+            from app.services.sheet_layout import read_table
+            from app.services.workbook import header_row_for, stored_layout
+
+            # Misma región que el perfil: la registrada o, en libros antiguos, la detectada igual.
+            layout = stored_layout(file["metadata"], sheet)
+            override = header_row_for(file["metadata"], sheet)
+            headers, records, _ = read_table(
+                tab,
+                settings.max_rows,
+                settings.max_columns,
+                layout=layout if layout and not layout.get("legacy") else None,
+                header_row=override if not (layout and not layout.get("legacy")) else None,
+            )
+            iterator = iter(records)
         elif kind == "csv":
             if sheet not in (None, "tabla"):
                 invalid("La hoja solicitada no existe en esta tabla.")

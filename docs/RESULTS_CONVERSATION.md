@@ -73,6 +73,18 @@ Seleccionar otra respuesta solo modifica un borrador local. **Guardar respuesta 
 
 El encabezado usa `latest_analysis_run`, un resumen de solo lectura, para distinguir parcial, completado, calculando o fallo. Sin ejecuciones mantiene los estados de preparación/plan existentes. No se modifican mensajes históricos, cronología, scroll ni compositor. No hay migración SQL nueva ni cambios de fórmulas, motor, originales, Auth, RLS, recursos o ZIP.
 
+## Resultados sobre vistas derivadas
+
+Cuando un resultado se calculó sobre una vista (hojas apiladas, unidas o pareadas),
+`result.files[].view` conserva su traza agregada: tipo, hojas, clave, tipo de unión,
+cardinalidad, filas por hoja, filas emparejadas, filas fuera del análisis, filas resultantes
+y cobertura. `analysis_context.result_files` la pasa (con una descripción determinista) al
+contexto de consultas y de narración; nunca incluye filas ni valores de claves. La primera
+parte de la narración debe explicar la unión (`narration_source`) y ninguna frase que hable
+de ella puede citar conteos de filas que no estén guardados. Si tras la corrección el
+proveedor sigue sin mencionarla, se antepone la frase de la traza (`repaired: source_note`).
+El detalle técnico de la tarjeta y `resumen.md` («Fuente de datos») muestran la misma traza.
+
 ## Validación y límites externos
 
 Regresiones con datos genéricos: consultas consecutivas tras un parcial y durante una revisión con aclaración activa, frecuencia/mediana/dispersión, incertidumbre, respuestas explícitas, rechazo de números inventados, privacidad, fallos y selección de resultados antiguos. Las pruebas HTTP usan rutas y cálculo reales con Auth/REST/Storage y proveedor controlados. Las pruebas UI verifican que revisar no envía `prepare_execution`, que editar requiere guardar explícitamente y que el encabezado parcial persiste al remontar.

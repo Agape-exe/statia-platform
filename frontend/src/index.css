@@ -2626,3 +2626,41 @@ input[type='radio'] {
 .original-rows .table-scroll {
   max-height: 420px;
 }
+
+/* Estructura del libro: hojas, relaciones y correcciones del usuario. */
+.workbook-structure {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  margin: 10px 0;
+  padding: 0 14px 14px;
+  font-size: 13px;
+}
+.workbook-structure > summary {
+  padding: 14px 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.workbook-relations {
+  padding-left: 18px;
+}
+.workbook-relations li {
+  margin: 8px 0;
+  overflow-wrap: anywhere;
+}
+.header-row-control,
+.workbook-join {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: flex-end;
+  margin-top: 6px;
+}
+.header-row-control input[type='number'] {
+  width: 5em;
+}
+.workbook-join {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 10px;
+  margin: 10px 0;
+}
