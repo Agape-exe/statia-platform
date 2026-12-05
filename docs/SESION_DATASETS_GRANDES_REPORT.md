@@ -89,8 +89,8 @@ observar el pico real; con el valor predeterminado se rechazaría antes de carga
 
 ⚠ supera la barrera de 320 MiB del hijo: en la aplicación se detendría con el mensaje de
 memoria. En Windows se calibró `MAX_EXECUTION_CELLS` en 800 000 (286 MiB medidos); la
-medición posterior en Linux (sección 10) lo dejó en **600 000** porque allí 800 000 celdas
-llegan a 318,7 MiB. El Welch cargó 4 columnas (`medida`, `grupo` y los
+corrección y medición posteriores en Linux con Python 3.12 (sección 10) lo dejan en
+**600 000**. El Welch cargó 4 columnas (`medida`, `grupo` y los
 identificadores `participante` y `codigo`). Antes el tope era 400 000 celdas **del archivo
 completo**; ahora son filas totales × columnas cargadas. Consecuencia real con el valor
 predeterminado: una tabla de 1 M de filas se carga, perfila y pagina, pero solo se analiza
@@ -104,14 +104,15 @@ recuentos en CSV (mismo resultado, pruebas doradas) y bajó a 224 MiB. Los tiemp
 con otras pruebas ejecutándose en paralelo: son orientativos; la memoria no depende de ello.
 En Render Free (0,1 CPU) los tiempos serán mayores; no se midió en Render.
 
-Linux (WSL Ubuntu 24.04, Python 3.13, 8 núcleos, sin carga paralela), medido tras la corrección
-de la sección 10, con «Ver datos» ya en su proceso hijo:
+Linux (WSL Ubuntu 24.04, Python 3.12 como el CI y producción, 8 núcleos, sin carga paralela),
+medido tras la corrección de la sección 10 («Ver datos» y la lectura del cálculo en sus
+procesos hijos):
 
 | Escenario | Ingesta | Pico hijo ingesta | Ver datos (última página, hijo) | Ejecución Welch | Pico hijo ejecución |
 | --- | --- | --- | --- | --- | --- |
-| 100 000 × 7 | 4,8 s | 148,4 MiB | 0,91 s · 103,0 MiB | 4,9 s | 258,1 MiB |
-| 150 000 × 7 (600 000 celdas) | 7,6 s | 156,3 MiB | 1,54 s · 102,2 MiB | 7,2 s | 288,0 MiB |
-| 200 000 × 7 (800 000 celdas) | 6,2 s | 159,5 MiB | 1,73 s · 102,2 MiB | 12,8 s | 318,7 MiB ⚠ |
+| 100 000 × 7 (400 000 celdas) | 5,5 s | 147,8 MiB | 1,59 s · 102,6 MiB | 7,9 s | 213,3 MiB |
+| 150 000 × 7 (600 000 celdas, tope) | 4,1 s | 150,0 MiB | 0,89 s · 101,4 MiB | 6,9 s | 239,4 MiB |
+| 200 000 × 7 (800 000 celdas) | 6,5 s | 163,2 MiB | 0,95 s · 101,4 MiB | 7,8 s | 282,9 MiB |
 
 ### Validación en vivo (proveedores reales; Auth/REST/Storage en memoria)
 
@@ -229,45 +230,45 @@ y vectorizado con memoria acotada— la cubre Parquet + DuckDB, que es lo implem
 
 ## 10. Corrección posterior de CI: memoria en Linux
 
-- **Síntoma:** con el pin de la sección 9, el CI (run `47431428702`) llegó más lejos y falló en
-  `tests/test_analysis_api.py`: 3 pruebas recibieron 413 «El análisis supera el límite de
+- **Síntoma:** con el pin de la sección 9, el CI llegó más lejos y falló por memoria: primero
+  en `tests/test_analysis_api.py` (run `47431428702`) y, tras una primera corrección, en
+  `tests/test_assistant_natural.py` (run `47461186247`): 413 «El análisis supera el límite de
   memoria». No tiene relación con la migración 011 (las pruebas usan Storage en memoria).
-- **Causa (reproducida en WSL Ubuntu 24.04 con las mismas dependencias que el CI):** en Linux,
-  DuckDB retiene ~30 MiB fijos al abrir la primera conexión y ~40-60 MiB en total por proceso
-  que lo usa, sin devolverlos al cerrar; ningún ajuste del asignador lo reduce. Esta rama
-  importaba DuckDB en el proceso de la API y derivaba en él los archivos históricos (y
-  ejecutaba «Ver datos» y la reinspección de libros antiguos). La barrera conjunta (API + hijo,
-  450 MiB) suma ese proceso: en `test_analysis_api` la API pasaba de 211,5 MiB (`develop`) a
-  271,1 MiB, y con un hijo de 221 MiB la suma llegaba a ~492 MiB. En Windows esa retención es
-  mucho menor, por eso no se vio en local. En Render (Linux) habría ocurrido lo mismo: la API
-  pasaba de 157,5 MiB a 214,4 MiB tras el primer uso de DuckDB.
+- **Causa (reproducida en WSL Ubuntu 24.04 con Python 3.12 y las mismas versiones que el CI):**
+  en Linux DuckDB retiene ~30 MiB fijos al abrir la primera conexión y ~50-70 MiB en total por
+  proceso que lo usa; no los devuelve al cerrar y ningún ajuste del asignador lo reduce. En
+  Windows esa retención es mucho menor, por eso no se vio en local. La rama cargaba DuckDB en
+  el proceso de la API (derivación de históricos, «Ver datos», reinspección de libros antiguos)
+  y en el proceso de cálculo, justo cuando este ya tenía scipy y matplotlib cargados. Con
+  Python 3.12 el script de memoria del CI pasaba de 396,2 MiB en `develop` a 466,1 MiB
+  (barrera conjunta 450): análisis que hoy funcionan habrían fallado también en producción.
 - **Corrección:**
   - `columnar.py` importa DuckDB de forma diferida; la API no lo carga nunca
     (`test_api_process_never_loads_duckdb`).
-  - `opened_tables` ya no deriva: para un histórico solo descarga el original y el hijo lo
-    deriva con `derived.local_table`.
+  - `opened_tables` ya no deriva: para un histórico solo descarga el original y el proceso hijo
+    lo deriva con `derived.local_table`.
   - «Ver datos» corre en `services/table_worker.py` y la reinspección de libros antiguos en el
     hijo de ingesta, ambos con `run_calculation` y el cerrojo del motor. Una prueba verifica
     que «Ver datos» no abre DuckDB en el proceso de la API.
-  - `MAX_EXECUTION_CELLS` pasa de 800 000 a **600 000**: en Linux 800 000 celdas llevaban el
-    hijo a 318,7 MiB (barrera 320); 600 000 lo dejan en 288,0 MiB (tabla de la sección 4).
-  - La barrera conjunta pasa a la constante `analysis_worker.COMBINED_MEMORY_MB` (450 en
-    producción). `tests/conftest.py` la eleva a 500 **solo en pruebas**: el proceso de pytest
-    hace de API y además ejecuta en su interior el motor y el perfilador (DuckDB incluido), lo
-    que en Linux le suma ~35 MiB que la API real no tiene. La barrera del hijo (320 MiB) no
-    cambia y la conjunta real se sigue midiendo en CI con `measure_analysis_memory.py`.
-- **Verificación:**
-  - Linux (WSL, Python 3.13, mismas versiones que el CI): 39 módulos pasan;
-    `test_provider_rollback` da error solo porque esa distribución no tiene `node` (en el CI sí
-    hay Node y pasa en `develop`). `check_analysis_quality.py` y `pip check` OK.
-    `measure_analysis_memory.py`: API 145,8 MiB, hijo 271,8 MiB, total 435,2 MiB (< 450).
-  - Windows: 40 módulos, **885 passed, 1 skipped** (E2E-05, previo); calidad y `pip check` OK.
-- **Coste:** «Ver datos» arranca un proceso por página: ~0,9-1,7 s en Linux frente a ~0,05 s
-  antes. El hijo de ejecución pesa ~35 MiB más que en `develop` porque lee Parquet con DuckDB,
-  por lo que el margen conjunto en un servidor de 512 MB es menor (435 de 450 MiB en la
-  medición del CI).
+  - El cálculo no carga DuckDB: `statistics/reader.py` es un proceso lector breve que lee las
+    columnas (o deriva el original) y entrega perfil, filas y huella con los mismos tipos
+    Python (pickle entre procesos propios). El worker lee **antes** de importar el motor, así
+    que la memoria del lector no coincide con la de scipy/matplotlib. Si la lectura anticipada
+    falla, el flujo normal la repite y devuelve el error en el mismo orden que antes.
+  - `MAX_EXECUTION_CELLS` pasa de 800 000 a **600 000**, calibrado en Linux con Python 3.12
+    (tabla de la sección 4): 239,4 MiB en el hijo y ~385 MiB sumando la API.
+  - La barrera conjunta pasa a la constante `analysis_worker.COMBINED_MEMORY_MB` (450, igual
+    en producción y en pruebas). Un margen de 500 solo para pruebas, probado en el camino, se
+    retiró al no hacer falta.
+- **Memoria resultante (Linux, Python 3.12):** script de memoria del CI, hijo 245,0 MiB y
+  suma 407,1 MiB (`develop`: 221,7 y 396,2). En la batería, el peor caso medido con sonda fue
+  415,2 MiB sumados (`develop`: ~424).
+- **Coste:**
+  - «Ver datos» arranca un proceso por página: ~0,9-1,6 s en Linux frente a ~0,05 s antes.
+  - Cada lectura para un cálculo arranca un proceso lector (~1 s más por ejecución). La
+    batería del backend tarda más, sobre todo en Windows, donde arrancar procesos es caro.
 - **Hosting:** el profesor pidió dejar Render porque la red de la universidad bloquea esas
   aplicaciones. Nada de esta corrección depende de Render, pero las barreras y
-  `MAX_EXECUTION_CELLS` suponen un servidor Linux de 512 MB: con el nuevo proveedor hay que
-  medir de nuevo con `scripts/measure_large_datasets.py`. Elegir proveedor y plan es decisión
-  del usuario.
+  `MAX_EXECUTION_CELLS` suponen un servidor Linux de 512 MB con Python 3.12: con el nuevo
+  proveedor hay que medir de nuevo con `scripts/measure_large_datasets.py` y
+  `scripts/measure_analysis_memory.py`. Elegir proveedor y plan es decisión del usuario.

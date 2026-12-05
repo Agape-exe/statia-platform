@@ -31,15 +31,17 @@ ejecución reproducen exactamente las lecturas anteriores (`str.strip()`, «007�
   `columnar.py` importa DuckDB de forma diferida y la API no lo carga nunca
   (`test_api_process_never_loads_duckdb`): ingesta, «Ver datos», ejecución y la reinspección
   de libros antiguos corren en subprocesos acotados por `run_calculation`, de uno en uno
-  bajo el cerrojo del motor.
+  bajo el cerrojo del motor. Tampoco el proceso de cálculo carga DuckDB: un proceso lector
+  breve (`statistics/reader.py`) lee las columnas y termina antes de que el worker importe el
+  motor, de modo que su memoria no coincide con el pico de scipy/matplotlib.
 - **Ver datos** (`services/table_worker.py` → `services/data_preview.py`): `LIMIT/OFFSET`
   sobre el derivado en un proceso hijo, mismo contrato `FileRows`; lecturas por lotes de
   columnas. Arrancar el hijo añade ~1-2 s por página.
-- **Ejecución** (`execution_preparation.originals_for` → `statistics/preparation.py`): el
-  subproceso recibe la ruta local del derivado (descargado y verificado por SHA-256, con
+- **Ejecución** (`execution_preparation.originals_for` → `statistics/reader.py` →
+  `statistics/preparation.py`): el subproceso recibe la ruta local del derivado (descargado y verificado por SHA-256, con
   caché LRU `DERIVED_CACHE_MB`) y carga solo las columnas del plan, de la especificación,
   las de sujeto/identificador necesarias para la independencia y nada más. El tope pasa a ser
-  `MAX_EXECUTION_CELLS` (filas × columnas usadas), calibrado en Linux: 600 000. La procedencia (`sha256`, `bytes`) sigue
+  `MAX_EXECUTION_CELLS` (filas × columnas usadas), calibrado en Linux con Python 3.12: 600 000. La procedencia (`sha256`, `bytes`) sigue
   siendo la del original, por lo que las huellas de preparación no cambian.
 - **Históricos** (sin `derived`): la API solo descarga el original; el proceso hijo que lo usa
   lo deriva de forma efímera (`derived.local_table`) con el mismo código, sin migrar ni
