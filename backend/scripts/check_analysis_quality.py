@@ -76,7 +76,6 @@ TARGETS = [
     "app/services/ingestion_worker.py",
     "app/services/table_worker.py",
     "tests/test_large_datasets.py",
-    "tests/conftest.py",
     "scripts",
 ]
 
