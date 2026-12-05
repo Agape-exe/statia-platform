@@ -163,7 +163,7 @@ async def process_turn(store, project, conversation, turn, files, provider, sett
     if stage in ('instrument', 'reuse'):
         raise HTTPException(422, 'Responde primero la pregunta inicial con las opciones disponibles.')
     datasets = [f for f in files if f['file_role'] == 'dataset']
-    from app.services.reply_contract import NON_PLANNING, normalize_reply, tidy_questions
+    from app.services.reply_contract import NON_PLANNING, contract_correction, contract_failure_detail, normalize_reply, tidy_questions
     mode = interaction_mode(turn)
     explicit_proposal = action == 'message' and proposal_limit(turn.content) is not None
     if action == 'message' and mode in ('planning', 'methodology') and any(f['file_role'] == 'instrument' for f in files) and not statistical_request(turn.content):
@@ -348,10 +348,22 @@ async def process_turn(store, project, conversation, turn, files, provider, sett
         return result
     context_limit = settings.gemini_context_chars - min(4000, settings.gemini_context_chars // 5)
     compact_context(context, context_limit)
+    contract_retried = []
+
     async def generate(correction=None):
         try:
             return await provider.generate(context, correction)
         except HTTPException as exc:
+            rules = getattr(exc, 'contract_rules', None)
+            if rules is not None:
+                # Respuesta ilegible para el contrato: una corrección concreta antes de rendirse.
+                log_issues([PlanningIssue('internal_contract', '', None, rule) for rule in rules], len(contract_retried) + 1)
+                if not contract_retried:
+                    contract_retried.append(True)
+                    return await generate(contract_correction(rules, correction))
+                raise HTTPException(502, contract_failure_detail(rules, mode), headers={
+                    'X-Statia-Error': exc.headers.get('X-Statia-Error', 'invalid_response'),
+                    'X-Statia-Validation': 'internal_contract'}) from None
             if alternative:
                 raise HTTPException(exc.status_code, 'No se pudo generar la propuesta descriptiva en este momento. El análisis original y tus respuestas se conservan. ' + str(exc.detail), headers=exc.headers) from None
             raise
@@ -361,6 +373,7 @@ async def process_turn(store, project, conversation, turn, files, provider, sett
     partial = False
     for attempt in range(2):
         invalid_positions = reply._invalid_plan_positions
+        invalid_reasons = dict(reply._invalid_plan_reasons)
         try:
             reply = normalize_reply(reply, mode)
             if alternative:
@@ -388,7 +401,7 @@ async def process_turn(store, project, conversation, turn, files, provider, sett
             reply = tidy_questions(reply, mode)
             validate_explanation(reply.response, context)
             reply = humanize_reply(reply, files, result_ids(context) if context['technical_details'] else ())
-            assessment = assess_reply(reply, files, project, context, invalid_positions)
+            assessment = assess_reply(reply, files, project, context, invalid_positions, invalid_reasons)
         except (ValidationError, ValueError) as exc:
             # Conservar la corrección acotada si la normalización deja contenido inválido.
             assessment = Assessment([], [PlanningIssue.from_error(exc) if isinstance(exc, ValueError) and not isinstance(exc, ValidationError) else PlanningIssue('internal_contract',

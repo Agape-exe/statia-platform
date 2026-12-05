@@ -14,7 +14,7 @@ class Assessment:
     envelope_valid: bool
 
 
-def assess_reply(reply, files, project, context, invalid_positions=()):
+def assess_reply(reply, files, project, context, invalid_positions=(), invalid_reasons=None):
     issues, valid = [], []
     try:
         validate_reply(reply, files, project, context, validate_plans=False, check_recommendations=False)
@@ -23,10 +23,10 @@ def assess_reply(reply, files, project, context, invalid_positions=()):
     envelope_valid = not issues
     scope = (context or {}).get('requested_scope')
     positions = (i for i in range(len(reply.proposals) + len(invalid_positions)) if i not in invalid_positions)
-    issues.extend(
-        PlanningIssue('internal_contract', 'Incluye todos los campos obligatorios de la propuesta.', index)
-        for index in invalid_positions
-    )
+    default = ('Incluye todos los campos obligatorios de la propuesta.', None)
+    for index in invalid_positions:
+        message, rule = (invalid_reasons or {}).get(index, default)
+        issues.append(PlanningIssue('internal_contract', message, index, rule))
     for index, plan in zip(positions, reply.proposals):
         try:
             validate_plan(plan, files, project, context)

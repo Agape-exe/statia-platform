@@ -23,6 +23,7 @@ from app.services.analysis_context import validate_numeric_claims
 from app.services.statistics.catalog import CATALOG
 from app.services.provider_runtime import Provider as Provider, RequestBudget, record_generation
 from app.services.plan_capabilities import PRODUCT_INSTRUCTIONS
+from app.services.reply_contract import ContractViolation
 
 # Dos generaciones (original y corrección) <= 130 s dentro del turno de 150 s.
 # Incluye cliente, espera y reintento; el timeout configurable sigue siendo por intento.
@@ -154,7 +155,10 @@ detectado. En tesis contrasta además con research_context y pregunta solo si lo
 el diseño declarado (por ejemplo, un estudio transversal frente a una relación 1:N que implica
 medidas repetidas) o si hay un conflicto real.
 Fuente de datos de cada plan: una hoja (su nombre exacto en sheet), varias hojas por separado
-(cada componente con su propia hoja) o una vista de candidate_views. Para una vista usa en sheet su
+(cada componente con su propia hoja) o una vista de candidate_views. Un plan usa como máximo una vista
+y cuatro componentes. Para repetir el mismo análisis en varias secciones o pares de hojas (por
+ejemplo, antes y después en 2°A y en 2°B) devuelve una propuesta por sección o vista, hasta cuatro
+por turno, y nombra en el título y el objetivo las hojas implicadas en prosa natural. Para una vista usa en sheet su
 nombre exacto («[vista] …») y sus columnas tal como aparecen en columns; Statia declarará la vista
 en el plan con su evidencia; deja joins vacío. Nunca inventes vistas, claves ni columnas.
 Una vista cuenta como una sola tabla y nada se combina hasta que el usuario acepta el plan. Recomendaciones por patrón:
@@ -163,12 +167,18 @@ cada hoja como componentes de un integral); apilables → comparar las hojas com
 de hoja de origen o repetir el descriptivo; relacionadas → análisis sobre la unión; si la vista tiene
 repeated_measures=true (1:N), varias filas son de la misma unidad: no propongas métodos que supongan
 independencia salvo que el usuario la afirme con su diseño, y explícalo; pareadas → t pareada o
-Wilcoxon con la clave como pair_id y las dos medidas de la vista como outcome.
-Statia elige sola la hoja principal (selected_sheet): la hoja de datos con más registros. Nunca
-pidas al usuario que elija una hoja; ofrece análisis sobre la hoja principal y también sobre las
-otras hojas de datos y candidate_views: el usuario elige el análisis, no la hoja. Si pide otra hoja
-principal, puede escribir «usa la hoja X». Un libro sin selected_sheet no tiene hojas de datos
-legibles: explícalo con su estructura y no propongas planes sobre él. Las hojas auxiliares (texto,
+Wilcoxon con la clave como pair_id y las dos medidas de la vista como outcome; secciones con la
+misma estructura y pares antes/después → descriptivos por hoja, una comparación pareada por sección y
+la comparación de la ganancia (o de la medida final) entre secciones sobre la vista apilada, con la
+columna de hoja de origen como grupo. Si el usuario pide antes y después y las medidas están en hojas
+distintas, usa la vista pareada de cada sección; no compares dos columnas de una misma hoja como si
+fueran el antes y el después. En una comparación pareada, expected_outputs admite «Valores p» y
+«Diferencia de medias»; no añadas resúmenes globales, medias por grupo ni tamaños del efecto.
+Todas las hojas de datos sirven para el análisis y ninguna tiene un papel especial: no pidas al
+usuario que elija una hoja. El usuario elige el análisis y cada plan usa la
+hoja de sus variables o una vista. Si focus_sheets existe, el usuario pidió enfocar los análisis en
+esas hojas: propón los análisis sobre ellas. Un libro sin data_sheets ni selected_sheet no tiene
+hojas de datos legibles: explícalo con su estructura y no propongas planes sobre él. Las hojas auxiliares (texto,
 citas, instrucciones) solo aportan contexto. Una fila de encabezado distinta se corrige escribiendo
 «el encabezado de la hoja X está en la fila N». Usa «hoja» o «libro» para Excel. Describe CSV y JSON como tablas de registros
 y columnas; las referencias internas de hojas de esos formatos solo sirven para estructurar el plan.
@@ -567,8 +577,9 @@ class GeminiProvider:
             prompt += '\nCorrige la respuesta anterior: ' + correction[:budget]
         try:
             async with asyncio.timeout(GENERATION_BUDGET_SECONDS) as budget:
+                # Cada plan se valida por separado: uno fuera de contrato no tumba la respuesta entera.
                 return await self._generate(prompt, context.get('interaction_mode'), deadline=budget.when(),
-                                            validate_plans_separately='proposal_limit' in context or bool(context.get('catalog_recovery')))
+                                            validate_plans_separately=True)
         except (TimeoutError, httpx.TimeoutException):
             raise diagnostic('timeout', 504) from None
 
@@ -618,6 +629,11 @@ class GeminiProvider:
                 except (TimeoutError, httpx.TimeoutException):
                     category = 'timeout'
                     raise diagnostic('timeout', 504) from None
+                except ContractViolation as exc:
+                    category = 'invalid_response'
+                    error = diagnostic('invalid_response')
+                    error.contract_rules = exc.rules
+                    raise error from None
                 except (ValidationError, json.JSONDecodeError):
                     category = 'invalid_response'
                     raise diagnostic('invalid_response') from None
@@ -644,17 +660,22 @@ def validate_reply(reply, files, project, context=None, *, validate_plans=True, 
     if reply.selected_variables:
         from app.services.table_views import virtualize_variables
         sources = {p.data_source.view: p.data_source.model_dump(mode='json') for p in reply.proposals if p.data_source}
-        selected = list(reply.selected_variables)
-        views = {v.sheet for v in selected if v.sheet in sources}
-        source = sources[next(iter(views))] if len(views) == 1 else None
-        selected, vfiles = virtualize_variables(selected, files, source)
-        column_for = reference_validator({f['id']: f for f in vfiles})
-        for variable in selected:
-            column_for(variable)
+        # Con una propuesta por sección o vista, las variables pueden citar varias vistas:
+        # cada grupo se comprueba contra su propia vista.
+        groups = {}
+        for variable in reply.selected_variables:
+            groups.setdefault(variable.sheet if variable.sheet in sources else None, []).append(variable)
+        for view, variables in groups.items():
+            selected, vfiles = virtualize_variables(variables, files, sources.get(view))
+            column_for = reference_validator({f['id']: f for f in vfiles})
+            for variable in selected:
+                column_for(variable)
     if reply.goal_change and (not reply.goal_change_reason or reply.proposals):
         raise PlanningError('response_content', 'Explica el cambio de finalidad en un turno separado de las propuestas.')
     if reply.clarification_required and (reply.proposals or not reply.questions):
-        raise PlanningError('essential_clarification', 'Resuelve las preguntas esenciales antes de generar propuestas definitivas.')
+        raise PlanningError('essential_clarification', 'Resuelve las preguntas esenciales antes de proponer: '
+                            'clarification_required=true exige proposals vacío y al menos una pregunta. Si la petición ya basta para proponer, pon clarification_required=false y entrega '
+                            'las propuestas; si falta una decisión imprescindible, deja proposals vacío y pregúntala.')
     if validate_plans:
         for plan in reply.proposals:
             validate_plan(plan, files, project, context)
