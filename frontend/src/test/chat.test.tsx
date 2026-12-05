@@ -970,12 +970,11 @@ describe('chat persistente y acciones', () => {
     expect(
       screen.queryByLabelText('Archivos relacionados'),
     ).not.toBeInTheDocument()
-    await screen.findByLabelText('Hoja de libro.xlsx')
-    await user.selectOptions(
-      screen.getByLabelText('Hoja de libro.xlsx'),
-      'Postest',
-    )
-    expect(chatService.sheet).toHaveBeenCalledWith('p1', 'f2', 'Postest')
+    // Sin desplegable de hoja: el sistema la elige y la tarjeta solo ofrece la descarga.
+    await screen.findByText('libro.xlsx')
+    expect(
+      screen.queryByLabelText('Hoja de libro.xlsx'),
+    ).not.toBeInTheDocument()
     await waitFor(() =>
       expect(
         screen.getByRole('button', { name: 'Adjuntar archivos' }),
@@ -1415,7 +1414,6 @@ it.each(['general', 'thesis'] as const)(
       }),
     )
     await waitFor(() => expect(chatService.turn).toHaveBeenCalledOnce())
-    expect(chatService.sheet).not.toHaveBeenCalled()
     expect(
       screen.queryByLabelText('Archivos relacionados'),
     ).not.toBeInTheDocument()
@@ -1428,7 +1426,7 @@ it.each(['general', 'thesis'] as const)(
 )
 
 it.each(['general', 'thesis'] as const)(
-  'comprende el libro completo antes de seleccionar la hoja de planes en %s',
+  'un libro pendiente de versiones anteriores no pide elegir hoja en %s',
   async (mode) => {
     detail.conversation.current_stage = 'upload_dataset'
     const excel: ProjectFile = {
@@ -1461,19 +1459,6 @@ it.each(['general', 'thesis'] as const)(
       detail.files = [excel]
       return excel
     })
-    vi.mocked(chatService.sheet).mockImplementation(async (_p, _id, sheet) => {
-      const selected = {
-        ...excel,
-        metadata: {
-          ...dataset.metadata,
-          sheets: ['Notas', 'Otra'],
-          selected_sheet: sheet,
-          needs_sheet_selection: false,
-        },
-      }
-      detail.files = [selected]
-      return selected
-    })
     render(
       <MemoryRouter>
         <StatisticalChat project={{ ...project, project_type: mode }} />
@@ -1486,23 +1471,17 @@ it.each(['general', 'thesis'] as const)(
         type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
       }),
     )
-    const select = await screen.findByRole('combobox', {
-      name: 'Hoja de Notas.xlsx',
-    })
-    expect(select).toBeVisible()
-    expect(
-      screen.getByText(/Selecciona la hoja principal de cada Excel pendiente/),
-    ).toBeVisible()
-    expect(
-      within(select).getByRole('option', { name: 'Otra' }),
-    ).toBeInTheDocument()
+    // El servidor elige la hoja principal en el turno; el chat no muestra selector ni aviso.
     await waitFor(() => expect(chatService.turn).toHaveBeenCalledOnce())
-    await user.selectOptions(select, 'Notas')
-    await waitFor(() => expect(chatService.turn).toHaveBeenCalledTimes(2))
-    expect(chatService.sheet).toHaveBeenCalledOnce()
+    expect(chatService.turn).toHaveBeenCalledWith(
+      'p1',
+      'c1',
+      expect.objectContaining({ action: 'files_ready' }),
+    )
     expect(
       screen.queryByRole('combobox', { name: 'Hoja de Notas.xlsx' }),
     ).not.toBeInTheDocument()
+    expect(screen.queryByText(/Selecciona la hoja principal/)).toBeNull()
   },
 )
 
