@@ -115,6 +115,20 @@ export interface Column {
   min?: number | string
   max?: number | string
 }
+export type IngestionStatus = 'pendiente' | 'procesando' | 'listo' | 'fallido'
+export interface Ingestion {
+  status: IngestionStatus
+  progress: number
+  stage?: string | null
+  error?: string | null
+  retryable?: boolean
+  warning?: string | null
+  attempts?: number
+  updated_at?: string | null
+}
+export interface IngestionView extends Ingestion {
+  file_id: string
+}
 export interface ProjectFile {
   id: string
   original_name: string
@@ -132,6 +146,7 @@ export interface ProjectFile {
       profile?: NonNullable<ProjectFile['metadata']['profile']>
     }[]
     needs_sheet_selection?: boolean
+    ingestion?: Ingestion
     extraction_status?: 'extracted' | 'partial' | 'no_text'
     extracted_chars?: number
     instrument_extraction_version?: number

@@ -19,10 +19,32 @@ class Settings(BaseSettings):
     openai_max_output_tokens: int = Field(default=12000, ge=256, le=16000)
     ai_requests_per_minute: int = Field(default=20, ge=1, le=120)
     ai_max_requests_per_turn: int = Field(default=4, ge=1, le=4)
-    max_file_bytes: int = Field(default=10 * 1024 * 1024, ge=1024, le=100 * 1024 * 1024)
-    max_rows: int = Field(default=20000, ge=1, le=100000)
-    max_columns: int = Field(default=120, ge=1, le=300)
+    # Datasets: 50 MB coincide con el máximo por archivo de Supabase Storage Free. Un valor
+    # mayor exige un plan de pago y ampliar file_size_limit del bucket project-files.
+    max_file_bytes: int = Field(default=50 * 1024 * 1024, ge=1024, le=1024 * 1024 * 1024)
+    # Techos de cordura por tabla u hoja (no topes de memoria: el perfil lee una columna cada vez).
+    max_rows: int = Field(default=1_000_000, ge=1, le=20_000_000)
+    max_columns: int = Field(default=2000, ge=1, le=16384)
+    max_table_cells: int = Field(default=30_000_000, ge=1, le=500_000_000)
+    # Celdas agregadas que una inspección global de un libro XLSX puede examinar.
+    max_workbook_cells: int = Field(default=30_000_000, ge=1, le=500_000_000)
+    # JSON tabular se interpreta completo en memoria: se conserva un límite propio.
+    max_json_bytes: int = Field(default=10 * 1024 * 1024, ge=1024, le=100 * 1024 * 1024)
+    # Expansión de instrumentos PDF/DOCX (sin cambios) y de libros XLSX (lectura incremental).
     max_expanded_bytes: int = Field(default=30 * 1024 * 1024, ge=1024, le=100 * 1024 * 1024)
+    max_xlsx_expanded_bytes: int = Field(default=768 * 1024 * 1024, ge=1024, le=4 * 1024 * 1024 * 1024)
+    # Celdas (filas × columnas usadas por el plan) que una ejecución carga en el proceso acotado.
+    # Calibrado en Linux con Python 3.12 (como CI y producción) con scripts/measure_large_datasets.py:
+    # 600 000 celdas ≈ 239 MiB en el hijo (barrera 320) y ~385 MiB sumando la API (barrera 450).
+    max_execution_cells: int = Field(default=600_000, ge=1, le=100_000_000)
+    # Ingesta en segundo plano: tiempo total del subproceso y memoria de DuckDB por conexión.
+    ingest_timeout_seconds: int = Field(default=900, ge=30, le=3600)
+    # La subida espera hasta este tiempo al procesamiento; después responde «procesando».
+    ingest_wait_seconds: float = Field(default=20, ge=0, le=120)
+    duckdb_memory_mb: int = Field(default=96, ge=16, le=4096)
+    duckdb_temp_mb: int = Field(default=2048, ge=64, le=65536)
+    # Caché local (disco efímero) de derivados verificados por SHA-256 para «Ver datos» y ejecución.
+    derived_cache_mb: int = Field(default=512, ge=0, le=65536)
     max_conversation_files: int = Field(default=12, ge=1, le=30)
     missing_value_markers: str = "NA,N/A,null,NaN,None,<NA>"
     # Decisiones explícitas por columna; no se deducen categorías ausentes por su nombre.

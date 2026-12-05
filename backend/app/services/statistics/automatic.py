@@ -1,10 +1,9 @@
 """Prepara, sin calcular contrastes, a partir del plan y de los originales privados."""
 
-import base64
 import hashlib
 import json
-import re
 from collections import Counter
+from itertools import islice
 from uuid import NAMESPACE_URL, uuid5
 
 import numpy as np
@@ -28,16 +27,19 @@ from app.services.statistics.catalog import CATALOG
 from app.services.statistics.methods import named_methods, supported_request
 from app.services.statistics.preparation import (
     CATEGORICAL,
+    CLUSTER_TOKENS,
     INDEPENDENT_GROUPS,
     QUANTITATIVE,
     AnalysisError,
     component_order,
     key,
-    original_table,
+    load_originals,
+    name_token,
     plan_filters,
     prepare,
     require,
     sources,
+    subject_name,
     validate_spec,
 )
 
@@ -82,11 +84,17 @@ def unit_evidence(columns, records):
     """Repeticiones de identificadores en las filas analizadas; evidencia, no diseño confirmado."""
     from app.services.profiling import identifier_structure
 
-    return [
-        identifier_structure(name, [row[name] for row in records], len(records))
-        for name, column in columns.items()
-        if column["possible_identifier"] and not column["possible_temporal"]
-    ][:3]
+    # Perezoso: solo se examinan (y se cargan) los tres primeros identificadores.
+    return list(
+        islice(
+            (
+                identifier_structure(name, [row[name] for row in records], len(records))
+                for name, column in columns.items()
+                if column["possible_identifier"] and not column["possible_temporal"]
+            ),
+            3,
+        )
+    )
 
 
 def independence_note(units):
@@ -103,30 +111,9 @@ def independence_note(units):
 
 def dependence_hint(columns, records):
     for name in columns:
-        token = re.sub(r"[^a-z0-9]", "", name.lower())
-        if token in {
-            "cluster",
-            "clusterid",
-            "idcluster",
-            "householdid",
-            "familyid",
-            "schoolid",
-            "classroomid",
-            "conglomerado",
-            "idfamilia",
-            "idhogar",
-            "idaula",
-            "pairid",
-            "idpar",
-            "visit",
-            "visita",
-            "timepoint",
-        }:
+        if name_token(name) in CLUSTER_TOKENS:
             return name
-        if token in {"id", "subject", "participant", "patient", "sujeto", "paciente", "participante"} or re.fullmatch(
-            r"(?:id)?(?:subject|participant|patient|person|student|sujeto|paciente|participante|persona|alumno)(?:id)?",
-            token,
-        ):
+        if subject_name(name):
             values = [str(row[name]).strip() for row in records if row[name] is not None and str(row[name]).strip()]
             if len(values) != len(set(values)):
                 return name
@@ -140,16 +127,16 @@ def assess(job, *, originals=None):
     answers = job.get("answers", {})
     tables, provenance = {}, []
     require({v.file_id for v in plan.variables} == {f["id"] for f in job["files"]}, "Faltan originales del plan.")
+    originals = originals if originals is not None else load_originals(job, settings)
     for file in job["files"]:
-        data = base64.b64decode(file["data"], validate=True)
-        profile, records = originals[file["id"]] if originals else original_table(file, data, settings)
-        tables[file["id"]] = (file, data, {c["name"]: c for c in profile["columns"]}, records)
+        profile, records, source = originals[file["id"]]
+        tables[file["id"]] = (file, originals[file["id"]], {c["name"]: c for c in profile["columns"]}, records)
         provenance.append(
             {
                 "id": file["id"],
                 "name": file["original_name"],
                 "sheet": file["metadata"]["selected_sheet"],
-                "sha256": hashlib.sha256(data).hexdigest(),
+                "sha256": source["sha256"],
                 "rows": len(records),
             }
         )
@@ -708,8 +695,7 @@ def assess(job, *, originals=None):
                     # los productos raíz de los otros componentes de la integral.
                     validate_spec(plan, selected, require_confirmation=False, check_products=False)
                     prepared = {
-                        fid: prepare(file, data, local, settings, original=originals[fid] if originals else None)
-                        for fid, (file, data, _, _) in tables.items()
+                        fid: prepare(file, local, settings, original) for fid, (file, original, _, _) in tables.items()
                     }
                     check_conditions(plan, selected, prepared)
                 except AnalysisError as exc:

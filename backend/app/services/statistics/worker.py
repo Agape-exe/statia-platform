@@ -6,18 +6,33 @@ import sys
 
 from fastapi import HTTPException
 
-from app.services.statistics.engine import calculate
 from app.services.statistics.preparation import AnalysisError
 
 
-def review_candidates(job):
+def preload(job):
+    """Lee los originales antes de importar el motor (scipy, matplotlib).
+
+    El proceso lector y este proceso suman su memoria mientras el lector vive: leer primero
+    evita que coincida con el peso del motor. Si la lectura falla, el flujo normal la repite
+    y devuelve su error en el mismo orden que antes.
+    """
+    from app.core.config import Settings
+    from app.services.statistics.preparation import load_originals
+
+    try:
+        return load_originals(job, Settings(_env_file=None, **job.get("limits", {})))
+    except Exception:
+        return None
+
+
+def review_candidates(job, originals=None):
     """Reutilizar la lectura privada durante esta revisión, sin ejecutar contrastes."""
     from app.core.config import Settings
     from app.services.statistics.automatic import assess
-    from app.services.statistics.preparation import original_table
+    from app.services.statistics.preparation import load_originals
 
     settings = Settings(_env_file=None, **job["limits"])
-    originals = {f["id"]: original_table(f, base64.b64decode(f["data"], validate=True), settings) for f in job["files"]}
+    originals = originals if originals is not None else load_originals(job, settings)
     ready = []
     for index, plan in enumerate(job["plans"]):
         try:
@@ -32,14 +47,17 @@ def review_candidates(job):
 def main():
     try:
         job = json.loads(sys.stdin.buffer.read(32 * 1024 * 1024 + 1))
+        originals = preload(job)
         if job.get("operation") == "review_candidates":
-            response = review_candidates(job)
+            response = review_candidates(job, originals)
         elif job.get("operation") == "prepare":
             from app.services.statistics.automatic import assess
 
-            response = {"preparation": assess(job)}
+            response = {"preparation": assess(job, originals=originals)}
         else:
-            result, charts = calculate(job)
+            from app.services.statistics.engine import calculate
+
+            result, charts = calculate(job, originals=originals)
             response = {
                 "result": result,
                 "charts": {name: base64.b64encode(data).decode("ascii") for name, data in charts.items()},

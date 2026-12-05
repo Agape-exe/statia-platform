@@ -1,4 +1,7 @@
 fastapi>=0.115,<1
+# Dependencia transitiva de fastapi 0.165.x: la 1.46 cambió la firma de get_logger y rompe
+# fastapi.telemetry. Revisar y retirar el tope cuando fastapi publique la compatibilidad.
+opentelemetry-api>=1.44,<1.46
 uvicorn[standard]>=0.34,<1
 pydantic-settings>=2.7,<3
 httpx>=0.28,<1
@@ -11,3 +14,5 @@ numpy==2.5.5
 scipy==1.18.1
 matplotlib==3.11.2
 psutil==7.2.2
+# Capa columnar derivada (Parquet) para datasets grandes; sin pyarrow/polars.
+duckdb==2.0.1

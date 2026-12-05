@@ -26,6 +26,12 @@ Orden obligatorio de archivos en `supabase/migrations`:
 
 Aplicar **solo los archivos ausentes**, completos y en orden, en SQL Editor. Si se administra con CLI, verificar vinculación e historial antes de `supabase db push`; reconciliar migraciones manuales con el historial antes de usarlo. No ejecutar ambos caminos sin reconciliación. Las migraciones nuevas de Contexto se documentan en `THESIS_CONTEXT.md`.
 
+Datasets grandes: `202612040011_derived_tables.sql` va **después de 002 y 009** (se rechaza
+completa si falta el tipo DOCX de 009). Añade `application/vnd.apache.parquet` a
+`project-files` y fija `file_size_limit` en 50 MB solo si era menor; no rebaja un límite de un
+plan de pago ni toca políticas. Aplicarla antes de desplegar el backend de esta versión. Sin
+ella el backend funciona, pero no guarda los derivados (`ingestion.warning`) y los recalcula.
+
 Auth: mantener email/contraseña y la confirmación de correo que corresponda. No desactivar RLS ni hacer públicos los buckets para resolver errores. Las políticas existentes filtran por propietario; el backend debe usar clave publicable y el JWT del usuario, nunca `service_role`.
 
 ## 3. Backend en Render
@@ -59,7 +65,11 @@ Variables del servicio (tomar nombres de `backend/.env.example`):
 | GEMINI_MODEL | `gemini-3.5-flash-lite` o modelo autorizado disponible |
 | ALLOWED_ORIGINS | Origen HTTPS exacto de Vercel y `http://localhost:5173`, separados por coma, sin barra final |
 | GEMINI_TIMEOUT_SECONDS / GEMINI_CONTEXT_CHARS | 35 / 45000 inicialmente |
-| MAX_FILE_BYTES / MAX_ROWS / MAX_COLUMNS | 10485760 / 20000 / 120 |
+| MAX_FILE_BYTES / MAX_ROWS / MAX_COLUMNS | 52428800 / 1000000 / 2000 (50 MB = máximo por archivo de Supabase Free) |
+| MAX_TABLE_CELLS / MAX_WORKBOOK_CELLS / MAX_JSON_BYTES | 30000000 / 30000000 / 10485760 |
+| MAX_XLSX_EXPANDED_BYTES / MAX_EXECUTION_CELLS | 805306368 / 600000 (calibrado en Linux con Python 3.12: hijo de 239 MiB con barrera de 320 MiB; ~385 MiB con la API, barrera de 450) |
+| INGEST_TIMEOUT_SECONDS / INGEST_WAIT_SECONDS | 900 / 20 |
+| DUCKDB_MEMORY_MB / DUCKDB_TEMP_MB / DERIVED_CACHE_MB | 96 / 2048 / 512 (disco efímero de Render; no requiere disco persistente) |
 | MAX_EXPANDED_BYTES / MAX_CONVERSATION_FILES | 31457280 / 12 |
 | MISSING_VALUE_MARKERS / MISSING_VALUE_OVERRIDES | Valores de ejemplo; overrides `{}` salvo decisiones justificadas |
 

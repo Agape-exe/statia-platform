@@ -1,6 +1,7 @@
 import type { ProjectFile } from '../types/chat'
 import { instrumentReading } from '../lib/instrument'
 import { statisticalTypeLabel } from '../lib/chat-text'
+import { ingestionLabel, ingestionOf, isReady } from '../lib/ingestion'
 
 const physical: Record<string, string> = {
   empty: 'Vacía',
@@ -34,6 +35,7 @@ export function DatasetCard({
   onDownload: () => void
 }) {
   const { profile } = file.metadata
+  const ingestion = ingestionOf(file)
   return (
     <details className="dataset-card" open={expanded || undefined}>
       <summary>
@@ -41,11 +43,14 @@ export function DatasetCard({
         <span className="muted">
           {file.file_role === 'instrument'
             ? `Instrumento ${file.file_type.toUpperCase()}`
-            : profile
-              ? `${profile.row_count} filas · ${profile.column_count} columnas`
-              : file.metadata.needs_sheet_selection && file.file_type === 'xlsx'
-                ? `Selecciona una de sus ${file.metadata.sheets.length} hojas para continuar`
-                : 'Perfil no disponible'}
+            : ingestion && !isReady(file)
+              ? ingestionLabel(ingestion)
+              : profile
+                ? `${profile.row_count} filas · ${profile.column_count} columnas`
+                : file.metadata.needs_sheet_selection &&
+                    file.file_type === 'xlsx'
+                  ? `Selecciona una de sus ${file.metadata.sheets.length} hojas para continuar`
+                  : 'Perfil no disponible'}
         </span>
         {file.file_role === 'instrument' && (
           <span className="file-status">
@@ -56,6 +61,7 @@ export function DatasetCard({
         )}
       </summary>
       <div className="dataset-body">
+        {ingestion?.warning && <p className="muted">{ingestion.warning}</p>}
         <button className="btn secondary" disabled={busy} onClick={onDownload}>
           Descargar original
         </button>

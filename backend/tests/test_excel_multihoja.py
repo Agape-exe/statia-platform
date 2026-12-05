@@ -382,7 +382,7 @@ def test_limits_reject_or_report_without_blocking_valid_sheets(structure):
     elif structure == "aggregate":
         tables = {str(i): [["x", "y"], [1, 2], [3, 4], [5, 6]] for i in range(3)}
     elif structure == "expanded":
-        settings = settings.model_copy(update={"max_expanded_bytes": 1024})
+        settings = settings.model_copy(update={"max_xlsx_expanded_bytes": 1024})
     elif structure == "bytes":
         settings = settings.model_copy(update={"max_file_bytes": 1024})
     data = workbook(tables)

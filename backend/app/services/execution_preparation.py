@@ -1,7 +1,7 @@
 """Aclaraciones del mismo chat: persistencia con begin/finish_chat_turn existentes."""
 
-import base64
 import re
+from contextlib import asynccontextmanager
 from copy import deepcopy
 
 from fastapi import HTTPException
@@ -13,7 +13,20 @@ from app.services.planning_errors import PlanningError
 from app.services.statistics.methods import normalized
 from app.services.statistics.preparation import key, plan_filters
 
-LIMIT_NAMES = ["max_file_bytes", "max_rows", "max_columns", "max_expanded_bytes", "missing_value_markers"]
+LIMIT_NAMES = [
+    "max_file_bytes",
+    "max_rows",
+    "max_columns",
+    "max_expanded_bytes",
+    "max_table_cells",
+    "max_workbook_cells",
+    "max_json_bytes",
+    "max_xlsx_expanded_bytes",
+    "max_execution_cells",
+    "duckdb_memory_mb",
+    "duckdb_temp_mb",
+    "missing_value_markers",
+]
 EXECUTION_ACTIONS = {
     "prepare_execution": "Preparar el análisis aceptado",
     "clarify_execution": "Responder aclaración de ejecución",
@@ -153,7 +166,15 @@ def result_discussion(text):
     return management or interpretation
 
 
+@asynccontextmanager
 async def originals_for(store, project, conversation, plan, settings):
+    """Tablas locales (derivado verificado o derivación efímera) para el proceso de cálculo.
+
+    El proceso hijo recibe rutas, no bytes: lee solo las columnas que usa. Quien llama
+    ya posee el cerrojo del motor, por eso la derivación efímera no lo vuelve a pedir.
+    """
+    from app.services.derived import opened_tables
+
     links = await store.rows("conversation_files", {"conversation_id": conversation["id"], "project_id": project["id"]})
     ids = {v.file_id for v in plan.variables}
     if not ids <= {link["file_id"] for link in links}:
@@ -161,21 +182,26 @@ async def originals_for(store, project, conversation, plan, settings):
     files = await store.rows("project_files", {"project_id": project["id"], "id": sorted(ids)})
     if len(files) != len(ids) or not 1 <= len(files) <= 4:
         raise HTTPException(422, "La preparación admite de 1 a 4 datasets accesibles.")
-    total, originals = 0, []
     for file in files:
         if file["file_role"] != "dataset":
             raise HTTPException(422, "Solo los datasets pueden suministrar observaciones estadísticas.")
-        data = await store.download(file["storage_path"], max_bytes=min(settings.max_file_bytes, 10 * 1024 * 1024))
-        total += len(data)
-        if total > 20 * 1024 * 1024:
-            raise HTTPException(413, "Los originales exceden el límite conjunto de 20 MB.")
-        originals.append(
-            {
-                **{k: file[k] for k in ["id", "original_name", "file_type", "metadata"]},
-                "data": base64.b64encode(data).decode("ascii"),
-            }
-        )
-    return originals
+        if (file["metadata"].get("ingestion") or {}).get("status") not in (None, "listo"):
+            raise HTTPException(
+                409, "Un dataset del plan todavía no está listo. Espera a que termine su procesamiento."
+            )
+        if file["file_type"] == "xlsx" and not file["metadata"].get("selected_sheet"):
+            raise HTTPException(422, "Selecciona la hoja antes de ejecutar.")
+    async with opened_tables(store, settings) as open_table:
+        originals = []
+        for file in files:
+            sheet = file["metadata"]["selected_sheet"] if file["file_type"] == "xlsx" else "tabla"
+            originals.append(
+                {
+                    **{k: file[k] for k in ["id", "original_name", "file_type", "metadata"]},
+                    "table": await open_table(file, sheet),
+                }
+            )
+        yield originals
 
 
 async def preparation_context(store, project, conversation, answers):
@@ -329,7 +355,6 @@ async def preparation_turn(store, project, conversation, turn, settings):
     from app.services.variable_types import check_study_revision
 
     await check_study_revision(plan, store, project)
-    originals = await originals_for(store, project, conversation, plan, settings)
     context = await preparation_context(
         store, project, {**conversation, "stage_data": {**data, "execution_preparation": previous}}, answers
     )
@@ -338,17 +363,18 @@ async def preparation_turn(store, project, conversation, turn, settings):
     if direct:
         reviewing = None
     context.update(await execution_history(store, conversation, proposal))
-    output = await run_calculation(
-        {
-            "operation": "prepare",
-            "proposal_id": proposal_id,
-            "plan": proposal["analysis_plan"],
-            "files": originals,
-            "limits": {name: getattr(settings, name) for name in LIMIT_NAMES},
-            "review_question_id": reviewing,
-            **context,
-        }
-    )
+    async with originals_for(store, project, conversation, plan, settings) as originals:
+        output = await run_calculation(
+            {
+                "operation": "prepare",
+                "proposal_id": proposal_id,
+                "plan": proposal["analysis_plan"],
+                "files": originals,
+                "limits": {name: getattr(settings, name) for name in LIMIT_NAMES},
+                "review_question_id": reviewing,
+                **context,
+            }
+        )
     preparation = output["preparation"]
     # Solo se aplican decisiones vigentes. Los ids incluyen hashes/plan, por
     # lo que una modificación del original invalida automáticamente las respuestas.

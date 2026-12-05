@@ -1,16 +1,11 @@
 """Relectura acotada y decisiones locales a la ejecución; nunca escribe originales."""
 
-import csv
-import io
-import json
+import re
 from dataclasses import dataclass
-from datetime import date, datetime
-
-from openpyxl import load_workbook
 
 from app.models.analysis import ExecutionSpec
 from app.models.chat import Plan
-from app.services.profiling import inspect_file, numeric
+from app.services.profiling import numeric
 from app.services.statistics.catalog import CATALOG
 
 QUANTITATIVE = {"continuous", "discrete"}
@@ -234,52 +229,214 @@ def validate_spec(plan: Plan, spec: ExecutionSpec, *, require_confirmation=True,
                 )
 
 
-def original_table(file, data, settings):
-    # Reutiliza los límites y criterios de perfilado, con overrides globales desactivados.
-    metadata = file["metadata"]
-    sheet = metadata.get("selected_sheet")
-    fresh = inspect_file(
-        file["original_name"], data, "dataset", settings.model_copy(update={"missing_value_overrides": {}}), sheet
-    )
-    require(not fresh.get("needs_sheet_selection"), "Selecciona la hoja antes de ejecutar.")
-    require(fresh["selected_sheet"] == sheet, "La hoja original no coincide con la seleccionada.")
-    require(
-        fresh["file_type"] == file["file_type"],
-        "El formato registrado no coincide con el nombre y contenido del original.",
-    )
-    require(
-        fresh["profile"]["row_count"] * fresh["profile"]["column_count"] <= 400000,
-        "La ejecución admite como máximo 400 000 celdas por archivo. Reduce la tabla.",
-    )
-    if file["file_type"] == "xlsx":
-        book = load_workbook(io.BytesIO(data), read_only=True, data_only=False, keep_links=False)
-        try:
-            iterator = book[sheet].iter_rows(values_only=True)
-            headers = next(iterator)
-            records = list(iterator)
-        finally:
-            book.close()
-    else:
-        text = data.decode("utf-8-sig")
-        if file["file_type"] == "csv":
-            try:
-                delimiter = csv.Sniffer().sniff(text[:16000], delimiters=",;\t").delimiter
-            except csv.Error:
-                delimiter = ";" if text.splitlines()[0].count(";") > text.splitlines()[0].count(",") else ","
-            iterator = csv.reader(io.StringIO(text), delimiter=delimiter, strict=True)
-            headers = next(iterator)
-            records = list(iterator)
+# Nombres que el motor revisa como posible dependencia entre filas (pistas, no diseño confirmado).
+CLUSTER_TOKENS = {
+    "cluster",
+    "clusterid",
+    "idcluster",
+    "householdid",
+    "familyid",
+    "schoolid",
+    "classroomid",
+    "conglomerado",
+    "idfamilia",
+    "idhogar",
+    "idaula",
+    "pairid",
+    "idpar",
+    "visit",
+    "visita",
+    "timepoint",
+}
+SUBJECT_TOKENS = {"id", "subject", "participant", "patient", "sujeto", "paciente", "participante"}
+SUBJECT_PATTERN = (
+    r"(?:id)?(?:subject|participant|patient|person|student|sujeto|paciente|participante|persona|alumno)(?:id)?"
+)
+
+
+def name_token(name):
+    return re.sub(r"[^a-z0-9]", "", name.lower())
+
+
+def subject_name(name):
+    token = name_token(name)
+    return token in SUBJECT_TOKENS or re.fullmatch(SUBJECT_PATTERN, token) is not None
+
+
+class FormulaValue:
+    """Fórmula XLSX no textual (p. ej. matricial): ni número ni texto del original."""
+
+    __slots__ = ("text",)
+
+    def __init__(self, text):
+        self.text = text
+
+    def __str__(self):
+        return self.text
+
+
+def referenced_columns(value, file_id, found):
+    """Columnas de un archivo citadas por el plan o la especificación (variables, filtros, estratos)."""
+    if isinstance(value, dict):
+        if value.get("file_id") == file_id and isinstance(value.get("column"), str):
+            found.add(value["column"])
+        for item in value.values():
+            referenced_columns(item, file_id, found)
+    elif isinstance(value, list):
+        for item in value:
+            referenced_columns(item, file_id, found)
+    return found
+
+
+def spaced(number):
+    return f"{number:,}".replace(",", " ")
+
+
+def original_table(file, path, settings, needed):
+    """Lee del derivado solo las columnas que la ejecución usa, con su perfil fresco.
+
+    Se cargan las columnas del plan (incluidos filtros y estratos), las que el motor examina
+    como posible dependencia por su nombre y los tres primeros identificadores para la
+    evidencia de unidades. El resto de columnas conserva su entrada del perfil guardado y
+    no se lee: el motor no accede a sus valores.
+    """
+    from app.services.columnar import connect, decode, row_count, table_metadata
+    from app.services.profiling import column_profile
+
+    sheet = file["metadata"].get("selected_sheet")
+    require(file["file_type"] != "xlsx" or sheet, "Selecciona la hoja antes de ejecutar.")
+    fresh_settings = settings.model_copy(update={"missing_value_overrides": {}})
+    con = connect(settings)
+    try:
+        meta = table_metadata(con, path)
+        require(meta["sheet"] == sheet, "La hoja original no coincide con la seleccionada.")
+        require(
+            meta["source"] == file["file_type"],
+            "El formato registrado no coincide con el nombre y contenido del original.",
+        )
+        headers, typed, kind = meta["headers"], meta["typed"], meta["source"]
+        exec_headers = meta.get("exec_headers") or headers
+        overlay = set(meta.get("overlay", [])) if kind == "xlsx" else set()
+        rows = row_count(con, path)
+        stored = {c["name"]: c for c in (file["metadata"].get("profile") or {}).get("columns", [])}
+        load = {i for i, name in enumerate(headers) if name in needed or subject_name(name)}
+        fresh = {}
+
+        def profile(index):
+            if index not in fresh:
+                fresh[index] = column_profile(con, path, index, headers[index], rows, typed, fresh_settings, kind)[0]
+            return fresh[index]
+
+        confirmed = 0
+        for index, name in enumerate(headers):
+            if confirmed == 3:
+                break
+            entry = stored.get(name)
+            if entry is not None and not (entry.get("possible_identifier") and not entry.get("possible_temporal")):
+                continue
+            column = profile(index)
+            if column["possible_identifier"] and not column["possible_temporal"]:
+                confirmed += 1
+                load.add(index)
+        cells = rows * max(1, len(load))
+        require(
+            cells <= settings.max_execution_cells,
+            f"La ejecución carga como máximo {spaced(settings.max_execution_cells)} celdas por archivo "
+            f"(filas × columnas usadas, MAX_EXECUTION_CELLS) y esta tabla requiere {spaced(cells)}. "
+            "Reduce las variables del análisis o divide el archivo.",
+        )
+        for index in load:
+            profile(index)
+        columns = []
+        for index, name in enumerate(headers):
+            if index in fresh:
+                columns.append(fresh[index])
+            else:
+                columns.append(
+                    dict(stored.get(name) or {"name": name, "possible_identifier": False, "possible_temporal": False})
+                )
+        loaded = sorted(load)
+        select, names = [], [exec_headers[i] for i in loaded]
+        for index in loaded:
+            select.append(f"c{index}")
+            if typed:
+                select.append(f"t{index}")
+            if index in overlay:
+                select.append(f"o{index}")
+        records = []
+        if loaded:
+            cursor = con.execute(f"SELECT {', '.join(select)} FROM read_parquet(?)", [str(path)])
+            while batch := cursor.fetchmany(20000):
+                for raw in batch:
+                    row, position = {}, 0
+                    for index, name in zip(loaded, names):
+                        text = raw[position]
+                        position += 1
+                        if not typed:
+                            row[name] = text
+                            continue
+                        tag = raw[position]
+                        position += 1
+                        if index in overlay:
+                            formula = raw[position]
+                            position += 1
+                            if formula is not None:
+                                # Igual que antes: XLSX se ejecuta con el texto de la fórmula, no su caché.
+                                row[name] = formula[1:] if formula[0] == "s" else FormulaValue(formula[1:])
+                                continue
+                        row[name] = decode(text, tag)
+                    records.append(row)
         else:
-            objects = json.loads(text)
-            headers = list(dict.fromkeys(h for row in objects for h in row))
-            records = [[row.get(h) for h in headers] for row in objects]
-    headers = [str(h).strip() for h in headers]
-    require(
-        len(records) * len(headers) <= 400000,
-        "La ejecución admite como máximo 400 000 celdas por archivo. Reduce la tabla.",
-    )
-    records = [[v.isoformat() if isinstance(v, (datetime, date)) else v for v in row] for row in records]
-    return fresh["profile"], [dict(zip(headers, row)) for row in records]
+            records = [{} for _ in range(rows)]
+    finally:
+        con.close()
+    return {"row_count": rows, "column_count": len(headers), "columns": columns}, records
+
+
+def load_original(file, settings, needed):
+    """(perfil, filas, huella) leídos en un proceso lector breve: el cálculo nunca carga DuckDB."""
+    from app.services.statistics.reader import read_in_child
+
+    return read_in_child(file, settings, needed)
+
+
+def read_original(file, settings, needed):
+    """En el proceso lector: desde el derivado o derivando antes (original en disco o en línea)."""
+    if "table" in file:
+        from app.services.derived import local_table
+
+        source = file["table"]
+        sheet = file["metadata"].get("selected_sheet") if file["file_type"] == "xlsx" else "tabla"
+        require(file["file_type"] != "xlsx" or sheet, "Selecciona la hoja antes de ejecutar.")
+        with local_table(source, file["file_type"], sheet, settings) as path:
+            profile, records = original_table(file, path, settings, needed)
+        return profile, records, {"sha256": source["sha256"], "bytes": source["bytes"]}
+    import base64
+    import hashlib
+
+    from app.services.columnar import new_workdir, remove_tree
+    from app.services.derived import derive_original
+
+    data = base64.b64decode(file["data"], validate=True)
+    sheet = file["metadata"].get("selected_sheet")
+    require(file["file_type"] != "xlsx" or sheet, "Selecciona la hoja antes de ejecutar.")
+    workdir = new_workdir()
+    try:
+        original = workdir / f"original.{file['file_type']}"
+        original.write_bytes(data)
+        table = derive_original(file["file_type"], original, settings, workdir, sheet)
+        profile, records = original_table(file, table["path"], settings, needed)
+    finally:
+        remove_tree(workdir)
+    return profile, records, {"sha256": hashlib.sha256(data).hexdigest(), "bytes": len(data)}
+
+
+def load_originals(job, settings):
+    """Una lectura por archivo y trabajo; las columnas se deducen de plan(es) y especificación."""
+    scope = {name: job.get(name) for name in ("plan", "plans", "specification")}
+    return {
+        file["id"]: load_original(file, settings, referenced_columns(scope, file["id"], set())) for file in job["files"]
+    }
 
 
 @dataclass
@@ -292,12 +449,9 @@ class Prepared:
     filtered_out: int
 
 
-def prepare(file, data, spec, settings, *, original=None):
-    if original is None:
-        profile, records = original_table(file, data, settings)
-    else:
-        profile, rows = original
-        records = [row.copy() for row in rows]
+def prepare(file, spec, settings, original):
+    profile, rows = original[0], original[1]
+    records = [row.copy() for row in rows]
     columns = {c["name"]: c for c in profile["columns"]}
     decisions = {d.variable.column: d for d in spec.decisions if d.variable.file_id == file["id"]}
     candidate_tokens = {v.strip().casefold() for v in settings.missing_value_markers.split(",") if v.strip()}

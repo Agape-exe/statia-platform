@@ -1,7 +1,5 @@
 """Despachador cerrado y reproducible; usado exclusivamente en el proceso acotado."""
 
-import base64
-import hashlib
 import math
 import platform
 from datetime import datetime, timezone
@@ -18,6 +16,7 @@ from app.services.statistics.preparation import (
     active_spec,
     component_order,
     key,
+    load_originals,
     prepare,
     require,
     sources,
@@ -39,15 +38,23 @@ def finite_json(value, warnings):
     return value
 
 
-def calculate(job):
+def calculate(job, *, originals=None):
     plan = Plan.model_validate(job["plan"])
     spec = ExecutionSpec.model_validate(job["specification"])
     validate_spec(plan, spec)
     preparation = None
+    settings = Settings(_env_file=None, **job.get("limits", {}))
+    required_files = {v.file_id for v in plan.variables}
+    require(
+        required_files == {f["id"] for f in job["files"]},
+        "Los originales no corresponden a todas las variables del plan.",
+    )
+    # Una sola lectura de las columnas usadas, compartida por la revisión y el cálculo.
+    originals = originals if originals is not None else load_originals(job, settings)
     if job.get("preparation_fingerprint"):
         from app.services.statistics.automatic import assess
 
-        preparation = assess({**job, **job["preparation_context"]})
+        preparation = assess({**job, **job["preparation_context"]}, originals=originals)
         require(
             preparation["status"] in {"READY", "PARTIALLY_READY"}
             and preparation["fingerprint"] == job["preparation_fingerprint"],
@@ -62,23 +69,17 @@ def calculate(job):
         not spec.partial_execution or preparation is not None,
         "La ejecución selectiva requiere una preparación vigente.",
     )
-    settings = Settings(_env_file=None, **job.get("limits", {}))
     prepared, provenance = {}, []
-    required_files = {v.file_id for v in plan.variables}
-    require(
-        required_files == {f["id"] for f in job["files"]},
-        "Los originales no corresponden a todas las variables del plan.",
-    )
     for file in job["files"]:
-        data = base64.b64decode(file["data"], validate=True)
-        prepared[file["id"]] = prepare(file, data, active_spec(plan, spec), settings)
+        source = originals[file["id"]][2]
+        prepared[file["id"]] = prepare(file, active_spec(plan, spec), settings, originals[file["id"]])
         provenance.append(
             {
                 "id": file["id"],
                 "name": file["original_name"],
                 "sheet": file["metadata"]["selected_sheet"],
-                "sha256": hashlib.sha256(data).hexdigest(),
-                "bytes": len(data),
+                "sha256": source["sha256"],
+                "bytes": source["bytes"],
                 "initial_rows": prepared[file["id"]].initial,
             }
         )

@@ -77,7 +77,7 @@ def test_reuse_retry_more_review_and_execute(local):
     assert turn(client, path, action="files_ready", request_id=rid).is_success
     assert turn(client, path, action="files_ready", request_id=rid).json()["replayed"]
     assert provider.contexts[-1][0]["interaction_mode"] == "understanding"
-    assert len(store.objects) == 1 and len(client.get(path).json()["files"]) == 1
+    assert len(store.originals) == 1 and len(client.get(path).json()["files"]) == 1
     assert sum(m["metadata"].get("request_id") == rid for m in client.get(path).json()["messages"]) == 1
     provider.replies.extend([reply(questions=["¿Qué prefieres?"])] * 3)
     assert turn(client, path, content=OPEN).is_success

@@ -53,6 +53,8 @@ import { analysisService } from '../services/analysis'
 import type { AnalysisRun, ExecuteRequest } from '../types/analysis'
 import type { Message, Proposal } from '../types/chat'
 import { ChatComposer } from './ChatComposer'
+import { IngestionStatusCard } from './IngestionStatus'
+import { isProcessing, percent } from '../lib/ingestion'
 import { ConversationHistory } from './ConversationHistory'
 import { useChatScroll } from '../hooks/use-chat-scroll'
 
@@ -433,6 +435,7 @@ export function StatisticalChat({ project }: { project: Project }) {
       (current.files.some((file) => file.file_role === 'instrument') &&
         instrumentConsent[instrumentConsentKey] === undefined) ||
       ['instrument', 'reuse'].includes(current.conversation.current_stage) ||
+      current.files.some(isProcessing) ||
       !current.files.some(
         (file) => file.metadata.profile || file.metadata.sheet_profiles,
       )
@@ -460,6 +463,12 @@ export function StatisticalChat({ project }: { project: Project }) {
             selectedRef.current,
             file,
             /\.(pdf|docx|doc)$/i.test(file.name) ? 'instrument' : 'dataset',
+            (fraction) =>
+              setBusyLabel(
+                fraction < 1
+                  ? `Subiendo ${file.name}… ${percent(fraction)}`
+                  : `Procesando ${file.name}: derivando y perfilando sus columnas…`,
+              ),
           )
           if (/\.(pdf|docx)$/i.test(file.name)) instrumentAdded = true
         } catch (caught) {
@@ -506,6 +515,7 @@ export function StatisticalChat({ project }: { project: Project }) {
       !detail ||
       !conversation ||
       conversation.stage_data.awaiting_reuse_update ||
+      detail.files.some(isProcessing) ||
       !detail.files.some(
         (file) => file.metadata.profile || file.metadata.sheet_profiles,
       ) ||
@@ -1463,6 +1473,25 @@ export function StatisticalChat({ project }: { project: Project }) {
                       {file.metadata.profile!.column_count} columnas
                     </p>
                   ))}
+                <IngestionStatusCard
+                  projectId={project.id}
+                  files={detail.files}
+                  busy={disabled || !!pending}
+                  onSettled={() =>
+                    void refresh()
+                      .then((current) => understandIfReady(current))
+                      .catch(showError)
+                  }
+                  onRetry={(file) =>
+                    perform(async () => {
+                      setBusyLabel(
+                        `Reintentando el procesamiento de ${file.original_name}…`,
+                      )
+                      await chatService.retryIngestion(project.id, file.id)
+                      await understandIfReady(await refresh())
+                    })
+                  }
+                />
                 {detail.files.some(
                   (file) => file.metadata.needs_sheet_selection,
                 ) && (
