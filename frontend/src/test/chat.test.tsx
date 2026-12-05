@@ -1491,7 +1491,7 @@ it.each(['general', 'thesis'] as const)(
     })
     expect(select).toBeVisible()
     expect(
-      screen.getByText(/Selecciona una hoja de cada Excel pendiente/),
+      screen.getByText(/Selecciona la hoja principal de cada Excel pendiente/),
     ).toBeVisible()
     expect(
       within(select).getByRole('option', { name: 'Otra' }),
