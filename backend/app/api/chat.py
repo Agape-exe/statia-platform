@@ -171,7 +171,7 @@ async def send_turn(project_id: UUID, conversation_id: UUID, body: Turn, user: C
         # descargar originales. Ampliar perfiles legados solo al comprender.
         if body.action == 'files_ready' or conversation['current_stage'] in ('upload_dataset', 'understanding', 'goal'):
             files = [await with_workbook(file, request, user) for file in files]
-        # Libros aún sin hoja principal (incluidos los pendientes de versiones anteriores): la elige el sistema.
+        # Libros aún sin hoja interna (incluidos los pendientes de versiones anteriores): la fija el sistema.
         files = [await auto_select_sheet(file, request, user, project_id) for file in files]
         project = await project_for(user, project_id)
         # Tiempo total menor que la concesión durable de 180 segundos.
@@ -313,15 +313,17 @@ async def upload_project_file(project_id, conversation_id, request, user, file, 
     return saved
 
 
-@router.put('/files/{file_id}/sheet', summary='Elegir la hoja del XLSX y generar su perfil')
+@router.put('/files/{file_id}/sheet', summary='Compatibilidad: fijar la hoja interna de un XLSX histórico (la interfaz no la usa)')
 async def select_sheet(project_id: UUID, file_id: UUID, body: Rename, request: Request, user: CurrentUser):
+    # Solo por compatibilidad con clientes anteriores: el sistema fija esa hoja interna al subir el libro
+    # y todas las hojas de datos sirven para el análisis sin elegir ninguna.
     await project_for(user, project_id)
     file = await user.store.one('project_files', {'id': str(file_id), 'project_id': str(project_id)})
     return await store_sheet(file, body.title, request, user, project_id)
 
 
 async def store_sheet(file, sheet, request, user, project_id, replace=False):
-    """Escribe la hoja principal con el JWT del usuario. `replace` solo cuando el proyecto no tiene ejecuciones."""
+    """Escribe la hoja interna (`selected_sheet`, compatibilidad) con el JWT del usuario."""
     if file['file_type'] != 'xlsx':
         raise HTTPException(422, 'Solo los libros XLSX permiten seleccionar hojas.')
     # Congelar el perfil usado por planes: otra hoja se adjunta como nueva referencia.
@@ -341,7 +343,7 @@ async def store_sheet(file, sheet, request, user, project_id, replace=False):
 
 
 async def auto_select_sheet(file, request, user, project_id):
-    """Libros pendientes de selección (también históricos): el sistema elige la hoja principal."""
+    """Libros pendientes (también históricos): el sistema fija la hoja interna de compatibilidad."""
     from app.services.workbook import principal_sheet
     metadata = file['metadata']
     if file['file_type'] != 'xlsx' or file['file_role'] != 'dataset' or metadata.get('profile') or not metadata.get('sheet_profiles'):
@@ -403,28 +405,16 @@ async def has_runs(user, project_id):
 
 
 async def workbook_command(conversation, body, files, request, user, project_id):
-    """«usa la hoja X» y «el encabezado está en la fila 3»: interpretación determinista, sin proveedor."""
+    """«el encabezado está en la fila 3»: interpretación determinista, sin proveedor.
+
+    «usa la hoja X» ya no se atiende aquí: no cambia ningún estado global y el turno sigue hacia el
+    asistente, que enfoca sus propuestas en esa hoja (`stage_data.focus_sheets`).
+    """
     from app.services.conversation import static_result
-    from app.services.workbook_context import header_command, sheet_command
+    from app.services.workbook_context import header_command
     if body.action != 'message' or not body.content:
         return None
     stage = conversation['current_stage']
-    if found := sheet_command(body.content, files):
-        file, sheet = found
-        if file['metadata'].get('selected_sheet') == sheet:
-            return static_result(conversation, stage, f'Ya trabajo con «{sheet}» como hoja principal de {file["original_name"]}.')
-        if await has_runs(user, project_id):
-            return static_result(conversation, stage, (
-                f'La hoja principal de {file["original_name"]} queda fija en «{file["metadata"].get("selected_sheet")}» porque '
-                f'el proyecto ya tiene ejecuciones; puedo proponerte análisis sobre «{sheet}» como otra hoja de datos del libro.'))
-        try:
-            updated = await store_sheet(file, sheet, request, user, project_id, replace=True)
-        except HTTPException as exc:
-            return static_result(conversation, stage, f'No pude usar «{sheet}» como hoja principal: {exc.detail}')
-        profile = updated['metadata']['profile']
-        return static_result(conversation, stage, (
-            f'Listo: ahora «{sheet}» es la hoja principal de {file["original_name"]} ({profile["row_count"]} registros y '
-            f'{profile["column_count"]} columnas). Las demás hojas de datos siguen disponibles para los análisis.'))
     if found := header_command(body.content, files):
         file, sheet, row = found
         if file is None:

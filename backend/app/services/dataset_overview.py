@@ -104,8 +104,34 @@ def variable(column, rows):
     return {key: value for key, value in entry.items() if value is not None}
 
 
+def sheet_overviews(file, full=None):
+    """Un resumen por hoja de datos del libro, con la misma estructura que el de una tabla.
+
+    Las primeras `FULL_SHEETS` hojas llevan su resumen completo; el resto, compactado (variables,
+    tipos, rangos y ausencias, sin niveles ni cuartiles). Ninguna hoja es «principal».
+    """
+    from app.services.sheet_roles import roles_for
+    from app.services.workbook_context import FULL_SHEETS
+
+    full = FULL_SHEETS if full is None else full
+    out = []
+    for entry in roles_for(file.get("metadata") or {}):
+        if entry.get("role") != "datos" or entry.get("status") != "available" or not entry.get("profile"):
+            continue
+        overview = dataset_overview(
+            {
+                **file,
+                "metadata": {**file.get("metadata", {}), "selected_sheet": entry["sheet"], "profile": entry["profile"]},
+            }
+        )
+        if len(out) >= full:
+            compact_overview(overview, limit=0)
+        out.append(overview)
+    return out
+
+
 def dataset_overview(file):
-    """Resumen de la hoja seleccionada de un dataset; None si aún no hay hoja perfilada."""
+    """Resumen de una tabla (CSV, JSON u hoja de un libro); None si aún no hay hoja perfilada."""
     metadata = file.get("metadata", {})
     profile = metadata.get("profile")
     if not profile:

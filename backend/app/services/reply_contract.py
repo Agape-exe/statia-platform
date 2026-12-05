@@ -10,9 +10,93 @@ from app.services.conversation_text import normalize
 from app.services.plan_capabilities import LABELS
 
 NON_PLANNING = {"understanding", "methodology", "document"}
+MAX_PROPOSALS = 4
+
+
+class ContractViolation(ValueError):
+    """La respuesta no cumple el contrato. `rules` solo nombra campos y reglas, nunca valores."""
+
+    def __init__(self, rules):
+        self.rules = tuple(rules) or ("respuesta: formato no válido",)
+        super().__init__("; ".join(self.rules))
+
+
+def contract_rules(error, limit=6):
+    """Reglas incumplidas de un ValidationError: ruta del campo y regla, sin el valor recibido."""
+    rules = []
+    for item in error.errors():
+        path = ".".join(str(part) for part in item.get("loc", ()) if not isinstance(part, int)) or "respuesta"
+        ctx = item.get("ctx") or {}
+        kind = item.get("type", "")
+        if kind == "too_long":
+            detail = f"máximo {ctx.get('max_length')} elementos"
+        elif kind == "too_short":
+            detail = f"mínimo {ctx.get('min_length')} elementos"
+        elif kind.startswith("string_too_short"):
+            detail = "texto vacío o demasiado corto"
+        elif kind.startswith("string_too_long"):
+            detail = "texto demasiado largo"
+        elif kind == "missing":
+            detail = "campo obligatorio ausente"
+        elif kind in ("literal_error", "enum"):
+            detail = "valor no permitido"
+        elif kind == "extra_forbidden":
+            detail = "campo no admitido"
+        else:
+            detail = "formato no válido"
+        rules.append(f"{path}: {detail}")
+    return list(dict.fromkeys(rules))[:limit]
+
+
+def plan_violation(rules):
+    if any(rule.startswith("components: máximo") for rule in rules):
+        return (
+            "Un plan admite como máximo cuatro componentes. Para repetir el análisis en varias secciones, hojas "
+            "o vistas, devuelve una propuesta por sección o vista (hasta cuatro por turno)."
+        )
+    return "Incluye todos los campos obligatorios de la propuesta con el formato esperado: " + "; ".join(rules) + "."
+
+
+def contract_correction(rules, previous=None):
+    """Corrección para el proveedor tras una respuesta que no pasó el contrato (solo reglas)."""
+    text = (
+        "La respuesta anterior no cumplió el formato de Statia y no se pudo leer. Reglas incumplidas: "
+        + "; ".join(rules)
+        + ". Recuerda: como máximo cuatro propuestas por turno y cuatro componentes por plan; cada plan usa una "
+        "sola vista de candidate_views; para repetir un análisis en varias secciones, hojas o pares de hojas, "
+        "devuelve una propuesta por sección o vista. Textos obligatorios no vacíos."
+    )
+    return previous + "\n" + text if previous else text
+
+
+def contract_failure_detail(rules, interaction_mode=None):
+    """Mensaje al usuario, sin términos técnicos, cuando la corrección tampoco cumplió el contrato."""
+    if interaction_mode in NON_PLANNING:
+        return (
+            "No pude completar la respuesta: el asistente devolvió dos veces un formato incompleto. "
+            "No se guardó nada; puedes reintentar o reformular la pregunta."
+        )
+    if any(rule.startswith("proposals.components: máximo") for rule in rules):
+        reason = "reunía en una sola propuesta más análisis de los que admite (hasta cuatro)"
+    elif any(rule.startswith("proposals: máximo") for rule in rules):
+        reason = "ofrecía más de cuatro propuestas a la vez"
+    else:
+        reason = "dejaba incompleta la propuesta"
+    return (
+        f"No pude plantear el análisis que pediste: el asistente {reason}, también al corregirlo. "
+        "No se guardó ninguna propuesta. Puedes reintentar o pedirlo por partes, por ejemplo una sección u hoja "
+        "cada vez."
+    )
 
 
 def parse_assistant_reply(text, interaction_mode=None, *, validate_plans_separately=False):
+    try:
+        return _parse(text, interaction_mode, validate_plans_separately=validate_plans_separately)
+    except ValidationError as exc:
+        raise ContractViolation(contract_rules(exc)) from None
+
+
+def _parse(text, interaction_mode=None, *, validate_plans_separately=False):
     data = json.loads(text)
     if isinstance(data, dict):
         # Los avisos operativos pertenecen al servidor; el proveedor ya no los genera.
@@ -40,15 +124,28 @@ def parse_assistant_reply(text, interaction_mode=None, *, validate_plans_separat
         data.update(proposals=[], selected_variables=[], goal_change=False)
     elif validate_plans_separately and isinstance(data, dict):
         raw_plans = data.get("proposals")
-        if isinstance(raw_plans, list) and 1 <= len(raw_plans) <= 4:
-            plans, invalid = [], []
+        if isinstance(raw_plans, list) and raw_plans:
+            # Un plan con un campo fuera de contrato no invalida a los demás: se señala su posición
+            # y la regla incumplida para que la corrección sea concreta. Lo que excede el límite de
+            # propuestas por turno se descarta con su propio motivo.
+            plans, invalid, reasons = [], [], {}
             for index, raw in enumerate(raw_plans):
+                if index >= MAX_PROPOSALS:
+                    invalid.append(index)
+                    reasons[index] = (
+                        "Se admiten como máximo cuatro propuestas por turno.",
+                        "proposals: máximo 4 elementos",
+                    )
+                    continue
                 try:
                     plans.append(Plan.model_validate(raw))
-                except ValidationError:
+                except ValidationError as exc:
                     invalid.append(index)
+                    rules = contract_rules(exc)
+                    reasons[index] = (plan_violation(rules), rules[0] if rules else None)
             result = AssistantReply.model_validate({**data, "proposals": plans})
             result._invalid_plan_positions = tuple(invalid)
+            result._invalid_plan_reasons = reasons
             return result
     return AssistantReply.model_validate(data)
 

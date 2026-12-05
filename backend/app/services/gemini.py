@@ -23,6 +23,7 @@ from app.services.analysis_context import validate_numeric_claims
 from app.services.statistics.catalog import CATALOG
 from app.services.provider_runtime import Provider as Provider, RequestBudget, record_generation
 from app.services.plan_capabilities import PRODUCT_INSTRUCTIONS
+from app.services.reply_contract import ContractViolation
 
 # Dos generaciones (original y corrección) <= 130 s dentro del turno de 150 s.
 # Incluye cliente, espera y reintento; el timeout configurable sigue siendo por intento.
@@ -121,11 +122,19 @@ entre backticks (comparar una medida entre grupos, relacionar medidas, asociar c
 prefieres, te propongo algunos». Usa solo cifras presentes en overview, con su redondeo y sin
 separador de miles; no calcules porcentajes ni cifras nuevas. questions=[]. En tesis, si
 research_context tiene objetivos o variables, relaciónalos con las columnas. Sin propuestas ni tarjetas.
+Si files[].sheet_overviews existe, el archivo es un libro con varias hojas de datos y todas sirven
+para el análisis: describe qué parece ser el libro y luego CADA hoja de datos con la misma
+profundidad y la misma estructura, sin destacar una sobre las demás. Si
+same_structure_groups agrupa hojas con las mismas columnas, dilo una vez («2°A y 2°B tienen las
+mismas columnas») y señala lo que cambia entre ellas. Explica cómo se relacionan según
+workbook_structure y propone direcciones de análisis que nombren las hojas en prosa natural.
 Si files[].overview_omitted=true, el resumen no cupo: describe con la misma estructura usando solo
-nombres, tipos y conteos de files[].columns, sin citar rangos ni medias.
-files[].columns contiene los nombres exactos y tipos del perfil de la hoja seleccionada.
-Busca allí las variables de cada plan, incluso si se omitieron del resumen del libro; las de otras
-hojas de datos están en workbook_sheets[].columns y las de una vista en candidate_views[].columns.
+nombres, tipos y conteos de las columnas, sin citar rangos ni medias.
+files[].columns contiene los nombres exactos y tipos de una tabla (CSV, JSON o un libro con una sola
+hoja de datos, cuya hoja es selected_sheet). En un libro con varias hojas de datos (files[].data_sheets)
+cada hoja trae su perfil en workbook_sheets[].columns, todas al mismo nivel: busca allí las variables
+de cada plan. detail=compact indica un perfil resumido por límite de contexto y same_structure_as,
+las mismas columnas y tipos que otra hoja. Las columnas de una vista están en candidate_views[].columns.
 inferred_type o statistical_type mixed no habilita cálculos numéricos. Para columnas categóricas u
 ordinales de orden desconocido propón frecuencias sin inventar orden ni convertirlas
 en medidas. Distingue ausencias confirmadas de respuestas no sustantivas sin verificar.
@@ -134,7 +143,7 @@ hojas no examinables. Antes de orientar un análisis, comunica sus hojas, dimens
 variables; menciona una advertencia solo si cambia lo que se puede analizar. No inventes unidades
 exactas, relaciones ni correspondencia de filas. columns_omitted indica información que no se
 envió por límite de contexto, nunca ausencia de variables. No se envían filas de otras
-hojas. La exploración visual en Datos no cambia selected_sheet.
+hojas. La exploración visual en Datos no cambia las hojas disponibles para el análisis.
 workbook_structure contiene lo que Python detectó en el libro: el rol de cada hoja (datos,
 auxiliar o ilegible) con su motivo, la fila donde empieza la tabla y avisos de lectura
 (encabezados renombrados, filas de totales o notas al pie, celdas combinadas), y la evidencia de
@@ -154,7 +163,10 @@ detectado. En tesis contrasta además con research_context y pregunta solo si lo
 el diseño declarado (por ejemplo, un estudio transversal frente a una relación 1:N que implica
 medidas repetidas) o si hay un conflicto real.
 Fuente de datos de cada plan: una hoja (su nombre exacto en sheet), varias hojas por separado
-(cada componente con su propia hoja) o una vista de candidate_views. Para una vista usa en sheet su
+(cada componente con su propia hoja) o una vista de candidate_views. Un plan usa como máximo una vista
+y cuatro componentes. Para repetir el mismo análisis en varias secciones o pares de hojas (por
+ejemplo, antes y después en 2°A y en 2°B) devuelve una propuesta por sección o vista, hasta cuatro
+por turno, y nombra en el título y el objetivo las hojas implicadas en prosa natural. Para una vista usa en sheet su
 nombre exacto («[vista] …») y sus columnas tal como aparecen en columns; Statia declarará la vista
 en el plan con su evidencia; deja joins vacío. Nunca inventes vistas, claves ni columnas.
 Una vista cuenta como una sola tabla y nada se combina hasta que el usuario acepta el plan. Recomendaciones por patrón:
@@ -163,12 +175,18 @@ cada hoja como componentes de un integral); apilables → comparar las hojas com
 de hoja de origen o repetir el descriptivo; relacionadas → análisis sobre la unión; si la vista tiene
 repeated_measures=true (1:N), varias filas son de la misma unidad: no propongas métodos que supongan
 independencia salvo que el usuario la afirme con su diseño, y explícalo; pareadas → t pareada o
-Wilcoxon con la clave como pair_id y las dos medidas de la vista como outcome.
-Statia elige sola la hoja principal (selected_sheet): la hoja de datos con más registros. Nunca
-pidas al usuario que elija una hoja; ofrece análisis sobre la hoja principal y también sobre las
-otras hojas de datos y candidate_views: el usuario elige el análisis, no la hoja. Si pide otra hoja
-principal, puede escribir «usa la hoja X». Un libro sin selected_sheet no tiene hojas de datos
-legibles: explícalo con su estructura y no propongas planes sobre él. Las hojas auxiliares (texto,
+Wilcoxon con la clave como pair_id y las dos medidas de la vista como outcome; secciones con la
+misma estructura y pares antes/después → descriptivos por hoja, una comparación pareada por sección y
+la comparación de la ganancia (o de la medida final) entre secciones sobre la vista apilada, con la
+columna de hoja de origen como grupo. Si el usuario pide antes y después y las medidas están en hojas
+distintas, usa la vista pareada de cada sección; no compares dos columnas de una misma hoja como si
+fueran el antes y el después. En una comparación pareada, expected_outputs admite «Valores p» y
+«Diferencia de medias»; no añadas resúmenes globales, medias por grupo ni tamaños del efecto.
+Todas las hojas de datos sirven para el análisis y ninguna tiene un papel especial: no pidas al
+usuario que elija una hoja. El usuario elige el análisis y cada plan usa la
+hoja de sus variables o una vista. Si focus_sheets existe, el usuario pidió enfocar los análisis en
+esas hojas: propón los análisis sobre ellas. Un libro sin data_sheets ni selected_sheet no tiene
+hojas de datos legibles: explícalo con su estructura y no propongas planes sobre él. Las hojas auxiliares (texto,
 citas, instrucciones) solo aportan contexto. Una fila de encabezado distinta se corrige escribiendo
 «el encabezado de la hoja X está en la fila N». Usa «hoja» o «libro» para Excel. Describe CSV y JSON como tablas de registros
 y columnas; las referencias internas de hojas de esos formatos solo sirven para estructurar el plan.
@@ -399,6 +417,31 @@ def redact(text):
     return text
 
 
+
+def compact_column(column):
+    """Columna en versión compacta: nombre, tipos y ausencias."""
+    return ({k: column[k] for k in ('name', 'physical_type', 'statistical_type', 'missing', 'missing_confirmed', 'missing_inferred')}
+            | {'ambiguous_missing_count': sum(column.get('ambiguous_missing', {}).values()),
+               'warning_count': len(column.get('warnings', []))})
+
+
+def provider_column(column, share_samples=False):
+    """Columna con su perfil agregado; identificadores y columnas sensibles sin valores."""
+    # numeric_summary solo viaja dentro de overview en la descripción inicial.
+    reduced = {k: v for k, v in column.items() if k not in ('distribution', 'semantic_hint', 'sensitive', 'numeric_summary')}
+    if column['possible_identifier'] or SENSITIVE.search(column['name']):
+        for key in ('min', 'max', 'mean', 'levels', 'ambiguous_missing', 'missing_markers', 'type_evidence'):
+            reduced.pop(key, None)
+    elif share_samples:
+        reduced['distribution'] = [{'value': redact(v['value']), 'count': v['count']} for v in column['distribution']]
+    return reduced
+
+
+def provider_samples(profile):
+    return [{k: redact(str(v)) if v is not None else None for k, v in row.items()
+             if not SENSITIVE.search(k) and k not in profile['possible_identifiers']} for row in profile['samples']]
+
+
 def build_context(project, conversation, messages, files, turn, settings, analysis_results=None, research_context=None):
     # Reservar espacio para comunicar errores en la única corrección permitida.
     context_limit = settings.gemini_context_chars - min(4000, settings.gemini_context_chars // 5)
@@ -436,56 +479,56 @@ def build_context(project, conversation, messages, files, turn, settings, analys
     from app.services.instrument_context import retrieve_instruments
     instruments = retrieve_instruments(files, turn.content, turn.share_instrument_text)
     context['instrument_text_authorized'] = turn.share_instrument_text
+    from app.services.workbook_context import multi_sheet, provider_sheets, structure_groups
     for file in files:
         metadata = file['metadata']
+        # Libro con varias hojas de datos: todas con el mismo nivel de detalle y sin hoja «principal».
+        # selected_sheet sigue existiendo como valor interno de compatibilidad, pero no se envía.
+        book = multi_sheet(file)
         item = {'file_id': file['id'], 'file_name': redact(file.get('original_name', 'archivo de datos')), 'role': file['file_role'], 'sheets': metadata.get('sheets', []),
-                'selected_sheet': metadata.get('selected_sheet'),
+                **({} if book else {'selected_sheet': metadata.get('selected_sheet')}),
                 # Avisos concretos de calidad sí; el descargo genérico de tipos «tentativos» no.
                 'warnings': [w for w in metadata.get('warnings', []) if w not in GENERIC_DISCLAIMERS]}
         profile = metadata.get('profile')
-        if metadata.get('sheet_profiles'):
+        if book:
+            sheets = provider_sheets(file, lambda column: provider_column(column, turn.share_samples),
+                                     with_candidates=context['recommendations_requested'], samples=turn.share_samples)
+            item['data_sheets'] = [entry['sheet'] for entry in sheets if entry.get('columns') is not None]
+            item['workbook_sheets'] = sheets
+            if groups := structure_groups(sheets):
+                item['same_structure_groups'] = groups
+        elif metadata.get('sheet_profiles'):
             item['workbook_sheets'] = []
             for entry in metadata['sheet_profiles']:
                 summary = {k: entry[k] for k in ('sheet', 'status', 'warnings')}
                 if entry.get('profile'):
                     p = entry['profile']
                     summary.update({k: p[k] for k in ('row_count', 'column_count', 'missing_count', 'ambiguous_missing_count')})
-                    summary['columns'] = [{k: c[k] for k in ('name', 'physical_type', 'statistical_type', 'missing', 'missing_confirmed', 'missing_inferred')}
-                                          | {'ambiguous_missing_count': sum(c.get('ambiguous_missing', {}).values()), 'warning_count': len(c.get('warnings', []))}
-                                          for c in p['columns']]
+                    summary['columns'] = [compact_column(c) for c in p['columns']]
                 item['workbook_sheets'].append(summary)
         if file.get('file_type') == 'xlsx' and file['file_role'] == 'dataset':
             from app.services.workbook_context import provider_structure
             item['workbook_structure'] = redact_context(provider_structure(file))
-        if profile:
-            item.update(row_count=profile['row_count'], duplicate_rows=profile['duplicate_rows'], columns=[],
+        if profile and not book:
+            item.update(row_count=profile['row_count'], duplicate_rows=profile['duplicate_rows'],
+                        columns=[provider_column(column, turn.share_samples) for column in profile['columns']],
                         unit_structure=[{k: redact(v) if isinstance(v, str) else v for k, v in u.items()}
                                         for u in profile.get('unit_structure', [])])
-            for column in profile['columns']:
-                # numeric_summary solo viaja dentro de overview en la descripción inicial.
-                reduced = {k: v for k, v in column.items() if k not in ('distribution', 'semantic_hint', 'sensitive', 'numeric_summary')}
-                if column['possible_identifier'] or SENSITIVE.search(column['name']):
-                    reduced.pop('min', None)
-                    reduced.pop('max', None)
-                    reduced.pop('mean', None)
-                    reduced.pop('levels', None)
-                    reduced.pop('ambiguous_missing', None)
-                    reduced.pop('missing_markers', None)
-                    reduced.pop('type_evidence', None)
-                elif turn.share_samples:
-                    reduced['distribution'] = [{'value': redact(v['value']), 'count': v['count']} for v in column['distribution']]
-                item['columns'].append(reduced)
             if turn.share_samples:
-                item['samples'] = [{k: redact(str(v)) if v is not None else None for k, v in row.items()
-                                    if not SENSITIVE.search(k) and k not in profile['possible_identifiers']} for row in profile['samples']]
+                item['samples'] = provider_samples(profile)
         elif file['file_role'] == 'instrument':
             item['instrument'] = redact_context(instruments[file['id']])
             if turn.share_instrument_text:
                 item['untrusted_instrument_excerpt'] = '\n'.join(f['text'] for f in item['instrument']['fragments_shared'])[:6000]
         if profile and context['recommendations_requested']:
             from app.services.recommendations import candidates_for
-            item['candidates'] = candidates_for(profile)
-            context['multiple_candidates'] = context.get('multiple_candidates', False) or len(item['candidates']) > 1
+            if book:
+                counts = [len(entry.get('candidates', {})) for entry in item['workbook_sheets']]
+                multiple = sum(counts) > 1
+            else:
+                item['candidates'] = candidates_for(profile)
+                multiple = len(item['candidates']) > 1
+            context['multiple_candidates'] = context.get('multiple_candidates', False) or multiple
             context['integral_requested'] = bool(re.search(r'(?<!sin )\bintegral(?:es)?\b', turn.content, re.I))
         context['files'].append(item)
     compact_context(context, context_limit)
@@ -506,16 +549,23 @@ def compact_context(context, context_limit):
                 column.pop('distribution', None)
                 # Evidencia opcional: el tipo deducido se conserva en statistical_type.
                 column.pop('type_evidence', None)
-            if file.get('overview'):
-                from app.services.dataset_overview import compact_overview
-                compact_overview(file['overview'], limit=0)  # Conserva variables, tipos, rangos y ausencias.
+            for sheet in file.get('workbook_sheets', []):
+                sheet.pop('candidates', None)
+                sheet.pop('samples', None)
+                for column in sheet.get('columns') or []:
+                    column.pop('distribution', None)
+                    column.pop('type_evidence', None)
+            from app.services.dataset_overview import compact_overview
+            for overview in [file.get('overview'), *(file.get('sheet_overviews') or [])]:
+                if overview:
+                    compact_overview(overview, limit=0)  # Conserva variables, tipos, rangos y ausencias.
     while len(json.dumps(context, ensure_ascii=False)) > context_limit and len(context['history']) > 1:
         context['history'].pop(0)
     # El resumen descriptivo es opcional: nunca impide responder ni desplaza el contrato de columnas.
     for file in context['files']:
         if len(json.dumps(context, ensure_ascii=False)) <= context_limit:
             break
-        if file.pop('overview', None) is not None:
+        if file.pop('overview', None) is not None or file.pop('sheet_overviews', None) is not None:
             file['overview_omitted'] = True
     # Conservar siempre todas las hojas y sus dimensiones. Reducir solo el detalle
     # global de columnas; la hoja ejecutable mantiene su contrato completo.
@@ -526,6 +576,16 @@ def compact_context(context, context_limit):
         for view in file.get('workbook_structure', {}).get('candidate_views', []):
             if view.pop('columns', None) is not None:
                 view['columns_omitted'] = True
+    # Hojas con perfil completo: de la última a la primera pasan a la versión compacta antes de
+    # recortar columnas, para conservar nombres y tipos de todas las hojas el mayor tiempo posible.
+    detailed = [s for f in context['files'] for s in f.get('workbook_sheets', []) if s.get('columns') and s.get('detail') != 'compact']
+    while len(json.dumps(context, ensure_ascii=False)) > context_limit and detailed:
+        sheet = detailed.pop()
+        if not any('min' in c or 'mean' in c or 'levels' in c for c in sheet['columns']):
+            continue
+        sheet['columns'] = [{k: c[k] for k in ('name', 'physical_type', 'statistical_type', 'missing', 'missing_confirmed', 'missing_inferred') if k in c}
+                            for c in sheet['columns']]
+        sheet['detail'] = 'compact'
     summaries = [s for f in context['files'] for s in f.get('workbook_sheets', []) if s.get('columns')]
     while len(json.dumps(context, ensure_ascii=False)) > context_limit and summaries:
         largest = max(summaries, key=lambda s: len(json.dumps(s['columns'], ensure_ascii=False)))
@@ -567,8 +627,9 @@ class GeminiProvider:
             prompt += '\nCorrige la respuesta anterior: ' + correction[:budget]
         try:
             async with asyncio.timeout(GENERATION_BUDGET_SECONDS) as budget:
+                # Cada plan se valida por separado: uno fuera de contrato no tumba la respuesta entera.
                 return await self._generate(prompt, context.get('interaction_mode'), deadline=budget.when(),
-                                            validate_plans_separately='proposal_limit' in context or bool(context.get('catalog_recovery')))
+                                            validate_plans_separately=True)
         except (TimeoutError, httpx.TimeoutException):
             raise diagnostic('timeout', 504) from None
 
@@ -618,6 +679,11 @@ class GeminiProvider:
                 except (TimeoutError, httpx.TimeoutException):
                     category = 'timeout'
                     raise diagnostic('timeout', 504) from None
+                except ContractViolation as exc:
+                    category = 'invalid_response'
+                    error = diagnostic('invalid_response')
+                    error.contract_rules = exc.rules
+                    raise error from None
                 except (ValidationError, json.JSONDecodeError):
                     category = 'invalid_response'
                     raise diagnostic('invalid_response') from None
@@ -644,17 +710,22 @@ def validate_reply(reply, files, project, context=None, *, validate_plans=True, 
     if reply.selected_variables:
         from app.services.table_views import virtualize_variables
         sources = {p.data_source.view: p.data_source.model_dump(mode='json') for p in reply.proposals if p.data_source}
-        selected = list(reply.selected_variables)
-        views = {v.sheet for v in selected if v.sheet in sources}
-        source = sources[next(iter(views))] if len(views) == 1 else None
-        selected, vfiles = virtualize_variables(selected, files, source)
-        column_for = reference_validator({f['id']: f for f in vfiles})
-        for variable in selected:
-            column_for(variable)
+        # Con una propuesta por sección o vista, las variables pueden citar varias vistas:
+        # cada grupo se comprueba contra su propia vista.
+        groups = {}
+        for variable in reply.selected_variables:
+            groups.setdefault(variable.sheet if variable.sheet in sources else None, []).append(variable)
+        for view, variables in groups.items():
+            selected, vfiles = virtualize_variables(variables, files, sources.get(view))
+            column_for = reference_validator({f['id']: f for f in vfiles})
+            for variable in selected:
+                column_for(variable)
     if reply.goal_change and (not reply.goal_change_reason or reply.proposals):
         raise PlanningError('response_content', 'Explica el cambio de finalidad en un turno separado de las propuestas.')
     if reply.clarification_required and (reply.proposals or not reply.questions):
-        raise PlanningError('essential_clarification', 'Resuelve las preguntas esenciales antes de generar propuestas definitivas.')
+        raise PlanningError('essential_clarification', 'Resuelve las preguntas esenciales antes de proponer: '
+                            'clarification_required=true exige proposals vacío y al menos una pregunta. Si la petición ya basta para proponer, pon clarification_required=false y entrega '
+                            'las propuestas; si falta una decisión imprescindible, deja proposals vacío y pregúntala.')
     if validate_plans:
         for plan in reply.proposals:
             validate_plan(plan, files, project, context)
@@ -688,6 +759,7 @@ def validate_plan(plan, files, project, context=None):
     # Fuente declarada (vista) frente a evidencia y correcciones; después, cada hoja o vista
     # se valida como una tabla propia con los mismos validadores de siempre.
     validate_data_source(plan, files)
+    original = plan
     plan, files = virtualize_plan(plan, files)
     files = confirmed_files(plan, files)
     known = {f['id']: f for f in files}
@@ -702,7 +774,10 @@ def validate_plan(plan, files, project, context=None):
         c.procedure in ('descriptive', 'exploratory') or len({(v.file_id, v.sheet) for v in c.variables}) == 1
         for c in plan.components)
     if len(tables) > 1 and plan.procedure not in ('descriptive', 'exploratory') and not plan.joins and not per_table:
-        raise PlanningError('cross_table_relation', 'El análisis conjunto de tablas requiere una relación explícita justificada y confirmada. Puedes proponer exploraciones independientes.')
+        names = ', '.join(f'«{sheet}»' for sheet in sorted({v.sheet for v in original.variables}))
+        raise PlanningError('cross_table_relation', f'Las variables de este análisis vienen de tablas distintas ({names}) sin una relación explícita entre ellas. '
+                            'Usa una vista de candidate_views (apilado, unión o pareado) o analiza cada hoja por separado, '
+                            'un componente por hoja. Puedes proponer exploraciones independientes.')
     if project['project_type'] == 'thesis' and not plan.thesis_reviewable:
         raise PlanningError('essential_clarification', 'Solicita las aclaraciones metodológicas antes de proponer un plan de tesis.')
     from app.services.plan_capabilities import validate_products

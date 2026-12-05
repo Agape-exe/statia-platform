@@ -1,5 +1,6 @@
 import type { ProjectFile } from '../types/chat'
 import { instrumentReading } from '../lib/instrument'
+import { dataSheets, workbookSummary } from '../lib/workbook'
 import { statisticalTypeLabel } from '../lib/chat-text'
 
 const physical: Record<string, string> = {
@@ -58,11 +59,14 @@ export function DatasetCard({
         <span className="muted">
           {file.file_role === 'instrument'
             ? `Instrumento ${file.file_type.toUpperCase()}`
-            : profile
-              ? `${profile.row_count} filas · ${profile.column_count} columnas`
-              : file.metadata.needs_sheet_selection && file.file_type === 'xlsx'
-                ? 'Sin hojas de datos legibles'
-                : 'Perfil no disponible'}
+            : file.file_type === 'xlsx' && dataSheets(file).length > 1
+              ? workbookSummary(file)
+              : profile
+                ? `${profile.row_count} filas · ${profile.column_count} columnas`
+                : file.metadata.needs_sheet_selection &&
+                    file.file_type === 'xlsx'
+                  ? 'Sin hojas de datos legibles'
+                  : 'Perfil no disponible'}
         </span>
         {file.file_role === 'instrument' && (
           <span className="file-status">
@@ -78,8 +82,8 @@ export function DatasetCard({
         </button>
         <p className="muted">
           {size(file)}
-          {file.file_type === 'xlsx' && file.metadata.selected_sheet
-            ? ` · Hoja: ${file.metadata.selected_sheet}`
+          {file.file_type === 'xlsx' && file.metadata.sheets.length
+            ? ` · ${workbookSummary(file)}`
             : file.metadata.pages
               ? ` · ${file.metadata.pages} ${file.metadata.pages === 1 ? 'página' : 'páginas'}`
               : ` · ${file.file_type.toUpperCase()}`}

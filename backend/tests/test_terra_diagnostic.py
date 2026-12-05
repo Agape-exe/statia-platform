@@ -29,6 +29,18 @@ def isolate_private_evidence(monkeypatch, tmp_path):
     monkeypatch.setattr(diagnostic, "protect_evidence_directory", lambda _: None)
 
 
+def restore_sheet_description(node):
+    """Descripción histórica de `sheet` en el transporte, para auditar llamadas ya observadas."""
+    if isinstance(node, dict):
+        if node.get("description") == "Hoja de datos o vista, exactamente como aparece en el contexto.":
+            node["description"] = "Hoja seleccionada, exactamente como aparece en el contexto."
+        for value in node.values():
+            restore_sheet_description(value)
+    elif isinstance(node, list):
+        for value in node:
+            restore_sheet_description(value)
+
+
 def variable(column, role="outcome"):
     return {"file_id": diagnostic.FILE_ID, "sheet": "tabla", "column": column, "role": role}
 
@@ -566,6 +578,8 @@ def test_saved_live_plans_preserve_evidence_and_unverified_outputs_require_scope
     historic["properties"]["warnings"] = {"type": "array", "items": {"type": "string"}}
     required = historic["required"]
     required.insert(required.index("proposals") + 1, "warnings")
+    # La descripción de `sheet` ya no habla de una hoja «seleccionada» (todas las hojas sirven).
+    restore_sheet_description(historic)
     case.schema = historic
     assert diagnostic.digest(diagnostic.payload(case, metrics["model"])) == metrics["payload_sha256"]
     # Solo adaptar nombres de campos persistidos a Plan. No fabricar los campos

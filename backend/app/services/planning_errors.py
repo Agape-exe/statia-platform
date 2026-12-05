@@ -66,6 +66,8 @@ class PlanningIssue:
     category: str
     message: str
     plan_index: int | None = None
+    # Regla incumplida (ruta del campo y tipo), sin valores del usuario ni del proveedor.
+    rule: str | None = None
 
     @classmethod
     def from_error(cls, error, plan_index=None):
@@ -78,5 +80,5 @@ class PlanningIssue:
 
 def log_issues(issues, attempt):
     for issue in issues:
-        logging.getLogger(__name__).warning('Planning validation attempt=%d plan_index=%s category=%s',
-                                            attempt, issue.plan_index, issue.category)
+        logging.getLogger(__name__).warning('Planning validation attempt=%d plan_index=%s category=%s rule=%s',
+                                            attempt, issue.plan_index, issue.category, issue.rule or '-')

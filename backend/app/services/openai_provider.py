@@ -11,6 +11,7 @@ from app.services.gemini import SYSTEM
 from app.services.gemini_schema import reply_schema
 from app.services.plan_capabilities import PRODUCT_INSTRUCTIONS
 from app.services.provider_runtime import RequestBudget, record_generation
+from app.services.reply_contract import ContractViolation
 
 MODEL = "gpt-6.1-terra"
 URL = "https://api.openai.com/v1/responses"
@@ -170,11 +171,8 @@ class OpenAIProvider:
                         "cached_input_tokens": (raw.get("input_tokens_details") or {}).get("cached_tokens"),
                         "reasoning_tokens": (raw.get("output_tokens_details") or {}).get("reasoning_tokens"),
                     }
-                reply = parse_reply(
-                    data,
-                    context.get("interaction_mode"),
-                    validate_plans_separately="proposal_limit" in context or bool(context.get("catalog_recovery")),
-                )
+                # Cada plan se valida por separado: uno fuera de contrato no tumba la respuesta entera.
+                reply = parse_reply(data, context.get("interaction_mode"), validate_plans_separately=True)
             category = "completed"
             return reply
         except (TimeoutError, httpx.TimeoutException):
@@ -183,6 +181,12 @@ class OpenAIProvider:
         except httpx.HTTPError:
             category = "connectivity"
             raise diagnostic(category) from None
+        except ContractViolation as exc:
+            category = "invalid_response"
+            error = diagnostic(category)
+            # Solo rutas de campos y reglas: permiten una corrección concreta sin exponer valores.
+            error.contract_rules = exc.rules
+            raise error from None
         except (ValueError, ValidationError, TypeError, AttributeError):
             category = "invalid_response"
             raise diagnostic(category) from None

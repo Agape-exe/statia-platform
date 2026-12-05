@@ -204,6 +204,8 @@ class Plan(StrictModel):
 
 class AssistantReply(StrictModel):
     _invalid_plan_positions: tuple[int, ...] = PrivateAttr(default=())
+    # Motivo por posición (regla incumplida, sin valores del proveedor) para la corrección.
+    _invalid_plan_reasons: dict[int, tuple[str, str | None]] = PrivateAttr(default_factory=dict)
 
     response: str = Field(min_length=1, max_length=12000)
     suggested_stage: Literal['understanding', 'clarification', 'goal', 'proposal']
