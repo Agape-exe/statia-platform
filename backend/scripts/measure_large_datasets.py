@@ -26,12 +26,15 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from app.core.config import Settings  # noqa: E402
 from app.services.analysis_worker import kill_process_tree  # noqa: E402
 from app.services.columnar import file_sha256, new_workdir, remove_tree  # noqa: E402
-from app.services.data_preview import preview_table  # noqa: E402
 from app.services.execution_preparation import LIMIT_NAMES  # noqa: E402
 from app.services.ingestion_worker import limits  # noqa: E402
 
 SCENARIOS = {
     "100k": {"rows": 100_000, "wide": 0},
+    # Calibración de MAX_EXECUTION_CELLS (4 columnas usadas): 150 000 filas = 600 000 celdas, el
+    # tope; 200 000 filas = 800 000 celdas, el máximo anterior, que en Linux roza la barrera de 320 MiB.
+    "150k": {"rows": 150_000, "wide": 0},
+    "200k": {"rows": 200_000, "wide": 0},
     "1m": {"rows": 1_000_000, "wide": 0},
     "wide": {"rows": 5_000, "wide": 600},
 }
@@ -170,9 +173,19 @@ async def measure(name, rows, wide):
             return {"escenario": name, "error": ingestion["error"]}
         table = ingestion["tables"][0]
         profile = ingestion["metadata"]["profile"]
-        started = time.perf_counter()
-        page = preview_table(table["path"], settings, max(0, rows - 50), 50, "tabla")
-        preview = time.perf_counter() - started
+        # «Ver datos» corre en un proceso hijo, como en la API: el tiempo incluye su arranque.
+        page, preview, preview_peak, _ = await run_child(
+            "app.services.table_worker",
+            {
+                "table": {"path": table["path"]},
+                "file_type": "csv",
+                "sheet": "tabla",
+                "offset": max(0, rows - 50),
+                "limit": 50,
+                "limits": limits(settings),
+            },
+            settings.ingest_timeout_seconds,
+        )
         fid = str(uuid4())
         job = execution_job(
             fid,
@@ -197,6 +210,7 @@ async def measure(name, rows, wide):
             "perfil_json_kib": round(len(json.dumps(ingestion["metadata"], ensure_ascii=False)) / 1024, 1),
             "ver_datos_ultima_pagina_s": round(preview, 3),
             "ver_datos_filas": len(page["rows"]),
+            "ver_datos_pico_hijo_mib": mib(preview_peak),
             "ejecucion": status,
             "ejecucion_s": round(run_seconds, 1),
             "ejecucion_pico_hijo_mib": mib(run_child_peak),
