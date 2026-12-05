@@ -72,25 +72,27 @@ def test_pending_book_is_resolved_on_its_next_turn(local):
     stored["metadata"].update(selected_sheet=None, needs_sheet_selection=True)
     provider.replies = [reply(response="El libro tiene pacientes y mediciones.")]
     assert turn(client, path, action="files_ready").status_code == 200
+    # La hoja interna se fija por compatibilidad, pero el proveedor ve todas las hojas por igual.
     assert stored["metadata"]["selected_sheet"] == "Mediciones" and stored["metadata"]["profile"]
-    assert provider.contexts[0][0]["files"][0]["selected_sheet"] == "Mediciones"
+    sent = provider.contexts[0][0]["files"][0]
+    assert "selected_sheet" not in sent and sent["data_sheets"] == ["Pacientes", "Mediciones"]
 
 
-def test_user_changes_principal_sheet_by_text_until_there_are_runs(local):
+def test_use_sheet_focuses_proposals_without_changing_global_state(local):
     client, store, provider = local
     path = new(client, store)
     turn(client, path, action="instrument_no")
     file = upload(client, path, "libro.xlsx", wf.independent())
     stored = next(f for f in store.data["project_files"] if f["id"] == file["id"])
-    assert stored["metadata"]["selected_sheet"] == "Inventario"
+    before = stored["metadata"]["selected_sheet"]
+    provider.replies = [reply(response="Puedo proponerte análisis sobre `temperatura` y `lluvia_mm` en Clima.")] * 2
     assert turn(client, path, content="Usa la hoja Clima como principal.").status_code == 200
-    assert stored["metadata"]["selected_sheet"] == "Clima"
-    assert stored["metadata"]["profile"]["columns"][0]["name"] == "fecha_registro"
-    assert "Listo" in last_message(client, path) and not provider.contexts
+    # No cambia ningún estado global: el turno llega al asistente con la hoja enfocada.
+    assert stored["metadata"]["selected_sheet"] == before
+    assert provider.contexts[-1][0]["focus_sheets"] == [{"file_id": file["id"], "sheet": "Clima"}]
     store.data.setdefault("analysis_runs", []).append({"id": str(uuid4()), "project_id": store.project_id})
-    assert turn(client, path, content="usa la hoja Inventario").status_code == 200
-    assert stored["metadata"]["selected_sheet"] == "Clima"
-    assert "ejecuciones" in last_message(client, path) and not provider.contexts
+    assert turn(client, path, content="enfócate en la hoja Clima").status_code == 200
+    assert stored["metadata"]["selected_sheet"] == before and len(provider.contexts) == 2
 
 
 def test_header_row_corrected_by_text_without_provider(local):
