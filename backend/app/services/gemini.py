@@ -372,7 +372,11 @@ propia, justo donde el lector debe verlos: {{tabla:N}} y {{grafico:N}}, usando e
 tables y charts. Statia inserta la tabla o la figura real con las cifras del motor: nunca copies
 tablas en Markdown ni imágenes, no inventes marcadores y no repitas ninguno. Los marcadores no
 sustituyen la explicación: comenta cada tabla y cada gráfico en prosa y no encadenes marcadores
-sin texto que los explique. Redondea las cifras como un analista (2 a 4 decimales). Inserta cada gráfico
+sin texto que los explique. Una tabla larga trae category_summary en lugar de filas: cita sus
+categorías más frecuentes con su frecuencia y porcentaje, cuántas categorías hay (categories_total)
+y qué porcentaje agrupan las no listadas (other_percent); el usuario ve la tabla completa en su
+marcador. Nunca digas que no tienes acceso a los resultados o que sus filas no están en tu
+contexto: explica lo disponible. Redondea las cifras como un analista (2 a 4 decimales). Inserta cada gráfico
 de esta parte exactamente una vez y comenta lo que muestra con su descriptor; inserta al menos una
 tabla de cada componente calculado. Integra en la prosa solo los supuestos y advertencias que
 cambian la interpretación, en lenguaje llano y donde importan; menciona con naturalidad los
