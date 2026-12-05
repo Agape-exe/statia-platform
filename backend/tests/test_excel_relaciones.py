@@ -218,8 +218,8 @@ def test_dictionary_and_instruction_sheets_are_auxiliary_with_reason():
     assert roles["Datos"] == ("datos", None)
     assert roles["Diccionario"] == ("auxiliar", "diccionario")
     assert roles["Instrucciones"][0] == "auxiliar"
-    # La selección sigue siendo del usuario (como antes): los roles orientan, no eligen por él.
-    assert file["metadata"]["needs_sheet_selection"] is True
+    # Las auxiliares no cuentan: la única hoja de datos se elige sola.
+    assert file["metadata"]["selected_sheet"] == "Datos" and file["metadata"]["needs_sheet_selection"] is False
     assert all(e["role_reason"] for e in entries(file).values())
 
 
@@ -378,7 +378,10 @@ def test_server_binds_data_source_and_validates_view_plan():
 def test_view_requires_selected_sheet_like_any_analysis():
     data = wf.relational()
     file = structured(book_file(data), data)
-    assert file["metadata"]["needs_sheet_selection"]
+    # Conversaciones históricas con un libro aún sin hoja principal (antes de resolverse en su turno).
+    for key in ("profile", "layout"):
+        file["metadata"].pop(key, None)
+    file["metadata"].update(selected_sheet=None, needs_sheet_selection=True)
     source, plan = view_plan(file, ["presion_sistolica"])
     plan["data_source"] = source
     with pytest.raises(PlanningError, match="no seleccionada"):

@@ -171,6 +171,8 @@ async def send_turn(project_id: UUID, conversation_id: UUID, body: Turn, user: C
         # descargar originales. Ampliar perfiles legados solo al comprender.
         if body.action == 'files_ready' or conversation['current_stage'] in ('upload_dataset', 'understanding', 'goal'):
             files = [await with_workbook(file, request, user) for file in files]
+        # Libros aún sin hoja principal (incluidos los pendientes de versiones anteriores): la elige el sistema.
+        files = [await auto_select_sheet(file, request, user, project_id) for file in files]
         project = await project_for(user, project_id)
         # Tiempo total menor que la concesión durable de 180 segundos.
         async with asyncio.timeout(150):
@@ -312,19 +314,45 @@ async def upload_project_file(project_id, conversation_id, request, user, file, 
 async def select_sheet(project_id: UUID, file_id: UUID, body: Rename, request: Request, user: CurrentUser):
     await project_for(user, project_id)
     file = await user.store.one('project_files', {'id': str(file_id), 'project_id': str(project_id)})
+    return await store_sheet(file, body.title, request, user, project_id)
+
+
+async def store_sheet(file, sheet, request, user, project_id, replace=False):
+    """Escribe la hoja principal con el JWT del usuario. `replace` solo cuando el proyecto no tiene ejecuciones."""
     if file['file_type'] != 'xlsx':
         raise HTTPException(422, 'Solo los libros XLSX permiten seleccionar hojas.')
     # Congelar el perfil usado por planes: otra hoja se adjunta como nueva referencia.
-    if file['metadata'].get('profile'):
+    if file['metadata'].get('profile') and not replace:
         raise HTTPException(409, 'La hoja ya fue perfilada. Adjunta el libro de nuevo para trabajar con otra hoja sin alterar planes previos.')
     from app.services.workbook import select_profile
     file = await with_workbook(file, request, user)
     async with request.app.state.profile_lock:
-        current = await user.store.one('project_files', {'id': str(file_id), 'project_id': str(project_id)})
-        if current['metadata'].get('profile'):
+        current = await user.store.one('project_files', {'id': file['id'], 'project_id': str(project_id)})
+        if current['metadata'].get('profile') and not replace:
             raise HTTPException(409, 'La hoja ya fue perfilada. Adjunta el libro de nuevo sin alterar planes previos.')
-        metadata = select_profile({**file['metadata'], **current['metadata']}, body.title)
-        return (await user.store.update('project_files', {'id': str(file_id)}, {'metadata': metadata}))[0]
+        metadata = {**file['metadata'], **current['metadata']}
+        if replace:
+            metadata.pop('layout', None)
+        metadata = select_profile(metadata, sheet)
+        return (await user.store.update('project_files', {'id': file['id']}, {'metadata': metadata}))[0]
+
+
+async def auto_select_sheet(file, request, user, project_id):
+    """Libros pendientes de selección (también históricos): el sistema elige la hoja principal."""
+    from app.services.workbook import principal_sheet
+    metadata = file['metadata']
+    if file['file_type'] != 'xlsx' or file['file_role'] != 'dataset' or metadata.get('profile') or not metadata.get('sheet_profiles'):
+        return file
+    sheet = principal_sheet(metadata['sheet_profiles'])
+    if sheet is None:
+        return file
+    try:
+        return await store_sheet(file, sheet, request, user, project_id)
+    except HTTPException as exc:
+        if exc.status_code != 409:
+            raise
+        # Otra petición ya la eligió: usar la selección guardada.
+        return await user.store.one('project_files', {'id': file['id'], 'project_id': str(project_id)})
 
 
 @router.put('/files/{file_id}/sheets/{sheet}/header', summary='Corregir la fila de encabezado de una hoja no congelada')

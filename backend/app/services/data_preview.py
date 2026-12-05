@@ -42,7 +42,7 @@ def preview_rows(file, data, settings, offset, limit, sheet=None):
         sheet = sheet if sheet is not None else file["metadata"].get("selected_sheet")
         if kind == "xlsx":
             if not sheet:
-                invalid("Selecciona una hoja del XLSX en el asistente antes de ver sus datos.")
+                invalid("Este libro no tiene una hoja de datos legible para mostrar.")
             validate_archive(data, settings)
             book = load_workbook(io.BytesIO(data), read_only=True, data_only=False, keep_links=False)
             if len(book.sheetnames) > 30:

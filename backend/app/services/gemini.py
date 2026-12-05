@@ -164,9 +164,13 @@ de hoja de origen o repetir el descriptivo; relacionadas → análisis sobre la 
 repeated_measures=true (1:N), varias filas son de la misma unidad: no propongas métodos que supongan
 independencia salvo que el usuario la afirme con su diseño, y explícalo; pareadas → t pareada o
 Wilcoxon con la clave como pair_id y las dos medidas de la vista como outcome.
-Si un libro aún no tiene selected_sheet, no propongas planes sobre él: describe su estructura y
-explica que al elegir la hoja principal podrás usar también sus otras hojas de datos y
-candidate_views. Usa «hoja» o «libro» para Excel. Describe CSV y JSON como tablas de registros
+Statia elige sola la hoja principal (selected_sheet): la hoja de datos con más registros. Nunca
+pidas al usuario que elija una hoja; ofrece análisis sobre la hoja principal y también sobre las
+otras hojas de datos y candidate_views: el usuario elige el análisis, no la hoja. Si pide otra hoja
+principal, puede escribir «usa la hoja X». Un libro sin selected_sheet no tiene hojas de datos
+legibles: explícalo con su estructura y no propongas planes sobre él. Las hojas auxiliares (texto,
+citas, instrucciones) solo aportan contexto. Una fila de encabezado distinta se corrige escribiendo
+«el encabezado de la hoja X está en la fila N». Usa «hoja» o «libro» para Excel. Describe CSV y JSON como tablas de registros
 y columnas; las referencias internas de hojas de esos formatos solo sirven para estructurar el plan.
 Las propuestas con varios archivos distintos deben declarar si son análisis independientes; no hay
 uniones entre archivos. No afirmar que una relación fue confirmada sin evidencia de Python o del usuario.

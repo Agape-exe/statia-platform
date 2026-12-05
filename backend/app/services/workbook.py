@@ -42,6 +42,27 @@ def stored_layout(metadata, sheet):
     return (entry or {}).get("layout")
 
 
+def principal_sheet(entries):
+    """Hoja principal elegida por el sistema, sin preguntar al usuario.
+
+    Regla determinista: entre las hojas de datos legibles (las auxiliares e ilegibles no cuentan)
+    se elige la que tiene más registros; ante un empate, la que aparece antes en el libro.
+    Con una sola hoja de datos es esa. Sin hojas de datos devuelve None. Las demás hojas de datos
+    siguen disponibles para los planes (por hoja, apiladas o en vistas).
+    """
+    from app.services.sheet_roles import roles_for
+
+    candidates = [
+        e
+        for e in roles_for({"sheet_profiles": entries})
+        if e.get("role") == "datos" and e.get("status") == "available" and e.get("profile")
+    ]
+    if not candidates:
+        return None
+    best = max(candidates, key=lambda e: (e["profile"]["row_count"], -candidates.index(e)))
+    return best["sheet"]
+
+
 def inspect_workbook(data, settings, sheet=None, header_rows=None):
     from app.services.profiling import table_profile
     from app.services.sheet_layout import (
@@ -106,7 +127,7 @@ def inspect_workbook(data, settings, sheet=None, header_rows=None):
                 c["name"] for e in profiles if e is not entry and e.get("profile") for c in e["profile"]["columns"]
             ]
             entry.update(classify(entry, terms.get(entry["sheet"]), others))
-        selected = sheet if sheet is not None else names[0] if len(names) == 1 else None
+        selected = sheet if sheet is not None else principal_sheet(profiles) or (names[0] if len(names) == 1 else None)
         metadata = {
             "file_type": "xlsx",
             "sheets": names,

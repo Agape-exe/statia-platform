@@ -176,7 +176,7 @@ async def process_turn(store, project, conversation, turn, files, provider, sett
     if not datasets and mode not in ('document', 'methodology'):
         raise HTTPException(422, 'Adjunta al menos un dataset antes de solicitar su comprensión.')
     if any(not f['metadata'].get('profile') and not f['metadata'].get('sheet_profiles') for f in datasets):
-        raise HTTPException(422, 'Elige una hoja para cada libro XLSX antes de continuar.')
+        raise HTTPException(422, 'No se pudo leer uno de los datasets; adjúntalo de nuevo para continuar.')
     from app.services.analysis_context import visual_question
     visual = action == 'message' and visual_question(turn.content) and not explicit_proposal and bool(
         re.search(r'expli(?:c|qu)|interpret|muestra[n]? |significa|ejes?|cu[aá]nt|cu[aá]l|anterior|guardad', turn.content, re.I)
