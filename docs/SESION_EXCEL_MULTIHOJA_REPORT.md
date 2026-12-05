@@ -204,3 +204,44 @@ de Gemini rechaza esquemas con `additionalProperties`.
 >   Python determinista; los proveedores solo reciben agregados y nunca el texto de hojas
 >   auxiliares. Nada se combina sin un plan aceptado; `Plan.data_source` es opcional y lo fija
 >   el servidor desde la evidencia vigente.
+
+## Correcciones posteriores
+
+Rama `fix/excel-automatico-y-narracion-de-tablas`, sin migraciones.
+
+- **Hoja principal automática.** Regla determinista (`workbook.principal_sheet`): entre las
+  hojas de datos legibles (auxiliares e ilegibles no cuentan) se elige la de más registros; ante
+  un empate, la primera del libro. Se aplica al subir el libro y, para libros pendientes de
+  versiones anteriores, en su siguiente turno, con la misma escritura que `PUT files/{id}/sheet`
+  (JWT del usuario). Las hojas ya congeladas no cambian. «usa la hoja X» la cambia si el
+  proyecto no tiene ejecuciones; si las tiene, el asistente lo explica en una frase. Se retiraron
+  el aviso azul, el desplegable y la instrucción «elige la hoja» del prompt común de Gemini y Terra.
+- **Hojas de texto.** Una hoja sin tabla pero con texto (cita, instrucciones) es `auxiliar` con
+  su motivo; `ilegible` queda para fallos de lectura y límites (una hoja vacía sigue siendo
+  ilegible). Las auxiliares no muestran avisos de lectura.
+- **Chat.** La tarjeta del archivo muestra nombre, tipo, tamaño y «Descargar original»; el
+  detalle sigue en Datos. Se retiró el panel «Estructura del libro» (no se reutilizó en Datos).
+  «el encabezado de la hoja X está en la fila N» / «la tabla empieza en la fila N» se interpreta
+  sin proveedor y reutiliza la corrección de encabezado (bloqueada en la hoja principal si hay
+  ejecuciones).
+- **Narración de tablas largas.** Las frecuencias con más de 20 categorías se envían como
+  `category_summary`: las 10 categorías más frecuentes que se repiten (los valores únicos no se
+  envían), el total de categorías y el porcentaje de las no listadas (5 si el contexto se
+  compacta). El validador admite esas cifras y rechaza frases de «no tengo acceso». Se actualizó
+  el aviso «Información compartida con…».
+- **Avisos en la prosa.** «Se presenta una opción…» (`conversation.py`) y el motivo de «menos
+  opciones de las pedidas» (`alternatives.py`) pasan a la respuesta. Se conservan como aviso:
+  «hasta cuatro propuestas por turno» (límite) y «Respuesta parcial…» de
+  `planning_validation.py` (fuera de los archivos revisados). `plan_capabilities.py` no añade
+  avisos en la recomendación.
+
+Pruebas ejecutadas (dirigidas, por instrucción): backend `test_excel_automatico`,
+`test_excel_multihoja`, `test_excel_relaciones`, `test_chat_api`, `test_profiling`,
+`test_result_narration`, `test_result_conversation`, `test_frequency_contract`,
+`test_catalog_conversation`, `test_direct_conversation`, `test_planning`,
+`test_terra_diagnostic`; `ruff` sobre los archivos tocados. Frontend `typecheck`, `lint` y
+`chat`, `excel-multihoja`, `workbook-structure`, `thesis-stability` y `providers`.
+
+No ejecutado: batería completa, `pip check`, mediciones de memoria, `npm run build`,
+`test:deployment` (quedan para la CI) y la validación en vivo con Terra de un libro con una hoja
+de datos y una de texto (no hay un script reutilizable; pendiente de comprobar en el navegador).
