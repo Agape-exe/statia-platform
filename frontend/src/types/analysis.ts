@@ -97,6 +97,7 @@ export interface ExecutionPreparation {
     sheet: string
     sha256: string
     rows: number
+    view?: ViewTrace
   }[]
   fingerprint: string
 }
@@ -188,6 +189,8 @@ export interface AnalysisResult {
     sha256: string
     bytes: number
     initial_rows: number
+    /** Procedencia de una vista derivada (hojas apiladas, unidas o pareadas). */
+    view?: ViewTrace
   }[]
   dependencies: Record<string, string>
   components: ComponentResult[]
@@ -244,7 +247,7 @@ export interface NarrationPart {
   generated_at: string
   attempts: number
   validation: string[][]
-  repaired: ('markers' | 'failure_note' | 'closing')[]
+  repaired: ('markers' | 'failure_note' | 'closing' | 'source_note')[]
 }
 /** Explicación redactada por el proveedor; las cifras pertenecen al resultado guardado. */
 export interface ResultNarration {
@@ -265,4 +268,21 @@ export interface NarrationView {
   parts_done: number
   parts_total: number
   narration: ResultNarration
+}
+
+export interface ViewTrace {
+  kind: 'stacked' | 'joined' | 'paired'
+  view: string
+  sheets: string[]
+  rows_by_sheet: Record<string, number>
+  keys?: { left: string; right: string }[]
+  join_type?: 'inner' | 'left'
+  key_match?: 'exact' | 'normalized'
+  cardinality?: string | null
+  matched_rows?: Record<string, number>
+  unmatched_rows?: Record<string, number>
+  excluded_rows?: Record<string, number>
+  output_rows: number
+  coverage_pct?: number
+  origin_column?: string
 }

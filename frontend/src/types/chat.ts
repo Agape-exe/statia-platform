@@ -64,7 +64,90 @@ export interface Conversation {
       reason: string
       title: string | null
     } | null
+    /** Evidencia agregada calculada por Python para cada libro (por id de archivo). */
+    workbook_structure?: Record<string, WorkbookStructure>
+    /** Correcciones del usuario sobre la estructura; prevalecen sobre la inferencia. */
+    workbook_corrections?: Record<string, WorkbookCorrection[]>
   }
+}
+export type SheetRole = 'datos' | 'auxiliar' | 'ilegible'
+export interface SheetLayout {
+  header_row: number
+  legacy: boolean
+  override?: boolean
+  skipped_rows_above?: number
+  renamed_headers?: {
+    column: number
+    original: string | null
+    name: string
+    reason: 'empty' | 'duplicate' | 'too_long'
+  }[]
+  total_rows?: number[]
+  note_rows?: number[]
+  merged_cells?: { count: number; in_table: number; examples: string[] }
+}
+export interface WorkbookKey {
+  left: string
+  right: string
+}
+export type RelationConfidence = 'fuerte' | 'media' | 'debil'
+export interface WorkbookRelation {
+  id: string
+  kind: 'joined' | 'paired'
+  left: string
+  right: string
+  keys: WorkbookKey[]
+  key_match: 'exact' | 'normalized'
+  cardinality: 'one_to_one' | 'one_to_many' | 'many_to_one' | 'many_to_many'
+  confidence: RelationConfidence
+  coverage_pct: number
+  left_rows: number
+  right_rows: number
+  joined_rows?: number
+  reasons?: string[]
+  declared_by_user?: boolean
+}
+export interface WorkbookStructure {
+  status: 'available' | 'pending' | 'failed'
+  reason?: string
+  pattern?:
+    'single' | 'independent' | 'stackable' | 'related' | 'paired' | 'mixed'
+  summary?: string
+  data_sheets?: string[]
+  relations?: WorkbookRelation[]
+  stack_groups?: {
+    sheets: string[]
+    stackable: boolean
+    confidence?: RelationConfidence
+    type_conflicts?: string[]
+  }[]
+  sheets_omitted?: string[]
+  pairs_omitted?: number
+}
+export interface WorkbookCorrection {
+  sheets: string[]
+  decision: 'independent' | 'join' | 'stack' | 'reset'
+  keys?: WorkbookKey[]
+  source?: 'panel' | 'chat'
+}
+export interface DataSource {
+  kind: 'stacked' | 'joined' | 'paired'
+  file_id: string
+  view: string
+  sheets: string[]
+  keys: WorkbookKey[]
+  join_type?: 'inner' | 'left' | null
+  cardinality?: 'one_to_one' | 'one_to_many' | 'many_to_one' | null
+  key_match?: 'exact' | 'normalized'
+  origin_column?: string | null
+  evidence?: {
+    confidence: RelationConfidence | 'usuario'
+    coverage_pct?: number | null
+    left_rows?: number | null
+    right_rows?: number | null
+    joined_rows?: number | null
+    declared_by_user?: boolean
+  } | null
 }
 export interface Message {
   id: string
@@ -94,6 +177,7 @@ export interface Message {
     execution_request_id?: string
     execution_status?: string
     narration?: import('./analysis').ResultNarration
+    workbook_correction?: WorkbookCorrection & { file_id: string }
   }
   generation?: Generation | null
 }
@@ -130,7 +214,13 @@ export interface ProjectFile {
       status: 'available' | 'unavailable'
       warnings: string[]
       profile?: NonNullable<ProjectFile['metadata']['profile']>
+      layout?: SheetLayout
+      role?: SheetRole
+      aux_kind?: string | null
+      role_reason?: string
     }[]
+    layout?: SheetLayout
+    header_overrides?: Record<string, number>
     needs_sheet_selection?: boolean
     extraction_status?: 'extracted' | 'partial' | 'no_text'
     extracted_chars?: number
@@ -167,6 +257,8 @@ export interface Plan {
   limitations: string[]
   expected_outputs: string[]
   joins: { left: Variable; right: Variable; justification: string }[]
+  /** Fuente derivada declarada (hojas apiladas, unidas o pareadas); ausente en planes de una tabla. */
+  data_source?: DataSource | null
   components?: { procedure: string; method: string; variables: Variable[] }[]
   filters?: { variable: Variable; values: string[] }[]
   type_confirmations?: {
@@ -218,6 +310,7 @@ export type TurnAction =
   | 'review_execution'
   | 'request_descriptive'
   | 'cancel_execution'
+  | 'workbook_structure'
 export interface Turn {
   request_id: string
   action: TurnAction
@@ -229,6 +322,7 @@ export interface Turn {
   proposal_id?: string
   question_id?: string
   answer?: string
+  correction?: WorkbookCorrection & { file_id: string }
 }
 export interface ConversationDetail {
   latest_analysis_run?: {

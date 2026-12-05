@@ -37,11 +37,14 @@ import {
   type ProjectFile,
   type Turn,
   type TurnAction,
+  type WorkbookCorrection,
 } from '../types/chat'
 import { Alert, Loading } from './ui'
 import { Modal } from './Modal'
 import { ChatMarkdown } from './ChatMarkdown'
 import { DatasetCard } from './DatasetCard'
+import { WorkbookStructurePanel } from './WorkbookStructurePanel'
+import { showsStructure } from '../lib/workbook'
 import { InstrumentAccess } from './InstrumentAccess'
 import { ComponentStates } from './ComponentStates'
 import { ProposalCard } from './ProposalCard'
@@ -334,6 +337,24 @@ export function StatisticalChat({ project }: { project: Project }) {
     }
     if (turn.action === 'message' && !turn.content) return
     await perform(() => processTurn(id, turn, Boolean(retry)))
+  }
+
+  async function correctStructure(
+    fileId: string,
+    correction: WorkbookCorrection,
+  ) {
+    const id = selectedRef.current
+    if (!id || providerUncertain) return
+    const turn: Turn = {
+      request_id: crypto.randomUUID(),
+      action: 'workbook_structure',
+      content: '',
+      file_ids: [],
+      share_samples: samples,
+      share_instrument_text: instrumentText,
+      correction: { ...correction, file_id: fileId },
+    }
+    await perform(() => processTurn(id, turn))
   }
 
   function answered(
@@ -1463,13 +1484,41 @@ export function StatisticalChat({ project }: { project: Project }) {
                       {file.metadata.profile!.column_count} columnas
                     </p>
                   ))}
+                {detail.files.filter(showsStructure).map((file) => (
+                  <WorkbookStructurePanel
+                    key={`structure-${file.id}`}
+                    file={file}
+                    structure={
+                      conversation.stage_data.workbook_structure?.[file.id]
+                    }
+                    corrections={
+                      conversation.stage_data.workbook_corrections?.[file.id] ??
+                      []
+                    }
+                    busy={disabled || !!pending}
+                    onCorrect={(correction) =>
+                      void correctStructure(file.id, correction)
+                    }
+                    onHeaderRow={(sheet, row) =>
+                      void perform(async () => {
+                        await chatService.headerRow(
+                          project.id,
+                          file.id,
+                          sheet,
+                          row,
+                        )
+                        await refresh()
+                      })
+                    }
+                  />
+                ))}
                 {detail.files.some(
                   (file) => file.metadata.needs_sheet_selection,
                 ) && (
                   <p className="notice" role="status">
-                    Selecciona una hoja de cada Excel pendiente para preparar
-                    planes sobre ella. La comprensión considera el libro
-                    completo. No se combinan hojas.
+                    Selecciona la hoja principal de cada Excel pendiente para
+                    preparar planes. La comprensión considera el libro completo;
+                    las hojas solo se combinan con un plan aceptado.
                   </p>
                 )}
                 {detail.files

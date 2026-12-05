@@ -1,3 +1,4 @@
+import { viewTraceText } from '../lib/workbook'
 import { useEffect, useState } from 'react'
 import { analysisService } from '../services/analysis'
 import type {
@@ -227,10 +228,11 @@ export function Traceability({
       </ul>
       <p>Originales utilizados (SHA-256):</p>
       <ul>
-        {run.result.files.map((file) => (
-          <li key={file.id}>
+        {run.result.files.map((file, index) => (
+          <li key={`${file.id}:${index}`}>
             {file.name} / {file.sheet}
             <code className="file-hash">{file.sha256}</code>
+            {file.view && <p>{viewTraceText(file.view)}</p>}
           </li>
         ))}
       </ul>

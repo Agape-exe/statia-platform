@@ -71,7 +71,7 @@ export function DatasetCard({
           <div className="table-scroll">
             <table>
               <caption>
-                Estructura del libro: hojas independientes, sin combinar
+                Hojas del libro (se combinan solo con un plan aceptado)
               </caption>
               <thead>
                 <tr>
