@@ -409,10 +409,9 @@ def test_upload_limits_same_names_download_and_xlsx_selection(api):
     assert client.get(root + first + '/download').content.startswith(b'estudiante_id')
     assert client.get(root + first + '/profile').json()['profile']['row_count'] == 2
     workbook = client.post(path + '/files', files={'file': ('libro.xlsx', xlsx(True))}).json()
-    assert workbook['metadata']['needs_sheet_selection']
-    selected = client.put(root + workbook['id'] + '/sheet', json={'title': 'Mediciones'})
-    assert selected.status_code == 200
-    assert selected.json()['metadata']['selected_sheet'] == 'Mediciones'
+    # El sistema elige la única hoja de datos; la selección queda congelada como antes.
+    assert not workbook['metadata']['needs_sheet_selection']
+    assert workbook['metadata']['selected_sheet'] == 'Mediciones'
     assert client.put(root + workbook['id'] + '/sheet', json={'title': 'Instrumento'}).status_code == 409
     client.app.state.settings.max_file_bytes = 1024
     assert client.post(path + '/files', files={'file': ('grande.csv', b'a' * 1025)}).status_code == 413

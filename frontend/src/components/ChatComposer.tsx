@@ -212,7 +212,9 @@ export function ChatComposer({
               y porcentajes de coincidencia de columnas clave, sin los valores
               de las claves ni el texto de las hojas auxiliares. Al terminar
               cada ejecución, para redactar la explicación de los resultados, y
-              al consultarlos después, se envían las tablas agregadas, la
+              al consultarlos después, se envían las tablas agregadas (de las
+              tablas con muchas categorías, solo las 10 más frecuentes que se
+              repiten, el total de categorías y el porcentaje del resto), la
               muestra y las exclusiones, los supuestos y advertencias del motor
               y descriptores de la forma de los gráficos (rangos, conteos por
               tramo, tendencia y atípicos), nunca filas ni imágenes. Evita

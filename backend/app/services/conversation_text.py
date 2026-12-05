@@ -189,3 +189,13 @@ def humanize_reply(reply, files, run_ids=()):
     data['response'] = re.sub(r'(?is)^\s*¡?hola[^.!?\n]*[.!?]\s*', '', data['response'])
     data['response'] = re.sub(r'(?is)^\s*soy (?:statia|(?:tu |el )?asistente)[^.!?\n]*[.!?]\s*', '', data['response'])
     return type(reply).model_validate(data)
+
+
+def with_note(response, note):
+    """Integra una nota informativa en la prosa: un párrafo antes de la pregunta final, si la hay."""
+    paragraphs = [p for p in (response or '').strip().split('\n\n') if p.strip()]
+    if paragraphs and paragraphs[-1].rstrip().endswith('?'):
+        paragraphs.insert(len(paragraphs) - 1, note)
+    else:
+        paragraphs.append(note)
+    return '\n\n'.join(paragraphs)

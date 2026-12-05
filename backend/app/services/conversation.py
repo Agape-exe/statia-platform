@@ -176,7 +176,7 @@ async def process_turn(store, project, conversation, turn, files, provider, sett
     if not datasets and mode not in ('document', 'methodology'):
         raise HTTPException(422, 'Adjunta al menos un dataset antes de solicitar su comprensión.')
     if any(not f['metadata'].get('profile') and not f['metadata'].get('sheet_profiles') for f in datasets):
-        raise HTTPException(422, 'Elige una hoja para cada libro XLSX antes de continuar.')
+        raise HTTPException(422, 'No se pudo leer uno de los datasets; adjúntalo de nuevo para continuar.')
     from app.services.analysis_context import visual_question
     visual = action == 'message' and visual_question(turn.content) and not explicit_proposal and bool(
         re.search(r'expli(?:c|qu)|interpret|muestra[n]? |significa|ejes?|cu[aá]nt|cu[aá]l|anterior|guardad', turn.content, re.I)
@@ -476,7 +476,13 @@ async def process_turn(store, project, conversation, turn, files, provider, sett
         # puede referirse a alternativas que no existen.
         reply.questions = []
     if context.get('recommendations_requested') and context.get('multiple_candidates') is False and len(reply.proposals) == 1 and not context.get('proposal_limit'):
-        reply.warnings.append('Se presenta una opción. En las hojas revisadas no se identificó una combinación apta para sugerir correlación, comparación de medias o asociación categórica con variación y tamaño suficientes.')
+        # Informativo: va en la prosa, no como aviso. Dice qué falta y qué puede hacer el usuario.
+        from app.services.conversation_text import with_note
+        reply.response = with_note(reply.response, (
+            'Por ahora te propongo una sola opción: en las hojas revisadas no encontré una combinación con variación '
+            'y casos suficientes para sugerir una correlación, una comparación de medias o una asociación entre '
+            'categorías. Si añades más registros, una variable de grupo con casos en cada nivel o dos medidas que '
+            'quieras relacionar, podré proponerte más análisis.'))
     if mode in NON_PLANNING:
         reply.detected_goal = reply.suggested_title = None
         reply.goal_change = False

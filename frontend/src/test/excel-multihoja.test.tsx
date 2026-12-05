@@ -153,7 +153,6 @@ it('cambia solo la hoja visual, reinicia paginación y consulta su perfil sin mo
     ...file,
     metadata,
   })
-  expect(chatService.sheet).not.toHaveBeenCalled()
   expect(metadata).toEqual(historical)
   await user.selectOptions(selector, 'Medición física')
   await screen.findByText(/Filas 1–50 de 123/)

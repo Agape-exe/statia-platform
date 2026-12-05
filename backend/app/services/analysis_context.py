@@ -29,10 +29,88 @@ def safe_aggregate(value):
     return value
 
 
+# Frecuencias con muchas categorías: no caben completas en el contexto. Se comparte un resumen
+# acotado por variable: las TOP_CATEGORIES más frecuentes (solo categorías que se repiten, para no
+# exponer valores únicos), cuántas hay en total y qué porcentaje agrupan las no listadas. La tabla
+# completa la sigue insertando Statia con su marcador.
+TOP_CATEGORIES = 10
+LONG_TABLE_CATEGORIES = 20
+
+
+def category_summary(table, top=TOP_CATEGORIES):
+    groups = {}
+    for row in table.rows:
+        groups.setdefault(str(row.get("Variable / grupo", row.get("Variable", ""))), []).append(row)
+    summaries = []
+    for variable, rows in groups.items():
+        if SENSITIVE.search(variable.split(" / ")[0]):
+            continue
+        listed = sorted(
+            (
+                r
+                for r in rows
+                if isinstance(r.get("Frecuencia"), (int, float))
+                and isinstance(r.get("Porcentaje válido"), (int, float))
+                and r["Frecuencia"] >= 2
+                and len(str(r.get("Categoría"))) <= 80
+                and not PRIVATE_VALUE.search(str(r.get("Categoría")))
+            ),
+            key=lambda r: -r["Frecuencia"],
+        )[:top]
+        summaries.append(
+            {
+                "variable": safe_text(variable),
+                "categories_total": len(rows),
+                "top_categories": [
+                    {
+                        "category": safe_text(str(r["Categoría"])),
+                        "count": r["Frecuencia"],
+                        "percent": r["Porcentaje válido"],
+                    }
+                    for r in listed
+                ],
+                "other_categories": len(rows) - len(listed),
+                "other_percent": max(0.0, 100 - sum(r["Porcentaje válido"] for r in listed)),
+            }
+        )
+    return summaries
+
+
+def trim_category_summary(summary, top):
+    """Recorta el resumen sin perder coherencia: lo retirado pasa a «otras categorías»."""
+    removed = summary["top_categories"][top:]
+    summary["top_categories"] = summary["top_categories"][:top]
+    summary["other_categories"] += len(removed)
+    summary["other_percent"] += sum(item["percent"] for item in removed)
+
+
+def summary_rows(table):
+    """Cifras citables del resumen, con la forma de las filas de frecuencias."""
+    rows = []
+    for summary in table.get("category_summary", []):
+        rows += [{"Frecuencia": i["count"], "Porcentaje válido": i["percent"]} for i in summary["top_categories"]]
+        rows.append({"Porcentaje válido": summary["other_percent"]})
+    return rows
+
+
 def result_tables(component, question):
     """Tablas calculadas agregadas; nunca observaciones ni etiquetas identificadoras."""
     tables = []
     for table in component.tables[:6]:
+        if (
+            "Categoría" in table.columns
+            and "Frecuencia" in table.columns
+            and len({str(r.get("Categoría")) for r in table.rows}) > LONG_TABLE_CATEGORIES
+        ):
+            tables.append(
+                {
+                    "title": safe_text(table.title),
+                    "rows": [],
+                    "rows_omitted": len(table.rows),
+                    "category_summary": category_summary(table),
+                }
+            )
+            continue
         rows = []
         for row in table.rows:
             label = str(row.get("Variable / grupo", row.get("Variable", "")))
@@ -326,6 +404,8 @@ def compact_summary(summary, limit=14000, hard_limit=16000, *, drop_components=T
         for table in component["tables"]:
             table["rows_omitted"] += len(table["rows"][3:])
             table["rows"] = table["rows"][:3]
+            for item in table.get("category_summary", []):
+                trim_category_summary(item, 5)
         component["context_limited"] = True
     while drop_components and components and len(json.dumps(summary, ensure_ascii=False)) > hard_limit:
         components.pop()
@@ -555,7 +635,7 @@ def validate_descriptive_claims(text, context):
         for result in results
         for component in result["components"]
         for table in component.get("tables", [])
-        for row in table["rows"]
+        for row in table["rows"] + summary_rows(table)
     ]
     metrics = DESCRIPTIVE_METRICS
     boxes = [

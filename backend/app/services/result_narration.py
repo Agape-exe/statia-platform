@@ -57,6 +57,14 @@ MARKER = re.compile(r"\{\{\s*(tabla|gr[aá]fico)\s*:\s*(\d{1,3})\s*\}\}", re.I)
 OWN_LINE_MARKER = re.compile(r"^[ \t]*(\{\{\s*(?:tabla|gr[aá]fico)\s*:\s*\d{1,3}\s*\}\})[ \t]*$", re.I | re.M)
 # Una tabla Markdown copiada (fila separadora) o una imagen; las tablas las inserta Statia.
 MARKDOWN_TABLE = re.compile(r"^\s*\|?\s*:?-{3,}:?\s*(?:\|\s*:?-{3,}:?\s*)+\|?\s*$", re.M)
+# «las filas de esa tabla no están incluidas en el contexto que puedo consultar»: el usuario ve la tabla.
+NO_ACCESS = re.compile(
+    r"no (?:tengo|tenemos|dispongo de|cuento con)(?: un)? acceso"
+    r"|no (?:est[aá]n?|figuran?|aparecen?|se incluyen?) (?:incluid\w+ )?en (?:el|mi) contexto"
+    r"|contexto que puedo consultar"
+    r"|no puedo (?:consultar|ver|acceder a) (?:las filas|los datos|los resultados|la tabla|el detalle)",
+    re.I,
+)
 IMAGE = re.compile(r"!\[[^\]]*\]\([^)]*\)|<img\b", re.I)
 ACKNOWLEDGED = re.compile(
     r"no se (?:pudo|pudieron|ha podido|calculo|calcularon|completo|completaron|ejecuto|ejecutaron|realizo|obtuvo)"
@@ -349,6 +357,14 @@ def assess_narration(text, context, markers, part_components, result, *, last):
         issues.append(
             PlanningIssue(
                 "narration_content", "No transcribas tablas en Markdown: inserta {{tabla:N}} en una línea propia."
+            )
+        )
+    if NO_ACCESS.search(text):
+        issues.append(
+            PlanningIssue(
+                "narration_content",
+                "No digas que no tienes acceso a los resultados: Statia muestra la tabla completa con su marcador. "
+                "Explica las cifras disponibles (filas o category_summary).",
             )
         )
     if IMAGE.search(text):

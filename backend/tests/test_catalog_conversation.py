@@ -172,4 +172,6 @@ def test_constrained_options_and_unusable_pairs(local):
     assert turn(client, path, content="Dame dos opciones sin agrupaciones").is_success
     detail = client.get(path).json()
     assert [p["analysis_plan"]["procedure"] for p in detail["proposals"]] == ["descriptive"]
-    assert detail["messages"][-1]["metadata"]["warnings"]
+    # Por qué hay menos opciones se explica en la respuesta, no como aviso.
+    assert "Hay menos opciones de las pedidas" in detail["messages"][-1]["content"]
+    assert not detail["messages"][-1]["metadata"]["warnings"]

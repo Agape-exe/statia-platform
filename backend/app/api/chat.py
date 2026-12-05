@@ -171,6 +171,8 @@ async def send_turn(project_id: UUID, conversation_id: UUID, body: Turn, user: C
         # descargar originales. Ampliar perfiles legados solo al comprender.
         if body.action == 'files_ready' or conversation['current_stage'] in ('upload_dataset', 'understanding', 'goal'):
             files = [await with_workbook(file, request, user) for file in files]
+        # Libros aún sin hoja principal (incluidos los pendientes de versiones anteriores): la elige el sistema.
+        files = [await auto_select_sheet(file, request, user, project_id) for file in files]
         project = await project_for(user, project_id)
         # Tiempo total menor que la concesión durable de 180 segundos.
         async with asyncio.timeout(150):
@@ -188,7 +190,10 @@ async def send_turn(project_id: UUID, conversation_id: UUID, body: Turn, user: C
             preparation = normalized_preparation(conversation.get('stage_data', {}).get('execution_preparation'))
             from app.services.execution_preparation import preparation_message_route
             preparing = preparation_message_route(body, preparation) == 'execution' and (body.action in ('prepare_execution', 'clarify_execution', 'review_execution') or bool(preparation.get('result', {}).get('questions')))
-            if preparing:
+            command = None if preparing else await workbook_command(conversation, body, files, request, user, project_id)
+            if command:
+                result = command
+            elif preparing:
                 if request.app.state.analysis_lock.locked():
                     raise HTTPException(409, 'El motor está ocupado. Reintenta la misma solicitud en un momento.')
                 async with request.app.state.analysis_lock:
@@ -312,43 +317,73 @@ async def upload_project_file(project_id, conversation_id, request, user, file, 
 async def select_sheet(project_id: UUID, file_id: UUID, body: Rename, request: Request, user: CurrentUser):
     await project_for(user, project_id)
     file = await user.store.one('project_files', {'id': str(file_id), 'project_id': str(project_id)})
+    return await store_sheet(file, body.title, request, user, project_id)
+
+
+async def store_sheet(file, sheet, request, user, project_id, replace=False):
+    """Escribe la hoja principal con el JWT del usuario. `replace` solo cuando el proyecto no tiene ejecuciones."""
     if file['file_type'] != 'xlsx':
         raise HTTPException(422, 'Solo los libros XLSX permiten seleccionar hojas.')
     # Congelar el perfil usado por planes: otra hoja se adjunta como nueva referencia.
-    if file['metadata'].get('profile'):
+    if file['metadata'].get('profile') and not replace:
         raise HTTPException(409, 'La hoja ya fue perfilada. Adjunta el libro de nuevo para trabajar con otra hoja sin alterar planes previos.')
     from app.services.workbook import select_profile
     file = await with_workbook(file, request, user)
     async with request.app.state.profile_lock:
-        current = await user.store.one('project_files', {'id': str(file_id), 'project_id': str(project_id)})
-        if current['metadata'].get('profile'):
+        current = await user.store.one('project_files', {'id': file['id'], 'project_id': str(project_id)})
+        if current['metadata'].get('profile') and not replace:
             raise HTTPException(409, 'La hoja ya fue perfilada. Adjunta el libro de nuevo sin alterar planes previos.')
-        metadata = select_profile({**file['metadata'], **current['metadata']}, body.title)
-        return (await user.store.update('project_files', {'id': str(file_id)}, {'metadata': metadata}))[0]
+        metadata = {**file['metadata'], **current['metadata']}
+        if replace:
+            metadata.pop('layout', None)
+        metadata = select_profile(metadata, sheet)
+        return (await user.store.update('project_files', {'id': file['id']}, {'metadata': metadata}))[0]
+
+
+async def auto_select_sheet(file, request, user, project_id):
+    """Libros pendientes de selección (también históricos): el sistema elige la hoja principal."""
+    from app.services.workbook import principal_sheet
+    metadata = file['metadata']
+    if file['file_type'] != 'xlsx' or file['file_role'] != 'dataset' or metadata.get('profile') or not metadata.get('sheet_profiles'):
+        return file
+    sheet = principal_sheet(metadata['sheet_profiles'])
+    if sheet is None:
+        return file
+    try:
+        return await store_sheet(file, sheet, request, user, project_id)
+    except HTTPException as exc:
+        if exc.status_code != 409:
+            raise
+        # Otra petición ya la eligió: usar la selección guardada.
+        return await user.store.one('project_files', {'id': file['id'], 'project_id': str(project_id)})
 
 
 @router.put('/files/{file_id}/sheets/{sheet}/header', summary='Corregir la fila de encabezado de una hoja no congelada')
 async def set_header_row(project_id: UUID, file_id: UUID, sheet: str, body: HeaderRow, request: Request, user: CurrentUser):
     await project_for(user, project_id)
-    file = await user.store.one('project_files', {'id': str(file_id), 'project_id': str(project_id)})
+    return await store_header_row(str(file_id), sheet, body.header_row, request, user, project_id)
+
+
+async def store_header_row(file_id, sheet, header_row, request, user, project_id):
+    file = await user.store.one('project_files', {'id': file_id, 'project_id': str(project_id)})
     if file['file_type'] != 'xlsx' or file['file_role'] != 'dataset':
         raise HTTPException(422, 'Solo los libros XLSX de datos permiten corregir la fila de encabezado.')
     settings = request.app.state.settings
     async with request.app.state.profile_lock:
-        current = await user.store.one('project_files', {'id': str(file_id), 'project_id': str(project_id)})
+        current = await user.store.one('project_files', {'id': file_id, 'project_id': str(project_id)})
         metadata = current['metadata']
         if sheet not in (metadata.get('sheets') or []):
             raise HTTPException(422, 'La hoja no existe en el libro.')
         # La hoja seleccionada se congela en cuanto sostiene resultados: su lectura ya no cambia.
         # Antes de la primera ejecución sí se corrige; los planes previos se revalidan al aceptar y ejecutar.
         selected = metadata.get('profile') and metadata.get('selected_sheet') == sheet
-        if selected and await user.store.rows('analysis_runs', {'project_id': str(project_id)}, limit=1, select='id'):
+        if selected and await has_runs(user, project_id):
             raise HTTPException(409, 'Esta hoja ya sostiene resultados guardados y está congelada. Adjunta el libro de nuevo para leerla desde otra fila.')
         overrides = dict(metadata.get('header_overrides') or {})
-        if body.header_row is None:
+        if header_row is None:
             overrides.pop(sheet, None)
         else:
-            overrides[sheet] = body.header_row
+            overrides[sheet] = header_row
         data = await user.store.download(current['storage_path'], max_bytes=settings.max_file_bytes)
         inspected = await asyncio.to_thread(inspect_file, current['original_name'], data, 'dataset', settings, None, overrides)
         entry = next(e for e in inspected['sheet_profiles'] if e['sheet'] == sheet)
@@ -360,7 +395,49 @@ async def set_header_row(project_id: UUID, file_id: UUID, sheet: str, body: Head
             from app.services.workbook import select_profile
             updated.pop('layout', None)
             updated = select_profile(updated, sheet)
-        return (await user.store.update('project_files', {'id': str(file_id)}, {'metadata': updated}))[0]
+        return (await user.store.update('project_files', {'id': file_id}, {'metadata': updated}))[0]
+
+
+async def has_runs(user, project_id):
+    return bool(await user.store.rows('analysis_runs', {'project_id': str(project_id)}, limit=1, select='id'))
+
+
+async def workbook_command(conversation, body, files, request, user, project_id):
+    """«usa la hoja X» y «el encabezado está en la fila 3»: interpretación determinista, sin proveedor."""
+    from app.services.conversation import static_result
+    from app.services.workbook_context import header_command, sheet_command
+    if body.action != 'message' or not body.content:
+        return None
+    stage = conversation['current_stage']
+    if found := sheet_command(body.content, files):
+        file, sheet = found
+        if file['metadata'].get('selected_sheet') == sheet:
+            return static_result(conversation, stage, f'Ya trabajo con «{sheet}» como hoja principal de {file["original_name"]}.')
+        if await has_runs(user, project_id):
+            return static_result(conversation, stage, (
+                f'La hoja principal de {file["original_name"]} queda fija en «{file["metadata"].get("selected_sheet")}» porque '
+                f'el proyecto ya tiene ejecuciones; puedo proponerte análisis sobre «{sheet}» como otra hoja de datos del libro.'))
+        try:
+            updated = await store_sheet(file, sheet, request, user, project_id, replace=True)
+        except HTTPException as exc:
+            return static_result(conversation, stage, f'No pude usar «{sheet}» como hoja principal: {exc.detail}')
+        profile = updated['metadata']['profile']
+        return static_result(conversation, stage, (
+            f'Listo: ahora «{sheet}» es la hoja principal de {file["original_name"]} ({profile["row_count"]} registros y '
+            f'{profile["column_count"]} columnas). Las demás hojas de datos siguen disponibles para los análisis.'))
+    if found := header_command(body.content, files):
+        file, sheet, row = found
+        if file is None:
+            return static_result(conversation, stage, 'Indica en qué hoja está, por ejemplo: «el encabezado de la hoja Ventas está en la fila 3».')
+        try:
+            updated = await store_header_row(file['id'], sheet, row, request, user, project_id)
+        except HTTPException as exc:
+            return static_result(conversation, stage, f'No pude leer «{sheet}» desde la fila {row}: {exc.detail}')
+        entry = next(e for e in updated['metadata']['sheet_profiles'] if e['sheet'] == sheet)
+        return static_result(conversation, stage, (
+            f'Listo: leeré la hoja «{sheet}» con el encabezado en la fila {row} ({entry["profile"]["row_count"]} registros y '
+            f'{entry["profile"]["column_count"]} columnas). El original no cambia.'))
+    return None
 
 
 async def with_workbook(file, request, user):

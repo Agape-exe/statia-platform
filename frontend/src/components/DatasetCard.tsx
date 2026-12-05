@@ -18,22 +18,39 @@ const source: Record<string, string> = {
   native_boolean: 'Booleano nativo',
   empty: 'Vacía',
 }
+const size = (file: ProjectFile) => `${(file.file_size / 1024).toFixed(1)} KB`
+
 export function DatasetCard({
   file,
   busy,
-  onSheet,
   onDownload,
   expanded,
   instrumentAuthorized,
+  compact,
 }: {
   file: ProjectFile
   busy: boolean
-  onSheet?: (sheet: string) => void
   expanded?: boolean
   instrumentAuthorized?: boolean
   onDownload: () => void
+  /** Tarjeta del chat: solo nombre, tipo, tamaño y descarga; el detalle vive en Datos. */
+  compact?: boolean
 }) {
   const { profile } = file.metadata
+  if (compact)
+    return (
+      <div className="dataset-card">
+        <p>
+          <strong>{file.original_name}</strong>{' '}
+          <span className="muted">
+            {file.file_type.toUpperCase()} · {size(file)}
+          </span>
+        </p>
+        <button className="btn secondary" disabled={busy} onClick={onDownload}>
+          Descargar original
+        </button>
+      </div>
+    )
   return (
     <details className="dataset-card" open={expanded || undefined}>
       <summary>
@@ -44,7 +61,7 @@ export function DatasetCard({
             : profile
               ? `${profile.row_count} filas · ${profile.column_count} columnas`
               : file.metadata.needs_sheet_selection && file.file_type === 'xlsx'
-                ? `Selecciona una de sus ${file.metadata.sheets.length} hojas para continuar`
+                ? 'Sin hojas de datos legibles'
                 : 'Perfil no disponible'}
         </span>
         {file.file_role === 'instrument' && (
@@ -60,7 +77,7 @@ export function DatasetCard({
           Descargar original
         </button>
         <p className="muted">
-          {(file.file_size / 1024).toFixed(1)} KB
+          {size(file)}
           {file.file_type === 'xlsx' && file.metadata.selected_sheet
             ? ` · Hoja: ${file.metadata.selected_sheet}`
             : file.metadata.pages
@@ -101,35 +118,6 @@ export function DatasetCard({
             </table>
           </div>
         )}
-        {file.file_type === 'xlsx' &&
-          file.metadata.needs_sheet_selection &&
-          onSheet && (
-            <label>
-              Hoja de {file.original_name}
-              <select
-                disabled={busy}
-                value=""
-                onChange={(e) => {
-                  if (e.target.value) onSheet(e.target.value)
-                }}
-              >
-                <option value="" disabled>
-                  Elige una hoja
-                </option>
-                {file.metadata.sheets.map((sheet) => (
-                  <option
-                    key={sheet}
-                    disabled={file.metadata.sheet_profiles?.some(
-                      (entry) =>
-                        entry.sheet === sheet && entry.status !== 'available',
-                    )}
-                  >
-                    {sheet}
-                  </option>
-                ))}
-              </select>
-            </label>
-          )}
         {file.file_role === 'instrument' && (
           <p className="notice">
             Lectura:{' '}

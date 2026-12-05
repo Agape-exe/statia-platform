@@ -77,21 +77,6 @@ export const chatService = {
       body: form,
     })
   },
-  sheet: (projectId: string, id: string, title: string) =>
-    api<ProjectFile>(`${base(projectId)}/files/${id}/sheet`, {
-      method: 'PUT',
-      body: JSON.stringify({ title }),
-    }),
-  headerRow: (
-    projectId: string,
-    id: string,
-    sheet: string,
-    headerRow: number | null,
-  ) =>
-    api<ProjectFile>(
-      `${base(projectId)}/files/${encodeURIComponent(id)}/sheets/${encodeURIComponent(sheet)}/header`,
-      { method: 'PUT', body: JSON.stringify({ header_row: headerRow }) },
-    ),
   decide: (
     projectId: string,
     id: string,

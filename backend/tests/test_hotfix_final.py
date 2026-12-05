@@ -43,13 +43,11 @@ def test_profile_selection_and_one_understanding_turn(local, mode, kind):
     fid = file["id"]
     if kind == "multi":
         assert file["metadata"]["sheets"] == ["Notas", "Otra"]
-        assert file["metadata"]["needs_sheet_selection"] and "profile" not in file["metadata"]
+        # Única hoja de datos («Otra» tiene un registro): el sistema la elige sin preguntar.
+        assert file["metadata"]["selected_sheet"] == "Notas"
         provider.replies = [reply(response="El libro contiene Notas y Otra, con perfiles independientes.")]
         assert turn(client, path, action="files_ready").status_code == 200
         assert len(provider.contexts[0][0]["files"][0]["workbook_sheets"]) == 2
-        selected = client.put(f"/projects/{store.project_id}/files/{fid}/sheet", json={"title": "Notas"})
-        assert selected.status_code == 200
-        file = selected.json()
         assert client.put(f"/projects/{store.project_id}/files/{fid}/sheet", json={"title": "Otra"}).status_code == 409
     assert file["metadata"]["profile"]["row_count"] == (2 if kind == "csv" else 45)
     assert file["metadata"]["profile"]["column_count"] == 1

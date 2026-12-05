@@ -531,3 +531,64 @@ def correction_message(correction):
     if correction["decision"] == "stack":
         return f"Entendido: consideraré apilar {sheets} si tienen las mismas columnas y tipos compatibles."
     return f"Restablecí la estructura detectada para {sheets}."
+
+
+# Órdenes deterministas por chat; se interpretan sin llamar al proveedor.
+SHEET_COMMAND = re.compile(
+    r"^(?:por favor )?(?:usa|utiliza|usar|utilizar|cambia a|cambiar a|elige|selecciona|toma|trabaja con)"
+    r"(?: como (?:hoja )?principal)? (?:la )?hoja (?P<sheet>.+?)(?: como (?:hoja )?principal)?(?: por favor)?$"
+    r"|^(?:la )?hoja principal (?:es|sera|debe ser) (?:la )?(?:hoja )?(?P<named>.+)$"
+)
+HEADER_COMMAND = re.compile(
+    r"\b(?:encabezados?|cabeceras?|tabla|datos)\b.{0,80}?\b(?:empiezan?|comienzan?|inician?|estan?|van?|"
+    r"se encuentran?)\b.{0,20}?\bfila (?P<row>\d{1,3})$"
+)
+
+
+def xlsx_books(files):
+    return [f for f in files if f.get("file_role") == "dataset" and f.get("file_type") == "xlsx"]
+
+
+def named_sheets(normalized, files):
+    """(archivo, hoja) cuyo nombre aparece completo en el texto normalizado."""
+    return [
+        (file, sheet)
+        for file in xlsx_books(files)
+        for sheet in (file.get("metadata") or {}).get("sheets") or []
+        if plain(sheet) and re.search(rf"(?:^|\s){re.escape(plain(sheet))}(?:\s|$)", normalized)
+    ]
+
+
+def sheet_command(text, files):
+    """«usa la hoja X»: (archivo, hoja) si la hoja se reconoce en un único libro."""
+    match = SHEET_COMMAND.search(plain(text))
+    if not match:
+        return None
+    wanted = match.group("sheet") or match.group("named")
+    found = [
+        (file, sheet)
+        for file in xlsx_books(files)
+        for sheet in (file.get("metadata") or {}).get("sheets") or []
+        if plain(sheet) == wanted
+    ]
+    return found[0] if len(found) == 1 else None
+
+
+def header_command(text, files):
+    """«la tabla empieza en la fila 3» o «el encabezado de la hoja X está en la fila 3».
+
+    Devuelve (archivo, hoja, fila); el archivo es None si la hoja no puede determinarse.
+    Sin hoja nombrada se usa la hoja principal del único libro de la conversación.
+    """
+    normalized = plain(text)
+    match = HEADER_COMMAND.search(normalized)
+    books = xlsx_books(files)
+    if not match or not books:
+        return None
+    row = int(match.group("row"))
+    named = named_sheets(normalized, files)
+    if len(named) == 1:
+        return named[0][0], named[0][1], row
+    if not named and len(books) == 1 and books[0]["metadata"].get("selected_sheet"):
+        return books[0], books[0]["metadata"]["selected_sheet"], row
+    return None, None, row
