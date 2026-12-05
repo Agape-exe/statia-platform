@@ -38,7 +38,7 @@ def finite_json(value, warnings):
     return value
 
 
-def calculate(job):
+def calculate(job, *, originals=None):
     plan = Plan.model_validate(job["plan"])
     spec = ExecutionSpec.model_validate(job["specification"])
     validate_spec(plan, spec)
@@ -50,7 +50,7 @@ def calculate(job):
         "Los originales no corresponden a todas las variables del plan.",
     )
     # Una sola lectura de las columnas usadas, compartida por la revisión y el cálculo.
-    originals = load_originals(job, settings)
+    originals = originals if originals is not None else load_originals(job, settings)
     if job.get("preparation_fingerprint"):
         from app.services.statistics.automatic import assess
 

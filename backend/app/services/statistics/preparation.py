@@ -394,7 +394,14 @@ def original_table(file, path, settings, needed):
 
 
 def load_original(file, settings, needed):
-    """(perfil, filas, huella) desde el derivado o derivando antes (original en disco o en línea)."""
+    """(perfil, filas, huella) leídos en un proceso lector breve: el cálculo nunca carga DuckDB."""
+    from app.services.statistics.reader import read_in_child
+
+    return read_in_child(file, settings, needed)
+
+
+def read_original(file, settings, needed):
+    """En el proceso lector: desde el derivado o derivando antes (original en disco o en línea)."""
     if "table" in file:
         from app.services.derived import local_table
 

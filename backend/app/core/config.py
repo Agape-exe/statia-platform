@@ -34,8 +34,8 @@ class Settings(BaseSettings):
     max_expanded_bytes: int = Field(default=30 * 1024 * 1024, ge=1024, le=100 * 1024 * 1024)
     max_xlsx_expanded_bytes: int = Field(default=768 * 1024 * 1024, ge=1024, le=4 * 1024 * 1024 * 1024)
     # Celdas (filas × columnas usadas por el plan) que una ejecución carga en el proceso acotado.
-    # Calibrado en Linux (como Render) con scripts/measure_large_datasets.py: 800 000 celdas llevan
-    # el hijo a 318,7 MiB (barrera 320); 600 000 dejan ~288 MiB.
+    # Calibrado en Linux con Python 3.12 (como CI y producción) con scripts/measure_large_datasets.py:
+    # 600 000 celdas ≈ 239 MiB en el hijo (barrera 320) y ~385 MiB sumando la API (barrera 450).
     max_execution_cells: int = Field(default=600_000, ge=1, le=100_000_000)
     # Ingesta en segundo plano: tiempo total del subproceso y memoria de DuckDB por conexión.
     ingest_timeout_seconds: int = Field(default=900, ge=30, le=3600)
