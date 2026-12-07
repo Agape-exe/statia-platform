@@ -251,12 +251,9 @@ def test_upstream_diagnostic_and_bounded_retries(monkeypatch, code, category, re
 
 
 @pytest.mark.parametrize('payload', [
-    {'response': 'Plan incompleto', 'suggested_stage': 'proposal', 'proposals': [{'title': 'Sin variables'}]},
     {'response': 'Etapa inválida', 'suggested_stage': 'execute'},
     {'response': 'Inyección', 'suggested_stage': 'goal', 'sql': 'select 1'},
     {'response': 'Demasiadas preguntas', 'suggested_stage': 'clarification', 'questions': ['Pregunta'] * 9},
-    {'response': 'Sin variables', 'suggested_stage': 'proposal', 'proposals': [plan(variables=[])]},
-    {'response': 'Versión inválida', 'suggested_stage': 'proposal', 'proposals': [plan(schema_version=2)]},
 ])
 def test_transport_json_still_requires_complete_internal_validation(monkeypatch, payload):
     sdk = SDKDouble([json.dumps(payload)])
@@ -264,7 +261,23 @@ def test_transport_json_still_requires_complete_internal_validation(monkeypatch,
     with pytest.raises(HTTPException) as exc:
         run(GeminiProvider(Settings(_env_file=None, gemini_api_key='clave-ficticia')).generate({}))
     assert exc.value.headers['X-Statia-Error'] == 'gemini_invalid_response'
+    # Solo la regla incumplida (campo y tipo) acompaña al error para pedir una corrección concreta.
+    assert exc.value.contract_rules and 'Pregunta' not in ' '.join(exc.value.contract_rules)
     assert len(sdk.calls) == 1
+
+
+@pytest.mark.parametrize('payload', [
+    {'response': 'Plan incompleto', 'suggested_stage': 'proposal', 'proposals': [{'title': 'Sin variables'}]},
+    {'response': 'Sin variables', 'suggested_stage': 'proposal', 'proposals': [plan(variables=[])]},
+    {'response': 'Versión inválida', 'suggested_stage': 'proposal', 'proposals': [plan(schema_version=2)]},
+])
+def test_invalid_plan_is_marked_with_its_rule_and_never_kept(monkeypatch, payload):
+    sdk = SDKDouble([json.dumps(payload)])
+    monkeypatch.setattr('app.services.gemini.genai.Client', lambda **kwargs: sdk)
+    reply = run(GeminiProvider(Settings(_env_file=None, gemini_api_key='clave-ficticia')).generate({}))
+    assert reply.proposals == [] and reply._invalid_plan_positions == (0,)
+    message, rule = reply._invalid_plan_reasons[0]
+    assert message and rule and len(sdk.calls) == 1
 
 
 def test_transport_accepts_complete_proposal_and_retains_semantic_checks(monkeypatch):

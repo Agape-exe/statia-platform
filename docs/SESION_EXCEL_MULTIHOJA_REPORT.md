@@ -245,3 +245,147 @@ Pruebas ejecutadas (dirigidas, por instrucción): backend `test_excel_automatico
 No ejecutado: batería completa, `pip check`, mediciones de memoria, `npm run build`,
 `test:deployment` (quedan para la CI) y la validación en vivo con Terra de un libro con una hoja
 de datos y una de texto (no hay un script reutilizable; pendiente de comprobar en el navegador).
+
+## Análisis sobre todas las hojas
+
+### Causa del 502 «OpenAI devolvió una respuesta que no cumple el contrato de Statia»
+
+Reproducido en vivo con un libro sintético con la estructura de `Notas.xlsx` (cuatro hojas
+«2°A/2°B Pretest/Postest», nombres ficticios). Ante «Me gustaría la comparación de antes y
+después», Terra devolvía **una sola propuesta `integral` con seis componentes `paired_comparison`**
+(tres cuadernos × dos secciones) sobre **dos vistas pareadas** distintas. Había dos fallos:
+
+1. El contrato admite como máximo cuatro componentes por plan. El `ValidationError` de Pydantic
+   se lanzaba dentro de `parse_assistant_reply`, en el proveedor, y se convertía en
+   `openai_invalid_response` (502). Así no pasaba por el bucle de corrección de
+   `conversation.py`, y el modelo nunca sabía qué regla había roto.
+2. Aun con cuatro componentes, un plan solo puede usar una vista (`bind_data_sources`).
+
+Al corregirlo apareció en vivo un tercer fallo con la misma petición. Con una propuesta por
+sección, `selected_variables` citaba las dos vistas pareadas. `validate_reply` solo sabía
+virtualizar una vista por respuesta y lo rechazaba como `column_reference` (502).
+
+### Arreglo
+
+- **Contrato.** No se amplía el esquema: ya admite cuatro propuestas por turno. La regla
+  documentada es **una propuesta por sección o vista**. Cada plan usa como máximo una vista y
+  cuatro componentes.
+- **Análisis tolerante por plan** (`reply_contract.py`). Un plan inválido ya no invalida la
+  respuesta: se marca su posición con una regla accionable, por ejemplo «Un plan admite como
+  máximo cuatro componentes… devuelve una propuesta por sección o vista». Esto también aplica a
+  las propuestas más allá de la cuarta. Los errores del sobre se resumen como
+  `ContractViolation` con reglas del tipo `ruta: detalle`, sin valores.
+- **Reintento con corrección concreta.** Si el proveedor incumple el contrato, la conversación
+  reintenta una vez citando la regla. Si vuelve a fallar, responde con un mensaje sin
+  tecnicismos: «No pude plantear el análisis que pediste… Puedes reintentar o pedirlo por
+  partes, por ejemplo una sección u hoja cada vez». El registro guarda solo la categoría y la
+  regla (`rule=`), nunca contenido.
+- **Validación.** `selected_variables` se valida por grupos: cada vista contra su propia
+  definición. La corrección de `essential_clarification` explica qué cambiar
+  (`clarification_required` con propuestas). El prompt indica qué productos admite la t pareada
+  («Valores p», «Diferencia de medias»).
+- **Prompt.** Describe la recomendación para secciones con pares antes/después: descriptivos
+  por hoja, una t pareada por sección y la comparación de la ganancia entre secciones sobre la
+  vista apilada. Pide además usar la vista pareada y no dos columnas de una misma hoja.
+
+### Diseño multihoja (sin «hoja principal»)
+
+- **Fuente de cada plan.** Cualquier hoja de datos sirve. Un plan sin vista usa la hoja de sus
+  variables, porque `virtual_tables` ya no salta ninguna hoja. Si mezcla variables de hojas
+  distintas sin vista, se rechaza con un mensaje que nombra las hojas y propone una vista o un
+  componente por hoja. `selected_sheet` queda solo como valor interno de compatibilidad, y
+  `PUT files/{id}/sheet` se mantiene solo para clientes antiguos.
+- **Contexto del proveedor** (`workbook_context.provider_sheets`). Se envían todas las hojas
+  del libro con su papel. Cada hoja de datos lleva filas, columnas y unidad. Las seis primeras
+  (`FULL_SHEETS = 6`) llevan el perfil completo de columnas. Las demás llevan un perfil compacto
+  (nombre, tipo, ausentes y únicos, `detail: "compact"`).
+  - Las hojas con encabezados idénticos se agrupan en `same_structure_groups`; cada hoja repetida
+    apunta a la primera con `same_structure_as`.
+  - Si el contexto supera el presupuesto (`gemini_context_chars`, 45 000 caracteres, menos la
+    reserva), la compactación se hace en este orden:
+    1. retirar las candidatas por hoja, las muestras y las distribuciones;
+    2. compactar o retirar `sheet_overviews`;
+    3. pasar a compacto el perfil de las hojas detalladas, empezando por la última;
+    4. recortar columnas.
+  - El libro sintético tipo `Notas` ocupa unos 33 000 caracteres. La prueba con 12 hojas comprueba
+    que todas llegan.
+  - Se envían agregados, no filas. Las columnas identificadoras (por ejemplo, nombres) van sin
+    valores. Las muestras redactadas solo viajan si el usuario las comparte, como antes.
+- **Comprensión.** `sheet_overviews` resume cada hoja de datos, y las cifras se validan contra
+  esos resúmenes. La tarjeta del chat y la de Datos muestran «Notas.xlsx · 4 hojas». Con una sola
+  hoja de datos añaden filas y columnas.
+- **Catálogo** (`alternatives.tables`). Ordena así:
+  1. descriptivos por hoja;
+  2. una t pareada por sección, alternando secciones;
+  3. comparación por hoja de origen (ganancia) sobre la vista apilada;
+  4. análisis sobre la unión;
+  5. el resto de análisis por hoja.
+
+  Los títulos nombran las hojas en prosa («en «2°A Pretest» y «2°A Postest»»).
+- **Enfoque.** «usa la hoja X» / «enfócate en X» añade `focus_sheets` al turno y prioriza esas
+  hojas en el catálogo y el prompt. No cambia ningún estado global. Se mantienen «esas hojas no
+  se relacionan» y la corrección de la fila de encabezado. Sin hoja nombrada, esta solo se
+  resuelve si el libro tiene una única hoja de datos.
+- **Compatibilidad.** Las conversaciones, planes y resultados históricos con `selected_sheet`
+  congelado siguen funcionando y se conserva `plan_snapshot == analysis_plan`. La descripción de
+  `sheet` en el esquema cambió, así que la prueba de auditoría de Terra reconstruye la descripción
+  histórica para comprobar las huellas registradas.
+
+### Límites
+
+- Una vista por plan y cuatro componentes por plan. Más secciones exigen varias propuestas, y
+  más de cuatro, varios turnos.
+- Las vistas pareadas solo emparejan columnas con el mismo nombre en ambas hojas y una clave
+  común. Los encabezados que difieren entre pretest y postest no generan pares.
+- La gestión del presupuesto se probó con 12 hojas sintéticas, no con libros reales de 30 hojas.
+- Terra sigue siendo variable: a veces propone menos de lo pedido o con otra forma (por ejemplo,
+  un `integral` sobre dos hojas con un componente por hoja). Esas propuestas se validan y se
+  ejecutan, pero no siempre coinciden con la recomendación ideal.
+
+### Pruebas
+
+Por instrucción, solo pruebas dirigidas:
+
+- **Backend.**
+  - Nuevo `test_excel_todas_las_hojas.py`.
+  - `test_excel_automatico`, `test_excel_multihoja`, `test_excel_relaciones`, `test_gemini`,
+    `test_planning`, `test_catalog_conversation`, `test_chat_api`, `test_thesis_stability`,
+    `test_terra_diagnostic` y los módulos que citan los símbolos cambiados (lista en el PR).
+  - `scripts/check_analysis_quality.py`.
+- **Frontend.** `typecheck`, `lint`, `format:check` y los tests de `workbook-structure`, `chat` y
+  `excel-multihoja`.
+
+**Validación en vivo con Terra.** Se usó un script desechable fuera del repositorio, con libros
+sintéticos de nombres ficticios, sin imprimir datos.
+Ruta probada: subir el libro, `files_ready`, pedir al proveedor, aceptar, `prepare_execution`,
+`clarify_execution` y ejecutar.
+
+- **Versión final, libro tipo `Notas`, 3 de 3 conversaciones.**
+  - «Me gustaría la comparación de antes y después»: 200 al primer intento, sin incidencias.
+    Hubo entre dos y cuatro propuestas `paired_comparison`, cada una sobre la vista pareada
+    de su sección. Se ejecutaron 6 de 6 (`completed`, vista `paired`).
+  - «¿Qué análisis me recomiendas?»: 200, recomendaciones en prosa sin propuestas.
+  - Ninguna respuesta habla de «hoja principal».
+- **Otros patrones, versión intermedia** (antes de los dos últimos ajustes del prompt).
+  - Libros «pares», «relacional», «independientes», «datos y notas» y `Notas` con «Recomiéndame
+    algunas opciones»: todos 200.
+  - Se ejecutaron 10 de 10 propuestas (por hoja, apilada, unión y pareada).
+- **Iteraciones previas.** Encontraron, en este orden:
+  1. el `column_reference` con dos vistas en `selected_variables`, corregido;
+  2. un `essential_clarification` que consumía el reintento y acababa en `output_scope`
+     (productos libres en la t pareada), corregido con la corrección concreta y la indicación
+     de productos;
+  3. un 504 de OpenAI con cinco conversaciones simultáneas, ajeno al cambio.
+- **Variabilidad.** En una ejecución intermedia, Terra hizo la comparación pareada entre dos
+  cuadernos de una misma hoja. Por eso el prompt pide ahora la vista pareada.
+
+### No validado
+
+- La batería completa, `pip check`, las mediciones de memoria, `npm run build` y
+  `test:deployment` (quedan para la CI).
+- El `Notas.xlsx` real: solo se leyó su estructura y no se envió a ningún proveedor.
+- Gemini en vivo.
+- Libros de 30 hojas.
+- La revisión visual en el navegador.
+- La API de desarrollo (puerto 8001) no recarga sola: hay que reiniciarla para probar estos
+  cambios.

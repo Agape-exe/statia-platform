@@ -6,7 +6,6 @@ from uuid import uuid4
 
 import pytest
 import test_chat_api
-from pydantic import ValidationError
 from test_chat_api import attach_dataset, new, plan, reply, turn
 from test_gemini import SDKDouble
 from test_instruments import (
@@ -27,7 +26,11 @@ from app.services.conversation_text import interaction_mode
 from app.services.gemini import SYSTEM, GeminiProvider
 from app.services.instrument_context import PARTIAL_EVIDENCE
 from app.services.profiling import inspect_file
-from app.services.reply_contract import normalize_reply, parse_assistant_reply
+from app.services.reply_contract import (
+    ContractViolation,
+    normalize_reply,
+    parse_assistant_reply,
+)
 
 api = test_chat_api.api
 
@@ -391,7 +394,8 @@ def test_transport_discards_malformed_unsolicited_plan_without_extra_calls(api, 
         assert select(client, path, "openai").status_code == 200
     assert turn(client, path, action="files_ready").status_code == 200
     assert len(calls) == 1 and not client.get(path).json()["proposals"]
-    with pytest.raises(ValidationError):
+    # Sin validación por plan, el contrato se rechaza con sus reglas (sin valores), no con el error crudo.
+    with pytest.raises(ContractViolation):
         parse_assistant_reply(json.dumps(raw), "planning")
 
 

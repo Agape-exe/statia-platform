@@ -306,7 +306,25 @@ def test_failed_provider_preserves_user_history_and_retries_without_duplicate(ap
     assert len(client.get(path).json()['messages']) == before + 1
 
 
-@pytest.mark.parametrize('failure', ['schema_400', 'invalid_json', 'incomplete_proposal'])
+def test_incomplete_proposal_is_corrected_in_the_same_turn(api, monkeypatch):
+    import json
+    from test_gemini import SDKDouble
+    client, store, _ = api
+    path = new(client, store)
+    turn(client, path, action='instrument_no')
+    fid = attach_dataset(client, path)
+    incomplete = '{"response":"Plan","suggested_stage":"proposal","proposals":[{"title":"Incompleto"}]}'
+    sdk = SDKDouble([incomplete, json.dumps(reply(proposals=[plan(fid)], suggested_stage='proposal'))])
+    monkeypatch.setattr('app.services.gemini.genai.Client', lambda **kwargs: sdk)
+    client.app.state.provider = GeminiProvider(Settings(_env_file=None, gemini_api_key='clave-ficticia'))
+    # Un plan fuera de contrato ya no provoca un 502: se pide la corrección con su regla concreta.
+    response = turn(client, path, content='Quiero describir nota con un plan descriptivo')
+    assert response.status_code == 200, response.text
+    assert len(client.get(path).json()['proposals']) == 1 and len(sdk.calls) == 2
+    assert 'campo obligatorio ausente' in sdk.calls[1]['contents']
+
+
+@pytest.mark.parametrize('failure', ['schema_400', 'invalid_json'])
 def test_structured_failure_never_persists_plan_and_retry_is_idempotent(api, monkeypatch, failure):
     import json
     from google.genai import errors
