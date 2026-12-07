@@ -4,6 +4,9 @@ Rama `feat/datasets-grandes-capa-columnar`, sobre `develop` (`431dc7c`). Objetiv
 perfilar, consultar y analizar datasets grandes con memoria acotada, sustituyendo los topes
 fijos, con estados de carga claros y **sin cambiar ningún resultado numérico**.
 
+> **Estado vigente: sección 11** (integración con Excel multihoja, memoria y límites de 25 MB y
+> 200 000 filas). Las secciones 1–10 conservan las cifras de su momento.
+
 ## 1. Diagnóstico (estado anterior)
 
 | Punto | Antes | Problema |
@@ -272,3 +275,97 @@ y vectorizado con memoria acotada— la cubre Parquet + DuckDB, que es lo implem
   `MAX_EXECUTION_CELLS` suponen un servidor Linux de 512 MB con Python 3.12: con el nuevo
   proveedor hay que medir de nuevo con `scripts/measure_large_datasets.py` y
   `scripts/measure_analysis_memory.py`. Elegir proveedor y plan es decisión del usuario.
+
+## 11. Integración con Excel multihoja, memoria y límites prudentes (2026-12-06)
+
+Se fusionó `feat/analisis-excel-todas-las-hojas` (PR #25, commit `5be71fe`) en esta rama. Manda el
+comportamiento de Excel: donde chocaba, se adaptó la capa columnar.
+
+### Cómo quedó la integración
+
+- La lectura tolerante (`sheet_layout`) ocurre al derivar cada hoja y en streaming. Perfil, «Ver
+  datos», ejecución, relaciones y vistas leen ese Parquet (`SCHEMA_VERSION` 2; los de la versión 1
+  se ignoran y se usa el original).
+- Relaciones y vistas leen por columnas (`services/sheet_tables.py`) y solo en procesos hijos.
+- **Corregir la fila de encabezado** relee el libro en el proceso de ingesta, sube el Parquet nuevo
+  de esa hoja y elimina el anterior. Cada derivado guarda su `header_row`: si no coincide con la
+  corrección vigente, no se usa.
+- Desaparecen la selección de hoja y su aviso en el chat, como en el PR #25.
+
+Diferencias deliberadas frente a `5be71fe`, solo en libros atípicos:
+
+- En una tabla que no empieza en la fila 1, una última fila formada solo por fórmulas sin valor
+  guardado se conserva como registro, para que la ejecución la revise.
+- Una hoja con las 30 primeras filas vacías, o con filas de ancho irregular, queda no disponible
+  con su motivo; ya no impide leer el resto del libro.
+
+### Memoria en Linux (WSL Ubuntu 24.04, Python 3.12, versiones del CI)
+
+Barreras sin cambios: 320 MiB (hijo) y 450 MiB (API + hijo).
+
+| `measure_analysis_memory.py` | API | Hijo | Combinado |
+| --- | --- | --- | --- |
+| Antes (`78b2b2c`) | 157,5 | 267,1 | 442,0 |
+| Con Excel integrado, sin más cambios | 157,9 | 277,6 | 453,0 (supera la barrera) |
+| **Ahora** | 68,3 | 237,9 | **323,9** |
+
+Cambios, ninguno en las fórmulas estadísticas:
+
+- `inspect_file` trabaja en el proceso de ingesta: quien lo llama no carga DuckDB.
+- La API importaba SciPy (~65 MiB) solo para leer un umbral de asimetría; ya no. NumPy y openpyxl
+  (~25 MiB) se importan solo donde se usan. Una prueba exige que la API no cargue DuckDB, NumPy,
+  SciPy ni Matplotlib.
+- El lector entrega las filas por lotes a un temporal y termina antes de que el cálculo las monte;
+  la última preparación transforma las filas leídas sin copiarlas.
+- Modas y puntos superpuestos se cuentan con NumPy, e histogramas y cajas reciben arreglos: con
+  listas, Matplotlib creaba un objeto por valor.
+
+### Límites vigentes
+
+| Límite | Valor |
+| --- | --- |
+| Archivo de datos | 25 MB (JSON 10 MB); instrumentos 10 MB |
+| Filas por tabla u hoja | 200 000 (2000 columnas) |
+| Celdas usadas por ejecución | 600 000 (filas × columnas cargadas) |
+| Celdas por vista entre hojas | 400 000, sin cambios: en ese tope la unión llega a 245 MiB en el hijo |
+
+Con 200 000 filas, un análisis admite tres columnas, contando los identificadores que el motor
+revisa (dos medidas si la tabla tiene un identificador). Una vista de 200 000 filas admite la clave
+y una medida. Por encima, el mensaje indica el máximo.
+
+### De la subida al resultado, cerca del límite
+
+`scripts/measure_upload_to_result.py`: API real por HTTP, archivos sintéticos, proveedor
+controlado y almacén de pruebas en disco. La API medida (~102 MiB) incluye los módulos de prueba.
+
+| Paso | Tiempo | Hijo | API + hijo |
+| --- | --- | --- | --- |
+| CSV 24,2 MiB, 200 000 × 6: subida e ingesta | 16,8 s | 263,4 | 364,5 |
+| CSV: descriptivo de una medida | 8,0 s | 263,8 | 365,2 |
+| CSV: Pearson, 600 000 celdas (tope) | 12,8 s | 289,7 | 391,9 |
+| XLSX 20,8 MiB, hojas de 200 000 × 14 y 40 000 × 3: subida e ingesta | 133,7 s | 280,9 | 384,7 |
+| XLSX: relaciones entre hojas y propuesta | 1,7 s | 141,0 | 244,9 |
+| XLSX: descriptivo de «Mediciones» | 7,3 s | 250,0 | 354,0 |
+| XLSX: descriptivo sobre la unión (200 000 filas) | 12,4 s | 245,0 | 349,3 |
+
+La primera ejecución de esta prueba falló por memoria con una sola variable y 200 000 filas; de ahí
+salieron los dos últimos cambios de la lista anterior.
+
+Riesgos: son tiempos de un equipo local de 8 núcleos con otras tareas en marcha; la misma ingesta
+de XLSX tardó 75 s sin ellas. Con CPU fraccionaria, un XLSX grande puede
+acercarse a los 900 s de ingesta. Sin la migración 011 el Parquet no se guarda y cada análisis
+vuelve a leer el libro dentro de los 45 s del cálculo: un XLSX grande los superaría.
+
+### Pruebas de esta integración
+
+| Comprobación | Resultado |
+| --- | --- |
+| Backend en Linux, módulo por módulo como el CI (42 de 43 módulos) | 943 passed, 4 skipped |
+| `test_provider_rollback.py` en Windows (necesita Node, ausente en el WSL usado) | 10 passed; una ejecución anterior, interrumpida, dio 1 fallo `NoSuchProcess` que no se repitió |
+| Doradas contra `5be71fe`: perfiles y errores (con encabezados corregidos), preparación, resultados, relaciones, y cálculo por hoja y en vistas apiladas, unidas y pareadas | idénticas |
+| `check_analysis_quality.py` | All checks passed |
+| Frontend: typecheck, lint, format:check | sin errores |
+| Frontend: `chat`, `large-datasets`, `workbook-structure`, `excel-multihoja`, `providers` | 97 passed |
+
+No ejecutado: resto de pruebas y compilación del frontend, pruebas SQL de Supabase (sin cambios en
+migraciones), recorrido en el navegador, proveedores reales, Supabase real y hosting.

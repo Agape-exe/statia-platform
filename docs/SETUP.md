@@ -4,14 +4,16 @@ Sesión de datasets grandes: [informe](SESION_DATASETS_GRANDES_REPORT.md). Nueva
 `duckdb==2.0.1` (reinstalar `requirements-dev.txt` en la `.venv`). Aplicar **una vez**
 `supabase/migrations/202612040011_derived_tables.sql` después de 002 y 009 (se rechaza
 completa si falta el tipo DOCX de 009): admite `application/vnd.apache.parquet` en
-`project-files` y sube `file_size_limit` a 50 MB solo si era menor. Sin ella la aplicación
-funciona igual, pero no guarda los derivados y los vuelve a calcular desde el original.
+`project-files` y sube `file_size_limit` a 50 MB solo si era menor. Sin ella Storage sigue
+rechazando archivos de más de 10 MB, no se guardan los derivados y se recalculan en cada uso.
+La aplicación limita la carga a 25 MB y 200 000 filas por tabla.
 **Actualizar `backend/.env`**: si conserva `MAX_FILE_BYTES=10485760`, `MAX_ROWS=20000` y
 `MAX_COLUMNS=120`, siguen activos los topes anteriores. Copiar desde `.env.example` los
 nuevos límites (`MAX_FILE_BYTES`, `MAX_ROWS`, `MAX_COLUMNS`, `MAX_TABLE_CELLS`,
 `MAX_WORKBOOK_CELLS`, `MAX_JSON_BYTES`, `MAX_XLSX_EXPANDED_BYTES`, `MAX_EXECUTION_CELLS`,
 `INGEST_TIMEOUT_SECONDS`, `INGEST_WAIT_SECONDS`, `DUCKDB_MEMORY_MB`, `DUCKDB_TEMP_MB`,
-`DERIVED_CACHE_MB`) y reiniciar la API. Mediciones: `python scripts/measure_large_datasets.py`.
+`DERIVED_CACHE_MB`) y reiniciar la API. Mediciones: `python scripts/measure_large_datasets.py` y,
+de la subida al resultado cerca del límite, `python scripts/measure_upload_to_result.py`.
 
 Sesión del asistente natural: [informe](SESION_ASISTENTE_NATURAL_REPORT.md). Sin variables
 ni dependencias nuevas. Aplicar **una vez** la migración aditiva
@@ -104,7 +106,7 @@ Un administrador elegible conforme a las condiciones de Google debe configurar `
 
 La API inicia y `/health` responde aunque falten claves. Sin Supabase, las rutas privadas devuelven 503; sin Gemini, la interpretación informa que falta habilitar el proveedor y conserva el mensaje para reintentar sin duplicarlo. No hay fallback simulado. El cliente intenta renovar una vez la sesión; si falla, permite volver a ingresar.
 
-Límites configurables en `.env.example`: datasets hasta 50 MB por archivo (JSON 10 MB), 1 000 000 de filas y 2000 columnas por tabla u hoja, 600 000 celdas usadas por ejecución (filas × columnas cargadas; calibrado en Linux); instrumentos PDF/DOCX 10 MB y 30 MB expandidos; 12 archivos por conversación, 45 000 caracteres de contexto y 35 s por llamada Gemini. Se limitan además celdas (2000 caracteres), hojas (30) y páginas PDF (80). Al aumentar `MAX_FILE_BYTES`, ajustar también `storage.buckets.file_size_limit` y el proxy/hosting. Empezar con un worker Uvicorn en Render para conservar un perfilado simultáneo por proceso. No hay OCR.
+Límites configurables en `.env.example`: datasets hasta 25 MB por archivo (JSON 10 MB), 200 000 filas y 2000 columnas por tabla u hoja, 600 000 celdas usadas por ejecución (filas × columnas cargadas; calibrado en Linux); instrumentos PDF/DOCX 10 MB y 30 MB expandidos; 12 archivos por conversación, 45 000 caracteres de contexto y 35 s por llamada Gemini. Se limitan además celdas (2000 caracteres), hojas (30) y páginas PDF (80). Al aumentar `MAX_FILE_BYTES`, ajustar también `storage.buckets.file_size_limit` y el proxy/hosting. Empezar con un worker Uvicorn en Render para conservar un perfilado simultáneo por proceso. No hay OCR.
 
 Storage no tiene cascada SQL: tras eliminar un proyecto o ante una compensación fallida, revisar y eliminar **solo** objetos huérfanos de ese proyecto desde Dashboard o Storage API. No borrar filas de `storage.objects` directamente. El backend advierte si no logra compensar. Eliminar un chat conserva archivos para otras conversaciones.
 
