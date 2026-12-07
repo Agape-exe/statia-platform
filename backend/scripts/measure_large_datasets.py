@@ -6,7 +6,7 @@ Informa tiempo, RSS máximo del hijo y RSS combinado (API + hijo). No usa creden
 servicios remotos ni datos de usuarios; los archivos temporales se eliminan al terminar.
 
 Desde backend:
-    .venv/Scripts/python scripts/measure_large_datasets.py            # los tres tamaños
+    .venv/Scripts/python scripts/measure_large_datasets.py            # todos los tamaños
     .venv/Scripts/python scripts/measure_large_datasets.py 100k wide  # solo algunos
 """
 
@@ -31,11 +31,10 @@ from app.services.ingestion_worker import limits  # noqa: E402
 
 SCENARIOS = {
     "100k": {"rows": 100_000, "wide": 0},
-    # Calibración de MAX_EXECUTION_CELLS (4 columnas usadas): 150 000 filas = 600 000 celdas, el
-    # tope; 200 000 filas = 800 000 celdas, el máximo anterior, que en Linux roza la barrera de 320 MiB.
+    # 4 columnas usadas: 150 000 filas = 600 000 celdas, el tope de ejecución; 200 000 filas, el
+    # máximo por tabla, son 800 000 celdas (por encima del tope; se mide para conocer el margen).
     "150k": {"rows": 150_000, "wide": 0},
     "200k": {"rows": 200_000, "wide": 0},
-    "1m": {"rows": 1_000_000, "wide": 0},
     "wide": {"rows": 5_000, "wide": 600},
 }
 ENV = {"OPENBLAS_NUM_THREADS": "1", "OMP_NUM_THREADS": "1", "MKL_NUM_THREADS": "1", "MPLBACKEND": "Agg"}

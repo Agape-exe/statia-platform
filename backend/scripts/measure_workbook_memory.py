@@ -1,4 +1,4 @@
-"""RSS de perfilado multihoja junto a la API cargada, con datos sintéticos locales."""
+"""RSS de perfilado multihoja (API + proceso de ingesta), con datos sintéticos locales."""
 
 import io
 import json
@@ -34,8 +34,14 @@ def main():
 
     def monitor():
         nonlocal peak
-        while not stop.wait(0.01):
-            peak = max(peak, process.memory_info().rss)
+        while not stop.wait(0.02):
+            rss = process.memory_info().rss
+            for child in process.children(recursive=True):
+                try:
+                    rss += child.memory_info().rss
+                except psutil.NoSuchProcess:
+                    pass
+            peak = max(peak, rss)
 
     monitor_thread = threading.Thread(target=monitor, daemon=True)
     start = time.monotonic()
