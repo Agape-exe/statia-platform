@@ -15,6 +15,7 @@ vi.mock('../services/chat', () => ({
   chatService: {
     files: vi.fn(),
     rows: vi.fn(),
+    exploration: vi.fn(),
     list: vi.fn(),
     profile: vi.fn(),
     download: vi.fn(),
@@ -63,6 +64,11 @@ beforeEach(() => {
       original_name: 'instrumento.pdf',
     },
   ])
+  vi.mocked(chatService.exploration).mockResolvedValue({
+    sheet: 'tabla',
+    sheets: [],
+    table: null,
+  })
   vi.mocked(chatService.list).mockResolvedValue([])
   vi.mocked(analysisService.list).mockResolvedValue([run])
   vi.mocked(analysisService.get).mockResolvedValue(run)

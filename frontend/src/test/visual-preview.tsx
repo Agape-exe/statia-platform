@@ -322,6 +322,90 @@ Object.assign(chatService, {
   }),
   profile: async (_project: string, id: string) =>
     files.find((file) => file.id === id)!.metadata,
+  exploration: async (_project: string, id: string, sheet?: string) => ({
+    sheet: sheet ?? 'Pacientes',
+    sheets:
+      id === 'libro'
+        ? [
+            { sheet: 'Pacientes', role: 'datos', available: true },
+            { sheet: 'Mediciones', role: 'datos', available: true },
+            { sheet: 'Diccionario', role: 'auxiliar', available: true },
+          ]
+        : [],
+    table: {
+      rows: 48,
+      columns: 4,
+      cells: 192,
+      missing: 2,
+      duplicate_rows: 0,
+      constant_columns: [],
+      possible_identifiers: ['id_estudiante'],
+      variables: [
+        {
+          name: 'id_estudiante',
+          type: 'identificador',
+          present: 48,
+          missing: 0,
+          possible_missing: 0,
+          distinct: 48,
+        },
+        {
+          name: 'participacion',
+          type: 'categórica',
+          present: 48,
+          missing: 0,
+          possible_missing: 0,
+          distinct: 3,
+          categories: [
+            { value: 'A veces', count: 20 },
+            {
+              value:
+                'Frecuentemente en actividades de la comunidad universitaria',
+              count: 16,
+            },
+            { value: 'Nunca', count: 12 },
+          ],
+        },
+        {
+          name: 'bienestar',
+          type: 'numérica',
+          present: 46,
+          missing: 2,
+          possible_missing: 0,
+          distinct: 18,
+          numeric: {
+            min: 1,
+            max: 10,
+            mean: 6.1304,
+            median: 6.5,
+            q1: 4.5,
+            q3: 8,
+            std: 2.214,
+            outliers: 0,
+          },
+          histogram: [3, 5, 7, 12, 10, 6, 3].map((count, i) => ({
+            from: 1 + (i * 9) / 7,
+            to: 1 + ((i + 1) * 9) / 7,
+            count,
+          })),
+        },
+        {
+          name: 'fecha_respuesta',
+          type: 'fecha o periodo',
+          present: 48,
+          missing: 0,
+          possible_missing: 0,
+          distinct: 3,
+          range: { first: '2026-11-01', last: '2026-11-03' },
+          histogram: [10, 25, 13].map((count, i) => ({
+            from: `2026-11-0${i + 1}`,
+            to: `2026-11-0${i + 1}`,
+            count,
+          })),
+        },
+      ],
+    },
+  }),
   download: async () => {
     throw new Error('Vista sintética: no hay un original real para descargar.')
   },
