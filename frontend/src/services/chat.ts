@@ -94,11 +94,6 @@ export const chatService = {
       `${base(projectId)}/files/${encodeURIComponent(fileId)}/ingestion`,
       { method: 'POST' },
     ),
-  sheet: (projectId: string, id: string, title: string) =>
-    api<ProjectFile>(`${base(projectId)}/files/${id}/sheet`, {
-      method: 'PUT',
-      body: JSON.stringify({ title }),
-    }),
   decide: (
     projectId: string,
     id: string,

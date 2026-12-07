@@ -1,5 +1,14 @@
 # Backend multiproveedor (Sesión 5A)
 
+**Actualización (sesión de Excel multihoja, ver [informe](SESION_EXCEL_MULTIHOJA_REPORT.md)):**
+las instrucciones nuevas de estructura del libro (`workbook_structure`, patrones,
+correcciones del usuario, modo tesis, fuente de datos con `candidate_views` y narración de
+la unión) viven en el `SYSTEM` común, de modo que Terra (`SYSTEM + PRODUCT_INSTRUCTIONS`) y
+Gemini reciben el mismo texto, el mismo contexto agregado y el mismo esquema de transporte
+(`Plan.data_source` es opcional; el servidor lo fija desde la evidencia, el proveedor solo
+nombra la vista). No se igualó el resto de diferencias de instrucciones entre proveedores
+(fuera de alcance).
+
 **Actualización (sesión de resultados narrados, ver [informe](SESION_RESULTADOS_NARRADOS_REPORT.md)):**
 `POST /projects/{p}/analysis-runs/{run}/narration` usa el proveedor guardado en la
 conversación de la ejecución mediante `session_for` y la protección de rollback 008. Terra y

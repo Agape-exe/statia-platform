@@ -643,6 +643,12 @@ describe('selector multiproveedor con HTTP controlado', () => {
     mount()
     await ready()
     await userEvent.click(screen.getByText('Información compartida con Gemini'))
+    expect(
+      screen.getByText(/porcentajes de coincidencia de columnas clave/),
+    ).toHaveTextContent('sin los valores de las claves')
+    expect(
+      screen.getByText(/solo las 10 más frecuentes que se repiten/),
+    ).toHaveTextContent('el porcentaje del resto')
     await userEvent.click(
       screen.getByRole('checkbox', { name: /Compartir muestras/ }),
     )

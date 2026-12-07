@@ -651,3 +651,44 @@ def test_interval_bounds_of_the_mean_are_not_read_as_the_mean():
     for invented in ("La media de 6.32 semestres.", "El intervalo de confianza para la media de 7.5 a 8."):
         with pytest.raises(PlanningError):
             validate_descriptive_claims(invented, context)
+
+
+def test_long_frequency_table_is_summarized_and_its_figures_can_be_cited():
+    """Una frecuencia de 61 categorías: resumen acotado en vez de «no tengo esas filas»."""
+    from types import SimpleNamespace
+
+    from app.models.analysis import ResultTable
+    from app.services.analysis_context import (
+        TOP_CATEGORIES,
+        result_tables,
+        validate_descriptive_claims,
+    )
+    from app.services.planning_errors import PlanningError
+    from app.services.result_narration import NO_ACCESS
+
+    counts = {"Lima": 30, "Cusco": 20, "Arequipa": 15, "Piura": 15}
+    counts |= {f"Ciudad {i}": 10 for i in range(7)} | {f"Única {i}": 1 for i in range(50)}
+    total = sum(counts.values())
+    rows = [
+        {"Variable / grupo": "ciudad", "Categoría": name, "Frecuencia": n, "Porcentaje válido": n / total * 100}
+        for name, n in counts.items()
+    ]
+    table = ResultTable(title="Frecuencias", columns=list(rows[0]), rows=rows)
+    [shared] = result_tables(SimpleNamespace(tables=[table]), "")
+    [summary] = shared["category_summary"]
+    assert shared["rows"] == [] and shared["rows_omitted"] == 61
+    assert summary["categories_total"] == 61 and len(summary["top_categories"]) == TOP_CATEGORIES
+    assert [c["category"] for c in summary["top_categories"][:2]] == ["Lima", "Cusco"]
+    # Solo categorías que se repiten: los valores únicos no se envían.
+    assert not any(c["category"].startswith("Única") for c in summary["top_categories"])
+    assert summary["other_categories"] == 51 and round(summary["other_percent"], 6) == 30
+    context = {"analysis_results": [{"components": [{"tables": [shared], "charts": []}]}]}
+    validate_descriptive_claims(
+        "La ciudad más frecuente es Lima, con una frecuencia de 30 (15 %); las demás categorías suman el 30 %.",
+        context,
+    )
+    with pytest.raises(PlanningError):
+        validate_descriptive_claims("Lima tiene una frecuencia de 31.", context)
+    assert NO_ACCESS.search("Las filas de esa tabla no están incluidas en el contexto que puedo consultar.")
+    assert not NO_ACCESS.search("Lima concentra el 15 % de los registros válidos.")
+    assert "category_summary" in SYSTEM and "other_percent" in SYSTEM

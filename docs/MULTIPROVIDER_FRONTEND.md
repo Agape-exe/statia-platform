@@ -1,5 +1,11 @@
 # Sesión 5B — selector multiproveedor frontend
 
+**Actualización (sesión de Excel multihoja, ver [informe](SESION_EXCEL_MULTIHOJA_REPORT.md)):**
+el panel «Estructura del libro» (`WorkbookStructurePanel`) es independiente del proveedor:
+muestra la evidencia calculada por Python y envía las correcciones como turno determinista
+`workbook_structure`, sin llamar a Terra ni a Gemini. La frase de fuente de datos de
+`ProposalCard` sale de `plan.data_source`, no del texto del proveedor.
+
 **Actualización (sesión del asistente natural, ver [informe](SESION_ASISTENTE_NATURAL_REPORT.md)):**
 el selector y la confirmación ya no muestran «Experimental»; el tipo `AssistantProvider`
 no tiene el campo `experimental`. El aviso «Información compartida» indica además que, al

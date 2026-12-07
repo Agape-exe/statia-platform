@@ -15,15 +15,17 @@ import tempfile
 import time
 from contextlib import asynccontextmanager, contextmanager
 from pathlib import Path
+from uuid import uuid4
 
 from fastapi import HTTPException
 
-from app.services.columnar import SCHEMA_VERSION, new_workdir, remove_tree
+from app.services.columnar import MIME, SCHEMA_VERSION, new_workdir, remove_tree
+from app.services.workbook import header_row_for
 
 CACHE = Path(tempfile.gettempdir()) / "statia-derivados"
 
 
-def derive_original(file_type, path, settings, workdir, sheet, *, preview=False):
+def derive_original(file_type, path, settings, workdir, sheet, header_row=None, *, preview=False):
     """Deriva una tabla (CSV/JSON) o una hoja concreta del XLSX desde un original en disco."""
     from app.services.derivation import csv_table, json_table
     from app.services.workbook import workbook_tables
@@ -39,8 +41,7 @@ def derive_original(file_type, path, settings, workdir, sheet, *, preview=False)
         if file_type == "json":
             return json_table(path, settings, workdir).describe()
         if file_type == "xlsx":
-            names, entries = workbook_tables(path, settings, workdir, sheet)
-            entry = entries[0]
+            entry = workbook_tables(path, settings, workdir, [sheet], header_rows={sheet: header_row})[1][0]
             if entry["table"] is None:
                 prefix = "No se puede leer esta hoja: " if preview else "No se puede perfilar esta hoja: "
                 raise HTTPException(422, prefix + " ".join(entry["warnings"]))
@@ -74,7 +75,11 @@ def derived_entry(file, sheet):
         or derived.get("source_sha256") != metadata.get("content_sha256")
     ):
         return None
-    return next((table for table in derived.get("tables", []) if table.get("sheet") == sheet), None)
+    # Otra fila de encabezado es otra lectura de la hoja: su derivado anterior deja de servir.
+    header_row = header_row_for(metadata, sheet)
+    return next(
+        (t for t in derived.get("tables", []) if t.get("sheet") == sheet and t.get("header_row") == header_row), None
+    )
 
 
 def cached(sha256):
@@ -133,7 +138,7 @@ async def opened_tables(store, settings):
     Devuelve ``{"path"}`` (derivado verificado) u ``{"original"}`` (original descargado que
     el hijo deriva con ``local_table``), siempre con la huella y el tamaño del original.
     """
-    workdirs = []
+    workdirs, downloaded = [], {}
 
     async def open_table(file, sheet):
         entry = derived_entry(file, sheet)
@@ -145,17 +150,53 @@ async def opened_tables(store, settings):
                 if exc.status_code != 422:
                     raise
                 # Derivado ausente en Storage: se conserva el acceso mediante el original.
-        workdir = new_workdir()
-        workdirs.append(workdir)
-        source = workdir / f"original.{file['file_type']}"
-        size, digest = await store.download_to(file["storage_path"], source, max_bytes=settings.max_file_bytes)
-        return {"original": str(source), "sha256": digest, "bytes": size}
+        if file["id"] not in downloaded:
+            workdir = new_workdir()
+            workdirs.append(workdir)
+            source = workdir / f"original.{file['file_type']}"
+            size, digest = await store.download_to(file["storage_path"], source, max_bytes=settings.max_file_bytes)
+            downloaded[file["id"]] = {"original": str(source), "sha256": digest, "bytes": size}
+        return {**downloaded[file["id"]], "header_row": header_row_for(file["metadata"], sheet)}
 
     try:
         yield open_table
     finally:
         for workdir in workdirs:
             await asyncio.to_thread(remove_tree, workdir)
+
+
+def table_entry(table, path, header_row=None):
+    """Registro de un derivado guardado en ``metadata.derived.tables``."""
+    return {
+        "sheet": table["sheet"],
+        "path": path,
+        "sha256": table["sha256"],
+        "bytes": table["bytes"],
+        "rows": table["rows"],
+        "columns": len(table["headers"]),
+        **({"header_row": header_row} if header_row is not None else {}),
+    }
+
+
+async def replace_derived(store, file, metadata, sheet, tables):
+    """Guarda el derivado de una hoja releída con otro encabezado: (metadatos, objeto obsoleto).
+
+    Si el bucket no admite el nuevo derivado, la hoja se deriva del original en cada uso.
+    """
+    derived = metadata.get("derived")
+    if not derived:
+        return metadata, None
+    previous = next((t["path"] for t in derived["tables"] if t["sheet"] == sheet), None)
+    kept = [t for t in derived["tables"] if t["sheet"] != sheet]
+    table = next(t for t in tables if t["sheet"] == sheet)
+    path = f"{file['storage_path'].rsplit('/', 1)[0]}/statia-derivado-{uuid4().hex}.parquet"
+    try:
+        await store.upload_file(path, table["path"], MIME)
+        kept.append(table_entry(table, path, header_row_for(metadata, sheet)))
+    except HTTPException as exc:
+        if (exc.headers or {}).get("X-Statia-Error") not in ("storage_mime", "storage_size"):
+            raise
+    return {**metadata, "derived": {**derived, "tables": kept}}, previous
 
 
 @contextmanager
@@ -166,6 +207,7 @@ def local_table(table, file_type, sheet, settings, *, preview=False):
         return
     workdir = new_workdir()
     try:
-        yield derive_original(file_type, Path(table["original"]), settings, workdir, sheet, preview=preview)["path"]
+        original, header_row = Path(table["original"]), table.get("header_row")
+        yield derive_original(file_type, original, settings, workdir, sheet, header_row, preview=preview)["path"]
     finally:
         remove_tree(workdir)

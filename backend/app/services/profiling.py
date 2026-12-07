@@ -398,8 +398,12 @@ def instrument_limit(settings):
     return min(settings.max_file_bytes, 10 * 1024 * 1024)
 
 
-def inspect_file(name: str, data: bytes, role: str, settings: Settings, sheet: str | None = None):
-    """Compatibilidad con bytes en memoria: instrumentos y derivación efímera de datasets."""
+def inspect_file(name: str, data: bytes, role: str, settings: Settings, sheet: str | None = None, header_rows=None):
+    """Compatibilidad con bytes en memoria: instrumentos y derivación efímera de datasets.
+
+    Los datasets se inspeccionan en el proceso hijo de ingesta: quien llama no carga DuckDB,
+    cuya memoria no se devuelve en Linux y contaría en la barrera conjunta del cálculo.
+    """
     if not data:
         invalid('El archivo está vacío.')
     extension = PurePath(name).suffix.lower().lstrip('.')
@@ -408,17 +412,18 @@ def inspect_file(name: str, data: bytes, role: str, settings: Settings, sheet: s
             raise HTTPException(413, f'El archivo supera el límite de {instrument_limit(settings) // 1048576} MB.')
         return inspect_path(name, None, role, settings, sheet, data=data)[0]
     from app.services.columnar import new_workdir, remove_tree
+    from app.services.ingestion_worker import inspect_in_child
 
     workdir = new_workdir()
     try:
         source = workdir / ('original.' + extension)
         source.write_bytes(data)
-        return inspect_path(name, source, role, settings, sheet, workdir=workdir)[0]
+        return inspect_in_child(name, source, settings, workdir, sheet, header_rows)
     finally:
         remove_tree(workdir)
 
 
-def inspect_path(name, path, role, settings, sheet=None, *, workdir=None, progress=None, data=None):
+def inspect_path(name, path, role, settings, sheet=None, *, workdir=None, progress=None, data=None, header_rows=None):
     """Deriva cada tabla a Parquet en workdir y la perfila; devuelve (metadatos, tablas)."""
     extension = PurePath(name).suffix.lower().lstrip('.')
     if extension == 'doc':
@@ -446,7 +451,8 @@ def inspect_path(name, path, role, settings, sheet=None, *, workdir=None, progre
         if extension == 'xlsx':
             from app.services.workbook import workbook_metadata, workbook_tables
 
-            names, entries = workbook_tables(path, settings, workdir, sheet, step(0, 0.5))
+            names, entries = workbook_tables(path, settings, workdir, None if sheet is None else [sheet],
+                                             step(0, 0.5), header_rows)
             tables = [entry['table'].describe() for entry in entries if entry['table'] is not None]
             con = connect(settings, workdir)
             try:
@@ -456,10 +462,10 @@ def inspect_path(name, path, role, settings, sheet=None, *, workdir=None, progre
                         continue
                     span = 0.5 / max(1, len(entries))
                     entry['profile'] = profile_table(con, table.describe(), settings, step(0.5 + position * span, span))
-                    entry['warnings'] = [warning for c in entry['profile']['columns'] for warning in c['warnings']]
+                    entry['warnings'] += [warning for c in entry['profile']['columns'] for warning in c['warnings']]
             finally:
                 con.close()
-            return workbook_metadata(names, entries, sheet), tables
+            return workbook_metadata(names, entries, sheet, header_rows), tables
         if extension == 'csv':
             try:
                 table = csv_table(path, settings, workdir).describe()

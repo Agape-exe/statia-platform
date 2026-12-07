@@ -90,6 +90,8 @@ async def process_turn(store, project, conversation, turn, files, provider, sett
     action = turn.action
     normalized = normalize(turn.content)
     data = dict(conversation.get('stage_data', {}))
+    if action == 'workbook_structure':
+        return await workbook_correction_turn(store, conversation, turn, files, data, settings, analysis_lock)
     if action == 'message' and normalized == 'hagamoslo':
         rows = await store.rows('analysis_proposals', {'conversation_id': conversation['id']}, order='created_at.desc')
         if rows:
@@ -161,7 +163,7 @@ async def process_turn(store, project, conversation, turn, files, provider, sett
     if stage in ('instrument', 'reuse'):
         raise HTTPException(422, 'Responde primero la pregunta inicial con las opciones disponibles.')
     datasets = [f for f in files if f['file_role'] == 'dataset']
-    from app.services.reply_contract import NON_PLANNING, normalize_reply, tidy_questions
+    from app.services.reply_contract import NON_PLANNING, contract_correction, contract_failure_detail, normalize_reply, tidy_questions
     mode = interaction_mode(turn)
     explicit_proposal = action == 'message' and proposal_limit(turn.content) is not None
     if action == 'message' and mode in ('planning', 'methodology') and any(f['file_role'] == 'instrument' for f in files) and not statistical_request(turn.content):
@@ -174,7 +176,7 @@ async def process_turn(store, project, conversation, turn, files, provider, sett
     if not datasets and mode not in ('document', 'methodology'):
         raise HTTPException(422, 'Adjunta al menos un dataset antes de solicitar su comprensión.')
     if any(not f['metadata'].get('profile') and not f['metadata'].get('sheet_profiles') for f in datasets):
-        raise HTTPException(422, 'Elige una hoja para cada libro XLSX antes de continuar.')
+        raise HTTPException(422, 'No se pudo leer uno de los datasets; adjúntalo de nuevo para continuar.')
     from app.services.analysis_context import visual_question
     visual = action == 'message' and visual_question(turn.content) and not explicit_proposal and bool(
         re.search(r'expli(?:c|qu)|interpret|muestra[n]? |significa|ejes?|cu[aá]nt|cu[aá]l|anterior|guardad', turn.content, re.I)
@@ -212,6 +214,14 @@ async def process_turn(store, project, conversation, turn, files, provider, sett
             return result
     data = dict(conversation.get('stage_data', {}))
     data['independence_evidence'] = user_independence_evidence(messages, data.get('independence_evidence'))
+    from app.services.workbook_context import apply_correction, text_correction
+    if action == 'message' and (found := text_correction(turn.content, files)):
+        # Corrección explícita de la estructura: prevalece sobre la inferencia desde este turno.
+        data = apply_correction(data, found[0]['id'], found[1])
+    from app.services.workbook_context import sheet_command
+    if action == 'message' and (focused := sheet_command(turn.content, files)):
+        # «usa la hoja X» ya no cambia un estado global: enfoca las propuestas en esa hoja.
+        data['focus_sheets'] = [{'file_id': focused[0]['id'], 'sheet': focused[1]}]
     from app.services.variable_types import bind_confirmations, capture_confirmations
     try:
         confirmations = capture_confirmations(turn.content if turn.action == 'message' else '', files, data.get('confirmed_variable_types', []))
@@ -253,6 +263,12 @@ async def process_turn(store, project, conversation, turn, files, provider, sett
         result = reply_result(scope_question(scope), conversation, files=files, scope=scope)
         result['metadata']['interaction_mode'] = mode
         return result
+    if mode != 'document' and not discusses_results:
+        from app.services.workbook_context import ensure_structure
+        data = await ensure_structure(store, files, data, settings, analysis_lock)
+        conversation = {**conversation, 'stage_data': data}
+    from app.services.workbook_context import attach_structure
+    files = attach_structure(files, data)
     research = await current_context(store, project)
     from app.services.variable_types import study_confirmations
     decisions = study_confirmations(research, files, data.get('confirmed_variable_types', []))
@@ -260,12 +276,20 @@ async def process_turn(store, project, conversation, turn, files, provider, sett
                             [] if visual and discussion else files, turn, settings, analysis_results,
                             None if visual and discussion else research)
     context['interaction_mode'] = mode
+    known_ids = {f['id'] for f in files}
+    if focus := [f for f in data.get('focus_sheets', []) if f['file_id'] in known_ids]:
+        context['focus_sheets'] = focus
     if mode == 'understanding':
         # Descripción inicial: resumen determinista y agregado; el proveedor solo redacta.
-        from app.services.dataset_overview import dataset_overview
+        from app.services.dataset_overview import dataset_overview, sheet_overviews
         by_id = {f['id']: f for f in files if f['file_role'] == 'dataset'}
         for item in context['files']:
-            if item['file_id'] in by_id and (overview := dataset_overview(by_id[item['file_id']])):
+            if item['file_id'] not in by_id:
+                continue
+            if 'data_sheets' in item:
+                # Libro con varias hojas de datos: un resumen por hoja, todas con la misma profundidad.
+                item['sheet_overviews'] = sheet_overviews(by_id[item['file_id']])
+            elif overview := dataset_overview(by_id[item['file_id']]):
                 item['overview'] = overview
     if decisions:
         context['confirmed_variable_types'] = decisions
@@ -282,6 +306,8 @@ async def process_turn(store, project, conversation, turn, files, provider, sett
             except ValidationError:
                 continue
         allowed = {(f['file_id'], f.get('selected_sheet'), c['name']) for f in context['files'] for c in f.get('columns', [])}
+        allowed |= {(f['file_id'], s['sheet'], c['name']) for f in context['files'] for s in f.get('workbook_sheets', [])
+                    if 'data_sheets' in f for c in s.get('columns') or []}
         context['previous_options'] = [
             {'procedure': p.procedure, 'columns': [v.column for v in p.variables if (v.file_id, v.sheet, v.column) in allowed]}
             for p in previous[:8]
@@ -299,7 +325,7 @@ async def process_turn(store, project, conversation, turn, files, provider, sett
             raise HTTPException(413, 'El contexto con los productos solicitados supera el límite del proveedor. El alcance se conserva; reduce el contexto antes de reintentar.')
     if discussion:
         from app.services.analysis_context import safe_text
-        context['files'] = [{k: f[k] for k in ('file_id', 'file_name', 'role', 'sheets', 'selected_sheet') if k in f} | {'columns': [{k: c[k] for k in ('name', 'physical_type', 'statistical_type') if k in c} for c in f.get('columns', [])]} for f in context['files']]
+        context['files'] = [{k: f[k] for k in ('file_id', 'file_name', 'role', 'sheets', 'selected_sheet', 'data_sheets') if k in f} | {'columns': [{k: c[k] for k in ('name', 'physical_type', 'statistical_type') if k in c} for c in f.get('columns', [])]} for f in context['files']]
         if visual:
             context['history'] = context['history'][-1:]
             context['files'] = []
@@ -336,10 +362,22 @@ async def process_turn(store, project, conversation, turn, files, provider, sett
         return result
     context_limit = settings.gemini_context_chars - min(4000, settings.gemini_context_chars // 5)
     compact_context(context, context_limit)
+    contract_retried = []
+
     async def generate(correction=None):
         try:
             return await provider.generate(context, correction)
         except HTTPException as exc:
+            rules = getattr(exc, 'contract_rules', None)
+            if rules is not None:
+                # Respuesta ilegible para el contrato: una corrección concreta antes de rendirse.
+                log_issues([PlanningIssue('internal_contract', '', None, rule) for rule in rules], len(contract_retried) + 1)
+                if not contract_retried:
+                    contract_retried.append(True)
+                    return await generate(contract_correction(rules, correction))
+                raise HTTPException(502, contract_failure_detail(rules, mode), headers={
+                    'X-Statia-Error': exc.headers.get('X-Statia-Error', 'invalid_response'),
+                    'X-Statia-Validation': 'internal_contract'}) from None
             if alternative:
                 raise HTTPException(exc.status_code, 'No se pudo generar la propuesta descriptiva en este momento. El análisis original y tus respuestas se conservan. ' + str(exc.detail), headers=exc.headers) from None
             raise
@@ -349,6 +387,7 @@ async def process_turn(store, project, conversation, turn, files, provider, sett
     partial = False
     for attempt in range(2):
         invalid_positions = reply._invalid_plan_positions
+        invalid_reasons = dict(reply._invalid_plan_reasons)
         try:
             reply = normalize_reply(reply, mode)
             if alternative:
@@ -365,6 +404,8 @@ async def process_turn(store, project, conversation, turn, files, provider, sett
                     steps = proposed.components if proposed.procedure == 'integral' else [proposed]
                     if any(step.procedure == 'group_comparison' for step in steps) and 'Sin comparaciones post hoc' not in proposed.expected_outputs:
                         proposed.expected_outputs.append('Sin comparaciones post hoc')
+            from app.services.workbook_context import bind_data_sources
+            reply = bind_data_sources(reply, files)
             reply = bind_confirmations(reply, decisions, files)
             from app.services.interpretation_guards import result_ids, validate_explanation
             from app.services.instrument_context import uses_thematic_evidence, validate_document_claims
@@ -374,7 +415,7 @@ async def process_turn(store, project, conversation, turn, files, provider, sett
             reply = tidy_questions(reply, mode)
             validate_explanation(reply.response, context)
             reply = humanize_reply(reply, files, result_ids(context) if context['technical_details'] else ())
-            assessment = assess_reply(reply, files, project, context, invalid_positions)
+            assessment = assess_reply(reply, files, project, context, invalid_positions, invalid_reasons)
         except (ValidationError, ValueError) as exc:
             # Conservar la corrección acotada si la normalización deja contenido inválido.
             assessment = Assessment([], [PlanningIssue.from_error(exc) if isinstance(exc, ValueError) and not isinstance(exc, ValidationError) else PlanningIssue('internal_contract',
@@ -462,7 +503,13 @@ async def process_turn(store, project, conversation, turn, files, provider, sett
         # puede referirse a alternativas que no existen.
         reply.questions = []
     if context.get('recommendations_requested') and context.get('multiple_candidates') is False and len(reply.proposals) == 1 and not context.get('proposal_limit'):
-        reply.warnings.append('Se presenta una opción. En las hojas revisadas no se identificó una combinación apta para sugerir correlación, comparación de medias o asociación categórica con variación y tamaño suficientes.')
+        # Informativo: va en la prosa, no como aviso. Dice qué falta y qué puede hacer el usuario.
+        from app.services.conversation_text import with_note
+        reply.response = with_note(reply.response, (
+            'Por ahora te propongo una sola opción: en las hojas revisadas no encontré una combinación con variación '
+            'y casos suficientes para sugerir una correlación, una comparación de medias o una asociación entre '
+            'categorías. Si añades más registros, una variable de grupo con casos en cada nivel o dos medidas que '
+            'quieras relacionar, podré proponerte más análisis.'))
     if mode in NON_PLANNING:
         reply.detected_goal = reply.suggested_title = None
         reply.goal_change = False
@@ -534,3 +581,28 @@ def reply_result(reply: AssistantReply, conversation, *, files=None, scope=...):
     return {'stage': stage, 'content': reply.response, 'message_type': kind, 'stage_data': data,
             'goal': reply.detected_goal, 'title': title, 'metadata': metadata,
             'proposals': [p.model_dump(mode='json') for p in reply.proposals]}
+
+
+async def workbook_correction_turn(store, conversation, turn, files, data, settings, analysis_lock):
+    """Corrección desde el panel «Estructura del libro»: determinista, sin proveedor."""
+    from app.services.sheet_roles import roles_for
+    from app.services.workbook_context import apply_correction, correction_message, ensure_structure
+    correction = turn.correction
+    file = next((f for f in files if correction and f['id'] == str(correction.file_id)), None)
+    if not file or file.get('file_type') != 'xlsx':
+        raise HTTPException(422, 'Selecciona un libro de Excel asociado a esta conversación.')
+    entries = {e['sheet']: e for e in roles_for(file['metadata'])}
+    if any(entries.get(s, {}).get('role') != 'datos' for s in correction.sheets) or len(set(correction.sheets)) != len(correction.sheets):
+        raise HTTPException(422, 'La corrección debe nombrar hojas de datos distintas del libro.')
+    if correction.decision == 'join':
+        if len(correction.sheets) != 2 or not correction.keys:
+            raise HTTPException(422, 'Para unir indica dos hojas y la columna clave de cada una.')
+        for sheet, column in zip(correction.sheets, (correction.keys[0].left, correction.keys[0].right)):
+            if column not in {c['name'] for c in entries[sheet]['profile']['columns']}:
+                raise HTTPException(422, f'La columna «{column}» no existe en la hoja «{sheet}».')
+    item = {**correction.model_dump(mode='json', exclude={'file_id'}), 'source': 'panel'}
+    data = apply_correction(data, file['id'], item)
+    data = await ensure_structure(store, files, data, settings, analysis_lock)
+    result = static_result({**conversation, 'stage_data': data}, conversation['current_stage'], correction_message(item))
+    result['metadata']['workbook_correction'] = {'file_id': file['id'], **item}
+    return result

@@ -5,7 +5,7 @@
 Cada tabla CSV/JSON y cada hoja XLSX se deriva a un **Parquet privado** que se guarda en el
 bucket `project-files` junto al original (`…/{file}/statia-derivado-{n}.parquet`),
 bajo las mismas políticas RLS por propietario. El original no se modifica ni se reescribe;
-el derivado es reproducible desde él. Esquema v1 (`services/columnar.py`): `c{i}` conserva el
+el derivado es reproducible desde él. Esquema v2 (`services/columnar.py`): `c{i}` conserva el
 texto crudo de la celda, `t{i}` la etiqueta de tipo (JSON/XLSX), `o{i}` las fórmulas XLSX y
 literales JSON; el metadato `statia` guarda encabezados, hoja y origen. Así el perfil y la
 ejecución reproducen exactamente las lecturas anteriores (`str.strip()`, «007», `NA`).
@@ -25,7 +25,7 @@ ejecución reproducen exactamente las lecturas anteriores (`str.strip()`, «007�
 - **Perfil** (`services/profiling.py`): mismo contrato `profile_version: 2` y
   `sheet_profiles`, calculado por columna sobre el derivado (lotes `UNPIVOT` en tablas
   anchas y huella SHA-256 encadenada por lotes de 96 columnas para las filas duplicadas). Las
-  pruebas doradas lo comparan con el código anterior (commit `431dc7c`).
+  pruebas doradas lo comparan con el commit de Excel integrado (`5be71fe`).
 - **DuckDB solo en procesos hijos**: en Linux (Render) DuckDB retiene ~30-60 MiB por proceso
   que lo usa, y la barrera conjunta (API + hijo, 450 MiB) suma el proceso de la API. Por eso
   `columnar.py` importa DuckDB de forma diferida y la API no lo carga nunca
@@ -51,11 +51,86 @@ ejecución reproducen exactamente las lecturas anteriores (`str.strip()`, «007�
 - **Proveedor** (`gemini.compact_wide_columns`): en tablas anchas el contexto primero reduce
   el detalle por columna (`columns_reduced`) y, si no basta, omite columnas (`columns_omitted`)
   priorizando las citadas en la conversación. Gemini y Terra siguen recibiendo solo agregados.
-- **Sesión 4**: `services/derived.py` (`opened_tables`) ya prepara varias tablas locales para
-  un mismo proceso hijo; uniones, apilado y multihoja siguen fuera.
+- **Excel multihoja sobre el derivado** (`services/workbook.py` → `services/sheet_layout.py`): la
+  lectura tolerante ocurre una sola vez, al derivar cada hoja, y en streaming (una tabla que no
+  empieza en la fila 1 pasa por un temporal en disco para averiguar su ancho). Perfil, «Ver datos»,
+  ejecución, relaciones y vistas leen ese Parquet y por tanto la misma región.
+  `services/sheet_tables.py` abre varias hojas por columnas: la evidencia de relaciones lee solo
+  las columnas candidatas a clave y las vistas, primero las claves y después las columnas usadas.
+  Las relaciones corren en su propio proceso, sin motor estadístico; las vistas, en el lector.
+- **Corrección de encabezado**: relee el libro en el proceso de ingesta, sube el Parquet nuevo de
+  esa hoja y elimina el anterior. Cada derivado guarda su `header_row`: si no coincide con
+  `header_overrides` no se usa y la hoja se deriva del original.
 
 Instrumentos PDF/DOCX conservan su flujo y sus límites. Detalle, mediciones y límites reales
 en [el informe](SESION_DATASETS_GRANDES_REPORT.md).
+
+## Excel multihoja inteligente: relaciones, apilado y unión declarados
+
+**Lectura tolerante (`services/sheet_layout.py`).** `read_table` detecta la fila de
+encabezado en las primeras 30 filas (primera fila con ≥2 celdas, ≥60 % texto y una fila de
+datos después; si la fila 1 ya es un encabezado válido —único, no vacío, ≤240 caracteres— la
+lectura es idéntica a la anterior y `layout.legacy=true`). Nombra encabezados vacíos
+(`columna_N`), repetidos (`nombre (2)`) y largos, señala filas de totales y notas al pie y
+celdas combinadas (escaneo del XML de la hoja: `read_only` no las expone) sin eliminarlas ni
+rellenarlas, y recorta columnas de borde vacías y filas vacías finales solo fuera del modo
+heredado. El `layout` de cada hoja se guarda en `sheet_profiles[]` (JSONB existente,
+`workbook_profile_version=2`); al seleccionar hoja se congela en `metadata.layout`. Perfilado,
+«Ver datos» (`data_preview`), preparación/ejecución (`statistics/preparation`) y relaciones
+leen la misma región con ese `layout`. `PUT /files/{id}/sheets/{hoja}/header`
+(`header_row` 1–100 o `null`) re-perfila con `header_overrides`; la hoja seleccionada solo
+admite el cambio mientras el proyecto no tenga ejecuciones (409 después). Los libros v1 se
+amplían de forma efímera (API y subproceso) sin reescribir su selección ni su perfil.
+
+**Roles (`services/sheet_roles.py`).** Cada hoja es `datos`, `auxiliar` (diccionario,
+leyenda, instrucciones, notas, resumen, metadatos) o `ilegible`, con motivo en español. Las
+auxiliares no se analizan; el proveedor solo recibe su nombre, papel y motivo, nunca su texto
+(decisión: el texto libre de celdas puede contener datos; no cambia el aviso de información
+compartida). La selección de hoja sigue siendo del usuario.
+
+**Evidencia (`services/workbook_relations.py`).** Operación `relations` del mismo subproceso
+acotado del motor (`statistics/worker.py`). Por par de hojas de datos (máx. 10 hojas, 45 pares,
+3 claves por par) compara claves candidatas (mismo nombre único en una hoja o nombres de
+identificador coherentes): distintos, contención en ambos sentidos, cardinalidad, cobertura y
+filas unidas; clave exacta o normalizada (mayúsculas, espacios, ceros a la izquierda). Grupos
+apilables: mismas columnas y tipos compatibles. Patrón del libro: `single`, `independent`,
+`stackable`, `related`, `paired` o `mixed`. Umbrales en
+[STATISTICAL_ENGINE](STATISTICAL_ENGINE.md#libros-multihoja-evidencia-y-vistas). Solo agregados.
+
+**Conversación (`services/workbook_context.py`).** `ensure_structure` calcula la evidencia que
+falte (espera ≤20 s el semáforo del motor; si no, `status=pending` y se reintenta en el
+siguiente turno) y la guarda en `stage_data.workbook_structure[file_id]` con huella (original,
+`header_overrides`, correcciones, versión). Las correcciones del usuario
+(`stage_data.workbook_corrections`) llegan desde el panel (acción `workbook_structure`, sin
+proveedor) o desde el chat (`text_correction`, solo si son inequívocas) y prevalecen: una
+independencia declarada excluye la vista y bloquea (409) planes aceptados que dependían de
+ella. `provider_structure` añade a cada libro `workbook_structure` (roles, notas de lectura,
+relaciones, grupos, omisiones, `candidate_views` con columnas, filas estimadas, medidas
+repetidas y `default_handling`) en el contexto común de Terra y Gemini (`SYSTEM`).
+
+**Planes con fuente declarada.** `Plan.data_source` (opcional, excluido si es `None`: los
+volcados históricos no cambian; `joins` sigue rechazado y se descarta si el plan usa una vista) declara `stacked`, `joined` o
+`paired`, hojas, claves, tipo de unión, cardinalidad, `key_match` y evidencia. Las variables
+referencian la vista como `(file_id, "[vista] …", columna)`; el servidor fija la fuente desde
+`candidate_views` (`bind_data_sources`) y la revalida al generar, aceptar y ejecutar
+(`validate_data_source`, `check_corrections`). Para no tocar el motor ni los validadores, cada
+hoja distinta de la seleccionada y cada vista se **virtualiza** (`services/table_views.py`)
+como un archivo con id UUID5 y esa tabla como `selected_sheet`; las salidas se devuelven con
+el id real. Sin hoja principal elegida no hay planes (contrato previo). La vista se
+materializa en el proceso lector con índice hash, solo con las columnas usadas (más la clave),
+tras validar: hash del original, hojas y columnas presentes, N:M, duplicados incompatibles con
+la cardinalidad declarada, representación de clave, cobertura ≥50 %, ≤400 000 celdas y
+≤`MAX_ROWS` filas. La traza (hojas, clave, tipo de unión, filas por hoja, emparejadas, fuera
+del análisis) se guarda en `result.files[].view` y en la preparación.
+
+**Resultados.** `analysis_context.result_files` añade la traza agregada y una descripción al
+contexto de consultas y narración; `assess_narration` exige mencionar la unión en la primera
+parte (`narration_source`) y no contradecir sus conteos; si el modelo no la menciona tras la
+corrección, se antepone la frase determinista de la traza (`repaired: source_note`). El
+informe exportado incluye «Fuente de datos». Frontend: `WorkbookStructurePanel` (roles,
+lectura y fila de encabezado, relaciones con confianza, «Estas hojas no se relacionan»,
+«Unir por esta columna», estados de carga/fallo), frase de fuente en `ProposalCard` y traza
+en `Traceability`. Sin migraciones. Informe: [SESION_EXCEL_MULTIHOJA_REPORT](SESION_EXCEL_MULTIHOJA_REPORT.md).
 
 ## Resultados narrados en el chat
 

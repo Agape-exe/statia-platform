@@ -98,7 +98,7 @@ def requested_sheet(file, sheet):
     sheet = sheet if sheet is not None else file["metadata"].get("selected_sheet")
     if file["file_type"] == "xlsx":
         if not sheet:
-            invalid("Selecciona una hoja del XLSX en el asistente antes de ver sus datos.")
+            invalid("Este libro no tiene una hoja de datos legible para mostrar.")
     elif sheet not in (None, "tabla"):
         invalid("La hoja solicitada no existe en esta tabla.")
     return sheet
@@ -108,6 +108,7 @@ def preview_rows(file, data, settings, offset, limit, sheet=None):
     """Compatibilidad con bytes: deriva efímeramente el original y pagina el resultado."""
     from app.services.columnar import new_workdir, remove_tree
     from app.services.derived import derive_original
+    from app.services.workbook import header_row_for
 
     if not data or len(data) > settings.max_file_bytes:
         raise HTTPException(413, "El original supera el límite permitido para consultar registros.")
@@ -118,7 +119,8 @@ def preview_rows(file, data, settings, offset, limit, sheet=None):
     try:
         source = workdir / f"original.{file['file_type']}"
         source.write_bytes(data)
-        table = derive_original(file["file_type"], source, settings, workdir, sheet, preview=True)
+        header_row = header_row_for(file["metadata"], sheet)
+        table = derive_original(file["file_type"], source, settings, workdir, sheet, header_row, preview=True)
         return preview_table(table["path"], settings, offset, limit, sheet)
     finally:
         remove_tree(workdir)

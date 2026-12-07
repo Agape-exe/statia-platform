@@ -449,3 +449,24 @@ def test_guarantee_in_assistant_prose_is_rejected_even_with_pending_plan():
     result = AssistantReply.model_validate(reply(response='Son individuos distintos, garantizando la independencia.', proposals=[welch_plan()]))
     with pytest.raises(ValueError, match='No garantizar'):
         validate_reply(result, penguins(), {'project_type': 'general'}, scope())
+
+
+def test_informative_notices_are_part_of_the_reply_not_warnings(api):
+    from test_chat_api import attach_dataset, plan
+
+    from app.services.conversation_text import with_note
+
+    client, store, provider = api
+    path = new(client, store)
+    turn(client, path, action='instrument_no')
+    fid = attach_dataset(client, path)
+    provider.replies.append(reply(response='Te propongo describir las notas.\n\n¿Te sirve?',
+                                  proposals=[plan(fid)], suggested_stage='proposal'))
+    assert turn(client, path, content='Aún no sé qué análisis debería realizar, recomiéndame algunos').status_code == 200
+    # Menos opciones de las pedidas: el motivo va en la respuesta, no en una viñeta de aviso.
+    message = client.get(path).json()['messages'][-1]
+    assert 'Hay menos opciones de las pedidas' in message['content']
+    assert not any('La selección depende' in w for w in message['metadata'].get('warnings', []))
+    # La nota de una sola opción se integra antes de la pregunta final.
+    assert with_note('Te propongo esto.\n\n¿Te sirve?', 'Nota.') == 'Te propongo esto.\n\nNota.\n\n¿Te sirve?'
+    assert with_note('Hola.', 'Nota.') == 'Hola.\n\nNota.'

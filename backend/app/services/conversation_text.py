@@ -5,6 +5,7 @@ ACTION_LABELS = {
     'reuse': 'Reutilizar archivos', 'new_files': 'Cargar archivos nuevos', 'instrument_yes': 'Sí, utilicé un instrumento',
     'instrument_no': 'No tengo instrumento', 'instruments_done': 'Continuar con los datasets',
     'files_ready': 'Comprender los archivos adjuntos', 'keep_goal': 'Continuar con la finalidad actual',
+    'workbook_structure': 'Corregir la estructura del libro',
 }
 UUID_TEXT = re.compile(r'\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b', re.I)
 NO_PROPOSALS = re.compile(r'\b(?:sin (?:crear |preparar |generar )?|no (?:quiero|necesito|deseo|prepares|generes|propongas|crees) )(?:(?:ningun[ao]?|nuev[oa]s?) )?(?:plan(?:es)?|propuestas?)\b')
@@ -188,3 +189,13 @@ def humanize_reply(reply, files, run_ids=()):
     data['response'] = re.sub(r'(?is)^\s*¡?hola[^.!?\n]*[.!?]\s*', '', data['response'])
     data['response'] = re.sub(r'(?is)^\s*soy (?:statia|(?:tu |el )?asistente)[^.!?\n]*[.!?]\s*', '', data['response'])
     return type(reply).model_validate(data)
+
+
+def with_note(response, note):
+    """Integra una nota informativa en la prosa: un párrafo antes de la pregunta final, si la hay."""
+    paragraphs = [p for p in (response or '').strip().split('\n\n') if p.strip()]
+    if paragraphs and paragraphs[-1].rstrip().endswith('?'):
+        paragraphs.insert(len(paragraphs) - 1, note)
+    else:
+        paragraphs.append(note)
+    return '\n\n'.join(paragraphs)

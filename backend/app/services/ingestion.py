@@ -20,6 +20,7 @@ from fastapi import HTTPException
 from app.services.analysis_worker import run_calculation
 from app.services.columnar import MIME, SCHEMA_VERSION, remove_tree
 from app.services.derivation import size_error
+from app.services.derived import table_entry
 from app.services.ingestion_worker import limits, read_progress
 
 logger = logging.getLogger(__name__)
@@ -172,16 +173,7 @@ class Ingestion:
                     tables = []
                     break
                 uploaded.append(path)
-                tables.append(
-                    {
-                        "sheet": table["sheet"],
-                        "path": path,
-                        "sha256": table["sha256"],
-                        "bytes": table["bytes"],
-                        "rows": table["rows"],
-                        "columns": len(table["headers"]),
-                    }
-                )
+                tables.append(table_entry(table, path))
             state = self.metadata["ingestion"]
             self.metadata = {
                 **output["metadata"],

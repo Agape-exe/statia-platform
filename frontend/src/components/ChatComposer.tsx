@@ -208,18 +208,23 @@ export function ChatComposer({
               media, mediana y cuartiles, asimetría, posibles atípicos,
               ausencias, duplicados y, en columnas con pocas categorías, los
               niveles más frecuentes con sus conteos; nunca valores de columnas
-              identificadoras o sensibles. Al terminar cada ejecución, para
-              redactar la explicación de los resultados, y al consultarlos
-              después, se envían las tablas agregadas, la muestra y las
-              exclusiones, los supuestos y advertencias del motor y descriptores
-              de la forma de los gráficos (rangos, conteos por tramo, tendencia
-              y atípicos), nunca filas ni imágenes. En tablas muy anchas, si el
-              resumen supera el límite de contexto se envía menos detalle por
-              columna o solo parte de las columnas (priorizando las que nombras)
-              y se indica la omisión; el perfil completo sigue en Datos. Evita
-              información personal o secretos. Los archivos completos permanecen
-              en el almacenamiento privado. Los mensajes anteriores siguen
-              formando parte del historial.
+              identificadoras o sensibles. En libros de Excel con varias hojas
+              se envía su estructura: papel de cada hoja y, entre hojas, conteos
+              y porcentajes de coincidencia de columnas clave, sin los valores
+              de las claves ni el texto de las hojas auxiliares. Al terminar
+              cada ejecución, para redactar la explicación de los resultados, y
+              al consultarlos después, se envían las tablas agregadas (de las
+              tablas con muchas categorías, solo las 10 más frecuentes que se
+              repiten, el total de categorías y el porcentaje del resto), la
+              muestra y las exclusiones, los supuestos y advertencias del motor
+              y descriptores de la forma de los gráficos (rangos, conteos por
+              tramo, tendencia y atípicos), nunca filas ni imágenes. En tablas
+              muy anchas, si el resumen supera el límite de contexto se envía
+              menos detalle por columna o solo parte de las columnas
+              (priorizando las que nombras) y se indica la omisión; el perfil
+              completo sigue en Datos. Evita información personal o secretos.
+              Los archivos completos permanecen en el almacenamiento privado.
+              Los mensajes anteriores siguen formando parte del historial.
             </p>
             <label className="checkbox-label">
               <input

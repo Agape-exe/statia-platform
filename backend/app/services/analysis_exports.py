@@ -40,6 +40,11 @@ def report(result):
         "Las cifras completas están en resultados.json y los CSV; el texto usa redondeo de presentación.",
         "",
     ]
+    views = [f["view"] for f in result.get("files", []) if isinstance(f.get("view"), dict)]
+    if views:
+        from app.services.table_views import trace_text
+
+        lines.extend(["## Fuente de datos", *[f"- {trace_text(v)}" for v in views], ""])
     for component in result["components"]:
         lines.extend(
             [

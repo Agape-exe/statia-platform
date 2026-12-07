@@ -231,23 +231,32 @@ def descriptive(fid, sheet, column, outputs=None):
     }
 
 
-def test_global_profiles_are_independent_heterogeneous_and_open_book_once():
+def test_global_profiles_are_independent_heterogeneous_and_open_book_once(tmp_path):
+    from app.services.profiling import inspect_path
     from app.services.workbook import load_workbook
 
+    original = tmp_path / "arbitrario.xlsx"
+    original.write_bytes(heterogeneous())
+    # inspect_file trabaja en un proceso hijo: aquí se cuenta la apertura en el mismo proceso.
     with patch("app.services.workbook.load_workbook", wraps=load_workbook) as opening:
-        meta = inspect_file("arbitrario.xlsx", heterogeneous(), "dataset", Settings(_env_file=None))
-    assert opening.call_count == 1 and meta["needs_sheet_selection"] and "profile" not in meta
+        meta, _ = inspect_path(original.name, original, "dataset", Settings(_env_file=None), workdir=tmp_path)
+    # Varias hojas de datos: el sistema elige la de más registros, sin preguntar.
+    assert opening.call_count == 1 and not meta["needs_sheet_selection"]
+    assert meta["selected_sheet"] == "Medición física" and meta["profile"]["row_count"] == 123
     measure, economy, empty, notes = meta["sheet_profiles"]
     assert measure["profile"]["row_count"] == 123 and measure["profile"]["column_count"] == 2
     assert economy["profile"]["row_count"] == 3 and economy["profile"]["column_count"] == 3
     assert economy["profile"]["columns"][0]["ambiguous_missing"] == {"NA": 1}
     assert economy["profile"]["columns"][1]["inferred_type"] == "mixed"
-    assert empty["status"] == notes["status"] == "unavailable"
-    assert empty["warnings"] and notes["warnings"]
+    assert empty["status"] == "unavailable" and empty["warnings"] and empty["role"] == "ilegible"
+    # Encabezado repetido: se nombra, pero la hoja de una fila de texto es auxiliar y no muestra avisos de lectura.
+    assert notes["status"] == "available" and notes["role"] == "auxiliar"
+    assert [c["name"] for c in notes["profile"]["columns"]] == ["título", "título (2)"]
+    assert notes["warnings"] == []
 
 
 @pytest.mark.parametrize("mode", ["general", "thesis"])
-def test_understanding_before_selection_and_context_privacy(local, mode):
+def test_understanding_with_automatic_sheet_and_context_privacy(local, mode):
     client, store, provider = local
     store.data["projects"][0]["project_type"] = mode
     path = new(client, store)
@@ -263,9 +272,15 @@ def test_understanding_before_selection_and_context_privacy(local, mode):
     summaries = context["files"][0]["workbook_sheets"]
     assert len(summaries) == 4 and context["project_mode"] == mode
     assert summaries[0]["columns"][1]["statistical_type"] == "identifier"
-    encoded = json.dumps(context)
-    assert '"samples"' not in encoded and '"levels"' not in encoded and '"distribution"' not in encoded
-    assert "r-122" not in encoded and len(encoded) < 45000
+    # Ninguna hoja es «principal»: todas las hojas de datos viajan con el mismo detalle agregado.
+    assert "selected_sheet" not in context["files"][0]
+    assert context["files"][0]["data_sheets"] == ["Medición física", "Economía 日本"]
+    # Solo agregados: sin muestras ni distribuciones, y los identificadores sin valores.
+    encoded = json.dumps(summaries)
+    assert '"samples"' not in encoded and '"distribution"' not in encoded
+    identifiers = [c for s in summaries for c in s.get("columns") or [] if c.get("possible_identifier")]
+    assert identifiers and not any("levels" in c or "min" in c for c in identifiers)
+    assert "r-122" not in json.dumps(context) and len(json.dumps(context)) < 45000
     assert client.get(path).json()["files"][0]["id"] == file["id"]
 
 
@@ -320,7 +335,7 @@ def test_visual_navigation_profile_permissions_and_historical_selection(local, l
     original = heterogeneous()
     file = upload(client, path, "arbitrario.xlsx", original)
     base = f"/projects/{store.project_id}/files/{file['id']}"
-    assert client.put(base + "/sheet", json={"title": "Medición física"}).status_code == 200
+    assert file["metadata"]["selected_sheet"] == "Medición física"
     provider.replies = [reply(proposals=[descriptive(file["id"], "Medición física", "presión kPa")])]
     assert turn(client, path, content="Quiero una descriptiva de `presión kPa`.").status_code == 200
     pid = client.get(path).json()["proposals"][0]["id"]
@@ -358,15 +373,12 @@ def test_visual_navigation_profile_permissions_and_historical_selection(local, l
     assert store.download_count == downloads
 
 
-def test_unselected_book_can_be_explored_without_changing_analysis_reference(local):
+def test_exploring_another_sheet_keeps_the_principal_sheet(local):
     client, store, _ = local
     file = upload(client, new(client, store), "arbitrario.xlsx", heterogeneous())
     base = f"/projects/{store.project_id}/files/{file['id']}"
     assert client.get(base + "/rows", params={"sheet": "Economía 日本"}).status_code == 200
-    assert client.get(base + "/profile").json()["selected_sheet"] is None
-    plan = Plan.model_validate(descriptive(file["id"], "Economía 日本", "importe"))
-    with pytest.raises(ValueError, match="no seleccionada"):
-        validate_plan(plan, [file], {"project_type": "general"})
+    assert client.get(base + "/profile").json()["selected_sheet"] == "Medición física"
 
 
 @pytest.mark.parametrize("structure", ["rows", "columns", "sheets", "cell", "aggregate", "expanded", "bytes"])
@@ -413,7 +425,8 @@ def test_six_products_generate_and_accept_without_correction_at_one_request_budg
     file = upload(client, path, f"referencia.{extension}", data)
     sheet = "Setosa" if extension == "xlsx" else "tabla"
     if extension == "xlsx":
-        file = client.put(f"/projects/{store.project_id}/files/{file['id']}/sheet", json={"title": sheet}).json()
+        # Tres hojas con los mismos registros: el empate se resuelve por el orden del libro.
+        assert file["metadata"]["selected_sheet"] == sheet
     request = f"Quiero estadística descriptiva univariada de `{column}` en la hoja {sheet}: N válido, media, mediana, DE muestral, mínimo y máximo. Sin comparaciones entre grupos, inferencia ni correlaciones."
     scope = requested_scope({}, [], Turn(request_id=uuid4(), content=request))
     assert not scope["unresolved"]

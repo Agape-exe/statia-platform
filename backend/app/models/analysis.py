@@ -227,7 +227,7 @@ class NarrationPart(StrictModel):
     generated_at: datetime
     attempts: int = Field(ge=1, le=2)
     validation: list[list[str]] = Field(default_factory=list, max_length=2)
-    repaired: list[Literal["markers", "failure_note", "closing"]] = Field(default_factory=list)
+    repaired: list[Literal["markers", "failure_note", "closing", "source_note"]] = Field(default_factory=list)
 
 
 class ResultNarration(StrictModel):

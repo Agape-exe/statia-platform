@@ -10,6 +10,7 @@ import {
 } from 'lucide-react'
 import { chatService } from '../services/chat'
 import { ApiError } from '../lib/api'
+import { workbookSummary } from '../lib/workbook'
 import {
   distinctQuestions,
   proposalWarnings,
@@ -1467,10 +1468,7 @@ export function StatisticalChat({ project }: { project: Project }) {
                   )
                   .map((file) => (
                     <p className="muted" key={`xlsx-profile-${file.id}`}>
-                      {file.original_name} · Hoja:{' '}
-                      {file.metadata.selected_sheet} ·{' '}
-                      {file.metadata.profile!.row_count} filas ·{' '}
-                      {file.metadata.profile!.column_count} columnas
+                      {file.original_name} · {workbookSummary(file)}
                     </p>
                   ))}
                 <IngestionStatusCard
@@ -1492,30 +1490,14 @@ export function StatisticalChat({ project }: { project: Project }) {
                     })
                   }
                 />
-                {detail.files.some(
-                  (file) => file.metadata.needs_sheet_selection,
-                ) && (
-                  <p className="notice" role="status">
-                    Selecciona una hoja de cada Excel pendiente para preparar
-                    planes sobre ella. La comprensión considera el libro
-                    completo. No se combinan hojas.
-                  </p>
-                )}
                 {detail.files
                   .filter((file) => file.metadata.needs_sheet_selection)
                   .map((file) => (
                     <DatasetCard
                       key={file.id}
                       file={file}
-                      instrumentAuthorized={instrumentText}
                       busy={disabled}
-                      expanded={file.metadata.needs_sheet_selection}
-                      onSheet={(sheet) =>
-                        perform(async () => {
-                          await chatService.sheet(project.id, file.id, sheet)
-                          await understandIfReady(await refresh())
-                        })
-                      }
+                      compact
                       onDownload={() =>
                         perform(async () => {
                           await chatService.download(project.id, file)

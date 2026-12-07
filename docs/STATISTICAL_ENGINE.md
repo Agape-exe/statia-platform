@@ -105,6 +105,36 @@ Se guardan tablas CSV (UTF-8 BOM, strings potencialmente fórmula neutralizados)
 
 El bucket `analysis-results` es privado y está separado de originales. Descargar exige JWT, pertenencia proyecto/ejecución y validación de bytes/hash. No se crean enlaces públicos. Persistencia y recuperación se describen en [ARCHITECTURE](ARCHITECTURE.md); pruebas reales manuales en [SETUP](SETUP.md).
 
+## Libros multihoja: evidencia y vistas
+
+La detección de relaciones y la materialización de vistas son deterministas y ocurren en el
+mismo subproceso acotado (un proceso por API, 320/450 MiB). Gemini y Terra solo reciben
+agregados (nombres, tipos, conteos, porcentajes) y nunca filas ni valores.
+
+| Umbral | Valor | Uso |
+| --- | --- | --- |
+| `STRONG` | 95 % | Cobertura mínima del lado «muchos» para evidencia **fuerte** (además: clave única en un lado, tipos compatibles, nombres coherentes y sin normalizar). El asistente la asume y la explica. |
+| `MEDIUM` | 70 % | Evidencia **media** (o fuerte que necesitó normalizar la clave). El asistente la menciona como supuesto revisable. |
+| `WEAK` | 30 % | Evidencia **débil**: se informa, no se propone unir. Por debajo no se registra relación. |
+| `PAIRED_MEDIUM` | 80 % | Contención mínima en ambos sentidos para considerar un 1:1 con medidas compartidas como pareado. |
+| N:M | — | Siempre débil; nunca vista candidata ni ejecutable (multiplicaría filas). |
+| Hojas / pares / claves | 10 / 45 / 3 | Máximos evaluados; el resto se declara como omitido en la evidencia y en su resumen. |
+| `MIN_COVERAGE` (ejecución) | 50 % | Cobertura mínima de la clave declarada al materializar. |
+| `CELL_LIMIT` (vista) | 400 000 | Celdas de la vista (filas × columnas usadas); además ≤ `MAX_ROWS` (20 000) filas. |
+
+Antes de construir filas se valida: hash del original igual al de la evidencia, hojas y
+columnas presentes, N:M, duplicados incompatibles con la cardinalidad declarada (1:1, 1:N,
+N:1), al menos una pareja, representación de clave (si al normalizar coincidirían
+claramente más filas, se bloquea y se pide una propuesta que lo declare), cobertura y límites.
+La unión usa un índice hash sobre las columnas necesarias; el apilado añade `hoja_origen`
+(siempre nominal, aunque las hojas se llamen «2021», «2022»…) y bloquea columnas con tipos
+distintos (número/texto) entre hojas. Si el proveedor añade `joins` a un plan con vista, el
+servidor los descarta: la unión la declara solo `data_source`. Una vista se perfila con
+`table_profile` igual que una hoja (sin overrides globales), así que validadores,
+`dependence_hint` y reglas de independencia se aplican sin cambios: en un 1:N la clave viaja
+siempre y la estructura de medidas repetidas se detecta. Las cifras de una vista coinciden con
+las de un CSV ya unido con las mismas celdas (`tests/test_excel_relaciones.py`).
+
 ## API
 
 Todas las rutas exigen Bearer validado con Supabase Auth y están bajo `/projects/{project_id}`:
@@ -122,4 +152,4 @@ Todas las rutas exigen Bearer validado con Supabase Auth y están bajo `/project
 
 ## Fuera de alcance
 
-P2 (regresión y métodos adicionales), joins, emparejamiento entre archivos, imputación/limpieza automática, exactitud/permutaciones para todos los métodos de rangos, IC de efectos estandarizados/V/Spearman, efecto global de Welch/Kruskal, post-hoc de rangos, PDF/Word, SVG, colas durables y recolección automática de huérfanos. No hay interfaces simuladas para estos métodos. No se ha acreditado todavía la instalación remota de la migración ni el recorrido autenticado completo con dos cuentas; ver el informe de validación.
+P2 (regresión y métodos adicionales), uniones entre archivos distintos (las vistas solo combinan hojas del mismo libro con un plan aceptado), imputación/limpieza automática, exactitud/permutaciones para todos los métodos de rangos, IC de efectos estandarizados/V/Spearman, efecto global de Welch/Kruskal, post-hoc de rangos, PDF/Word, SVG, colas durables y recolección automática de huérfanos. No hay interfaces simuladas para estos métodos. No se ha acreditado todavía la instalación remota de la migración ni el recorrido autenticado completo con dos cuentas; ver el informe de validación.

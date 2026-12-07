@@ -22,7 +22,8 @@ from pathlib import Path
 
 import numpy as np
 
-SCHEMA_VERSION = 1
+# 2: hojas XLSX con lectura tolerante de encabezados (la 1 solo admitía la fila 1).
+SCHEMA_VERSION = 2
 MIME = "application/vnd.apache.parquet"
 # Caracteres que str.strip() elimina; trim() de DuckDB recibe exactamente el mismo conjunto.
 PY_WHITESPACE = "".join(chr(c) for c in range(0x110000) if chr(c).isspace())
@@ -85,6 +86,50 @@ def decode(text, tag):
     if tag == "f":
         return float(text)
     return text == "True"
+
+
+class FormulaValue:
+    """Fórmula XLSX no textual (p. ej. matricial): ni número ni texto del original."""
+
+    __slots__ = ("text",)
+
+    def __init__(self, text):
+        self.text = text
+
+    def __str__(self):
+        return self.text
+
+
+def read_values(con, path, meta, indices, *, formulas):
+    """Filas (listas de valores Python) de las columnas pedidas, en el orden del archivo.
+
+    Con ``formulas`` una celda XLSX con fórmula devuelve su texto, no el valor calculado.
+    """
+    typed = meta["typed"]
+    overlay = set(meta.get("overlay", [])) if formulas else set()
+    select = []
+    for index in indices:
+        select.append(f"c{index}")
+        if typed:
+            select.append(f"t{index}")
+        if index in overlay:
+            select.append(f"o{index}")
+    cursor = con.execute(f"SELECT {', '.join(select)} FROM read_parquet(?)", [str(path)])
+    while batch := cursor.fetchmany(20000):
+        for raw in batch:
+            if not typed:
+                yield list(raw)
+                continue
+            row, position = [], 0
+            for index in indices:
+                value = decode(raw[position], raw[position + 1])
+                position += 2
+                if index in overlay:
+                    if (formula := raw[position]) is not None:
+                        value = formula[1:] if formula[0] == "s" else FormulaValue(formula[1:])
+                    position += 1
+                row.append(value)
+            yield row
 
 
 class TableWriter:

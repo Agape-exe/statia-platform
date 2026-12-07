@@ -6,12 +6,15 @@ escribe en un archivo del directorio de trabajo que el proceso de la API lee al 
 
 import json
 import os
+import subprocess
 import sys
 import time
 from pathlib import Path
 
 from fastapi import HTTPException
 
+ROOT = Path(__file__).resolve().parents[2]
+FAILED = "No se pudo procesar el archivo dentro de los límites permitidos."
 SETTING_NAMES = [
     "max_file_bytes",
     "max_rows",
@@ -29,6 +32,32 @@ SETTING_NAMES = [
 
 def limits(settings):
     return {name: getattr(settings, name) for name in SETTING_NAMES}
+
+
+def inspect_in_child(name, path, settings, workdir, sheet=None, header_rows=None):
+    """Metadatos de un dataset en disco, inspeccionado en este proceso hijo (llamada síncrona)."""
+    job = {
+        "name": name,
+        "path": str(path),
+        "workdir": str(workdir),
+        "sheet": sheet,
+        "header_rows": header_rows,
+        "limits": limits(settings),
+    }
+    done = subprocess.run(
+        [sys.executable, "-m", "app.services.ingestion_worker"],
+        input=json.dumps(job, ensure_ascii=False).encode("utf-8"),
+        capture_output=True,
+        cwd=ROOT,
+        check=False,
+    )
+    try:
+        output = json.loads(done.stdout)
+    except ValueError:
+        raise HTTPException(422, FAILED) from None
+    if "error" in output:
+        raise HTTPException(output["status"], output["error"])
+    return output["metadata"]
 
 
 class Progress:
@@ -68,18 +97,17 @@ def main():
             job.get("sheet"),
             workdir=workdir,
             progress=Progress(workdir / "progress.json"),
+            header_rows=job.get("header_rows"),
         )
         response = {"metadata": metadata, "tables": tables}
     except HTTPException as exc:
         response = {"error": str(exc.detail), "status": exc.status_code}
     except Exception:
-        response = {"error": "No se pudo procesar el archivo dentro de los límites permitidos.", "status": 422}
+        response = {"error": FAILED, "status": 422}
     try:
         output = json.dumps(response, ensure_ascii=False, allow_nan=False)
     except (TypeError, ValueError):
-        output = json.dumps(
-            {"error": "No se pudo procesar el archivo dentro de los límites permitidos.", "status": 422}
-        )
+        output = json.dumps({"error": FAILED, "status": 422})
     sys.stdout.buffer.write(output.encode("utf-8"))
 
 

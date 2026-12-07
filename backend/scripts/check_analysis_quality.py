@@ -77,6 +77,15 @@ TARGETS = [
     "app/services/table_worker.py",
     "tests/test_large_datasets.py",
     "scripts",
+    "app/services/sheet_tables.py",
+    "app/services/sheet_layout.py",
+    "app/services/sheet_roles.py",
+    "app/services/workbook_relations.py",
+    "app/services/table_views.py",
+    "app/services/workbook_context.py",
+    "tests/workbook_fixtures.py",
+    "tests/test_excel_relaciones.py",
+    "tests/test_excel_todas_las_hojas.py",
 ]
 
 if __name__ == "__main__":

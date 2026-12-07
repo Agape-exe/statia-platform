@@ -167,13 +167,15 @@ def result_discussion(text):
 
 
 @asynccontextmanager
-async def originals_for(store, project, conversation, plan, settings):
+async def originals_for(store, project, conversation, plan, settings, *, candidates=()):
     """Tablas locales (derivado verificado o derivación efímera) para el proceso de cálculo.
 
     El proceso hijo recibe rutas, no bytes: lee solo las columnas que usa. Quien llama
-    ya posee el cerrojo del motor, por eso la derivación efímera no lo vuelve a pedir.
+    ya posee el cerrojo del motor, por eso la derivación efímera no lo vuelve a pedir. De un
+    libro se preparan las hojas que usan el plan y las ``candidates`` (o sus vistas).
     """
     from app.services.derived import opened_tables
+    from app.services.table_views import local_source, plan_sheets
 
     links = await store.rows("conversation_files", {"conversation_id": conversation["id"], "project_id": project["id"]})
     ids = {v.file_id for v in plan.variables}
@@ -189,18 +191,20 @@ async def originals_for(store, project, conversation, plan, settings):
             raise HTTPException(
                 409, "Un dataset del plan todavía no está listo. Espera a que termine su procesamiento."
             )
-        if file["file_type"] == "xlsx" and not file["metadata"].get("selected_sheet"):
-            raise HTTPException(422, "Selecciona la hoja antes de ejecutar.")
     async with opened_tables(store, settings) as open_table:
         originals = []
         for file in files:
-            sheet = file["metadata"]["selected_sheet"] if file["file_type"] == "xlsx" else "tabla"
-            originals.append(
-                {
-                    **{k: file[k] for k in ["id", "original_name", "file_type", "metadata"]},
-                    "table": await open_table(file, sheet),
-                }
-            )
+            entry = {k: file[k] for k in ["id", "original_name", "file_type", "metadata"]}
+            if file["file_type"] == "xlsx":
+                sheets = plan_sheets(file, [plan, *candidates])
+                if not sheets:
+                    raise HTTPException(422, "El libro no tiene una hoja de datos legible para ejecutar el plan.")
+                entry["tables"] = {sheet: await open_table(file, sheet) for sheet in sheets}
+                if selected := local_source(entry, file["metadata"].get("selected_sheet")):
+                    entry["table"] = selected
+            else:
+                entry["table"] = await open_table(file, "tabla")
+            originals.append(entry)
         yield originals
 
 
@@ -312,6 +316,9 @@ async def preparation_turn(store, project, conversation, turn, settings):
         raise HTTPException(
             422, "El plan antiguo no tiene un contrato válido. Solicita una propuesta revisada."
         ) from None
+    from app.services.workbook_context import check_corrections
+
+    check_corrections(plan, data)
     archives = dict(data.get("execution_preparations", {}))
     if previous.get("proposal_id") and previous["proposal_id"] != proposal_id:
         archives[previous["proposal_id"]] = previous

@@ -2,9 +2,9 @@
 
 import json
 import re
-from itertools import chain, combinations, product
+from itertools import chain, combinations, product, zip_longest
 
-from app.models.chat import AssistantReply, Comparison, Plan, Variable
+from app.models.chat import AssistantReply, Comparison, DataSource, Plan, Variable
 from app.services.conversation_text import more_options, normalize, option_count
 from app.services.methodology import levels
 from app.services.plan_capabilities import LABELS, key
@@ -70,7 +70,15 @@ def comparison(column):
     )
 
 
-def options(file, context):
+CHANGE = re.compile(r"ganancia|cambio|diferencia|mejora|gain|delta|incremento")
+
+
+def options(file, context, source=None, label=None):
+    """Candidatas sobre una tabla: la hoja de `selected_sheet` del archivo recibido o una vista.
+
+    `label` nombra la hoja o vista en títulos y objetivos («en «2°A Pretest»») cuando el libro tiene
+    varias tablas; `source` declara la vista en el plan (la fuente la fija el servidor).
+    """
     meta = file["metadata"]
     profile = meta.get("profile")
     if not profile or not meta.get("selected_sheet"):
@@ -100,7 +108,11 @@ def options(file, context):
 
     def rank(name):
         column = columns[name]
-        return (normalize(name) not in goal, column["missing"], -column["unique"])
+        # En una vista apilada, una ganancia o cambio es la medida natural para comparar secciones.
+        change = bool(source and source.get("kind") == "stacked" and CHANGE.search(normalize(name)))
+        return (not change, normalize(name) not in goal, column["missing"], -column["unique"])
+
+    where = f" en «{label}»" if label else ""
 
     def variable(name, role="description"):
         return Variable(file_id=file["id"], sheet=meta["selected_sheet"], column=name, role=role)
@@ -120,6 +132,7 @@ def options(file, context):
             limitations=limits,
             expected_outputs=[LABELS[p] for p in products],
             catalog_exploration=True,
+            **({"data_source": DataSource.model_validate(source)} if source else {}),
             **extra,
         )
 
@@ -147,8 +160,10 @@ def options(file, context):
             products.append("frequencies")
         yield plan(
             "descriptive",
-            "Descripción global de la muestra",
-            "¿Cómo se distribuyen las variables de la muestra y cuánta información falta en cada una?",
+            f"Descripción de la hoja «{label}»" if label else "Descripción global de la muestra",
+            f"¿Cómo se distribuyen las variables{where} y cuánta información falta en cada una?"
+            if label
+            else "¿Cómo se distribuyen las variables de la muestra y cuánta información falta en cada una?",
             [variable(n) for n in names],
             products,
             "Resume cada columna de la hoja por separado y conserva las categorías observadas.",
@@ -161,8 +176,8 @@ def options(file, context):
         for a, b in combinations(measures, 2):
             yield plan(
                 "pearson",
-                f"Relación lineal entre {a} y {b}",
-                f"¿Qué dirección e intensidad tiene la relación lineal entre `{a}` y `{b}`?",
+                f"Relación lineal entre {a} y {b}{where}",
+                f"¿Qué dirección e intensidad tiene la relación lineal entre `{a}` y `{b}`{where}?",
                 [variable(a, "outcome"), variable(b, "predictor")],
                 ["correlation_coefficient"],
                 "Pearson resume la relación lineal en pares completos.",
@@ -180,8 +195,10 @@ def options(file, context):
             )
             yield plan(
                 code,
-                f"Comparar {a} según {b}",
-                f"¿Difiere la media de `{a}` entre las categorías de `{b}`?",
+                f"Comparar {a} entre {' y '.join(f'«{s}»' for s in source['sheets'])}"
+                if source and source.get("kind") == "stacked" and b == source.get("origin_column")
+                else f"Comparar {a} según {b}{where}",
+                f"¿Difiere la media de `{a}` entre las categorías de `{b}`{where}?",
                 [variable(a, "outcome"), variable(b, "group")],
                 products,
                 "Welch permite comparar medias con varianzas distintas. Cada grupo necesita variación y casos completos.",
@@ -211,13 +228,111 @@ def options(file, context):
         code = "chi_square" if enough else "fisher_exact"
         yield plan(
             code,
-            f"Asociación entre {a} y {b}",
-            f"¿Varía la distribución de `{a}` según la categoría de `{b}`?",
+            f"Asociación entre {a} y {b}{where}",
+            f"¿Varía la distribución de `{a}` según la categoría de `{b}`{where}?",
             [variable(a), variable(b)],
             ["chi2_statistic", "cramers_v", "p_value"] if enough else ["p_value"],
             "La tabla de contingencia compara categorías sin imponer un orden.",
             caution,
         )
+
+
+def paired_options(file, source, profile):
+    """t pareada por cada medida presente en las dos hojas de una vista pareada (antes/después)."""
+    left, right = source["sheets"]
+    names = {c["name"]: c for c in profile["columns"]}
+    key = source["keys"][0]["left"]
+    if key not in names:
+        return
+    entry = CATALOG["paired_t"]
+    for name, column in names.items():
+        if not name.endswith(f" ({left})"):
+            continue
+        base = name[: -len(f" ({left})")]
+        other = names.get(f"{base} ({right})")
+        if not other or column["physical_type"] != "numeric" or other["physical_type"] != "numeric":
+            continue
+        if column["statistical_type"] != "quantitative" or other["statistical_type"] != "quantitative":
+            continue
+        yield Plan(
+            title=f"Antes y después de {base}: «{left}» frente a «{right}»"[:160],
+            objective=(
+                f"¿Cambia `{base}` entre «{left}» y «{right}» en las mismas personas, emparejadas por `{key}`? "
+                f"Se comparan `{name}` y `{base} ({right})`."
+            ),
+            variables=[
+                Variable(file_id=file["id"], sheet=source["view"], column=name, role="outcome"),
+                Variable(file_id=file["id"], sheet=source["view"], column=f"{base} ({right})", role="outcome"),
+                Variable(file_id=file["id"], sheet=source["view"], column=key, role="pair_id"),
+            ],
+            procedure="paired_comparison",
+            method=entry.name,
+            justification="Cada fila de la vista es un par antes/después de la misma unidad; la t pareada resume el cambio medio.",
+            requirements=entry.assumptions,
+            limitations=[
+                "Solo entran los pares presentes en ambas hojas.",
+                "Un cambio medio no establece por sí solo su causa.",
+            ],
+            expected_outputs=[
+                LABELS[p] for p in ("mean_difference", "paired_change_interval", "t_statistic", "p_value")
+            ],
+            catalog_exploration=True,
+            data_source=DataSource.model_validate(source),
+        )
+
+
+def tables(file, context):
+    """Tablas del archivo para el catálogo, sin hoja «principal».
+
+    Un archivo de una tabla (CSV, JSON o libro con una hoja de datos) se recorre como siempre. En un
+    libro con varias hojas de datos se recorren todas las hojas y las vistas vigentes; las candidatas
+    se ordenan para que las primeras de cada familia sean las más informativas: descriptivos por hoja
+    (las hojas enfocadas primero), pares antes/después, comparación entre hojas apiladas y el resto.
+    """
+    from app.services.sheet_roles import roles_for
+    from app.services.table_views import view_profile
+    from app.services.workbook_context import candidate_views, multi_sheet
+
+    if not multi_sheet(file):
+        yield from ((0, plan) for plan in options(file, context))
+        return
+    meta = file["metadata"]
+    focus = [f["sheet"] for f in context.get("focus_sheets", []) if f["file_id"] == file["id"]]
+    entries = [e for e in roles_for(meta) if e.get("role") == "datos" and e.get("status") == "available"]
+    entries.sort(key=lambda e: e["sheet"] not in focus)
+    profiles = {e["sheet"]: e["profile"] for e in entries}
+
+    def table(sheet, profile):
+        return {**file, "metadata": {**meta, "selected_sheet": sheet, "profile": profile}}
+
+    for entry in entries:
+        for plan in options(table(entry["sheet"], entry["profile"]), context, label=entry["sheet"]):
+            yield (0 if plan.procedure == "descriptive" else 4), plan
+    pairs = []
+    for source in candidate_views(file):
+        if any(s not in profiles for s in source["sheets"]):
+            continue
+        if focus and not set(focus) & set(source["sheets"]):
+            continue
+        profile = view_profile(source, {s: profiles[s] for s in source["sheets"]}, source["evidence"])
+        if source["kind"] == "paired":
+            pairs.append(list(paired_options(file, source, profile)))
+        elif source["kind"] == "stacked":
+            origin = source.get("origin_column") or "hoja_origen"
+            for plan in options(
+                table(source["view"], profile), context, source=source, label=" y ".join(source["sheets"])
+            ):
+                if any(v.role == "group" and v.column == origin for v in plan.variables):
+                    yield 2, plan
+        else:
+            for plan in options(
+                table(source["view"], profile), context, source=source, label=" y ".join(source["sheets"])
+            ):
+                if plan.procedure != "descriptive":
+                    yield 3, plan
+    # Pares antes/después alternando secciones: la segunda opción de la familia es otra sección.
+    for row in zip_longest(*pairs):
+        yield from ((1, plan) for plan in row if plan is not None)
 
 
 def shortlist(file, context, previous, valid, global_only):
@@ -227,10 +342,11 @@ def shortlist(file, context, previous, valid, global_only):
     selected = []
     seen = set(previous)
     counts = {}
-    generated = options(file, context)
-    first = next(generated, None)
-    if first is None:
+    # Orden estable por prioridad: la primera candidata es siempre un descriptivo de una hoja.
+    ordered = [plan for _, plan in sorted(tables(file, context), key=lambda item: item[0])]
+    if not ordered:
         return []
+    first, generated = ordered[0], ordered[1:]
     candidates = [first] if global_only else chain([first], valid, generated)
     for candidate in candidates:
         if {v.file_id for v in candidate.variables} != {file["id"]}:
@@ -279,7 +395,8 @@ async def recover_options(text, files, project, context, previous, valid, store,
         candidates = shortlist(file, context, seen, valid, global_only)
         if not candidates:
             continue
-        async with lock, originals_for(store, project, conversation, candidates[0], settings) as originals:
+        reading = originals_for(store, project, conversation, candidates[0], settings, candidates=candidates)
+        async with lock, reading as originals:
             result = await run_calculation(
                 {
                     **design,
@@ -307,7 +424,7 @@ async def recover_options(text, files, project, context, previous, valid, store,
     if not plans and (global_only or scope and not previous):
         return None
     limitation = (
-        "La selección depende de las hojas elegidas, la escala, la variación y los grupos disponibles. "
+        "La selección depende de las hojas revisadas, la escala, la variación y los grupos disponibles. "
         "Se omiten preguntas repetidas y métodos incompatibles con el alcance."
     )
     if len(context.get("available_analyses", [])) == 1 and "association" not in choices:
@@ -320,7 +437,11 @@ async def recover_options(text, files, project, context, previous, valid, store,
         if plans
         else "Se agotaron las alternativas distintas que pude validar. " + limitation
     )
-    warnings = [limitation] if plans and not global_only and len(plans) < (requested or limit) else []
+    if plans and not global_only and len(plans) < (requested or limit):
+        # Por qué hay menos opciones: cambia la interpretación, así que va en la prosa y no como aviso.
+        response += " Hay menos opciones de las pedidas. " + limitation
+    # Solo queda como aviso lo que es un límite del sistema.
+    warnings = []
     if requested and requested > 4:
         warnings.append("Se pueden revisar hasta cuatro propuestas por turno. Puedes pedir más opciones después.")
     pending = bool(scope and not plans)

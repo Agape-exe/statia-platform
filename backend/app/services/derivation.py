@@ -11,7 +11,8 @@ from pathlib import PurePath
 
 from fastapi import HTTPException
 
-from app.services.columnar import TableWriter, encode
+from app.services.columnar import SCHEMA_VERSION, TableWriter, encode
+from app.services.sheet_layout import rows_error
 
 
 def invalid(message):
@@ -25,32 +26,32 @@ def mib(value):
 def size_error(settings):
     return HTTPException(
         413,
-        f"El archivo supera el límite de {mib(settings.max_file_bytes)} MB por archivo de esta instalación "
-        "(MAX_FILE_BYTES). Supabase Storage Free admite como máximo 50 MB por archivo: subir archivos "
-        "mayores requiere un plan de Supabase de pago y ampliar MAX_FILE_BYTES y el límite del bucket "
-        "«project-files». Mientras tanto, divide el archivo o elimina columnas que no vayas a usar.",
+        f"El archivo es demasiado grande: el máximo es de {mib(settings.max_file_bytes)} MB por archivo. "
+        "Divide el archivo o elimina las columnas que no vayas a usar y vuelve a subirlo.",
     )
 
 
 class Table:
     """Una tabla derivada: nombres de columnas para el perfil, la ejecución y la vista Datos."""
 
-    def __init__(self, sheet, headers, source, writer, exec_headers=None, preview_headers=None):
+    def __init__(self, sheet, headers, source, writer, exec_headers=None, preview_headers=None, exec_error=None):
         self.sheet, self.headers, self.source, self.writer = sheet, headers, source, writer
         self.exec_headers = exec_headers or headers
         self.preview_headers = preview_headers if preview_headers is not None else headers
+        self.exec_error = exec_error
         self.result = None
 
     def finish(self):
         self.result = self.writer.finish(
             {
-                "schema_version": 1,
+                "schema_version": SCHEMA_VERSION,
                 "sheet": self.sheet,
                 "source": self.source,
                 "headers": self.headers,
                 "exec_headers": self.exec_headers,
                 "preview_headers": self.preview_headers,
-                "preview_error": self.writer.preview_error,
+                "preview_error": self.exec_error or self.writer.preview_error,
+                "exec_error": self.exec_error,
             }
         )
         return self
@@ -99,8 +100,11 @@ def preview_error(cells, overlay):
     return None
 
 
-def write_rows(headers, records, settings, workdir, name, *, source, raw=None, typed=None):
-    """Primera parte del perfil anterior: validar fila a fila y escribir sin convertir."""
+def write_rows(headers, records, settings, workdir, name, *, source, pairs=False, typed=None):
+    """Primera parte del perfil anterior: validar fila a fila y escribir sin convertir.
+
+    Con ``pairs`` cada registro llega como (valores calculados, celdas con fórmulas).
+    """
     from app.services.profiling import clean
 
     width = len(headers)
@@ -108,8 +112,9 @@ def write_rows(headers, records, settings, workdir, name, *, source, raw=None, t
     writer = TableWriter(settings, workdir, name, width, typed=typed)
     try:
         for record in records:
+            record, original = record if pairs else (record, record)
             if writer.rows >= settings.max_rows:
-                invalid(f"La tabla supera el límite preliminar de {settings.max_rows} filas. Divide el archivo.")
+                rows_error(settings.max_rows)
             if (writer.rows + 1) * width > settings.max_table_cells:
                 invalid(
                     f"La tabla supera el máximo de {settings.max_table_cells:,} celdas configurado (MAX_TABLE_CELLS). "
@@ -130,8 +135,7 @@ def write_rows(headers, records, settings, workdir, name, *, source, raw=None, t
             overlay = None
             if source == "json":
                 overlay = {i: "n" + v.text for i, v in enumerate(record) if isinstance(v, Literal) and v.differs}
-            elif raw is not None:
-                original = next(raw, None) or ()
+            elif original is not record:
                 overlay = formula_overlay(record, original)
             if writer.preview_error is None:
                 writer.preview_error = preview_error(cells, overlay)
@@ -206,7 +210,7 @@ def json_table(path, settings, workdir):
     if len(data) > settings.max_json_bytes:
         raise HTTPException(
             413,
-            f"El JSON supera {mib(settings.max_json_bytes)} MB (MAX_JSON_BYTES): se interpreta completo en memoria. "
+            f"El archivo JSON es demasiado grande: el máximo es de {mib(settings.max_json_bytes)} MB. "
             "Para tablas grandes usa CSV o XLSX.",
         )
     try:
@@ -224,7 +228,7 @@ def json_table(path, settings, workdir):
     if not isinstance(records, list) or not records or not all(isinstance(r, dict) for r in records):
         profile_invalid("El JSON debe ser un array no vacío de objetos tabulares.")
     if len(records) > settings.max_rows:
-        profile_invalid(f"El JSON supera {settings.max_rows} filas.")
+        rows_error(settings.max_rows, "El JSON")
     raw_headers = list(dict.fromkeys(k for record in records for k in record))
     headers = profile_headers(raw_headers, settings)
     rows = ([record.get(h) for h in raw_headers] for record in records)

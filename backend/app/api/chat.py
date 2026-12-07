@@ -1,5 +1,6 @@
 import asyncio
 import logging
+from contextlib import asynccontextmanager
 from datetime import datetime, timedelta, timezone
 from pathlib import PurePath
 from typing import Annotated
@@ -9,8 +10,8 @@ from fastapi import APIRouter, File, Form, HTTPException, Query, Request, Respon
 from pydantic import ValidationError
 
 from app.core.auth import CurrentUser
-from app.models.chat import (AssistantReply, ConversationCreate, Decision, FileRows, IngestionView, Plan, ProviderChange,
-                             Rename, Turn)
+from app.models.chat import (AssistantReply, ConversationCreate, Decision, FileRows, HeaderRow, IngestionView, Plan,
+                             ProviderChange, Rename, Turn)
 from app.services.providers import (DEFAULT_PROVIDER, catalog, check_available, check_default_available,
                                     require_rollback_safety, session_for)
 from app.services.plan_capabilities import descriptive_warnings
@@ -186,6 +187,8 @@ async def send_turn(project_id: UUID, conversation_id: UUID, body: Turn, user: C
         # descargar originales. Ampliar perfiles legados solo al comprender.
         if body.action == 'files_ready' or conversation['current_stage'] in ('upload_dataset', 'understanding', 'goal'):
             files = [await with_workbook(file, request, user) for file in files]
+        # Libros aún sin hoja interna (incluidos los pendientes de versiones anteriores): la fija el sistema.
+        files = [await auto_select_sheet(file, request, user, project_id) for file in files]
         project = await project_for(user, project_id)
         # Tiempo total menor que la concesión durable de 180 segundos.
         async with asyncio.timeout(150):
@@ -203,7 +206,10 @@ async def send_turn(project_id: UUID, conversation_id: UUID, body: Turn, user: C
             preparation = normalized_preparation(conversation.get('stage_data', {}).get('execution_preparation'))
             from app.services.execution_preparation import preparation_message_route
             preparing = preparation_message_route(body, preparation) == 'execution' and (body.action in ('prepare_execution', 'clarify_execution', 'review_execution') or bool(preparation.get('result', {}).get('questions')))
-            if preparing:
+            command = None if preparing else await workbook_command(conversation, body, files, request, user, project_id)
+            if command:
+                result = command
+            elif preparing:
                 if request.app.state.analysis_lock.locked():
                     raise HTTPException(409, 'El motor está ocupado. Reintenta la misma solicitud en un momento.')
                 async with request.app.state.analysis_lock:
@@ -241,7 +247,9 @@ async def decide(project_id: UUID, conversation_id: UUID, proposal_id: UUID, bod
             from app.services.variable_types import check_study_revision
             project = await project_for(user, project_id)
             await check_study_revision(plan, user.store, project)
-            files = ready_files(await linked_files(user.store, conversation), request.app.state.ingestions)
+            from app.services.workbook_context import attach_structure
+            files = attach_structure(ready_files(await linked_files(user.store, conversation), request.app.state.ingestions),
+                                     conversation.get('stage_data', {}))
             validate_reply(AssistantReply(response='Validación del plan', suggested_stage='proposal', proposals=[plan]),
                            files, project, conversation.get('stage_data', {}))
             from app.services.requested_scope import proposal_scope, validate_plan_scope
@@ -403,31 +411,141 @@ async def retry_ingestion(project_id: UUID, file_id: UUID, request: Request, use
         return await follow(request, user, record, source, workdir, compensate_on_failure=False)
 
 
-@router.put('/files/{file_id}/sheet', summary='Elegir la hoja del XLSX y generar su perfil')
+@router.put('/files/{file_id}/sheet', summary='Compatibilidad: fijar la hoja interna de un XLSX histórico (la interfaz no la usa)')
 async def select_sheet(project_id: UUID, file_id: UUID, body: Rename, request: Request, user: CurrentUser):
+    # Solo por compatibilidad con clientes anteriores: el sistema fija esa hoja interna al subir el libro
+    # y todas las hojas de datos sirven para el análisis sin elegir ninguna.
     await project_for(user, project_id)
     file = await user.store.one('project_files', {'id': str(file_id), 'project_id': str(project_id)})
+    return await store_sheet(file, body.title, request, user, project_id)
+
+
+async def store_sheet(file, sheet, request, user, project_id, replace=False):
+    """Escribe la hoja interna (`selected_sheet`, compatibilidad) con el JWT del usuario."""
     if file['file_type'] != 'xlsx':
         raise HTTPException(422, 'Solo los libros XLSX permiten seleccionar hojas.')
     if status(file, request.app.state.ingestions) not in (None, 'listo'):
         raise HTTPException(409, 'El libro todavía no está listo. Espera a que termine su procesamiento.')
     # Congelar el perfil usado por planes: otra hoja se adjunta como nueva referencia.
-    if file['metadata'].get('profile'):
+    if file['metadata'].get('profile') and not replace:
         raise HTTPException(409, 'La hoja ya fue perfilada. Adjunta el libro de nuevo para trabajar con otra hoja sin alterar planes previos.')
     from app.services.workbook import select_profile
     file = await with_workbook(file, request, user)
     async with request.app.state.profile_lock:
-        current = await user.store.one('project_files', {'id': str(file_id), 'project_id': str(project_id)})
-        if current['metadata'].get('profile'):
+        current = await user.store.one('project_files', {'id': file['id'], 'project_id': str(project_id)})
+        if current['metadata'].get('profile') and not replace:
             raise HTTPException(409, 'La hoja ya fue perfilada. Adjunta el libro de nuevo sin alterar planes previos.')
-        metadata = select_profile({**file['metadata'], **current['metadata']}, body.title)
-        return (await user.store.update('project_files', {'id': str(file_id)}, {'metadata': metadata}))[0]
+        metadata = {**file['metadata'], **current['metadata']}
+        if replace:
+            metadata.pop('layout', None)
+        metadata = select_profile(metadata, sheet)
+        return (await user.store.update('project_files', {'id': file['id']}, {'metadata': metadata}))[0]
 
 
-async def with_workbook(file, request, user):
-    """Ampliación efímera de perfiles antiguos; jamás reescribe su selección o perfil."""
-    if file['file_type'] != 'xlsx' or file['metadata'].get('workbook_profile_version') == 1:
+async def auto_select_sheet(file, request, user, project_id):
+    """Libros pendientes (también históricos): el sistema fija la hoja interna de compatibilidad."""
+    from app.services.workbook import principal_sheet
+    metadata = file['metadata']
+    if file['file_type'] != 'xlsx' or file['file_role'] != 'dataset' or metadata.get('profile') or not metadata.get('sheet_profiles'):
         return file
+    sheet = principal_sheet(metadata['sheet_profiles'])
+    if sheet is None:
+        return file
+    try:
+        return await store_sheet(file, sheet, request, user, project_id)
+    except HTTPException as exc:
+        if exc.status_code != 409:
+            raise
+        # Otra petición ya la eligió: usar la selección guardada.
+        return await user.store.one('project_files', {'id': file['id'], 'project_id': str(project_id)})
+
+
+@router.put('/files/{file_id}/sheets/{sheet}/header', summary='Corregir la fila de encabezado de una hoja no congelada')
+async def set_header_row(project_id: UUID, file_id: UUID, sheet: str, body: HeaderRow, request: Request, user: CurrentUser):
+    await project_for(user, project_id)
+    return await store_header_row(str(file_id), sheet, body.header_row, request, user, project_id)
+
+
+async def store_header_row(file_id, sheet, header_row, request, user, project_id):
+    file = await user.store.one('project_files', {'id': file_id, 'project_id': str(project_id)})
+    if file['file_type'] != 'xlsx' or file['file_role'] != 'dataset':
+        raise HTTPException(422, 'Solo los libros XLSX de datos permiten corregir la fila de encabezado.')
+    if status(file, request.app.state.ingestions) not in (None, 'listo'):
+        raise HTTPException(409, 'El libro todavía no está listo. Espera a que termine su procesamiento.')
+    from app.services.derived import replace_derived
+    from app.services.workbook import select_profile
+    async with request.app.state.profile_lock:
+        current = await user.store.one('project_files', {'id': file_id, 'project_id': str(project_id)})
+        metadata = current['metadata']
+        if sheet not in (metadata.get('sheets') or []):
+            raise HTTPException(422, 'La hoja no existe en el libro.')
+        # La hoja seleccionada se congela en cuanto sostiene resultados: su lectura ya no cambia.
+        # Antes de la primera ejecución sí se corrige; los planes previos se revalidan al aceptar y ejecutar.
+        selected = metadata.get('profile') and metadata.get('selected_sheet') == sheet
+        if selected and await has_runs(user, project_id):
+            raise HTTPException(409, 'Esta hoja ya sostiene resultados guardados y está congelada. Adjunta el libro de nuevo para leerla desde otra fila.')
+        overrides = dict(metadata.get('header_overrides') or {})
+        if header_row is None:
+            overrides.pop(sheet, None)
+        else:
+            overrides[sheet] = header_row
+        async with reinspected(current, request, user, overrides) as output:
+            inspected = output['metadata']
+            entry = next(e for e in inspected['sheet_profiles'] if e['sheet'] == sheet)
+            if entry['status'] != 'available':
+                raise HTTPException(422, 'Con esa fila de encabezado la hoja no es legible: ' + ' '.join(entry['warnings']))
+            updated = {**metadata, **{k: inspected[k] for k in ('sheets', 'sheet_profiles', 'workbook_profile_version')},
+                       'header_overrides': overrides}
+            if selected:
+                updated.pop('layout', None)
+                updated = select_profile(updated, sheet)
+            # El Parquet de la hoja corresponde a la lectura anterior: se sustituye por el recién derivado.
+            updated, obsolete = await replace_derived(user.store, current, updated, sheet, output['tables'])
+        saved = (await user.store.update('project_files', {'id': file_id}, {'metadata': updated}))[0]
+        if obsolete:
+            try:
+                await user.store.remove_object(obsolete)
+            except HTTPException:
+                logging.getLogger(__name__).warning('Quedó un derivado obsoleto sin eliminar; ya no se utiliza.')
+        return saved
+
+
+async def has_runs(user, project_id):
+    return bool(await user.store.rows('analysis_runs', {'project_id': str(project_id)}, limit=1, select='id'))
+
+
+async def workbook_command(conversation, body, files, request, user, project_id):
+    """«el encabezado está en la fila 3»: interpretación determinista, sin proveedor.
+
+    «usa la hoja X» ya no se atiende aquí: no cambia ningún estado global y el turno sigue hacia el
+    asistente, que enfoca sus propuestas en esa hoja (`stage_data.focus_sheets`).
+    """
+    from app.services.conversation import static_result
+    from app.services.workbook_context import header_command
+    if body.action != 'message' or not body.content:
+        return None
+    stage = conversation['current_stage']
+    if found := header_command(body.content, files):
+        file, sheet, row = found
+        if file is None:
+            return static_result(conversation, stage, 'Indica en qué hoja está, por ejemplo: «el encabezado de la hoja Ventas está en la fila 3».')
+        try:
+            updated = await store_header_row(file['id'], sheet, row, request, user, project_id)
+        except HTTPException as exc:
+            return static_result(conversation, stage, f'No pude leer «{sheet}» desde la fila {row}: {exc.detail}')
+        entry = next(e for e in updated['metadata']['sheet_profiles'] if e['sheet'] == sheet)
+        return static_result(conversation, stage, (
+            f'Listo: leeré la hoja «{sheet}» con el encabezado en la fila {row} ({entry["profile"]["row_count"]} registros y '
+            f'{entry["profile"]["column_count"]} columnas). El original no cambia.'))
+    return None
+
+
+@asynccontextmanager
+async def reinspected(file, request, user, header_rows):
+    """Relee un libro guardado en el proceso hijo de ingesta: la API no carga DuckDB.
+
+    Quien llama posee el cerrojo del motor. Las tablas derivadas existen hasta salir del contexto.
+    """
     from app.services.analysis_worker import run_calculation
     from app.services.ingestion import MESSAGES
     from app.services.ingestion_worker import limits
@@ -436,15 +554,22 @@ async def with_workbook(file, request, user):
     try:
         source = workdir / 'original.xlsx'
         await user.store.download_to(file['storage_path'], source, max_bytes=settings.max_file_bytes)
-        # Se inspecciona en el mismo proceso hijo acotado de la ingesta: la API no carga DuckDB.
-        async with request.app.state.profile_lock:
-            output = await run_calculation(
-                {'name': file['original_name'], 'path': str(source), 'workdir': str(workdir), 'limits': limits(settings)},
-                timeout=settings.ingest_timeout_seconds, memory_mb=320, module='app.services.ingestion_worker',
-                messages=MESSAGES, output_limit=128 * 1024 * 1024)
+        yield await run_calculation(
+            {'name': file['original_name'], 'path': str(source), 'workdir': str(workdir), 'header_rows': header_rows,
+             'limits': limits(settings)},
+            timeout=settings.ingest_timeout_seconds, memory_mb=320, module='app.services.ingestion_worker',
+            messages=MESSAGES, output_limit=128 * 1024 * 1024)
     finally:
         await asyncio.to_thread(remove_tree, workdir)
-    inspected = output['metadata']
+
+
+async def with_workbook(file, request, user):
+    """Ampliación efímera de perfiles antiguos; jamás reescribe su selección o perfil."""
+    from app.services.workbook import WORKBOOK_PROFILE_VERSION
+    if file['file_type'] != 'xlsx' or (file['metadata'].get('workbook_profile_version') or 0) >= WORKBOOK_PROFILE_VERSION:
+        return file
+    async with request.app.state.profile_lock, reinspected(file, request, user, file['metadata'].get('header_overrides')) as output:
+        inspected = output['metadata']
     return {**file, 'metadata': {**file['metadata'], **{k: inspected[k] for k in ('sheets', 'sheet_profiles', 'workbook_profile_version')}}}
 
 

@@ -263,18 +263,6 @@ def subject_name(name):
     return token in SUBJECT_TOKENS or re.fullmatch(SUBJECT_PATTERN, token) is not None
 
 
-class FormulaValue:
-    """Fórmula XLSX no textual (p. ej. matricial): ni número ni texto del original."""
-
-    __slots__ = ("text",)
-
-    def __init__(self, text):
-        self.text = text
-
-    def __str__(self):
-        return self.text
-
-
 def referenced_columns(value, file_id, found):
     """Columnas de un archivo citadas por el plan o la especificación (variables, filtros, estratos)."""
     if isinstance(value, dict):
@@ -300,7 +288,7 @@ def original_table(file, path, settings, needed):
     evidencia de unidades. El resto de columnas conserva su entrada del perfil guardado y
     no se lee: el motor no accede a sus valores.
     """
-    from app.services.columnar import connect, decode, row_count, table_metadata
+    from app.services.columnar import connect, read_values, row_count, table_metadata
     from app.services.profiling import column_profile
 
     sheet = file["metadata"].get("selected_sheet")
@@ -314,9 +302,9 @@ def original_table(file, path, settings, needed):
             meta["source"] == file["file_type"],
             "El formato registrado no coincide con el nombre y contenido del original.",
         )
+        require(not meta.get("exec_error"), meta.get("exec_error"))
         headers, typed, kind = meta["headers"], meta["typed"], meta["source"]
         exec_headers = meta.get("exec_headers") or headers
-        overlay = set(meta.get("overlay", [])) if kind == "xlsx" else set()
         rows = row_count(con, path)
         stored = {c["name"]: c for c in (file["metadata"].get("profile") or {}).get("columns", [])}
         load = {i for i, name in enumerate(headers) if name in needed or subject_name(name)}
@@ -356,36 +344,11 @@ def original_table(file, path, settings, needed):
                     dict(stored.get(name) or {"name": name, "possible_identifier": False, "possible_temporal": False})
                 )
         loaded = sorted(load)
-        select, names = [], [exec_headers[i] for i in loaded]
-        for index in loaded:
-            select.append(f"c{index}")
-            if typed:
-                select.append(f"t{index}")
-            if index in overlay:
-                select.append(f"o{index}")
-        records = []
+        names = [exec_headers[i] for i in loaded]
         if loaded:
-            cursor = con.execute(f"SELECT {', '.join(select)} FROM read_parquet(?)", [str(path)])
-            while batch := cursor.fetchmany(20000):
-                for raw in batch:
-                    row, position = {}, 0
-                    for index, name in zip(loaded, names):
-                        text = raw[position]
-                        position += 1
-                        if not typed:
-                            row[name] = text
-                            continue
-                        tag = raw[position]
-                        position += 1
-                        if index in overlay:
-                            formula = raw[position]
-                            position += 1
-                            if formula is not None:
-                                # Igual que antes: XLSX se ejecuta con el texto de la fórmula, no su caché.
-                                row[name] = formula[1:] if formula[0] == "s" else FormulaValue(formula[1:])
-                                continue
-                        row[name] = decode(text, tag)
-                    records.append(row)
+            # Igual que antes: XLSX se ejecuta con el texto de la fórmula, no con su valor guardado.
+            values = read_values(con, path, meta, loaded, formulas=kind == "xlsx")
+            records = [dict(zip(names, row)) for row in values]
         else:
             records = [{} for _ in range(rows)]
     finally:
@@ -397,11 +360,32 @@ def load_original(file, settings, needed):
     """(perfil, filas, huella) leídos en un proceso lector breve: el cálculo nunca carga DuckDB."""
     from app.services.statistics.reader import read_in_child
 
-    return read_in_child(file, settings, needed)
+    profile, records, source = read_in_child(file, settings, needed)
+    if trace := source.pop("view", None):
+        from app.services.table_views import remember_trace
+
+        remember_trace(file, trace)
+    return profile, records, source
+
+
+def read_view(file, settings):
+    """Vista declarada en el plan: se materializa en el proceso lector, con sus columnas usadas."""
+    from app.services.sheet_tables import source_sha256
+    from app.services.table_views import ViewError, sheet_source, trace_of, view_table
+
+    source = sheet_source(file)
+    try:
+        profile, records = view_table(file, source, settings, file["metadata"].get("view_columns") or [])
+    except ViewError as exc:
+        raise AnalysisError(str(exc)) from None
+    size = len(source) if isinstance(source, bytes) else next(iter(source.values()))["bytes"]
+    return profile, records, {"sha256": source_sha256(source), "bytes": size, "view": trace_of(file)}
 
 
 def read_original(file, settings, needed):
     """En el proceso lector: desde el derivado o derivando antes (original en disco o en línea)."""
+    if file["metadata"].get("view"):
+        return read_view(file, settings)
     if "table" in file:
         from app.services.derived import local_table
 
@@ -416,6 +400,7 @@ def read_original(file, settings, needed):
 
     from app.services.columnar import new_workdir, remove_tree
     from app.services.derived import derive_original
+    from app.services.workbook import header_row_for
 
     data = base64.b64decode(file["data"], validate=True)
     sheet = file["metadata"].get("selected_sheet")
@@ -424,7 +409,8 @@ def read_original(file, settings, needed):
     try:
         original = workdir / f"original.{file['file_type']}"
         original.write_bytes(data)
-        table = derive_original(file["file_type"], original, settings, workdir, sheet)
+        header_row = header_row_for(file["metadata"], sheet)
+        table = derive_original(file["file_type"], original, settings, workdir, sheet, header_row)
         profile, records = original_table(file, table["path"], settings, needed)
     finally:
         remove_tree(workdir)
