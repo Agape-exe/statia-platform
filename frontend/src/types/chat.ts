@@ -374,4 +374,6 @@ export interface DataPage {
   has_more: boolean
   sheet: string | null
   omitted_columns?: number
+  /** Posiciones [fila, columna] de la página con una fórmula sin valor guardado. */
+  unsaved_formulas?: [number, number][]
 }

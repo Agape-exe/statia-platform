@@ -3,11 +3,14 @@
 import asyncio
 import copy
 import io
+import re
 import statistics
+import zipfile
 from uuid import uuid4
 
 import pytest
 from openpyxl import Workbook
+from openpyxl.worksheet.formula import ArrayFormula
 from test_chat_api import new
 from test_session6 import local as local
 from test_session6 import upload
@@ -139,6 +142,66 @@ def test_each_sheet_is_explored_and_auxiliary_sheets_are_listed(local):
         "count": 20,
     }
     assert client.get(url, params={"sheet": "No existe"}).status_code == 422
+
+
+def workbook_with_saved_formulas():
+    """Título, columnas vacías con y sin nombre, y fórmulas con y sin valor guardado."""
+    book = Workbook()
+    sheet = book.active
+    sheet.title = "Notas"
+    sheet.append(["Registro de notas"])
+    sheet.append(["inicio", "fin", '=UPPER("cambio")', "vacía con título", None, None, "media"])
+    for i in range(1, 31):
+        sheet.append([i, i + 2.5, f"=B{i + 2}-A{i + 2}", None, None, "=1+1" if i == 1 else None])
+    sheet["G3"] = ArrayFormula("G3", "=AVERAGE(A3:B3)")
+    stream, saved = io.BytesIO(), io.BytesIO()
+    book.save(stream)
+    with zipfile.ZipFile(stream) as source, zipfile.ZipFile(saved, "w") as target:
+        for name in source.namelist():
+            data = source.read(name)
+            if name == "xl/worksheets/sheet1.xml":
+                # openpyxl no guarda valores: se escriben como lo haría Excel, salvo en C4 y F3.
+                def cell(match):
+                    ref = match[1]
+                    if ref in (b"C4", b"F3"):
+                        return match[0]
+                    value = {b"C2": b"CAMBIO", b"G3": b"2.25"}.get(ref, b"2.5")
+                    kind = b' t="str"' if ref == b"C2" else b""
+                    return b'<c r="' + ref + b'"' + kind + b">" + match[2] + b"<v>" + value + b"</v></c>"
+
+                data, count = re.subn(rb'<c r="(\w+)"[^>]*>(<f[ >].*?</f>)<v ?(?:/>|></v>)</c>', cell, data)
+                assert count == 33
+            target.writestr(name, data)
+    return saved.getvalue()
+
+
+@pytest.mark.parametrize("historical", [False, True])
+def test_empty_unnamed_columns_are_omitted_and_formulas_show_saved_values(local, historical):
+    client, store, _ = local
+    original = workbook_with_saved_formulas()
+    file = upload(client, new(client, store), "notas.xlsx", original)
+    record = next(f for f in store.data["project_files"] if f["id"] == file["id"])
+    assert record["metadata"]["profile"]["column_count"] == 7  # El perfil guardado no cambia.
+    if historical:
+        for field in ("derived", "ingestion", "content_sha256", "sheet_profiles", "workbook_profile_version", "layout"):
+            record["metadata"].pop(field, None)
+    snapshot = copy.deepcopy(store.data)
+    # La columna 5 está vacía; la 6 tampoco tiene título, pero contiene una fórmula.
+    names = ["inicio", "fin", "CAMBIO", "vacía con título", "columna_6", "media"]
+    url = url_for(store, file)
+    table = client.get(url).json()["table"]
+    assert list(by_name(table)) == names
+    assert (table["columns"], table["cells"], table["omitted_columns"]) == (6, 180, 1)
+    assert table["missing"] == 1 + 30 + 30 + 29
+    assert by_name(table)["CAMBIO"]["present"] == 29
+    page = client.get(url.replace("/exploration", "/rows"))
+    assert page.status_code == 200, page.text
+    page = page.json()
+    assert page["columns"] == names and page["omitted_columns"] == 1
+    assert page["rows"][0] == ["1", "3.5", "2.5", None, None, "2.25"]
+    assert page["rows"][1] == ["2", "4.5", None, None, None, None]
+    assert page["unsaved_formulas"] == [[0, 4], [1, 2]]
+    assert store.data == snapshot and original in store.objects.values()
 
 
 def test_processing_dataset_and_instrument_are_rejected(local):

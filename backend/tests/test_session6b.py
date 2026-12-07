@@ -148,7 +148,8 @@ def test_xlsx_selected_sheet_formulas_and_json_records():
     original = out.getvalue()
     file = {"file_role": "dataset", "file_type": "xlsx", "metadata": {"selected_sheet": "Datos"}}
     page = preview_rows(file, original, settings, 0, 50)
-    assert page["columns"] == ["código", "valor", "fórmula"] and page["rows"] == [["001", None, "=1+2"]]
+    assert page["columns"] == ["código", "valor", "fórmula"] and page["rows"] == [["001", None, None]]
+    assert page["unsaved_formulas"] == [(0, 2)]  # Sin valor guardado: se señala, no se calcula.
     assert out.getvalue() == original
     file = {"file_role": "dataset", "file_type": "json", "metadata": {"selected_sheet": "tabla"}}
     data = b'[{"texto":"  NA ","n":9007199254740993,"v":null},{"texto":"<script>x</script>","n":1.00}]'

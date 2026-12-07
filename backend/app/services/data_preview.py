@@ -30,7 +30,7 @@ def cell(value):
 
 
 def shown(text, tag, overlay):
-    """Texto de una celda; con overlay, su representación en el original."""
+    """Texto de una celda; con overlay, su representación en el original (fórmula o literal JSON)."""
     if overlay is not None:
         kind, raw = overlay[0], overlay[1:]
         if kind == "x":
@@ -70,7 +70,10 @@ def preview_table(path, settings, offset, limit, sheet, *, memory_mb=32, omit=()
     con = connect(settings, memory_mb=memory_mb)
     try:
         meta = table_metadata(con, path)
-        headers = meta["preview_headers"]
+        # En XLSX se muestran los valores guardados, también en los encabezados: el texto de las
+        # fórmulas (overlay) y los errores que provocaba no intervienen en esta vista.
+        workbook = meta["source"] == "xlsx"
+        headers = meta["headers"] if workbook else meta["preview_headers"]
         for header in headers:
             if isinstance(header, dict):
                 invalid(header["invalid"])
@@ -80,7 +83,7 @@ def preview_table(path, settings, offset, limit, sheet, *, memory_mb=32, omit=()
             set(h.strip() for h in headers)
         ) != len(headers):
             invalid("Los encabezados deben ser únicos y no vacíos.")
-        if meta.get("preview_error"):
+        if meta.get("preview_error") and (not workbook or meta["preview_error"] == NON_FINITE):
             invalid(meta["preview_error"])
         visible = visible_columns(meta, omit)
         width, typed, overlay = len(visible), meta["typed"], set(meta.get("overlay", []))
@@ -90,9 +93,14 @@ def preview_table(path, settings, offset, limit, sheet, *, memory_mb=32, omit=()
             select += [f"o{i}" if i in overlay else "NULL" for i in visible]
         total = row_count(con, path)
         records = fetch_columns(con, path, select, " LIMIT ? OFFSET ?", (limit, offset))
-        rows = []
+        rows, unsaved = [], []
         for record in records:
-            if typed:
+            if workbook:
+                unsaved += [
+                    (len(rows), i) for i in range(width) if record[i] is None and record[2 * width + i] is not None
+                ]
+                rows.append([shown(record[i], record[width + i], None) for i in range(width)])
+            elif typed:
                 rows.append([shown(record[i], record[width + i], record[2 * width + i]) for i in range(width)])
             else:
                 rows.append(list(record))
@@ -105,6 +113,7 @@ def preview_table(path, settings, offset, limit, sheet, *, memory_mb=32, omit=()
             "has_more": offset + len(rows) < total,
             "sheet": sheet,
             "omitted_columns": len(headers) - width,
+            "unsaved_formulas": unsaved,
         }
     finally:
         con.close()
