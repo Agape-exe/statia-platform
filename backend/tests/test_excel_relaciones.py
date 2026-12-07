@@ -658,6 +658,21 @@ def test_narration_must_mention_the_union_and_keep_its_counts():
     assert any("777" in i.message for i in source_issues(wrong, context))
 
 
+def test_narration_counts_never_come_from_identifiers():
+    """Un id o un hash con «777» no acredita «777 filas»; los conteos de vista y componentes, sí."""
+    context = narration_context(traced_result())
+    (result,) = context["analysis_results"]
+    uuid = "0a1b2c3d-0777-4abc-8def-0123456789ab"
+    result["files"][0].update(id=uuid, sha256="ab" * 29 + "c777de")
+    result["date"] = "2026-12-07T03:37:05.777+00:00"
+    result["components"] = [{"variables": ["c777d"], "sample": {"n": 118}, "warnings": ["Se excluyeron 2 filas."]}]
+    result["component_states"] = [{"completed_run_id": uuid, "blockers": ["Solo hay 5 filas completas."]}]
+    text = "Unimos Pacientes y Mediciones y quedaron {} filas."
+    assert any("777" in i.message for i in source_issues(text.format(777), context))
+    for count in (40, 120, 118, 2, 5):
+        assert source_issues(text.format(count), context) == [], count
+
+
 def test_exports_report_the_data_source():
     from app.services.analysis_exports import report
 
