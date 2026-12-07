@@ -12,7 +12,7 @@ import math
 
 from app.services.analysis_context import safe_aggregate, shape_numbers
 from app.services.profiling import SENSITIVE
-from app.services.statistics.chart_shape import SKEW_SYMMETRIC
+from app.services.statistics.common import SKEW_SYMMETRIC
 
 MAX_LEVELS = 6
 LEVEL_CHARS = 60

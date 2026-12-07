@@ -11,6 +11,8 @@ from collections import Counter
 import numpy as np
 from scipy import stats
 
+from app.services.statistics.common import SKEW_SYMMETRIC
+
 VERSION = 1
 # Umbrales documentados en docs/STATISTICAL_ENGINE.md. Son señales descriptivas,
 # no pruebas formales ni criterios para elegir un método.
@@ -21,7 +23,6 @@ RESIDUAL_Z = 3.0
 DISCRETE_RATIO = 0.1
 GRID = 4
 MIN_BIN_SUMMARY = 3
-SKEW_SYMMETRIC = 0.5
 
 
 def number(value):

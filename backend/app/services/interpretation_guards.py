@@ -4,7 +4,7 @@ import re
 
 from app.services.plan_capabilities import normalized
 from app.services.planning_errors import PlanningError
-from app.services.statistics.chart_shape import SKEW_SYMMETRIC
+from app.services.statistics.common import SKEW_SYMMETRIC
 
 UUID = r"[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}"
 PLAN_NOUN = r"(?:propuestas?|plan(?:es)?|alternativas?)"
