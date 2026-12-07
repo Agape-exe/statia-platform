@@ -141,7 +141,9 @@ describe('procesamiento de datasets grandes', () => {
   })
 
   it('el texto de límites de la carga no menciona el tope anterior de 10 MB para datos', () => {
-    expect(UPLOAD_LIMITS_TEXT).toContain('hasta 25 MB y 200 000 filas por tabla')
+    expect(UPLOAD_LIMITS_TEXT).toContain(
+      'hasta 25 MB y 200 000 filas por tabla',
+    )
     expect(UPLOAD_LIMITS_TEXT).toContain('Instrumentos: PDF o DOCX hasta 10 MB')
   })
 })
