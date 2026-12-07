@@ -1,20 +1,18 @@
 """Relectura acotada y decisiones locales a la ejecución; nunca escribe originales."""
 
-import csv
-import io
-import json
+import itertools
+import re
 from dataclasses import dataclass
-from datetime import date, datetime
-
-from openpyxl import load_workbook
 
 from app.models.analysis import ExecutionSpec
 from app.models.chat import Plan
-from app.services.profiling import inspect_file, numeric
+from app.services.profiling import numeric
 from app.services.statistics.catalog import CATALOG
 
 QUANTITATIVE = {"continuous", "discrete"}
 CATEGORICAL = {"nominal", "binary", "ordinal"}
+# Filas por lote entre el proceso lector y el de cálculo.
+READ_BATCH = 20_000
 COMPARISONS = {"student_t", "welch_t", "anova", "welch_anova"}
 INDEPENDENT_GROUPS = COMPARISONS | {"mann_whitney", "kruskal"}
 
@@ -234,69 +232,206 @@ def validate_spec(plan: Plan, spec: ExecutionSpec, *, require_confirmation=True,
                 )
 
 
-def original_table(file, data, settings):
-    # Reutiliza los límites y criterios de perfilado, con overrides globales desactivados.
-    metadata = file["metadata"]
-    sheet = metadata.get("selected_sheet")
-    if metadata.get("view"):
-        # Vista declarada en el plan: se materializa aquí, en el subproceso acotado.
-        from app.services.table_views import ViewError, view_table
+# Nombres que el motor revisa como posible dependencia entre filas (pistas, no diseño confirmado).
+CLUSTER_TOKENS = {
+    "cluster",
+    "clusterid",
+    "idcluster",
+    "householdid",
+    "familyid",
+    "schoolid",
+    "classroomid",
+    "conglomerado",
+    "idfamilia",
+    "idhogar",
+    "idaula",
+    "pairid",
+    "idpar",
+    "visit",
+    "visita",
+    "timepoint",
+}
+SUBJECT_TOKENS = {"id", "subject", "participant", "patient", "sujeto", "paciente", "participante"}
+SUBJECT_PATTERN = (
+    r"(?:id)?(?:subject|participant|patient|person|student|sujeto|paciente|participante|persona|alumno)(?:id)?"
+)
 
-        try:
-            return view_table(file, data, settings, metadata.get("view_columns") or [])
-        except ViewError as exc:
-            raise AnalysisError(str(exc)) from None
-    fresh = inspect_file(
-        file["original_name"],
-        data,
-        "dataset",
-        settings.model_copy(update={"missing_value_overrides": {}}),
-        sheet,
-        metadata.get("header_overrides"),
-    )
-    require(not fresh.get("needs_sheet_selection"), "Selecciona la hoja antes de ejecutar.")
-    require(fresh["selected_sheet"] == sheet, "La hoja original no coincide con la seleccionada.")
-    require(
-        fresh["file_type"] == file["file_type"],
-        "El formato registrado no coincide con el nombre y contenido del original.",
-    )
-    require(
-        fresh["profile"]["row_count"] * fresh["profile"]["column_count"] <= 400000,
-        "La ejecución admite como máximo 400 000 celdas por archivo. Reduce la tabla.",
-    )
-    if file["file_type"] == "xlsx":
-        from app.services.sheet_layout import read_table
 
-        book = load_workbook(io.BytesIO(data), read_only=True, data_only=False, keep_links=False)
-        try:
-            # Misma región que el perfil recién calculado (fila de encabezado y columnas).
-            layout = fresh.get("layout")
-            headers, records, _ = read_table(
-                book[sheet], settings.max_rows, settings.max_columns, layout=layout, header_row=None if layout else 1
-            )
-        finally:
-            book.close()
-    else:
-        text = data.decode("utf-8-sig")
-        if file["file_type"] == "csv":
-            try:
-                delimiter = csv.Sniffer().sniff(text[:16000], delimiters=",;\t").delimiter
-            except csv.Error:
-                delimiter = ";" if text.splitlines()[0].count(";") > text.splitlines()[0].count(",") else ","
-            iterator = csv.reader(io.StringIO(text), delimiter=delimiter, strict=True)
-            headers = next(iterator)
-            records = list(iterator)
+def name_token(name):
+    return re.sub(r"[^a-z0-9]", "", name.lower())
+
+
+def subject_name(name):
+    token = name_token(name)
+    return token in SUBJECT_TOKENS or re.fullmatch(SUBJECT_PATTERN, token) is not None
+
+
+def referenced_columns(value, file_id, found):
+    """Columnas de un archivo citadas por el plan o la especificación (variables, filtros, estratos)."""
+    if isinstance(value, dict):
+        if value.get("file_id") == file_id and isinstance(value.get("column"), str):
+            found.add(value["column"])
+        for item in value.values():
+            referenced_columns(item, file_id, found)
+    elif isinstance(value, list):
+        for item in value:
+            referenced_columns(item, file_id, found)
+    return found
+
+
+def spaced(number):
+    return f"{number:,}".replace(",", " ")
+
+
+def original_table(file, path, settings, needed, emit):
+    """Lee del derivado solo las columnas que la ejecución usa, con su perfil fresco.
+
+    Se cargan las columnas del plan (incluidos filtros y estratos), las que el motor examina
+    como posible dependencia por su nombre y los tres primeros identificadores para la
+    evidencia de unidades. El resto de columnas conserva su entrada del perfil guardado y
+    no se lee: el motor no accede a sus valores.
+    """
+    from app.services.columnar import connect, read_values, row_count, table_metadata
+    from app.services.profiling import column_profile
+
+    sheet = file["metadata"].get("selected_sheet")
+    require(file["file_type"] != "xlsx" or sheet, "Selecciona la hoja antes de ejecutar.")
+    fresh_settings = settings.model_copy(update={"missing_value_overrides": {}})
+    con = connect(settings)
+    try:
+        meta = table_metadata(con, path)
+        require(meta["sheet"] == sheet, "La hoja original no coincide con la seleccionada.")
+        require(
+            meta["source"] == file["file_type"],
+            "El formato registrado no coincide con el nombre y contenido del original.",
+        )
+        require(not meta.get("exec_error"), meta.get("exec_error"))
+        headers, typed, kind = meta["headers"], meta["typed"], meta["source"]
+        exec_headers = meta.get("exec_headers") or headers
+        rows = row_count(con, path)
+        stored = {c["name"]: c for c in (file["metadata"].get("profile") or {}).get("columns", [])}
+        load = {i for i, name in enumerate(headers) if name in needed or subject_name(name)}
+        fresh = {}
+
+        def profile(index):
+            if index not in fresh:
+                fresh[index] = column_profile(con, path, index, headers[index], rows, typed, fresh_settings, kind)[0]
+            return fresh[index]
+
+        confirmed = 0
+        for index, name in enumerate(headers):
+            if confirmed == 3:
+                break
+            entry = stored.get(name)
+            if entry is not None and not (entry.get("possible_identifier") and not entry.get("possible_temporal")):
+                continue
+            column = profile(index)
+            if column["possible_identifier"] and not column["possible_temporal"]:
+                confirmed += 1
+                load.add(index)
+        cells = rows * max(1, len(load))
+        require(
+            cells <= settings.max_execution_cells,
+            f"La ejecución carga como máximo {spaced(settings.max_execution_cells)} celdas por archivo "
+            f"(filas × columnas usadas) y esta tabla requiere {spaced(cells)}. "
+            "Reduce las variables del análisis o divide el archivo.",
+        )
+        for index in load:
+            profile(index)
+        columns = []
+        for index, name in enumerate(headers):
+            if index in fresh:
+                columns.append(fresh[index])
+            else:
+                columns.append(
+                    dict(stored.get(name) or {"name": name, "possible_identifier": False, "possible_temporal": False})
+                )
+        loaded = sorted(load)
+        names = [exec_headers[i] for i in loaded]
+        if loaded:
+            # Igual que antes: XLSX se ejecuta con el texto de la fórmula, no con su valor guardado.
+            values = read_values(con, path, meta, loaded, formulas=kind == "xlsx")
         else:
-            objects = json.loads(text)
-            headers = list(dict.fromkeys(h for row in objects for h in row))
-            records = [[row.get(h) for h in headers] for row in objects]
-    headers = [str(h).strip() for h in headers]
-    require(
-        len(records) * len(headers) <= 400000,
-        "La ejecución admite como máximo 400 000 celdas por archivo. Reduce la tabla.",
-    )
-    records = [[v.isoformat() if isinstance(v, (datetime, date)) else v for v in row] for row in records]
-    return fresh["profile"], [dict(zip(headers, row)) for row in records]
+            values = ([] for _ in range(rows))
+        while batch := list(itertools.islice(values, READ_BATCH)):
+            emit(names, batch)
+    finally:
+        con.close()
+    return {"row_count": rows, "column_count": len(headers), "columns": columns}
+
+
+def load_original(file, settings, needed):
+    """(perfil, filas, huella) leídos en un proceso lector breve: el cálculo nunca carga DuckDB."""
+    from app.services.statistics.reader import read_in_child
+
+    profile, records, source = read_in_child(file, settings, needed)
+    if trace := source.pop("view", None):
+        from app.services.table_views import remember_trace
+
+        remember_trace(file, trace)
+    return profile, records, source
+
+
+def read_view(file, settings, emit):
+    """Vista declarada en el plan: se materializa en el proceso lector, con sus columnas usadas."""
+    from app.services.sheet_tables import source_sha256
+    from app.services.table_views import ViewError, sheet_source, trace_of, view_table
+
+    source = sheet_source(file)
+    try:
+        profile, records = view_table(file, source, settings, file["metadata"].get("view_columns") or [])
+    except ViewError as exc:
+        raise AnalysisError(str(exc)) from None
+    size = len(source) if isinstance(source, bytes) else next(iter(source.values()))["bytes"]
+    for start in range(0, len(records), READ_BATCH):
+        emit(None, records[start : start + READ_BATCH])
+    return profile, {"sha256": source_sha256(source), "bytes": size, "view": trace_of(file)}
+
+
+def read_original(file, settings, needed, emit):
+    """(perfil, huella) en el proceso lector, desde el derivado o derivando antes el original.
+
+    Las filas se entregan por lotes con ``emit(columnas, filas)``: el lector nunca las acumula.
+    """
+    if file["metadata"].get("view"):
+        return read_view(file, settings, emit)
+    if "table" in file:
+        from app.services.derived import local_table
+
+        source = file["table"]
+        sheet = file["metadata"].get("selected_sheet") if file["file_type"] == "xlsx" else "tabla"
+        require(file["file_type"] != "xlsx" or sheet, "Selecciona la hoja antes de ejecutar.")
+        with local_table(source, file["file_type"], sheet, settings) as path:
+            profile = original_table(file, path, settings, needed, emit)
+        return profile, {"sha256": source["sha256"], "bytes": source["bytes"]}
+    import base64
+    import hashlib
+
+    from app.services.columnar import new_workdir, remove_tree
+    from app.services.derived import derive_original
+    from app.services.workbook import header_row_for
+
+    data = base64.b64decode(file["data"], validate=True)
+    sheet = file["metadata"].get("selected_sheet")
+    require(file["file_type"] != "xlsx" or sheet, "Selecciona la hoja antes de ejecutar.")
+    workdir = new_workdir()
+    try:
+        original = workdir / f"original.{file['file_type']}"
+        original.write_bytes(data)
+        header_row = header_row_for(file["metadata"], sheet)
+        table = derive_original(file["file_type"], original, settings, workdir, sheet, header_row)
+        profile = original_table(file, table["path"], settings, needed, emit)
+    finally:
+        remove_tree(workdir)
+    return profile, {"sha256": hashlib.sha256(data).hexdigest(), "bytes": len(data)}
+
+
+def load_originals(job, settings):
+    """Una lectura por archivo y trabajo; las columnas se deducen de plan(es) y especificación."""
+    scope = {name: job.get(name) for name in ("plan", "plans", "specification")}
+    return {
+        file["id"]: load_original(file, settings, referenced_columns(scope, file["id"], set())) for file in job["files"]
+    }
 
 
 @dataclass
@@ -309,12 +444,10 @@ class Prepared:
     filtered_out: int
 
 
-def prepare(file, data, spec, settings, *, original=None):
-    if original is None:
-        profile, records = original_table(file, data, settings)
-    else:
-        profile, rows = original
-        records = [row.copy() for row in rows]
+def prepare(file, spec, settings, original, *, last_use=False):
+    """Valores tipados y filtrados. Con ``last_use`` transforma las filas leídas en lugar de copiarlas."""
+    profile, rows = original[0], original[1]
+    records = rows if last_use else [row.copy() for row in rows]
     columns = {c["name"]: c for c in profile["columns"]}
     decisions = {d.variable.column: d for d in spec.decisions if d.variable.file_id == file["id"]}
     candidate_tokens = {v.strip().casefold() for v in settings.missing_value_markers.split(",") if v.strip()}

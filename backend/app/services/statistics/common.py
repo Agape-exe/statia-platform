@@ -2,6 +2,10 @@ import math
 
 from app.models.analysis import ResultTable
 
+# |asimetría| por debajo de la cual se describe una distribución como simétrica. Vive aquí porque
+# la narración de la API lo usa y no debe importar SciPy (~70 MiB) para leer un umbral.
+SKEW_SYMMETRIC = 0.5
+
 
 def table(title, rows):
     return ResultTable(title=title, columns=list(rows[0]) if rows else [], rows=rows)

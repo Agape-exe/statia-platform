@@ -2,6 +2,7 @@ import type { ProjectFile } from '../types/chat'
 import { instrumentReading } from '../lib/instrument'
 import { dataSheets, workbookSummary } from '../lib/workbook'
 import { statisticalTypeLabel } from '../lib/chat-text'
+import { ingestionLabel, ingestionOf, isReady } from '../lib/ingestion'
 
 const physical: Record<string, string> = {
   empty: 'Vacía',
@@ -38,6 +39,7 @@ export function DatasetCard({
   compact?: boolean
 }) {
   const { profile } = file.metadata
+  const ingestion = ingestionOf(file)
   if (compact)
     return (
       <div className="dataset-card">
@@ -59,14 +61,16 @@ export function DatasetCard({
         <span className="muted">
           {file.file_role === 'instrument'
             ? `Instrumento ${file.file_type.toUpperCase()}`
-            : file.file_type === 'xlsx' && dataSheets(file).length > 1
-              ? workbookSummary(file)
-              : profile
-                ? `${profile.row_count} filas · ${profile.column_count} columnas`
-                : file.metadata.needs_sheet_selection &&
-                    file.file_type === 'xlsx'
-                  ? 'Sin hojas de datos legibles'
-                  : 'Perfil no disponible'}
+            : ingestion && !isReady(file)
+              ? ingestionLabel(ingestion)
+              : file.file_type === 'xlsx' && dataSheets(file).length > 1
+                ? workbookSummary(file)
+                : profile
+                  ? `${profile.row_count} filas · ${profile.column_count} columnas`
+                  : file.metadata.needs_sheet_selection &&
+                      file.file_type === 'xlsx'
+                    ? 'Sin hojas de datos legibles'
+                    : 'Perfil no disponible'}
         </span>
         {file.file_role === 'instrument' && (
           <span className="file-status">
@@ -77,6 +81,7 @@ export function DatasetCard({
         )}
       </summary>
       <div className="dataset-body">
+        {ingestion?.warning && <p className="muted">{ingestion.warning}</p>}
         <button className="btn secondary" disabled={busy} onClick={onDownload}>
           Descargar original
         </button>

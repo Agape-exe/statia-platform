@@ -6,10 +6,11 @@ aunque la imagen de dispersión represente una muestra visual.
 """
 
 import math
-from collections import Counter
 
 import numpy as np
 from scipy import stats
+
+from app.services.statistics.common import SKEW_SYMMETRIC
 
 VERSION = 1
 # Umbrales documentados en docs/STATISTICAL_ENGINE.md. Son señales descriptivas,
@@ -21,7 +22,6 @@ RESIDUAL_Z = 3.0
 DISCRETE_RATIO = 0.1
 GRID = 4
 MIN_BIN_SUMMARY = 3
-SKEW_SYMMETRIC = 0.5
 
 
 def number(value):
@@ -52,7 +52,8 @@ def scatter_shape(x, y):
     """Forma de la nube con todos los pares válidos: tendencia, densidad, atípicos y superposición."""
     x, y = np.asarray(x, dtype=float), np.asarray(y, dtype=float)
     n = len(x)
-    positions = Counter(zip(x.tolist(), y.tolist()))
+    # Cada pareja como un complejo: conteo exacto de posiciones sin 200 000 tuplas en memoria.
+    positions = np.unique(x + 1j * y, return_counts=True)[1]
     shape = {
         "version": VERSION,
         "n": n,
@@ -61,7 +62,7 @@ def scatter_shape(x, y):
         "x_discretization": discretization(x),
         "y_discretization": discretization(y),
         "overlapping_points": n - len(positions),
-        "max_points_same_position": max(positions.values()),
+        "max_points_same_position": int(positions.max()),
         "x_outliers_iqr": iqr_summary(x),
         "y_outliers_iqr": iqr_summary(y),
     }

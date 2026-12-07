@@ -14,18 +14,15 @@ Umbrales de confianza (documentados en STATISTICAL_ENGINE.md):
 """
 
 import hashlib
-import io
 import json
 import re
 from collections import Counter
 from datetime import date, datetime
 from itertools import combinations
 
-from openpyxl import load_workbook
-
-from app.services.sheet_layout import present, read_table
+from app.services.sheet_layout import present
 from app.services.sheet_roles import plain, roles_for
-from app.services.workbook import header_row_for, stored_layout, validate_archive
+from app.services.sheet_tables import ColumnCache, opened_sheets, source_sha256
 
 RELATIONS_VERSION = 1
 STRONG, MEDIUM, WEAK = 95.0, 70.0, 30.0
@@ -39,7 +36,7 @@ CONFIDENCE_ORDER = {"fuerte": 3, "media": 2, "debil": 1}
 
 def fingerprint(data, metadata):
     """Huella del original y de las correcciones de encabezado que cambian su lectura."""
-    digest = hashlib.sha256(data).hexdigest()
+    digest = source_sha256(data)
     overrides = json.dumps((metadata or {}).get("header_overrides") or {}, sort_keys=True)
     return hashlib.sha256(f"{digest}:{overrides}:{RELATIONS_VERSION}".encode()).hexdigest()
 
@@ -145,31 +142,8 @@ def confidence_for(kind, cover, coherent, compatible, normalized):
     return "debil" if cover >= WEAK else None
 
 
-def read_sheets(data, metadata, names, settings, data_only=True):
-    """Encabezados y registros de las hojas de datos, con la misma región que el perfil."""
-    book = load_workbook(io.BytesIO(data), read_only=True, data_only=data_only, keep_links=False)
-    tables = {}
-    try:
-        for name in names:
-            layout = stored_layout(metadata, name)
-            override = header_row_for(metadata, name)
-            usable = layout if layout and not layout.get("legacy") else None
-            headers, records, _ = read_table(
-                book[name],
-                settings.max_rows,
-                settings.max_columns,
-                layout=usable,
-                header_row=None if usable else override,
-            )
-            tables[name] = (headers, records)
-    finally:
-        book.close()
-    return tables
-
-
 def evaluate_pair(left, right, tables, profiles):
-    lh, lr = tables[left]
-    rh, rr = tables[right]
+    lh, rh = tables.tables[left].headers, tables.tables[right].headers
     lcols = {c["name"]: c for c in profiles[left]["columns"]}
     rcols = {c["name"]: c for c in profiles[right]["columns"]}
     shared = [h for h in lh if h in rcols]
@@ -196,7 +170,7 @@ def evaluate_pair(left, right, tables, profiles):
             candidates.append((a, b, ids))
     results = []
     for a, b, ids in candidates:
-        result = key_evidence(a, b, ids or plain(a) == plain(b), tables[left], tables[right], lcols, rcols)
+        result = key_evidence(a, b, ids or plain(a) == plain(b), tables, left, right, lcols, rcols)
         if result["confidence"] is not None:
             results.append(result)
     results.sort(key=lambda r: (-CONFIDENCE_ORDER[r["confidence"]], -r["coverage_pct"], r["keys"][0]["left"]))
@@ -206,12 +180,9 @@ def evaluate_pair(left, right, tables, profiles):
     return orient(best[0], left, right, shared, len(best) - 1), shared
 
 
-def key_evidence(a, b, coherent, left_table, right_table, lcols, rcols):
+def key_evidence(a, b, coherent, tables, left, right, lcols, rcols):
     """Contención, cardinalidad y confianza de una clave concreta (sin valores en la salida)."""
-    lh, lr = left_table
-    rh, rr = right_table
-    li, ri = lh.index(a), rh.index(b)
-    lvals, rvals = [r[li] for r in lr], [r[ri] for r in rr]
+    lvals, rvals = tables.get(left, a), tables.get(right, b)
     exact = compare(lvals, rvals, exact_key)
     norm = compare(lvals, rvals, normalized_key)
     kind = cardinality(exact)
@@ -236,8 +207,8 @@ def key_evidence(a, b, coherent, left_table, right_table, lcols, rcols):
         "confidence": level,
         "coverage_pct": cover,
         **stats,
-        "left_rows": len(lr),
-        "right_rows": len(rr),
+        "left_rows": len(lvals),
+        "right_rows": len(rvals),
         "reasons": reasons,
     }
 
@@ -415,8 +386,8 @@ CARDINALITY_TEXT = {
 
 
 def workbook_evidence(file, data, settings):
+    """`data` son los bytes del original o `{hoja: tabla local}`; solo se leen columnas candidatas."""
     metadata = file["metadata"]
-    validate_archive(data, settings)
     entries = roles_for(metadata)
     profiles = {e["sheet"]: e["profile"] for e in entries if e.get("profile")}
     data_names = [e["sheet"] for e in entries if e.get("role") == "datos" and e.get("status") == "available"]
@@ -441,18 +412,18 @@ def workbook_evidence(file, data, settings):
         "pairs_omitted": 0,
     }
     if len(evaluated_names) >= 2:
-        tables = read_sheets(data, metadata, evaluated_names, settings)
         pairs = list(combinations(evaluated_names, 2))
         evidence["pairs_omitted"] = max(0, len(pairs) - MAX_PAIRS)
-        for left, right in pairs[:MAX_PAIRS]:
-            relation, _ = evaluate_pair(left, right, tables, profiles)
-            evidence["pairs_evaluated"] += 1
-            if relation:
-                relation["id"] = f"r{len(evidence['relations']) + 1}"
-                evidence["relations"].append(relation)
-        evidence["stack_groups"] = stack_groups(evaluated_names, profiles)
-        declared_joins(evidence, metadata.get("relation_corrections") or [], tables, profiles)
-        del tables
+        with opened_sheets(file, data, evaluated_names, settings) as sheets:
+            tables = ColumnCache(sheets)
+            for left, right in pairs[:MAX_PAIRS]:
+                relation, _ = evaluate_pair(left, right, tables, profiles)
+                evidence["pairs_evaluated"] += 1
+                if relation:
+                    relation["id"] = f"r{len(evidence['relations']) + 1}"
+                    evidence["relations"].append(relation)
+            evidence["stack_groups"] = stack_groups(evaluated_names, profiles)
+            declared_joins(evidence, metadata.get("relation_corrections") or [], tables, profiles)
     evidence["pattern"] = pattern_for(evidence["relations"], evidence["stack_groups"], len(data_names))
     evidence["summary"] = summary_text(evidence)
     return evidence
@@ -465,15 +436,15 @@ def declared_joins(evidence, corrections, tables, profiles):
             continue
         left, right = item["sheets"]
         key = item["keys"][0]
-        if left not in tables or right not in tables:
+        if left not in tables.tables or right not in tables.tables:
             continue
         lcols = {c["name"]: c for c in profiles[left]["columns"]}
         rcols = {c["name"]: c for c in profiles[right]["columns"]}
         if key["left"] not in lcols or key["right"] not in rcols:
             continue
-        result = key_evidence(key["left"], key["right"], True, tables[left], tables[right], lcols, rcols)
+        result = key_evidence(key["left"], key["right"], True, tables, left, right, lcols, rcols)
         result["confidence"] = result["confidence"] or "debil"
-        shared = [h for h in tables[left][0] if h in rcols]
+        shared = [h for h in tables.tables[left].headers if h in rcols]
         relation = orient(result, left, right, shared)
         relation["declared_by_user"] = True
         evidence["relations"] = [r for r in evidence["relations"] if {r["left"], r["right"]} != {left, right}]
@@ -483,13 +454,11 @@ def declared_joins(evidence, corrections, tables, profiles):
 
 def relations_job(job):
     """Operación del worker: evidencia por libro, solo agregados."""
-    import base64
-
     from app.core.config import Settings
+    from app.services.table_views import sheet_source
 
     settings = Settings(_env_file=None, **job["limits"])
     output = {}
     for file in job["files"]:
-        data = base64.b64decode(file["data"], validate=True)
-        output[file["id"]] = workbook_evidence(file, data, settings)
+        output[file["id"]] = workbook_evidence(file, sheet_source(file), settings)
     return {"relations": output}

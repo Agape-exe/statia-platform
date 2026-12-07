@@ -60,6 +60,27 @@ class FileRows(StrictModel):
     sheet: str | None
 
 
+IngestionStatus = Literal['pendiente', 'procesando', 'listo', 'fallido']
+
+
+class IngestionView(StrictModel):
+    """Estado del procesamiento en segundo plano de un dataset (sin datos del archivo)."""
+    file_id: str
+    status: IngestionStatus
+    progress: float = Field(ge=0, le=1)
+    stage: str | None = None
+    error: str | None = None
+    retryable: bool = False
+    warning: str | None = None
+    updated_at: str | None = None
+
+    @classmethod
+    def from_state(cls, file_id, state):
+        return cls(file_id=file_id, status=state.get('status', 'listo'), progress=float(state.get('progress') or 0),
+                   stage=state.get('stage'), error=state.get('error'), retryable=bool(state.get('retryable')),
+                   warning=state.get('warning'), updated_at=state.get('updated_at'))
+
+
 class Variable(StrictModel):
     file_id: str = Field(min_length=1, max_length=36)
     sheet: str = Field(min_length=1, max_length=120)

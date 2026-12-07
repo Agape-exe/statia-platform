@@ -23,8 +23,27 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.file_upload_lock = asyncio.Lock()
     app.state.analysis_lock = asyncio.Semaphore(1)
     app.state.profile_lock = app.state.analysis_lock
+    # Ingestas en segundo plano de este proceso (un worker; sin cola durable).
+    app.state.ingestions = {}
     # Ejecuciones cuya explicación se está redactando en este proceso (un worker).
     app.state.narrating = set()
+
+    @app.middleware("http")
+    async def upload_size(request: Request, call_next):
+        # Rechazar antes de leer el cuerpo: la subida no debe ocupar disco más allá del límite.
+        if request.method == "POST" and request.url.path.endswith("/files") and "/conversations/" in request.url.path:
+            from app.services.derivation import size_error
+
+            length = request.headers.get("content-length")
+            if length is None or not length.isdigit():
+                return JSONResponse(
+                    status_code=411, content={"detail": "La subida debe indicar su tamaño (Content-Length)."}
+                )
+            if int(length) > settings.max_file_bytes + 1024 * 1024:
+                return JSONResponse(status_code=413, content={"detail": size_error(settings).detail})
+        return await call_next(request)
+
+    # CORS se añade después para quedar por fuera: también los 413/411 llevan sus cabeceras.
     app.add_middleware(
         CORSMiddleware,
         allow_origins=settings.origins,

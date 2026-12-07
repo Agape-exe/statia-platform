@@ -140,7 +140,6 @@ async def execute(store, identity, project, conversation, proposal, body, settin
     uploaded = []
     try:
         async with asyncio.timeout(150):
-            originals = await originals_for(store, project, conversation, plan, settings)
             job = {
                 "run_id": run_id,
                 "project_id": project["id"],
@@ -148,7 +147,6 @@ async def execute(store, identity, project, conversation, proposal, body, settin
                 "proposal_id": proposal["id"],
                 "plan": proposal["analysis_plan"],
                 "specification": body.specification.model_dump(mode="json"),
-                "files": originals,
                 "review_conditions": True,
                 "limits": {name: getattr(settings, name) for name in LIMIT_NAMES},
             }
@@ -158,7 +156,9 @@ async def execute(store, identity, project, conversation, proposal, body, settin
                 )
                 job["preparation_context"].update(await execution_history(store, conversation, proposal))
                 job["preparation_fingerprint"] = body.preparation_fingerprint
-            output = await run_calculation(job)
+            async with originals_for(store, project, conversation, plan, settings) as originals:
+                job["files"] = originals
+                output = await run_calculation(job)
             del job, originals
             calculated = AnalysisResult.model_validate(output["result"])
             scope = await proposal_scope(store, proposal) or {}

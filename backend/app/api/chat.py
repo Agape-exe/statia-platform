@@ -1,7 +1,8 @@
-import hashlib
 import asyncio
 import logging
+from contextlib import asynccontextmanager
 from datetime import datetime, timedelta, timezone
+from pathlib import PurePath
 from typing import Annotated
 from uuid import UUID, uuid4
 
@@ -9,13 +10,16 @@ from fastapi import APIRouter, File, Form, HTTPException, Query, Request, Respon
 from pydantic import ValidationError
 
 from app.core.auth import CurrentUser
-from app.models.chat import AssistantReply, ConversationCreate, Decision, FileRows, HeaderRow, Plan, ProviderChange, Rename, Turn
+from app.models.chat import (AssistantReply, ConversationCreate, Decision, FileRows, HeaderRow, IngestionView, Plan,
+                             ProviderChange, Rename, Turn)
 from app.services.providers import (DEFAULT_PROVIDER, catalog, check_available, check_default_available,
                                     require_rollback_safety, session_for)
 from app.services.plan_capabilities import descriptive_warnings
 from app.services.gemini import validate_reply
 from app.services.conversation import ACTION_LABELS, linked_files, process_turn
-from app.services.profiling import MIMES, inspect_file, safe_name
+from app.services.columnar import new_workdir, remove_tree
+from app.services.ingestion import effective, new_state, receive, start, status, visible
+from app.services.profiling import MIMES, instrument_limit, safe_name
 from app.services.execution_preparation import EXECUTION_ACTIONS, normalized_preparation
 from app.services.titles import title_completed_activity
 
@@ -81,7 +85,7 @@ async def change_provider(project_id: UUID, conversation_id: UUID, body: Provide
 
 
 @router.get('/conversations/{conversation_id}', summary='Recuperar conversación, mensajes, archivos y propuestas')
-async def get_conversation(project_id: UUID, conversation_id: UUID, user: CurrentUser):
+async def get_conversation(project_id: UUID, conversation_id: UUID, user: CurrentUser, request: Request):
     conversation = await conversation_for(user, project_id, conversation_id)
     if conversation.get('stage_data', {}).get('execution_preparation'):
         conversation = {**conversation, 'stage_data': {**conversation['stage_data'], 'execution_preparation': normalized_preparation(conversation['stage_data']['execution_preparation'])}}
@@ -103,7 +107,9 @@ async def get_conversation(project_id: UUID, conversation_id: UUID, user: Curren
     if turns and (turns[0]['status'] == 'failed' or conversation.get('active_request_id') == turns[0]['request_id']):
         retry = {key: value for key, value in turns[0]['payload'].items() if key != 'display'}
         retry['request_id'] = turns[0]['request_id']
-    return {'conversation': conversation, 'messages': messages, 'files': await linked_files(user.store, conversation), 'proposals': proposals,
+    registry = request.app.state.ingestions
+    files = [visible(f, registry) for f in await linked_files(user.store, conversation)]
+    return {'conversation': conversation, 'messages': messages, 'files': files, 'proposals': proposals,
             'retry_turn': retry, 'has_more_messages': len(messages) == 100, 'preparation_run': preparation_run, 'latest_analysis_run': latest_run}
 
 
@@ -115,6 +121,11 @@ async def earlier_messages(project_id: UUID, conversation_id: UUID, user: Curren
     messages.reverse()
     await attach_run_events(user.store, conversation_id, messages)
     return {'messages': messages, 'has_more_messages': len(messages) == 100}
+
+
+def ready_files(files, registry):
+    # Un dataset fallido o en proceso no tiene perfil: no participa en comprensión ni planes.
+    return [f for f in files if f['file_role'] != 'dataset' or status(f, registry) in (None, 'listo')]
 
 
 async def attach_run_events(store, conversation_id, messages):
@@ -152,6 +163,11 @@ async def send_turn(project_id: UUID, conversation_id: UUID, body: Turn, user: C
     execution_labels = EXECUTION_ACTIONS
     payload['display'] = body.content or execution_labels.get(body.action) or ACTION_LABELS[body.action]
     params = {'p_conversation': str(conversation_id), 'p_request': str(body.request_id)}
+    registry = request.app.state.ingestions
+    processing = [f['original_name'] for f in await linked_files(user.store, conversation)
+                  if f['file_role'] == 'dataset' and status(f, registry) in ('pendiente', 'procesando')]
+    if processing:
+        raise HTTPException(409, f'Todavía se está procesando «{processing[0]}». Espera a que termine para continuar.')
     # Filas anteriores a la migración 007 eran Gemini; el predeterminado nuevo no se les aplica.
     selected = conversation.get('assistant_provider', 'gemini')
     await require_rollback_safety(user.store, selected)
@@ -166,7 +182,7 @@ async def send_turn(project_id: UUID, conversation_id: UUID, body: Turn, user: C
         raise HTTPException(409, 'Ya hay una respuesta en curso. Espera y recarga.' if started == 'busy' else 'La clave de reintento pertenece a otro mensaje.')
     try:
         conversation = await conversation_for(user, project_id, conversation_id)
-        files = await linked_files(user.store, conversation)
+        files = ready_files(await linked_files(user.store, conversation), registry)
         # La interpretación de resultados históricos no depende de volver a
         # descargar originales. Ampliar perfiles legados solo al comprender.
         if body.action == 'files_ready' or conversation['current_stage'] in ('upload_dataset', 'understanding', 'goal'):
@@ -217,7 +233,8 @@ async def send_turn(project_id: UUID, conversation_id: UUID, body: Turn, user: C
 
 
 @router.patch('/conversations/{conversation_id}/proposals/{proposal_id}', summary='Aceptar o rechazar un plan, sin ejecutar estadísticas')
-async def decide(project_id: UUID, conversation_id: UUID, proposal_id: UUID, body: Decision, user: CurrentUser):
+async def decide(project_id: UUID, conversation_id: UUID, proposal_id: UUID, body: Decision, user: CurrentUser,
+                 request: Request):
     conversation = await conversation_for(user, project_id, conversation_id)
     proposal = await user.store.one('analysis_proposals', {'id': str(proposal_id), 'conversation_id': str(conversation_id)})
     # Replay de una decisión histórica: no transiciona a ready ni reinterpreta su contrato.
@@ -231,7 +248,8 @@ async def decide(project_id: UUID, conversation_id: UUID, proposal_id: UUID, bod
             project = await project_for(user, project_id)
             await check_study_revision(plan, user.store, project)
             from app.services.workbook_context import attach_structure
-            files = attach_structure(await linked_files(user.store, conversation), conversation.get('stage_data', {}))
+            files = attach_structure(ready_files(await linked_files(user.store, conversation), request.app.state.ingestions),
+                                     conversation.get('stage_data', {}))
             validate_reply(AssistantReply(response='Validación del plan', suggested_stage='proposal', proposals=[plan]),
                            files, project, conversation.get('stage_data', {}))
             from app.services.requested_scope import proposal_scope, validate_plan_scope
@@ -248,11 +266,17 @@ async def decide(project_id: UUID, conversation_id: UUID, proposal_id: UUID, bod
 
 
 @router.get('/files', summary='Listar archivos disponibles para reutilización')
-async def list_files(project_id: UUID, user: CurrentUser):
+async def list_files(project_id: UUID, user: CurrentUser, request: Request):
     await project_for(user, project_id)
     files = await user.store.rows('project_files', {'project_id': str(project_id)}, order='created_at.desc',
-                                 select='id,original_name,file_type,file_role,file_size,created_at')
-    return [{**file, 'metadata': {'sheets': []}} for file in files]
+                                 select='id,original_name,file_type,file_role,file_size,created_at,ingestion:metadata->ingestion')
+    registry = request.app.state.ingestions
+    listed = []
+    for file in files:
+        stored = file.pop('ingestion') if 'ingestion' in file else (file.pop('metadata', None) or {}).get('ingestion')
+        state = effective({'id': file['id'], 'metadata': {'ingestion': stored}}, registry)
+        listed.append({**file, 'metadata': {'sheets': [], **({'ingestion': state} if state else {})}})
+    return listed
 
 
 @router.post('/conversations/{conversation_id}/files', status_code=201, summary='Inspeccionar, subir a bucket privado y asociar archivo')
@@ -269,48 +293,122 @@ async def upload_project_file(project_id, conversation_id, request, user, file, 
     if conversation.get('active_request_id'):
         raise HTTPException(409, 'Espera a que termine la respuesta antes de adjuntar archivos.')
     settings = request.app.state.settings
+    registry = request.app.state.ingestions
     files = await linked_files(user.store, conversation)
     name = (file.filename or 'archivo')[:240]
-    async with request.app.state.profile_lock:
-        data = await file.read(settings.max_file_bytes + 1)
-        await file.close()
-        if file_role == 'instrument':
-            from app.services.instrument_worker import inspect_instrument
-            metadata = await inspect_instrument(name, data, settings)
-        else:
-            metadata = await asyncio.to_thread(inspect_file, name, data, file_role, settings)
-    digest = hashlib.sha256(data).hexdigest()
-    existing = await user.store.rows('project_files', {'project_id': str(project_id)})
-    match = next((f for f in existing if f['file_role'] == file_role and f['file_type'] == metadata['file_type']
-                  and f.get('metadata', {}).get('content_sha256') == digest
-                  # Un libro perfilado puede necesitar otra hoja: conservar la posibilidad de nueva referencia.
-                  and not (f['file_type'] == 'xlsx' and f.get('metadata', {}).get('profile'))), None)
-    linked = {f['id'] for f in files}
-    if match and match['id'] in linked:
-        return match
-    if len(files) >= settings.max_conversation_files:
-        raise HTTPException(422, 'Se alcanzó el límite de archivos de la conversación.')
-    if match:
-        await user.store.insert('conversation_files', {'conversation_id': str(conversation_id), 'file_id': match['id'], 'project_id': str(project_id)})
-        return match
-    metadata['content_sha256'] = digest
-    fid = str(uuid4())
-    path = f'{user.user_id}/{project_id}/{fid}/{safe_name(name)}'
-    await user.store.upload(path, data, MIMES[metadata['file_type']])
-    record = {'id': fid, 'project_id': str(project_id), 'uploaded_by': user.user_id, 'original_name': name,
-              'storage_path': path, 'file_type': metadata['file_type'], 'file_role': file_role, 'file_size': len(data), 'metadata': metadata}
+    extension = PurePath(name).suffix.lower().lstrip('.')
+    workdir = new_workdir('statia-subida-')
+    keep = False
     try:
-        saved = (await user.store.insert('project_files', record))[0]
-        await user.store.insert('conversation_files', {'conversation_id': str(conversation_id), 'file_id': fid, 'project_id': str(project_id)})
-    except Exception:
-        # Compensación: jamás registrar como disponible una subida que falló.
+        source = workdir / f'original.{extension or "bin"}'
+        if file_role == 'instrument':
+            # Los instrumentos conservan su flujo y su límite de 10 MB.
+            limit = instrument_limit(settings)
+            size, digest = await receive(file, source, limit, settings, error=HTTPException(
+                413, f'El archivo supera el límite de {limit // 1048576} MB.'))
+            from app.services.instrument_worker import inspect_instrument
+            async with request.app.state.profile_lock:
+                metadata = await inspect_instrument(name, source.read_bytes(), settings)
+        else:
+            size, digest = await receive(file, source, settings.max_file_bytes, settings)
+            if not size:
+                raise HTTPException(422, 'El archivo está vacío.')
+            if extension not in ('csv', 'xlsx', 'json'):
+                raise HTTPException(422, 'Usa CSV, XLSX o JSON para datasets, y PDF o DOCX para instrumentos.')
+            metadata = {'file_type': extension, 'ingestion': new_state()}
+        existing = await user.store.rows('project_files', {'project_id': str(project_id)})
+        match = next((f for f in existing if f['file_role'] == file_role and f['file_type'] == metadata['file_type']
+                      and f.get('metadata', {}).get('content_sha256') == digest
+                      # Un fallo de validación no se reutiliza: una subida nueva vuelve a procesarse.
+                      and not (status(f, registry) == 'fallido' and not effective(f, registry).get('retryable'))
+                      # Un libro perfilado puede necesitar otra hoja: conservar la posibilidad de nueva referencia.
+                      and not (f['file_type'] == 'xlsx' and f.get('metadata', {}).get('profile'))), None)
+        linked = {f['id'] for f in files}
+        if match and match['id'] in linked:
+            return visible(match, registry)
+        if len(files) >= settings.max_conversation_files:
+            raise HTTPException(422, 'Se alcanzó el límite de archivos de la conversación.')
+        if match:
+            await user.store.insert('conversation_files', {'conversation_id': str(conversation_id), 'file_id': match['id'], 'project_id': str(project_id)})
+            return visible(match, registry)
+        metadata['content_sha256'] = digest
+        fid = str(uuid4())
+        path = f'{user.user_id}/{project_id}/{fid}/{safe_name(name)}'
+        await user.store.upload_file(path, source, MIMES[metadata['file_type']])
+        record = {'id': fid, 'project_id': str(project_id), 'uploaded_by': user.user_id, 'original_name': name,
+                  'storage_path': path, 'file_type': metadata['file_type'], 'file_role': file_role, 'file_size': size, 'metadata': metadata}
         try:
-            await user.store.delete('project_files', {'id': fid})
-            await user.store.remove_object(path)
+            saved = (await user.store.insert('project_files', record))[0]
+            await user.store.insert('conversation_files', {'conversation_id': str(conversation_id), 'file_id': fid, 'project_id': str(project_id)})
         except Exception:
-            logging.getLogger(__name__).warning('La compensación de una subida requiere revisar objetos huérfanos del bucket.')
-        raise
-    return saved
+            # Compensación: jamás registrar como disponible una subida que falló.
+            await compensate(user.store, fid, [path])
+            raise
+        if file_role == 'instrument':
+            return saved
+        keep = True
+        return await follow(request, user, saved, source, workdir, compensate_on_failure=True)
+    finally:
+        if not keep:
+            remove_tree(workdir)
+
+
+async def compensate(store, fid, paths):
+    try:
+        await store.delete('project_files', {'id': fid})
+        for path in paths:
+            await store.remove_object(path)
+    except Exception:
+        logging.getLogger(__name__).warning('La compensación de una subida requiere revisar objetos huérfanos del bucket.')
+
+
+async def follow(request, user, record, source, workdir, *, compensate_on_failure):
+    """Procesa en segundo plano y espera un tiempo acotado: los archivos pequeños vuelven listos."""
+    settings = request.app.state.settings
+    job, task = start(request.app, user.store.fork(), user.user_id, record, source, workdir)
+    done, _ = await asyncio.wait({task}, timeout=settings.ingest_wait_seconds)
+    if done and job.failure is not None and compensate_on_failure and not job.metadata['ingestion'].get('retryable'):
+        # Igual que antes: un archivo inválido detectado durante la subida no queda registrado.
+        await compensate(user.store, record['id'], [record['storage_path']])
+        raise job.failure
+    current = await user.store.one('project_files', {'id': record['id'], 'project_id': record['project_id']})
+    return visible(current, request.app.state.ingestions)
+
+
+@router.get('/files/{file_id}/ingestion', response_model=IngestionView, summary='Consultar el estado del procesamiento de un dataset')
+async def ingestion_state(project_id: UUID, file_id: UUID, request: Request, user: CurrentUser, response: Response):
+    await project_for(user, project_id)
+    file = await user.store.one('project_files', {'id': str(file_id), 'project_id': str(project_id)})
+    response.headers['Cache-Control'] = 'no-store'
+    state = effective(file, request.app.state.ingestions) or {'status': 'listo', 'progress': 1, 'stage': 'Listo'}
+    return IngestionView.from_state(str(file_id), state)
+
+
+@router.post('/files/{file_id}/ingestion', response_model=None, summary='Reintentar el procesamiento de un dataset fallido o interrumpido')
+async def retry_ingestion(project_id: UUID, file_id: UUID, request: Request, user: CurrentUser):
+    await project_for(user, project_id)
+    async with request.app.state.file_upload_lock:
+        file = await user.store.one('project_files', {'id': str(file_id), 'project_id': str(project_id)})
+        state = effective(file, request.app.state.ingestions)
+        if file['file_role'] != 'dataset' or state is None or state.get('status') != 'fallido':
+            raise HTTPException(409, 'Solo se puede reintentar un procesamiento fallido o interrumpido.')
+        if not state.get('retryable'):
+            raise HTTPException(422, 'Este archivo no cumple el formato o los límites. Corrígelo y súbelo de nuevo.')
+        settings = request.app.state.settings
+        workdir = new_workdir('statia-reintento-')
+        try:
+            source = workdir / f"original.{file['file_type']}"
+            size, digest = await user.store.download_to(file['storage_path'], source, max_bytes=settings.max_file_bytes)
+            if digest != file['metadata'].get('content_sha256'):
+                raise HTTPException(409, 'El original guardado no coincide con su huella. Vuelve a subir el archivo.')
+            previous = file['metadata'].get('ingestion', {})
+            metadata = {'file_type': file['file_type'], 'content_sha256': digest,
+                        'ingestion': new_state(previous.get('attempts', 1) + 1)}
+            record = (await user.store.update('project_files', {'id': str(file_id)}, {'metadata': metadata}))[0]
+        except BaseException:
+            remove_tree(workdir)
+            raise
+        return await follow(request, user, record, source, workdir, compensate_on_failure=False)
 
 
 @router.put('/files/{file_id}/sheet', summary='Compatibilidad: fijar la hoja interna de un XLSX histórico (la interfaz no la usa)')
@@ -326,6 +424,8 @@ async def store_sheet(file, sheet, request, user, project_id, replace=False):
     """Escribe la hoja interna (`selected_sheet`, compatibilidad) con el JWT del usuario."""
     if file['file_type'] != 'xlsx':
         raise HTTPException(422, 'Solo los libros XLSX permiten seleccionar hojas.')
+    if status(file, request.app.state.ingestions) not in (None, 'listo'):
+        raise HTTPException(409, 'El libro todavía no está listo. Espera a que termine su procesamiento.')
     # Congelar el perfil usado por planes: otra hoja se adjunta como nueva referencia.
     if file['metadata'].get('profile') and not replace:
         raise HTTPException(409, 'La hoja ya fue perfilada. Adjunta el libro de nuevo para trabajar con otra hoja sin alterar planes previos.')
@@ -370,7 +470,10 @@ async def store_header_row(file_id, sheet, header_row, request, user, project_id
     file = await user.store.one('project_files', {'id': file_id, 'project_id': str(project_id)})
     if file['file_type'] != 'xlsx' or file['file_role'] != 'dataset':
         raise HTTPException(422, 'Solo los libros XLSX de datos permiten corregir la fila de encabezado.')
-    settings = request.app.state.settings
+    if status(file, request.app.state.ingestions) not in (None, 'listo'):
+        raise HTTPException(409, 'El libro todavía no está listo. Espera a que termine su procesamiento.')
+    from app.services.derived import replace_derived
+    from app.services.workbook import select_profile
     async with request.app.state.profile_lock:
         current = await user.store.one('project_files', {'id': file_id, 'project_id': str(project_id)})
         metadata = current['metadata']
@@ -386,18 +489,25 @@ async def store_header_row(file_id, sheet, header_row, request, user, project_id
             overrides.pop(sheet, None)
         else:
             overrides[sheet] = header_row
-        data = await user.store.download(current['storage_path'], max_bytes=settings.max_file_bytes)
-        inspected = await asyncio.to_thread(inspect_file, current['original_name'], data, 'dataset', settings, None, overrides)
-        entry = next(e for e in inspected['sheet_profiles'] if e['sheet'] == sheet)
-        if entry['status'] != 'available':
-            raise HTTPException(422, 'Con esa fila de encabezado la hoja no es legible: ' + ' '.join(entry['warnings']))
-        updated = {**metadata, **{k: inspected[k] for k in ('sheets', 'sheet_profiles', 'workbook_profile_version')},
-                   'header_overrides': overrides}
-        if selected:
-            from app.services.workbook import select_profile
-            updated.pop('layout', None)
-            updated = select_profile(updated, sheet)
-        return (await user.store.update('project_files', {'id': file_id}, {'metadata': updated}))[0]
+        async with reinspected(current, request, user, overrides) as output:
+            inspected = output['metadata']
+            entry = next(e for e in inspected['sheet_profiles'] if e['sheet'] == sheet)
+            if entry['status'] != 'available':
+                raise HTTPException(422, 'Con esa fila de encabezado la hoja no es legible: ' + ' '.join(entry['warnings']))
+            updated = {**metadata, **{k: inspected[k] for k in ('sheets', 'sheet_profiles', 'workbook_profile_version')},
+                       'header_overrides': overrides}
+            if selected:
+                updated.pop('layout', None)
+                updated = select_profile(updated, sheet)
+            # El Parquet de la hoja corresponde a la lectura anterior: se sustituye por el recién derivado.
+            updated, obsolete = await replace_derived(user.store, current, updated, sheet, output['tables'])
+        saved = (await user.store.update('project_files', {'id': file_id}, {'metadata': updated}))[0]
+        if obsolete:
+            try:
+                await user.store.remove_object(obsolete)
+            except HTTPException:
+                logging.getLogger(__name__).warning('Quedó un derivado obsoleto sin eliminar; ya no se utiliza.')
+        return saved
 
 
 async def has_runs(user, project_id):
@@ -430,16 +540,36 @@ async def workbook_command(conversation, body, files, request, user, project_id)
     return None
 
 
+@asynccontextmanager
+async def reinspected(file, request, user, header_rows):
+    """Relee un libro guardado en el proceso hijo de ingesta: la API no carga DuckDB.
+
+    Quien llama posee el cerrojo del motor. Las tablas derivadas existen hasta salir del contexto.
+    """
+    from app.services.analysis_worker import run_calculation
+    from app.services.ingestion import MESSAGES
+    from app.services.ingestion_worker import limits
+    settings = request.app.state.settings
+    workdir = new_workdir()
+    try:
+        source = workdir / 'original.xlsx'
+        await user.store.download_to(file['storage_path'], source, max_bytes=settings.max_file_bytes)
+        yield await run_calculation(
+            {'name': file['original_name'], 'path': str(source), 'workdir': str(workdir), 'header_rows': header_rows,
+             'limits': limits(settings)},
+            timeout=settings.ingest_timeout_seconds, memory_mb=320, module='app.services.ingestion_worker',
+            messages=MESSAGES, output_limit=128 * 1024 * 1024)
+    finally:
+        await asyncio.to_thread(remove_tree, workdir)
+
+
 async def with_workbook(file, request, user):
     """Ampliación efímera de perfiles antiguos; jamás reescribe su selección o perfil."""
     from app.services.workbook import WORKBOOK_PROFILE_VERSION
     if file['file_type'] != 'xlsx' or (file['metadata'].get('workbook_profile_version') or 0) >= WORKBOOK_PROFILE_VERSION:
         return file
-    settings = request.app.state.settings
-    async with request.app.state.profile_lock:
-        data = await user.store.download(file['storage_path'], max_bytes=settings.max_file_bytes)
-        inspected = await asyncio.to_thread(inspect_file, file['original_name'], data, 'dataset', settings,
-                                            None, file['metadata'].get('header_overrides'))
+    async with request.app.state.profile_lock, reinspected(file, request, user, file['metadata'].get('header_overrides')) as output:
+        inspected = output['metadata']
     return {**file, 'metadata': {**file['metadata'], **{k: inspected[k] for k in ('sheets', 'sheet_profiles', 'workbook_profile_version')}}}
 
 
@@ -447,7 +577,11 @@ async def with_workbook(file, request, user):
 async def get_profile(project_id: UUID, file_id: UUID, user: CurrentUser, request: Request, response: Response,
                       sheet: str | None = Query(default=None, min_length=1, max_length=31)):
     await project_for(user, project_id)
-    file = await user.store.one('project_files', {'id': str(file_id), 'project_id': str(project_id)})
+    file = visible(await user.store.one('project_files', {'id': str(file_id), 'project_id': str(project_id)}),
+                   request.app.state.ingestions)
+    if status(file, request.app.state.ingestions) not in (None, 'listo'):
+        response.headers['Cache-Control'] = 'no-store'
+        return file['metadata']
     file = await with_workbook(file, request, user)
     metadata = file['metadata']
     if sheet is not None:
@@ -460,19 +594,36 @@ async def get_profile(project_id: UUID, file_id: UUID, user: CurrentUser, reques
     return metadata
 
 
-@router.get('/files/{file_id}/rows', response_model=FileRows, summary='Consultar una página de registros originales, sin enviar datos a IA')
+@router.get('/files/{file_id}/rows', response_model=FileRows, summary='Consultar una página de registros del derivado, sin enviar datos a IA')
 async def get_rows(project_id: UUID, file_id: UUID, request: Request, user: CurrentUser, response: Response,
-                   offset: int = Query(default=0, ge=0, le=20000), limit: int = Query(default=50, ge=1, le=100),
+                   offset: int = Query(default=0, ge=0, le=20_000_000), limit: int = Query(default=50, ge=1, le=100),
                    sheet: str | None = Query(default=None, min_length=1, max_length=31)):
-    from app.services.data_preview import preview_rows
+    from app.services.analysis_worker import run_calculation
+    from app.services.data_preview import requested_sheet
+    from app.services.derived import opened_tables
+    from app.services.ingestion_worker import limits
+    from app.services.table_worker import MESSAGES
     await project_for(user, project_id)
     file = await user.store.one('project_files', {'id': str(file_id), 'project_id': str(project_id)})
     if file['file_role'] != 'dataset':
         raise HTTPException(422, 'Los instrumentos PDF se consultan desde sus metadatos.')
+    if file['file_type'] not in {'csv', 'xlsx', 'json'}:
+        raise HTTPException(422, 'Ver datos está disponible para datasets CSV, XLSX y JSON tabular.')
+    if status(file, request.app.state.ingestions) not in (None, 'listo'):
+        raise HTTPException(409, 'El archivo todavía no está listo para consultar sus registros.')
     settings = request.app.state.settings
-    async with request.app.state.profile_lock:
-        data = await user.store.download(file['storage_path'], max_bytes=settings.max_file_bytes)
-        page = await asyncio.to_thread(preview_rows, file, data, settings, offset, limit, sheet)
+    sheet = requested_sheet(file, sheet)
+    if file['file_type'] == 'xlsx' and sheet not in (file['metadata'].get('sheets') or [sheet]):
+        raise HTTPException(422, 'La hoja seleccionada no existe en el original.')
+    # DuckDB solo en un proceso hijo acotado y con el cerrojo del motor: un único hijo a la vez.
+    async with opened_tables(user.store, settings) as open_table:
+        table = await open_table(file, sheet)
+        async with request.app.state.profile_lock:
+            page = await run_calculation(
+                {'table': table, 'file_type': file['file_type'], 'sheet': sheet, 'offset': offset, 'limit': limit,
+                 'limits': limits(settings)},
+                timeout=settings.ingest_timeout_seconds, memory_mb=320, module='app.services.table_worker',
+                messages=MESSAGES, output_limit=16 * 1024 * 1024)
     response.headers['Cache-Control'] = 'no-store'
     return page
 

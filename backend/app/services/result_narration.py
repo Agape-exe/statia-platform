@@ -309,6 +309,18 @@ def derived_views(context):
     ]
 
 
+def stored_counts(context):
+    """Enteros citables: los de la vista, los componentes y sus bloqueos.
+
+    Los id, hashes y fechas del resultado no son cifras, ni tampoco los dígitos pegados a letras (c777d).
+    """
+    sources = [derived_views(context)]
+    for result in context["analysis_results"]:
+        sources.append(result.get("components", []))
+        sources += [state.get("blockers", []) for state in result.get("component_states", [])]
+    return {int(n) for n in re.findall(r"\b\d+\b", json.dumps(sources, ensure_ascii=False))}
+
+
 def source_issues(text, context):
     """Una vista derivada se explica (hojas y unión) en la primera parte y sus conteos no se contradicen."""
     views = derived_views(context)
@@ -326,7 +338,7 @@ def source_issues(text, context):
                 "unieron o emparejaron, por qué clave y cuántas filas quedaron, solo con las cifras de files[].view.",
             )
         )
-    allowed = {int(n) for n in re.findall(r"\d+", json.dumps(context["analysis_results"], ensure_ascii=False))}
+    allowed = stored_counts(context)
     for sentence in re.split(r"(?<=[.;!?])\s+|\n+", text):
         if not (SOURCE_WORDS.search(sentence) or any(s in sentence for v in views for s in v.get("sheets", []))):
             continue

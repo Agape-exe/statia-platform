@@ -3,12 +3,15 @@
 Si la fila 1 ya es un encabezado válido se conserva exactamente la lectura histórica
 (fila 1, todo el ancho). En otro caso se detecta la fila de encabezado y se nombran de
 forma determinista los encabezados vacíos o repetidos. Las filas de totales, notas al pie
-y celdas combinadas solo se señalan: nunca se eliminan ni se rellenan valores. El mismo
-`layout` se reutiliza en perfilado, «Ver datos», preparación y ejecución.
+y celdas combinadas solo se señalan: nunca se eliminan ni se rellenan valores. La lectura es
+incremental y ocurre una vez, al derivar el Parquet de la hoja: perfilado, «Ver datos»,
+relaciones, vistas y ejecución leen ese derivado y por tanto la misma región.
 """
 
-import io
+import itertools
+import pickle
 import re
+import tempfile
 import zipfile
 from datetime import date, datetime
 
@@ -18,12 +21,19 @@ LAYOUT_VERSION = 1
 HEAD_SCAN_ROWS = 30
 MAX_HEADER_ROW = 100
 MAX_LISTED_ROWS = 20
+# Registros cuya primera celda se conserva en memoria para reconocer diccionarios de variables.
+FIRST_VALUES = 300
 TOTAL = re.compile(r"^(?:total(?:es)?|sub ?total|suma|promedio|media|average|sum|totals?)\b", re.I)
 NOTE = re.compile(r"^(?:nota|notas|fuente|source|note|elaboraci[oó]n|\*|\(\*\))", re.I)
 
 
 def invalid(message):
     raise HTTPException(422, message)
+
+
+def rows_error(max_rows, subject="La tabla"):
+    maximum = f"{max_rows:,}".replace(",", " ")
+    invalid(f"{subject} tiene demasiadas filas: el máximo es de {maximum} filas por tabla. Divide el archivo.")
 
 
 def present(value):
@@ -92,121 +102,160 @@ def normalize_headers(raw, first_column):
     return names, renamed
 
 
-def read_rows(tab, max_rows, header_row=None):
-    """Filas crudas acotadas: encabezado + registros dentro del límite vigente."""
+def sheet_rows(tab, raw_tab, max_rows, header_row=None):
+    """Pares (valores calculados, celdas con fórmulas) de una hoja, dentro del límite vigente.
+
+    Sin libro de fórmulas ambos elementos son la misma fila.
+    """
     limit = (header_row or HEAD_SCAN_ROWS) + max_rows + 1
-    rows = []
-    for row in tab.iter_rows(values_only=True):
-        rows.append(tuple(row))
-        if len(rows) > limit:
-            invalid(f"La hoja supera el límite preliminar de {max_rows} filas. Divide el archivo.")
-    return rows
+    originals = raw_tab.iter_rows(values_only=True) if raw_tab is not None else None
+    for count, row in enumerate(tab.iter_rows(values_only=True), 1):
+        if count > limit:
+            rows_error(max_rows, "La hoja")
+        row = tuple(row)
+        yield row, row if originals is None else tuple(next(originals, None) or ())
 
 
-def read_table(tab, max_rows, max_columns, *, header_row=None, layout=None, cells=None):
-    """Devuelve (encabezados, registros, layout). `layout` aplica una región ya registrada."""
-    if layout is not None:
-        header_row = layout["header_row"]
+def any_present(rows):
+    return any(present(v) for row, _ in rows for v in row)
+
+
+class Region:
+    """Tabla de una hoja: encabezados y registros en streaming; nunca se cargan todas las filas."""
+
+    def __init__(self, headers, raw_headers, records, layout, *, max_rows, cells=None):
+        self.headers, self.raw_headers, self.layout = headers, raw_headers, layout
+        self.first_values = []
+        self.records = self.annotated(records, max_rows, cells)
+
+    def annotated(self, records, max_rows, cells):
+        """Entrega cada par de filas y, al terminar, señala totales, notas al pie y columnas vacías."""
+        start = self.layout["header_row"] + 1
+        totals, notes, used = [], [], set()
+        for i, (record, raw) in enumerate(records):
+            if i >= max_rows:
+                rows_error(max_rows)
+            if cells is not None:
+                cells(record)
+            filled = [j for j, value in enumerate(record) if present(value)]
+            used.update(filled)
+            if len(filled) >= 2:
+                notes.clear()  # Una nota al pie solo puede ir después del último registro con datos.
+            if len(self.first_values) <= FIRST_VALUES:
+                self.first_values.append(record[:1])
+            lead = record[filled[0]] if filled else None
+            if isinstance(lead, str):
+                text = lead.strip()
+                if len(filled) == 1:
+                    if len(notes) < MAX_LISTED_ROWS and (NOTE.match(text) or len(text) >= 25):
+                        notes.append(start + i)
+                elif (
+                    len(totals) < MAX_LISTED_ROWS
+                    and TOTAL.match(text)
+                    and any(isinstance(record[j], (int, float)) and not isinstance(record[j], bool) for j in filled)
+                ):
+                    totals.append(start + i)
+            yield record, raw
+        empty = {name for j, name in enumerate(self.headers) if j not in used}
+        self.layout.update(
+            total_rows=totals,
+            note_rows=notes,
+            empty_unnamed_columns=[
+                r["name"] for r in self.layout["renamed_headers"] if r["reason"] == "empty" and r["name"] in empty
+            ],
+        )
+
+
+class Spool:
+    """Registros en un temporal de disco mientras se averigua el ancho real de la tabla."""
+
+    def __init__(self, records, workdir):
+        self.file = tempfile.TemporaryFile(dir=workdir)
+        self.first, self.last, self.total, self.filled = None, 0, 0, 0
+        batch = []
+        for record, raw in records:
+            self.total += 1
+            positions = [i for i, value in enumerate(record) if present(value)]
+            if positions:
+                self.first = positions[0] if self.first is None else min(self.first, positions[0])
+                self.last = max(self.last, positions[-1])
+            # Una fila final con fórmulas sin valor guardado no está vacía: la ejecución la revisa.
+            if positions or (raw is not record and any(present(v) for v in raw)):
+                self.filled = self.total
+            batch.append((record, None if raw is record else raw))
+            if len(batch) == 1000:
+                pickle.dump(batch, self.file, pickle.HIGHEST_PROTOCOL)
+                batch = []
+        pickle.dump(batch, self.file, pickle.HIGHEST_PROTOCOL)
+
+    def read(self, cut):
+        """Registros sin las filas vacías del final, recortados a las columnas de la tabla."""
+        self.file.seek(0)
+        pending = self.filled
+        with self.file:
+            while pending:
+                for record, raw in pickle.load(self.file)[:pending]:
+                    pending -= 1
+                    record = cut(record)
+                    yield record, record if raw is None else cut(raw)
+
+
+def read_table(tab, max_rows, max_columns, *, raw_tab=None, header_row=None, cells=None, workdir=None):
+    """Región tabular de una hoja. `header_row` es la corrección explícita del usuario."""
     if header_row is not None and not 1 <= header_row <= MAX_HEADER_ROW:
         invalid(f"La fila de encabezado debe estar entre 1 y {MAX_HEADER_ROW}.")
-    rows = read_rows(tab, max_rows, header_row)
-    if not rows or not any(present(v) for row in rows for v in row):
-        invalid("La hoja está vacía.")
-    override = header_row is not None and layout is None
+    rows = sheet_rows(tab, raw_tab, max_rows, header_row)
+    top = list(itertools.islice(rows, max(HEAD_SCAN_ROWS, header_row or 0)))
     if header_row is None:
-        index = choose_header(rows[:HEAD_SCAN_ROWS], max_columns)
+        index = choose_header([row for row, _ in top], max_columns)
     else:
-        index = header_row - 1
-        if index >= len(rows) or not any(present(v) for v in rows[index]):
-            invalid(f"La fila {header_row} está vacía o fuera de la hoja; elige la fila que contiene los encabezados.")
-    head = rows[index]
-    legacy = index == 0 and legacy_header(head, max_columns) and (layout is None or layout.get("legacy", True))
-    records = rows[index + 1 :]
-    if legacy:
-        headers = [str(h).strip() if h is not None else "" for h in head]
-        first, last, renamed = 1, len(head), []
-        trailing = 0
-    else:
-        width = max(len(head), *(len(r) for r in records)) if records else len(head)
-        if layout is not None:
-            first, last = layout["first_column"], layout["last_column"]
-        else:
-            used = [
-                i
-                for i in range(width)
-                if (i < len(head) and present(head[i])) or any(i < len(r) and present(r[i]) for r in records)
-            ]
-            if not used:
-                invalid("La hoja no contiene una tabla con encabezados.")
-            first, last = used[0] + 1, used[-1] + 1
-        if last - first + 1 > max_columns:
-            invalid(f"La tabla debe tener entre 1 y {max_columns} columnas.")
-
-        def cut(row):
-            values = list(row[first - 1 : last])
-            return tuple(values + [None] * (last - first + 1 - len(values)))
-
-        head = cut(head)
-        records = [cut(r) for r in records]
-        trailing = 0
-        while records and not any(present(v) for v in records[-1]):
-            records.pop()
-            trailing += 1
-        headers, renamed = normalize_headers(head, first)
-        if layout is not None and layout.get("headers") and layout["headers"] != headers:
-            invalid("Los encabezados del original ya no coinciden con la estructura registrada de la hoja.")
-    if len(records) > max_rows:
-        invalid(f"La tabla supera el límite preliminar de {max_rows} filas. Divide el archivo.")
-    if cells is not None:
-        for record in records:
-            cells(record)
-    result = {
+        index = header_row - 1 if header_row <= len(top) and any_present(top[header_row - 1 : header_row]) else None
+    if index is None:
+        if not any_present(itertools.chain(top, rows)):
+            invalid("La hoja está vacía.")
+        if header_row is None:
+            invalid(f"No se encontraron encabezados en las primeras {HEAD_SCAN_ROWS} filas de la hoja.")
+        invalid(f"La fila {header_row} está vacía o fuera de la hoja; elige la fila que contiene los encabezados.")
+    head, raw_head = top[index]
+    records = itertools.chain(top[index + 1 :], rows)
+    legacy = index == 0 and legacy_header(head, max_columns)
+    layout = {
         "version": LAYOUT_VERSION,
         "header_row": index + 1,
         "legacy": legacy,
-        "override": override,
-        "first_column": first,
-        "last_column": last,
-        "skipped_rows_above": sum(any(present(v) for v in r) for r in rows[:index]),
-        "renamed_headers": renamed,
-        "trailing_empty_rows": trailing,
+        "override": header_row is not None,
+        "first_column": 1,
+        "last_column": len(head),
+        "skipped_rows_above": sum(any_present([pair]) for pair in top[:index]),
+        "renamed_headers": [],
+        "trailing_empty_rows": 0,
     }
-    if not legacy:
-        result["headers"] = headers
-    return headers, records, result
+    if legacy:
+        headers = [str(h).strip() for h in head]
+        raw_headers = [str(h).strip() for h in raw_head]
+        return Region(headers, raw_headers, records, layout, max_rows=max_rows, cells=cells)
+    spool = Spool(records, workdir)
+    used = [i for i, value in enumerate(head) if present(value)]
+    first = min(used[0], used[0] if spool.first is None else spool.first) + 1
+    last = max(used[-1], spool.last) + 1
+    width = last - first + 1
+    if width > max_columns:
+        invalid(f"La tabla debe tener entre 1 y {max_columns} columnas.")
 
+    def cut(row):
+        values = row[first - 1 : last]
+        return values + (None,) * (width - len(values))
 
-def annotate(layout, headers, records):
-    """Filas de totales, notas al pie y columnas vacías: solo se señalan."""
-    start = layout["header_row"] + 1
-    totals, notes, multi = [], [], [i for i, r in enumerate(records) if sum(present(v) for v in r) >= 2]
-    last_data = multi[-1] if multi else -1
-    for i, record in enumerate(records):
-        cells = [v for v in record if present(v)]
-        if not cells:
-            continue
-        lead = next(v for v in record if present(v))
-        if (
-            isinstance(lead, str)
-            and TOTAL.match(lead.strip())
-            and any(isinstance(v, (int, float)) and not isinstance(v, bool) for v in cells)
-        ):
-            totals.append(start + i)
-        elif (
-            len(cells) == 1
-            and isinstance(lead, str)
-            and i > last_data
-            and (NOTE.match(lead.strip()) or len(lead.strip()) >= 25)
-        ):
-            notes.append(start + i)
-    empty = [h for j, h in enumerate(headers) if not any(present(r[j]) for r in records)]
-    unnamed_empty = [r["name"] for r in layout["renamed_headers"] if r["reason"] == "empty" and r["name"] in empty]
+    headers, renamed = normalize_headers(cut(head), first)
     layout.update(
-        total_rows=totals[:MAX_LISTED_ROWS],
-        note_rows=notes[:MAX_LISTED_ROWS],
-        empty_unnamed_columns=unnamed_empty,
+        first_column=first,
+        last_column=last,
+        renamed_headers=renamed,
+        trailing_empty_rows=spool.total - spool.filled,
+        headers=headers,
     )
-    return layout
+    raw_headers = normalize_headers(cut(raw_head), first)[0]
+    return Region(headers, raw_headers, spool.read(cut), layout, max_rows=max_rows, cells=cells)
 
 
 MERGE = re.compile(rb"<(?:\w+:)?mergeCell\s+ref=\"([A-Z]{1,3})(\d+)(?::([A-Z]{1,3})(\d+))?\"")
@@ -232,11 +281,11 @@ def sheet_parts(archive):
     return parts
 
 
-def merged_ranges(data, limit=200):
+def merged_ranges(path, limit=200):
     """Rangos combinados por hoja, por búsqueda acotada en el XML (sin cargar estilos)."""
     found = {}
     try:
-        with zipfile.ZipFile(io.BytesIO(data)) as archive:
+        with zipfile.ZipFile(path) as archive:
             for name, part in sheet_parts(archive).items():
                 ranges, tail = [], b""
                 with archive.open(part) as stream:

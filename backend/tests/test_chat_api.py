@@ -60,6 +60,30 @@ class MemoryStore:
     async def upload(self, path, data, mime):
         self.objects[path] = data
 
+    async def upload_file(self, path, source, mime, **kwargs):
+        with open(source, 'rb') as handle:
+            await self.upload(path, handle.read(), mime)
+
+    async def download_to(self, path, target, *, max_bytes, **kwargs):
+        import hashlib
+        data = await self.download(path)
+        if len(data) > max_bytes:
+            raise HTTPException(413, 'El archivo supera el límite de descarga permitido.')
+        with open(target, 'wb') as handle:
+            handle.write(data)
+        return len(data), hashlib.sha256(data).hexdigest()
+
+    def fork(self):
+        return self
+
+    @property
+    def originals(self):
+        # Los derivados Parquet son artefactos privados junto al original, no archivos subidos.
+        return {k: v for k, v in self.objects.items() if '/statia-derivado-' not in k}
+
+    async def close(self):
+        pass
+
     async def remove_object(self, path):
         self.objects.pop(path, None)
 
@@ -267,7 +291,7 @@ def test_reuse_and_goal_change_preserve_original(api):
     second = new(client, store)
     assert client.get(second).json()['conversation']['current_stage'] == 'reuse'
     assert turn(client, second, action='reuse').status_code == 200
-    assert len(store.objects) == 1
+    assert len(store.originals) == 1
     assert client.get(second).json()['files'][0]['id'] == fid
     cid = second.split('/')[-1]
     awaitable_update = next(c for c in store.data['conversations'] if c['id'] == cid)
@@ -422,7 +446,7 @@ def test_upload_limits_same_names_download_and_xlsx_selection(api):
     path = new(client, store)
     first = attach_dataset(client, path)
     second = attach_dataset(client, path)
-    assert first == second and len(store.objects) == 1
+    assert first == second and len(store.originals) == 1
     root = f'/projects/{store.project_id}/files/'
     assert client.get(root + first + '/download').content.startswith(b'estudiante_id')
     assert client.get(root + first + '/profile').json()['profile']['row_count'] == 2

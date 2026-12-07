@@ -1,11 +1,10 @@
-"""Perfiles independientes en una sola apertura incremental del libro, sin uniones."""
+"""Hojas de un libro como tablas independientes, en una lectura incremental, sin uniones."""
 
-import io
 import re
 import zipfile
+from contextlib import suppress
 
 from fastapi import HTTPException
-from openpyxl import load_workbook
 
 # Aviso de la vista Datos; no se envía al proveedor (ver profiling.TYPE_DISCLAIMER).
 WORKBOOK_DISCLAIMER = (
@@ -17,31 +16,50 @@ LEGACY_WORKBOOK_DISCLAIMER = (
     "Los tipos son tentativos. Las hojas se examinan por separado; no se combinan ni se presupone correspondencia "
     "entre filas."
 )
-LIMIT_ERROR = re.compile(r"l[ií]mite|supera", re.IGNORECASE)
+LIMIT_ERROR = re.compile(r"l[ií]mite|supera|el máximo es", re.IGNORECASE)
 # Versión 2: lectura tolerante (`layout`) y rol de cada hoja. La 1 se amplía de forma efímera.
 WORKBOOK_PROFILE_VERSION = 2
+# openpyxl carga completa la tabla de cadenas compartidas: se acota su tamaño expandido.
+SHARED_STRINGS_LIMIT = 128 * 1024 * 1024
+FORMULA = re.compile(rb"<(?:[A-Za-z_][\w.-]*:)?f[\s>/]")
 
 
-def validate_archive(data, settings):
-    with zipfile.ZipFile(io.BytesIO(data)) as archive:
+def load_workbook(*args, **kwargs):
+    """openpyxl diferido: trae NumPy (~25 MiB) y solo lo necesita el proceso que lee el libro."""
+    from openpyxl import load_workbook as load
+
+    return load(*args, **kwargs)
+
+
+def validate_archive(path, settings):
+    with zipfile.ZipFile(path) as archive:
         entries = archive.infolist()
-        if len(entries) > 500 or sum(x.file_size for x in entries) > settings.max_expanded_bytes:
+        if len(entries) > 500 or sum(x.file_size for x in entries) > settings.max_xlsx_expanded_bytes:
             raise HTTPException(422, "El XLSX supera el tamaño expandido o la cantidad de entradas permitida.")
+        if any(
+            x.filename.lower().endswith("sharedstrings.xml") and x.file_size > SHARED_STRINGS_LIMIT for x in entries
+        ):
+            raise HTTPException(
+                422, "El XLSX contiene demasiado texto compartido para leerlo de forma acotada. Guárdalo como CSV."
+            )
+        return any(has_formula(archive, x) for x in entries if x.filename.lower().startswith("xl/worksheets/"))
+
+
+def has_formula(archive, entry):
+    """Busca celdas con fórmula en el XML de la hoja, en bloques y sin cargarla completa."""
+    tail = b""
+    with archive.open(entry) as source:
+        for chunk in iter(lambda: source.read(1024 * 1024), b""):
+            if FORMULA.search(tail + chunk):
+                return True
+            tail = chunk[-64:]
+    return False
 
 
 def header_row_for(metadata, sheet):
     """Corrección explícita del usuario para la fila de encabezado de una hoja."""
     value = ((metadata or {}).get("header_overrides") or {}).get(sheet)
     return value if isinstance(value, int) else None
-
-
-def stored_layout(metadata, sheet):
-    """Región ya registrada de la hoja; None en libros perfilados antes de la lectura tolerante."""
-    metadata = metadata or {}
-    if metadata.get("selected_sheet") == sheet and metadata.get("layout"):
-        return metadata["layout"]
-    entry = next((e for e in metadata.get("sheet_profiles") or [] if e.get("sheet") == sheet), None)
-    return (entry or {}).get("layout")
 
 
 def has_text(tab, rows=50, columns=50):
@@ -73,97 +91,147 @@ def principal_sheet(entries):
     return best["sheet"]
 
 
-def inspect_workbook(data, settings, sheet=None, header_rows=None):
-    from app.services.profiling import table_profile
+def workbook_tables(path, settings, workdir, sheets=None, progress=None, header_rows=None):
+    """Deriva cada hoja (o solo ``sheets``) a su propio Parquet con la lectura tolerante.
+
+    Usa los valores calculados para el perfil y, solo si hay fórmulas, su texto original en paralelo.
+    """
+    from app.services.derivation import Table, profile_headers, write_rows
     from app.services.sheet_layout import (
-        annotate,
         layout_notes,
         merged_ranges,
         merged_summary,
         read_table,
     )
-    from app.services.sheet_roles import classify, first_column_terms
+    from app.services.sheet_roles import first_column_terms
 
-    validate_archive(data, settings)
+    formulas = validate_archive(path, settings)
     header_rows = header_rows or {}
-    book = load_workbook(io.BytesIO(data), read_only=True, data_only=True, keep_links=False)
+    book = load_workbook(path, read_only=True, data_only=True, keep_links=False)
+    raw_book = load_workbook(path, read_only=True, data_only=False, keep_links=False) if formulas else None
     try:
         names = book.sheetnames
         if len(names) > 30:
             raise HTTPException(422, "El libro supera las 30 hojas permitidas.")
-        if sheet is not None and sheet not in names:
+        if sheets is not None and not set(sheets) <= set(names):
             raise HTTPException(422, "La hoja seleccionada no existe en el libro.")
-        merged = merged_ranges(data)
-        profiles, terms, textual = [], {}, {}
-        # Presupuesto agregado, coherente con las 400 000 celdas del motor.
-        remaining = min(400000, settings.max_rows * settings.max_columns)
-        # La revalidación de una hoja explícita (preparación/ejecución histórica)
-        # no necesita volver a perfilar todas las demás.
-        for name in names if sheet is None else [sheet]:
+        merged = merged_ranges(path)
+        entries = []
+        # Presupuesto agregado configurable (MAX_WORKBOOK_CELLS) para la inspección global.
+        remaining = min(settings.max_workbook_cells, settings.max_rows * settings.max_columns)
+        selected = names if sheets is None else sheets
+        for position, name in enumerate(selected):
             tab = book[name]
-            entry = {"sheet": name, "status": "unavailable", "warnings": []}
+            entry = {"sheet": name, "status": "unavailable", "warnings": [], "table": None}
+            region = None
             try:
                 if (tab.max_row or 0) > settings.max_rows + 101 or (tab.max_column or 0) > settings.max_columns:
-                    raise HTTPException(422, "La hoja supera los límites preliminares de filas o columnas.")
+                    maximum = f"{settings.max_rows:,}".replace(",", " ")
+                    raise HTTPException(
+                        422,
+                        f"La hoja es demasiado grande: el máximo es de {maximum} filas y "
+                        f"{settings.max_columns} columnas por hoja. Divide la hoja o elimina las que no uses.",
+                    )
                 if max(0, (tab.max_row or 0) - 1) * (tab.max_column or 0) > remaining:
                     raise HTTPException(422, "La hoja supera el límite agregado de celdas para examinar el libro.")
+                count = 0
 
-                def count(record):
-                    nonlocal remaining
+                def cells(record):
+                    nonlocal remaining, count
                     remaining -= max(1, len(record))
                     if remaining < 0:
                         raise HTTPException(422, "Se agotó el límite agregado de celdas para examinar el libro.")
+                    if progress and count % 20000 == 0:
+                        progress((position + 0.5) / len(selected))
+                    count += 1
 
                 if remaining < 0:
                     raise HTTPException(422, "Se agotó el límite agregado de celdas para examinar el libro.")
-                headers, records, layout = read_table(
-                    tab, settings.max_rows, settings.max_columns, header_row=header_rows.get(name), cells=count
+                region = read_table(
+                    tab,
+                    settings.max_rows,
+                    settings.max_columns,
+                    raw_tab=raw_book[name] if raw_book else None,
+                    header_row=header_rows.get(name),
+                    cells=cells,
+                    workdir=workdir,
                 )
-                annotate(layout, headers, records)
-                if (summary := merged_summary(merged.get(name), layout)) is not None:
-                    layout["merged_cells"] = summary
-                entry["layout"] = layout
-                entry["profile"] = table_profile(headers, iter(records), settings, "xlsx")
-                entry["status"] = "available"
-                terms[name] = first_column_terms(headers, records)
-                entry["warnings"] = layout_notes(layout) + [
-                    warning for c in entry["profile"]["columns"] for warning in c["warnings"]
-                ]
+                if (summary := merged_summary(merged.get(name), region.layout)) is not None:
+                    region.layout["merged_cells"] = summary
+                columns = profile_headers(region.headers, settings)
+                writer = write_rows(
+                    columns, region.records, settings, workdir, f"hoja-{position}", source="xlsx", pairs=True
+                )
+                entry["table"] = Table(
+                    name,
+                    columns,
+                    "xlsx",
+                    writer,
+                    exec_headers=region.raw_headers,
+                    preview_headers=region.raw_headers,
+                    # Encabezados calculados con fórmulas fuera de la fila 1: la ejecución los rechaza.
+                    exec_error=None
+                    if region.layout["legacy"] or region.raw_headers == region.headers
+                    else "Los encabezados del original ya no coinciden con la estructura registrada de la hoja.",
+                ).finish()
+                entry.update(
+                    status="available",
+                    layout=region.layout,
+                    warnings=layout_notes(region.layout),
+                    terms=first_column_terms(region.headers, region.first_values),
+                )
             except HTTPException as exc:
                 entry["warnings"] = [str(exc.detail)]
+                if region is not None:
+                    # Completar las notas de lectura de una hoja legible cuyos valores no se admiten.
+                    with suppress(HTTPException):
+                        for _ in region.records:
+                            pass
+                    if "total_rows" in region.layout:
+                        entry["layout"] = region.layout
                 # Una hoja con texto pero sin tabla (una cita, instrucciones) es auxiliar, no ilegible.
                 # Los fallos por límites no se examinan de nuevo.
                 if not LIMIT_ERROR.search(str(exc.detail)):
-                    textual[name] = has_text(tab)
-            profiles.append(entry)
-        for entry in profiles:
-            others = [
-                c["name"] for e in profiles if e is not entry and e.get("profile") for c in e["profile"]["columns"]
-            ]
-            entry.update(classify(entry, terms.get(entry["sheet"]), others, textual.get(entry["sheet"], False)))
-            if entry["role"] == "auxiliar":
-                # Las notas de lectura (encabezados renombrados, notas al pie) no aplican a una hoja de contexto.
-                entry["warnings"] = []
-        selected = sheet if sheet is not None else principal_sheet(profiles) or (names[0] if len(names) == 1 else None)
-        metadata = {
-            "file_type": "xlsx",
-            "sheets": names,
-            "selected_sheet": selected,
-            "needs_sheet_selection": selected is None,
-            "workbook_profile_version": WORKBOOK_PROFILE_VERSION,
-            "sheet_profiles": profiles,
-            "warnings": [WORKBOOK_DISCLAIMER],
-        }
-        if header_rows:
-            metadata["header_overrides"] = {k: v for k, v in header_rows.items() if k in names}
-        if selected is not None:
-            metadata = select_profile(metadata, selected)
-        if sheet is not None:
-            metadata.pop("sheet_profiles")
-            metadata.pop("workbook_profile_version")
-        return metadata
+                    entry["textual"] = has_text(tab)
+            entries.append(entry)
+        return names, entries
     finally:
         book.close()
+        if raw_book is not None:
+            raw_book.close()
+
+
+def workbook_metadata(names, entries, sheet=None, header_rows=None):
+    """Roles de cada hoja, hoja interna de compatibilidad y contrato de `sheet_profiles`."""
+    from app.services.sheet_roles import classify
+
+    terms = {e["sheet"]: e.pop("terms", None) for e in entries}
+    textual = {e["sheet"]: e.pop("textual", False) for e in entries}
+    profiles = [{k: v for k, v in entry.items() if k != "table"} for entry in entries]
+    for entry in profiles:
+        others = [c["name"] for e in profiles if e is not entry and e.get("profile") for c in e["profile"]["columns"]]
+        entry.update(classify(entry, terms[entry["sheet"]], others, textual[entry["sheet"]]))
+        if entry["role"] == "auxiliar":
+            # Las notas de lectura (encabezados renombrados, notas al pie) no aplican a una hoja de contexto.
+            entry["warnings"] = []
+    selected = sheet if sheet is not None else principal_sheet(profiles) or (names[0] if len(names) == 1 else None)
+    metadata = {
+        "file_type": "xlsx",
+        "sheets": names,
+        "selected_sheet": selected,
+        "needs_sheet_selection": selected is None,
+        "workbook_profile_version": WORKBOOK_PROFILE_VERSION,
+        "sheet_profiles": profiles,
+        "warnings": [WORKBOOK_DISCLAIMER],
+    }
+    if header_rows:
+        metadata["header_overrides"] = {k: v for k, v in header_rows.items() if k in names}
+    if selected is not None:
+        metadata = select_profile(metadata, selected)
+    if sheet is not None:
+        metadata.pop("sheet_profiles")
+        metadata.pop("workbook_profile_version")
+    return metadata
 
 
 def select_profile(metadata, sheet):

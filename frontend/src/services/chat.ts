@@ -1,10 +1,11 @@
-import { api } from '../lib/api'
+import { api, uploadWithProgress } from '../lib/api'
 import type {
   AssistantProviderCatalog,
   AssistantProviderId,
   Conversation,
   ConversationDetail,
   DataPage,
+  IngestionView,
   Message,
   ProjectFile,
   Turn,
@@ -68,15 +69,31 @@ export const chatService = {
     api<ProjectFile['metadata']>(
       `${base(projectId)}/files/${encodeURIComponent(id)}/profile${sheet === undefined ? '' : `?sheet=${encodeURIComponent(sheet)}`}`,
     ),
-  upload: (projectId: string, id: string, file: File, role: string) => {
+  upload: (
+    projectId: string,
+    id: string,
+    file: File,
+    role: string,
+    onProgress: (fraction: number) => void = () => {},
+  ) => {
     const form = new FormData()
     form.append('file', file)
     form.append('file_role', role)
-    return api<ProjectFile>(chat(projectId, id) + '/files', {
-      method: 'POST',
-      body: form,
-    })
+    return uploadWithProgress<ProjectFile>(
+      chat(projectId, id) + '/files',
+      form,
+      onProgress,
+    )
   },
+  ingestion: (projectId: string, fileId: string) =>
+    api<IngestionView>(
+      `${base(projectId)}/files/${encodeURIComponent(fileId)}/ingestion`,
+    ),
+  retryIngestion: (projectId: string, fileId: string) =>
+    api<ProjectFile>(
+      `${base(projectId)}/files/${encodeURIComponent(fileId)}/ingestion`,
+      { method: 'POST' },
+    ),
   decide: (
     projectId: string,
     id: string,

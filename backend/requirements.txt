@@ -14,3 +14,5 @@ numpy==2.5.5
 scipy==1.18.1
 matplotlib==3.11.2
 psutil==7.2.2
+# Capa columnar derivada (Parquet) para datasets grandes; sin pyarrow/polars.
+duckdb==2.0.1

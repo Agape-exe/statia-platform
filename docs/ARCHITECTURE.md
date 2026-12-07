@@ -1,5 +1,70 @@
 # Arquitectura
 
+## Capa columnar para datasets grandes (Parquet + DuckDB)
+
+Cada tabla CSV/JSON y cada hoja XLSX se deriva a un **Parquet privado** que se guarda en el
+bucket `project-files` junto al original (`…/{file}/statia-derivado-{n}.parquet`),
+bajo las mismas políticas RLS por propietario. El original no se modifica ni se reescribe;
+el derivado es reproducible desde él. Esquema v2 (`services/columnar.py`): `c{i}` conserva el
+texto crudo de la celda, `t{i}` la etiqueta de tipo (JSON/XLSX), `o{i}` las fórmulas XLSX y
+literales JSON; el metadato `statia` guarda encabezados, hoja y origen. Así el perfil y la
+ejecución reproducen exactamente las lecturas anteriores (`str.strip()`, «007», `NA`).
+
+- **Subida** (`api/chat.py` → `services/ingestion.py`): el archivo se transmite a disco
+  temporal calculando SHA-256 (deduplicación por `content_sha256`) y se sube en streaming a
+  Storage con el JWT del usuario. Después una tarea en segundo plano lanza
+  `services/ingestion_worker.py` en un subproceso con barrera RSS (como el motor) que deriva
+  cada tabla y perfila columna a columna con DuckDB (`memory_limit` 96 MB, un hilo, derrame a
+  disco). Estados en `metadata.ingestion`: `pendiente`, `procesando` (con progreso y etapa),
+  `listo` y `fallido` (`retryable`). Un estado activo sin tarea viva durante más de 90 s se
+  muestra como fallido reintentable (`POST /files/{id}/ingestion`). Si el proceso termina
+  antes de `INGEST_WAIT_SECONDS`, la subida (201) devuelve ya `listo`; si no, devuelve el
+  estado `procesando` y el frontend lo consulta cada 2 s. Un archivo inválido detectado en
+  esa espera se rechaza como antes, sin dejar registro. Mientras un dataset se procesa, comprensión, planes, hojas, perfil y «Ver
+  datos» responden 409 con un mensaje en español. Un worker Uvicorn, sin colas externas.
+- **Perfil** (`services/profiling.py`): mismo contrato `profile_version: 2` y
+  `sheet_profiles`, calculado por columna sobre el derivado (lotes `UNPIVOT` en tablas
+  anchas y huella SHA-256 encadenada por lotes de 96 columnas para las filas duplicadas). Las
+  pruebas doradas lo comparan con el commit de Excel integrado (`5be71fe`).
+- **DuckDB solo en procesos hijos**: en Linux (Render) DuckDB retiene ~30-60 MiB por proceso
+  que lo usa, y la barrera conjunta (API + hijo, 450 MiB) suma el proceso de la API. Por eso
+  `columnar.py` importa DuckDB de forma diferida y la API no lo carga nunca
+  (`test_api_process_never_loads_duckdb`): ingesta, «Ver datos», ejecución y la reinspección
+  de libros antiguos corren en subprocesos acotados por `run_calculation`, de uno en uno
+  bajo el cerrojo del motor. Tampoco el proceso de cálculo carga DuckDB: un proceso lector
+  breve (`statistics/reader.py`) lee las columnas y termina antes de que el worker importe el
+  motor, de modo que su memoria no coincide con el pico de scipy/matplotlib.
+- **Ver datos** (`services/table_worker.py` → `services/data_preview.py`): `LIMIT/OFFSET`
+  sobre el derivado en un proceso hijo, mismo contrato `FileRows`; lecturas por lotes de
+  columnas. Arrancar el hijo añade ~1-2 s por página.
+- **Ejecución** (`execution_preparation.originals_for` → `statistics/reader.py` →
+  `statistics/preparation.py`): el subproceso recibe la ruta local del derivado (descargado y verificado por SHA-256, con
+  caché LRU `DERIVED_CACHE_MB`) y carga solo las columnas del plan, de la especificación,
+  las de sujeto/identificador necesarias para la independencia y nada más. El tope pasa a ser
+  `MAX_EXECUTION_CELLS` (filas × columnas usadas), calibrado en Linux con Python 3.12: 600 000. La procedencia (`sha256`, `bytes`) sigue
+  siendo la del original, por lo que las huellas de preparación no cambian.
+- **Históricos** (sin `derived`): la API solo descarga el original; el proceso hijo que lo usa
+  lo deriva de forma efímera (`derived.local_table`) con el mismo código, sin migrar ni
+  reescribir datos. Si Storage rechaza el Parquet (migración 011 no
+  aplicada o límite del bucket), el archivo queda `listo` con `ingestion.warning` y se usa la
+  misma derivación efímera.
+- **Proveedor** (`gemini.compact_wide_columns`): en tablas anchas el contexto primero reduce
+  el detalle por columna (`columns_reduced`) y, si no basta, omite columnas (`columns_omitted`)
+  priorizando las citadas en la conversación. Gemini y Terra siguen recibiendo solo agregados.
+- **Excel multihoja sobre el derivado** (`services/workbook.py` → `services/sheet_layout.py`): la
+  lectura tolerante ocurre una sola vez, al derivar cada hoja, y en streaming (una tabla que no
+  empieza en la fila 1 pasa por un temporal en disco para averiguar su ancho). Perfil, «Ver datos»,
+  ejecución, relaciones y vistas leen ese Parquet y por tanto la misma región.
+  `services/sheet_tables.py` abre varias hojas por columnas: la evidencia de relaciones lee solo
+  las columnas candidatas a clave y las vistas, primero las claves y después las columnas usadas.
+  Las relaciones corren en su propio proceso, sin motor estadístico; las vistas, en el lector.
+- **Corrección de encabezado**: relee el libro en el proceso de ingesta, sube el Parquet nuevo de
+  esa hoja y elimina el anterior. Cada derivado guarda su `header_row`: si no coincide con
+  `header_overrides` no se usa y la hoja se deriva del original.
+
+Instrumentos PDF/DOCX conservan su flujo y sus límites. Detalle, mediciones y límites reales
+en [el informe](SESION_DATASETS_GRANDES_REPORT.md).
+
 ## Excel multihoja inteligente: relaciones, apilado y unión declarados
 
 **Lectura tolerante (`services/sheet_layout.py`).** `read_table` detecta la fila de
@@ -52,7 +117,7 @@ referencian la vista como `(file_id, "[vista] …", columna)`; el servidor fija 
 hoja distinta de la seleccionada y cada vista se **virtualiza** (`services/table_views.py`)
 como un archivo con id UUID5 y esa tabla como `selected_sheet`; las salidas se devuelven con
 el id real. Sin hoja principal elegida no hay planes (contrato previo). La vista se
-materializa en el subproceso con índice hash, solo con las columnas usadas (más la clave),
+materializa en el proceso lector con índice hash, solo con las columnas usadas (más la clave),
 tras validar: hash del original, hojas y columnas presentes, N:M, duplicados incompatibles con
 la cardinalidad declarada, representación de clave, cobertura ≥50 %, ≤400 000 celdas y
 ≤`MAX_ROWS` filas. La traza (hojas, clave, tipo de unión, filas por hoja, emparejadas, fuera
@@ -367,7 +432,7 @@ conserva el rechazo 409 una vez fijado el perfil y revalida ese estado dentro
 del semáforo antes de escribir (un worker por proceso, como en SETUP).
 
 Los libros antiguos se amplían de forma efímera al consultar perfiles o
-comprender archivos; no se persisten ni reemplazan su perfil, selección, hashes
+comprender archivos, en el mismo proceso hijo de la ingesta; no se persisten ni reemplazan su perfil, selección, hashes
 u otros metadatos históricos. El navegador reutiliza esa respuesta durante la
 vista; una nueva consulta de un libro antiguo puede requerir otra lectura. La
 interpretación de resultados históricos no exige volver a descargar el libro.

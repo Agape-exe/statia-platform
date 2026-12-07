@@ -7,7 +7,6 @@ prevalecen sobre la inferencia desde ese turno. El proveedor solo recibe agregad
 """
 
 import asyncio
-import base64
 import hashlib
 import json
 import logging
@@ -17,9 +16,9 @@ from fastapi import HTTPException
 
 from app.services.planning_errors import PlanningError
 from app.services.sheet_layout import layout_notes
-from app.services.sheet_roles import plain, roles_for
+from app.services.sheet_roles import data_sheets, plain, roles_for
 from app.services.table_views import is_view, view_columns, view_name, view_profile
-from app.services.workbook_relations import RELATIONS_VERSION
+from app.services.workbook_relations import MAX_SHEETS, RELATIONS_VERSION
 
 STRUCTURE_KEY = "workbook_structure"
 CORRECTIONS_KEY = "workbook_corrections"
@@ -64,49 +63,50 @@ async def ensure_structure(store, files, stage_data, settings, lock):
     if not pending:
         return stage_data
     from app.services.analysis_worker import run_calculation
+    from app.services.derived import opened_tables
     from app.services.execution_preparation import LIMIT_NAMES
 
     data = dict(stage_data or {})
     structures = dict(data.get(STRUCTURE_KEY) or {})
-    originals = []
-    for file in pending:
-        raw = await store.download(file["storage_path"], max_bytes=settings.max_file_bytes)
-        originals.append(
-            {
-                "id": file["id"],
-                "original_name": file["original_name"],
-                "file_type": file["file_type"],
-                "metadata": {**file["metadata"], "relation_corrections": corrections_for(data, file["id"])},
-                "data": base64.b64encode(raw).decode("ascii"),
-            }
-        )
-    job = {
-        "operation": "relations",
-        "files": originals,
-        "limits": {name: getattr(settings, name) for name in LIMIT_NAMES},
-    }
-    try:
-        # Un solo subproceso por API: se espera brevemente al motor y, si sigue ocupado, se omite.
-        await asyncio.wait_for(lock.acquire(), timeout=LOCK_WAIT_SECONDS)
-    except TimeoutError:
+
+    def unavailable(**state):
         for file in pending:
-            structures[file["id"]] = {"status": "pending", "fingerprint": None}
+            structures[file["id"]] = {"fingerprint": None, **state}
         data[STRUCTURE_KEY] = structures
         return data
-    try:
-        output = await run_calculation(job, timeout=45)
-    except HTTPException as exc:
-        logging.getLogger(__name__).info("Evidencia de relaciones no disponible status=%s", exc.status_code)
+
+    async with opened_tables(store, settings) as open_table:
+        originals = []
         for file in pending:
-            structures[file["id"]] = {
-                "status": "failed",
-                "fingerprint": None,
-                "reason": "No se pudo calcular la evidencia de relaciones dentro de los límites.",
-            }
-        data[STRUCTURE_KEY] = structures
-        return data
-    finally:
-        lock.release()
+            sheets = data_sheets(file["metadata"])[:MAX_SHEETS]
+            originals.append(
+                {
+                    "id": file["id"],
+                    "original_name": file["original_name"],
+                    "file_type": file["file_type"],
+                    "metadata": {**file["metadata"], "relation_corrections": corrections_for(data, file["id"])},
+                    "tables": {sheet: await open_table(file, sheet) for sheet in sheets},
+                }
+            )
+        job = {
+            "operation": "relations",
+            "files": originals,
+            "limits": {name: getattr(settings, name) for name in LIMIT_NAMES},
+        }
+        try:
+            # Un solo subproceso por API: se espera brevemente al motor y, si sigue ocupado, se omite.
+            await asyncio.wait_for(lock.acquire(), timeout=LOCK_WAIT_SECONDS)
+        except TimeoutError:
+            return unavailable(status="pending")
+        try:
+            output = await run_calculation(job, timeout=45)
+        except HTTPException as exc:
+            logging.getLogger(__name__).info("Evidencia de relaciones no disponible status=%s", exc.status_code)
+            return unavailable(
+                status="failed", reason="No se pudo calcular la evidencia de relaciones dentro de los límites."
+            )
+        finally:
+            lock.release()
     for file in pending:
         evidence = output["relations"][file["id"]]
         evidence["status"] = "available"

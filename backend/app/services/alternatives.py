@@ -395,8 +395,8 @@ async def recover_options(text, files, project, context, previous, valid, store,
         candidates = shortlist(file, context, seen, valid, global_only)
         if not candidates:
             continue
-        async with lock:
-            originals = await originals_for(store, project, conversation, candidates[0], settings)
+        reading = originals_for(store, project, conversation, candidates[0], settings, candidates=candidates)
+        async with lock, reading as originals:
             result = await run_calculation(
                 {
                     **design,

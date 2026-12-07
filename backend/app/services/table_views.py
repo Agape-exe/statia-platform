@@ -10,6 +10,7 @@ con identificador derivado (UUID5) y esa hoja como `selected_sheet`. Ninguna hoj
 un plan sin vista usa la hoja de sus variables. Las salidas se devuelven con el identificador real.
 """
 
+import base64
 import copy
 import hashlib
 from collections import Counter
@@ -17,6 +18,7 @@ from datetime import date, datetime
 from uuid import NAMESPACE_URL, uuid5
 
 from app.services.sheet_layout import present
+from app.services.workbook import header_row_for
 
 VIEW_PREFIX = "[vista] "
 ORIGIN_COLUMN = "hoja_origen"
@@ -296,8 +298,41 @@ def virtual_tables(payload, files, source=None):
             layout = sheet_entries(file)[sheet].get("layout")
             if layout and not layout.get("legacy"):
                 metadata["layout"] = layout
-        mapping[(file_id, sheet)] = {**file, "id": vid, "metadata": metadata}
+        table = {**file, "id": vid, "metadata": metadata}
+        if "tables" in file and not is_view(sheet):
+            table["table"] = local_source(file, sheet)
+        mapping[(file_id, sheet)] = table
     return mapping
+
+
+def local_source(file, sheet):
+    """Tabla local de una hoja; en un libro sin derivados sirve su original ya descargado."""
+    if sheet in file["tables"]:
+        return file["tables"][sheet]
+    original = next((t for t in file["tables"].values() if "original" in t), None)
+    return original and {**original, "header_row": header_row_for(file["metadata"], sheet)}
+
+
+def sheet_source(file):
+    """Origen de las hojas de un trabajo: tablas locales o, en línea, los bytes del original."""
+    return file["tables"] if "tables" in file else base64.b64decode(file["data"], validate=True)
+
+
+def plan_sheets(file, plans):
+    """Hojas reales de un libro que leen unos planes: las suyas, las de sus vistas o la interna."""
+    sheets = []
+    for plan in plans:
+        source = data_source_of(plan)
+        pairs = []
+        walk_variables(plan.model_dump(mode="json"), lambda v: pairs.append((v["file_id"], v["sheet"])))
+        for file_id, sheet in dict.fromkeys(pairs):
+            if file_id != file["id"]:
+                continue
+            if table_profile_for(file, sheet, source) is None:
+                sheets.append(file["metadata"].get("selected_sheet"))
+            else:
+                sheets.extend(source["sheets"] if is_view(sheet) else [sheet])
+    return [sheet for sheet in dict.fromkeys(sheets) if sheet]
 
 
 def rewrite(payload, mapping):
@@ -363,11 +398,7 @@ def virtualize_job(job):
         job["clarifications"] = rewrite(job["clarifications"], mapping)
     referenced = set()
     walk_variables(job["plan"], lambda v: referenced.add(v["file_id"]))
-    by_id = {f["id"]: f for f in job["files"]}
-    virtual = []
-    for (file_id, _), target in mapping.items():
-        virtual.append({**target, "data": by_id[file_id]["data"]})
-    job["files"] = [f for f in job["files"] if f["id"] in referenced] + virtual
+    job["files"] = [f for f in job["files"] if f["id"] in referenced] + list(mapping.values())
     inverse = {target["id"]: (file_id, sheet) for (file_id, sheet), target in mapping.items()}
     return job, inverse
 
@@ -394,8 +425,6 @@ def devirtualize(value, inverse):
 
 
 # --- Materialización con validación previa ---------------------------------------------------
-
-_CACHE = {}
 
 
 def plan_columns(plan, view):
@@ -428,68 +457,65 @@ def column_kind(values):
 
 
 def materialize(file, data, settings, needed):
-    """(encabezados, registros, traza) de la vista; lanza ViewError con motivo en español."""
-    from openpyxl import load_workbook
+    """(encabezados, registros, traza) de la vista; lanza ViewError con motivo en español.
 
-    from app.services.workbook_relations import exact_key, normalized_key, read_sheets
+    Corre en el proceso lector. `data` son los bytes del original o `{hoja: tabla local}`. Primero
+    lee solo las claves y valida los conteos; después, las columnas usadas.
+    """
+    from app.services.sheet_tables import opened_sheets, source_sha256
 
     source = file["metadata"]["view"]
-    real_id = file["metadata"].get("table_of", file["id"])
-    sha = hashlib.sha256(data).hexdigest()
     expected = (source.get("evidence") or {}).get("content_sha256")
     require(
-        not expected or expected == sha,
+        not expected or expected == source_sha256(data),
         "El libro original cambió desde que se declaró la vista. Solicita una propuesta revisada.",
     )
-    cache_key = (real_id, source["view"], sha, tuple(needed))
-    if cache_key in _CACHE:
-        headers, records, trace = _CACHE[cache_key]
-        return headers, [list(r) for r in records], copy.deepcopy(trace)
-    import io
-
-    book = load_workbook(io.BytesIO(data), read_only=True, keep_links=False)
-    names = book.sheetnames
-    book.close()
+    names = file["metadata"].get("sheets") or source["sheets"]
     for sheet in source["sheets"]:
         require(sheet in names, f"La hoja «{sheet}» de la vista ya no existe en el libro.")
     # Fórmulas literales, como en la preparación de una hoja: no se evalúan ni se rellenan.
-    tables = read_sheets(
-        data, {**file["metadata"], "selected_sheet": None}, source["sheets"], settings, data_only=False
-    )
-    profiles = {}
-    for sheet, (headers, _) in tables.items():
-        profiles[sheet] = {"columns": [{"name": h} for h in headers], "row_count": len(tables[sheet][1])}
-    layout = view_columns(source, profiles)
-    shown = {name: (sheet, original) for name, sheet, original in layout}
-    for column in needed:
-        require(column in shown, f"La columna «{column}» ya no existe en la vista. Solicita una propuesta revisada.")
-    trace = {
-        "kind": source["kind"],
-        "view": source["view"],
-        "sheets": source["sheets"],
-        "rows_by_sheet": {s: len(tables[s][1]) for s in source["sheets"]},
-        "columns_used": list(needed),
-    }
-    if source["kind"] == "stacked":
-        return stacked(source, tables, needed, shown, trace, cache_key)
-    left, right = source["sheets"]
-    lh, lr = tables[left]
-    rh, rr = tables[right]
-    for key in source["keys"]:
-        require(key["left"] in lh, f"La columna clave «{key['left']}» ya no existe en la hoja «{left}».")
-        require(key["right"] in rh, f"La columna clave «{key['right']}» ya no existe en la hoja «{right}».")
-    keyer = normalized_key if source.get("key_match") == "normalized" else exact_key
-    li = [lh.index(k["left"]) for k in source["keys"]]
-    ri = [rh.index(k["right"]) for k in source["keys"]]
+    with opened_sheets(file, data, source["sheets"], settings, formulas=True) as tables:
+        profiles = {sheet: {"columns": [{"name": h} for h in table.headers]} for sheet, table in tables.items()}
+        shown = {name: (sheet, original) for name, sheet, original in view_columns(source, profiles)}
+        for column in needed:
+            require(
+                column in shown, f"La columna «{column}» ya no existe en la vista. Solicita una propuesta revisada."
+            )
+        trace = {
+            "kind": source["kind"],
+            "view": source["view"],
+            "sheets": source["sheets"],
+            "rows_by_sheet": {s: tables[s].rows for s in source["sheets"]},
+            "columns_used": list(needed),
+        }
+        if source["kind"] == "stacked":
+            return list(needed), stacked(source, tables, needed, shown, trace), trace
+        return list(needed), joined(source, tables, needed, shown, trace, settings), trace
 
-    def keys_of(rows, idx, fn):
+
+def joined(source, tables, needed, shown, trace, settings):
+    from app.services.workbook_relations import exact_key, normalized_key
+
+    left, right = source["sheets"]
+    left_rows, right_rows = tables[left].rows, tables[right].rows
+    for key in source["keys"]:
+        for side, sheet in (("left", left), ("right", right)):
+            require(
+                key[side] in tables[sheet].headers,
+                f"La columna clave «{key[side]}» ya no existe en la hoja «{sheet}».",
+            )
+    keyer = normalized_key if source.get("key_match") == "normalized" else exact_key
+    left_values = tables[left].columns([k["left"] for k in source["keys"]])
+    right_values = tables[right].columns([k["right"] for k in source["keys"]])
+
+    def keys_of(columns, fn):
         out = []
-        for row in rows:
-            parts = tuple(fn(row[i]) for i in idx)
+        for row in zip(*columns):
+            parts = tuple(fn(value) for value in row)
             out.append(None if any(p is None for p in parts) else parts)
         return out
 
-    lkeys, rkeys = keys_of(lr, li, keyer), keys_of(rr, ri, keyer)
+    lkeys, rkeys = keys_of(left_values, keyer), keys_of(right_values, keyer)
     lc, rc = Counter(k for k in lkeys if k is not None), Counter(k for k in rkeys if k is not None)
     dup_left = any(n > 1 for n in lc.values())
     dup_right = any(n > 1 for n in rc.values())
@@ -517,20 +543,22 @@ def materialize(file, data, settings, needed):
     output = inner + (left_unmatched if source.get("join_type") == "left" else 0)
     require(inner > 0, "Ninguna fila tiene pareja con la clave declarada. Revisa la clave antes de ejecutar.")
     if source.get("key_match") != "normalized":
-        nl = Counter(k for k in keys_of(lr, li, normalized_key) if k is not None)
-        nr = Counter(k for k in keys_of(rr, ri, normalized_key) if k is not None)
+        nl = Counter(k for k in keys_of(left_values, normalized_key) if k is not None)
+        nr = Counter(k for k in keys_of(right_values, normalized_key) if k is not None)
         normalized_rows = sum(nr[k] for k in nl.keys() & nr.keys())
         require(
-            normalized_rows <= sum(rc[k] for k in common) + max(1, len(rr)) * 0.2,
+            normalized_rows <= sum(rc[k] for k in common) + max(1, right_rows) * 0.2,
             "Las claves coinciden mucho más al igualar mayúsculas, espacios o ceros a la izquierda: "
             "su representación es incompatible. Solicita una propuesta que lo declare.",
         )
+        del nl, nr
+    del left_values, right_values
     many = right if cardinality in ("one_to_many", "one_to_one") else left
-    many_rows = len(rr) if many == right else len(lr)
+    many_rows = right_rows if many == right else left_rows
     many_matched = sum(rc[k] for k in common) if many == right else sum(lc[k] for k in common)
     cover = round(100 * many_matched / max(1, many_rows), 1)
     if cardinality == "one_to_one":
-        cover = min(cover, round(100 * sum(lc[k] for k in common) / max(1, len(lr)), 1))
+        cover = min(cover, round(100 * sum(lc[k] for k in common) / max(1, left_rows), 1))
     require(
         cover >= MIN_COVERAGE,
         f"Solo el {cover:g} % de las filas tiene pareja con la clave declarada (mínimo {MIN_COVERAGE:g} %). "
@@ -548,15 +576,19 @@ def materialize(file, data, settings, needed):
     for index, key in enumerate(rkeys):
         if key is not None:
             lpos.setdefault(key, []).append(index)
-    pick = [(shown[c][0], (lh if shown[c][0] == left else rh).index(shown[c][1])) for c in needed]
+    pick = [(shown[c][0] == left, shown[c][1]) for c in needed]
+    read = {
+        True: iter(tables[left].columns([name for from_left, name in pick if from_left])),
+        False: iter(tables[right].columns([name for from_left, name in pick if not from_left])),
+    }
+    values = [(from_left, next(read[from_left])) for from_left, _ in pick]
     records = []
-    for row, key in zip(lr, lkeys):
+    for i, key in enumerate(lkeys):
         matches = lpos.get(key, []) if key is not None else []
         if not matches and source.get("join_type") == "left":
-            records.append([scalar(row[i]) if side == left else None for side, i in pick])
+            records.append([scalar(column[i]) if from_left else None for from_left, column in values])
         for j in matches:
-            other = rr[j]
-            records.append([scalar(row[i]) if side == left else scalar(other[i]) for side, i in pick])
+            records.append([scalar(column[i if from_left else j]) for from_left, column in values])
     trace.update(
         {
             "keys": source["keys"],
@@ -570,43 +602,32 @@ def materialize(file, data, settings, needed):
             "excluded_rows": {left: 0 if source.get("join_type") == "left" else left_unmatched, right: right_unmatched},
         }
     )
-    _CACHE[cache_key] = (list(needed), [list(r) for r in records], copy.deepcopy(trace))
-    return list(needed), records, trace
+    return records
 
 
-def stacked(source, tables, needed, shown, trace, cache_key):
+def stacked(source, tables, needed, shown, trace):
     origin = next(name for name, (sheet, _) in shown.items() if sheet == "__origin__")
-    conflicts = []
-    for column in needed:
-        if column == origin:
-            continue
-        kinds = set()
-        for sheet in source["sheets"]:
-            headers, rows = tables[sheet]
-            index = headers.index(shown[column][1])
-            kinds |= column_kind(r[index] for r in rows)
-        if len(kinds) > 1:
-            conflicts.append(column)
+    total = sum(tables[s].rows for s in source["sheets"])
+    # El tamaño se comprueba antes de leer ninguna columna.
+    require(
+        total * max(1, len(needed)) <= CELL_LIMIT,
+        f"La vista apilada tendría {total} filas y superaría el límite de {CELL_LIMIT} celdas.",
+    )
+    measured = [c for c in needed if c != origin]
+    values = {s: dict(zip(measured, tables[s].columns([shown[c][1] for c in measured]))) for s in source["sheets"]}
+    conflicts = [c for c in measured if len(set().union(*(column_kind(values[s][c]) for s in source["sheets"]))) > 1]
     require(
         not conflicts,
         "Las hojas guardan con tipos distintos (número y texto) estas columnas: "
         + ", ".join(f"«{c}»" for c in conflicts)
         + ". No se apilan sin revisar la propuesta.",
     )
-    total = sum(len(tables[s][1]) for s in source["sheets"])
-    require(
-        total * max(1, len(needed)) <= CELL_LIMIT,
-        f"La vista apilada tendría {total} filas y superaría el límite de {CELL_LIMIT} celdas.",
-    )
     records = []
     for sheet in source["sheets"]:
-        headers, rows = tables[sheet]
-        positions = [None if c == origin else headers.index(shown[c][1]) for c in needed]
-        for row in rows:
-            records.append([sheet if p is None else scalar(row[p]) for p in positions])
+        for i in range(tables[sheet].rows):
+            records.append([sheet if c == origin else scalar(values[sheet][c][i]) for c in needed])
     trace.update({"origin_column": origin, "output_rows": len(records)})
-    _CACHE[cache_key] = (list(needed), [list(r) for r in records], copy.deepcopy(trace))
-    return list(needed), records, trace
+    return records
 
 
 def view_table(file, data, settings, needed):
@@ -635,11 +656,23 @@ def view_table(file, data, settings, needed):
                 possible_identifier=False,
                 semantic_hint="Hoja de origen de cada fila de la vista apilada.",
             )
-    TRACES[(file["metadata"].get("table_of", file["id"]), file["metadata"]["view"]["view"])] = trace
+    remember_trace(file, trace)
     return profile, [dict(zip(headers, row)) for row in records]
 
 
 TRACES = {}
+
+
+def trace_key(file):
+    return file["metadata"].get("table_of", file["id"]), file["metadata"]["view"]["view"]
+
+
+def remember_trace(file, trace):
+    TRACES[trace_key(file)] = trace
+
+
+def trace_of(file):
+    return TRACES[trace_key(file)]
 
 
 TRACE_FIELDS = (

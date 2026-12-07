@@ -142,8 +142,9 @@ workbook_sheets describe el libro COMPLETO, con perfiles independientes y estado
 hojas no examinables. Antes de orientar un análisis, comunica sus hojas, dimensiones y
 variables; menciona una advertencia solo si cambia lo que se puede analizar. No inventes unidades
 exactas, relaciones ni correspondencia de filas. columns_omitted indica información que no se
-envió por límite de contexto, nunca ausencia de variables. No se envían filas de otras
-hojas. La exploración visual en Datos no cambia las hojas disponibles para el análisis.
+envió por límite de contexto, nunca ausencia de variables; columns_reduced, que solo se envió el
+detalle mínimo de cada columna. Si falta una columna necesaria, pide al usuario que la nombre.
+No se envían filas de otras hojas. La exploración visual en Datos no cambia las hojas disponibles para el análisis.
 workbook_structure contiene lo que Python detectó en el libro: el rol de cada hoja (datos,
 auxiliar o ilegible) con su motivo, la fila donde empieza la tabla y avisos de lectura
 (encabezados renombrados, filas de totales o notas al pie, celdas combinadas), y la evidencia de
@@ -594,8 +595,47 @@ def compact_context(context, context_limit):
         largest['columns_omitted'] = largest.get('columns_omitted', 0) + remove
         if not largest['columns']:
             summaries.remove(largest)
+    compact_wide_columns(context, context_limit)
     if len(json.dumps(context, ensure_ascii=False)) > context_limit:
         raise HTTPException(413, 'El contexto supera el límite del proveedor. Usa menos archivos o columnas en esta conversación.')
+
+
+# Detalle mínimo por columna de tablas anchas: tipo, ausencias e indicios de identificador o fecha.
+CORE_COLUMN_KEYS = ('name', 'physical_type', 'statistical_type', 'inferred_type', 'missing', 'unique',
+                    'possible_identifier', 'possible_temporal', 'missing_confirmed', 'missing_inferred')
+
+
+def mentioned_columns(context, columns):
+    """Columnas citadas por el usuario en el turno, el objetivo o el historial reciente."""
+    text = ' '.join([str(context.get('primary_goal') or ''), str(context.get('previous_understanding') or '')]
+                    + [str(item) for item in context.get('goal_evidence', [])]
+                    + [m['content'] for m in context.get('history', []) if m.get('kind') == 'message']).casefold()
+    return {c['name'] for c in columns if len(c['name']) > 1 and c['name'].casefold() in text}
+
+
+def compact_wide_columns(context, context_limit):
+    """Tablas muy anchas: primero menos detalle por columna y, si no basta, menos columnas.
+
+    Determinista y explícito: columns_reduced y columns_omitted indican al proveedor qué no
+    se envió. Se priorizan las columnas citadas en la conversación y después el orden del
+    archivo. La interfaz y la validación de planes siguen usando el perfil completo.
+    """
+    files = [f for f in context['files'] if f.get('columns')]
+    for file in sorted(files, key=lambda f: -len(json.dumps(f['columns'], ensure_ascii=False))):
+        if len(json.dumps(context, ensure_ascii=False)) <= context_limit:
+            return
+        file['columns'] = [{k: c[k] for k in CORE_COLUMN_KEYS if k in c} for c in file['columns']]
+        file['columns_reduced'] = True
+    while len(json.dumps(context, ensure_ascii=False)) > context_limit:
+        widest = max(files, key=lambda f: len(f['columns']), default=None)
+        if widest is None or len(widest['columns']) <= 1:
+            return
+        mentioned = mentioned_columns(context, widest['columns'])
+        ranked = sorted(range(len(widest['columns'])), key=lambda i: (widest['columns'][i]['name'] not in mentioned, i))
+        keep = set(ranked[:max(1, len(ranked) - max(1, len(ranked) // 4))])
+        removed = len(widest['columns']) - len(keep)
+        widest['columns'] = [c for i, c in enumerate(widest['columns']) if i in keep]
+        widest['columns_omitted'] = widest.get('columns_omitted', 0) + removed
 
 
 GEMINI_PLANNING = """
