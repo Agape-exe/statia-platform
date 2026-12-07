@@ -954,11 +954,10 @@ def check_conditions(plan, spec, prepared):
                     if component.method == "pearson":
                         quantitative(a)
                         quantitative(b)
-                    complete = [
-                        (r[a.column], r[b.column]) for r in rows if r[a.column] is not None and r[b.column] is not None
-                    ]
+                    complete = [r for r in rows if r[a.column] is not None and r[b.column] is not None]
                     require(
-                        len(complete) >= 3 and all(len({r[i] for r in complete}) > 1 for i in (0, 1)),
+                        len(complete) >= 3
+                        and all(any(r[v.column] != complete[0][v.column] for r in complete) for v in (a, b)),
                         "La correlación requiere al menos tres parejas completas y variables no constantes.",
                     )
             elif component.method in {"chi_square", "fisher_exact"}:

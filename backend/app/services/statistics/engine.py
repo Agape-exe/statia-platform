@@ -72,7 +72,10 @@ def calculate(job, *, originals=None):
     prepared, provenance = {}, []
     for file in job["files"]:
         source = originals[file["id"]][2]
-        prepared[file["id"]] = prepare(file, active_spec(plan, spec), settings, originals[file["id"]])
+        # Último uso de las filas leídas: sin copia, para que no coincidan dos tablas con el pico del cálculo.
+        original = originals.pop(file["id"])
+        prepared[file["id"]] = prepare(file, active_spec(plan, spec), settings, original, last_use=True)
+        del original
         provenance.append(
             {
                 "id": file["id"],

@@ -1,7 +1,6 @@
 """Fórmulas auditables. No hay selección de métodos según los valores p."""
 
 import math
-from collections import Counter
 
 import numpy as np
 from scipy import special, stats
@@ -18,9 +17,9 @@ def mean_summary(values, confidence, *, intervals=True):
     q1, q3 = np.quantile(x, [0.25, 0.75], method="linear")
     variance = float(np.var(x, ddof=1)) if n > 1 else None
     sd = math.sqrt(variance) if variance is not None else None
-    counts = Counter(values)
-    maximum = max(counts.values())
-    modes = sorted(v for v, count in counts.items() if count == maximum) if maximum > 1 else []
+    # Conteo exacto en orden ascendente; un Counter de 200 000 valores distintos ocupa decenas de MiB.
+    distinct, counts = np.unique(x, return_counts=True)
+    modes = distinct[counts == counts.max()].tolist() if counts.max() > 1 else []
     ci = None
     if intervals and n > 1 and sd > 0:
         margin = float(stats.t.ppf((1 + confidence) / 2, n - 1)) * sd / math.sqrt(n)
@@ -141,7 +140,7 @@ def one_way(groups, method):
 
 def correlation(x, y, method, confidence, *, exploratory=False):
     require(len(x) >= 3, "La correlación requiere al menos tres parejas válidas.")
-    require(len(set(x)) > 1 and len(set(y)) > 1, "Una variable es constante; la correlación no está definida.")
+    require(min(x) < max(x) and min(y) < max(y), "Una variable es constante; la correlación no está definida.")
     if exploratory and method == "pearson":
         return {"coefficient": float(np.corrcoef(x, y)[0, 1]), "p": None, "ci": None}
     if method == "pearson":

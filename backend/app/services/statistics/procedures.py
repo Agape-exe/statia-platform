@@ -160,12 +160,8 @@ def correlate(result, source, prepared, component, spec, charts):
     pairs, rows, shapes = [], [], []
     matrix = np.full((len(measures), len(measures)), np.nan)
     for (i, a), (j, b) in combinations(enumerate(measures), 2):
-        values = [
-            (row[a.column], row[b.column])
-            for row in prepared.rows
-            if row[a.column] is not None and row[b.column] is not None
-        ]
-        x, y = [v[0] for v in values], [v[1] for v in values]
+        values = [row for row in prepared.rows if row[a.column] is not None and row[b.column] is not None]
+        x, y = [row[a.column] for row in values], [row[b.column] for row in values]
         for v, array in [(a, x), (b, y)]:
             decision = prepared.decisions[v.column]
             if decision.statistical_type == "ordinal":

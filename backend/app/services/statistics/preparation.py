@@ -1,5 +1,6 @@
 """Relectura acotada y decisiones locales a la ejecución; nunca escribe originales."""
 
+import itertools
 import re
 from dataclasses import dataclass
 
@@ -10,6 +11,8 @@ from app.services.statistics.catalog import CATALOG
 
 QUANTITATIVE = {"continuous", "discrete"}
 CATEGORICAL = {"nominal", "binary", "ordinal"}
+# Filas por lote entre el proceso lector y el de cálculo.
+READ_BATCH = 20_000
 COMPARISONS = {"student_t", "welch_t", "anova", "welch_anova"}
 INDEPENDENT_GROUPS = COMPARISONS | {"mann_whitney", "kruskal"}
 
@@ -280,7 +283,7 @@ def spaced(number):
     return f"{number:,}".replace(",", " ")
 
 
-def original_table(file, path, settings, needed):
+def original_table(file, path, settings, needed, emit):
     """Lee del derivado solo las columnas que la ejecución usa, con su perfil fresco.
 
     Se cargan las columnas del plan (incluidos filtros y estratos), las que el motor examina
@@ -330,7 +333,7 @@ def original_table(file, path, settings, needed):
         require(
             cells <= settings.max_execution_cells,
             f"La ejecución carga como máximo {spaced(settings.max_execution_cells)} celdas por archivo "
-            f"(filas × columnas usadas, MAX_EXECUTION_CELLS) y esta tabla requiere {spaced(cells)}. "
+            f"(filas × columnas usadas) y esta tabla requiere {spaced(cells)}. "
             "Reduce las variables del análisis o divide el archivo.",
         )
         for index in load:
@@ -348,12 +351,13 @@ def original_table(file, path, settings, needed):
         if loaded:
             # Igual que antes: XLSX se ejecuta con el texto de la fórmula, no con su valor guardado.
             values = read_values(con, path, meta, loaded, formulas=kind == "xlsx")
-            records = [dict(zip(names, row)) for row in values]
         else:
-            records = [{} for _ in range(rows)]
+            values = ([] for _ in range(rows))
+        while batch := list(itertools.islice(values, READ_BATCH)):
+            emit(names, batch)
     finally:
         con.close()
-    return {"row_count": rows, "column_count": len(headers), "columns": columns}, records
+    return {"row_count": rows, "column_count": len(headers), "columns": columns}
 
 
 def load_original(file, settings, needed):
@@ -368,7 +372,7 @@ def load_original(file, settings, needed):
     return profile, records, source
 
 
-def read_view(file, settings):
+def read_view(file, settings, emit):
     """Vista declarada en el plan: se materializa en el proceso lector, con sus columnas usadas."""
     from app.services.sheet_tables import source_sha256
     from app.services.table_views import ViewError, sheet_source, trace_of, view_table
@@ -379,13 +383,18 @@ def read_view(file, settings):
     except ViewError as exc:
         raise AnalysisError(str(exc)) from None
     size = len(source) if isinstance(source, bytes) else next(iter(source.values()))["bytes"]
-    return profile, records, {"sha256": source_sha256(source), "bytes": size, "view": trace_of(file)}
+    for start in range(0, len(records), READ_BATCH):
+        emit(None, records[start : start + READ_BATCH])
+    return profile, {"sha256": source_sha256(source), "bytes": size, "view": trace_of(file)}
 
 
-def read_original(file, settings, needed):
-    """En el proceso lector: desde el derivado o derivando antes (original en disco o en línea)."""
+def read_original(file, settings, needed, emit):
+    """(perfil, huella) en el proceso lector, desde el derivado o derivando antes el original.
+
+    Las filas se entregan por lotes con ``emit(columnas, filas)``: el lector nunca las acumula.
+    """
     if file["metadata"].get("view"):
-        return read_view(file, settings)
+        return read_view(file, settings, emit)
     if "table" in file:
         from app.services.derived import local_table
 
@@ -393,8 +402,8 @@ def read_original(file, settings, needed):
         sheet = file["metadata"].get("selected_sheet") if file["file_type"] == "xlsx" else "tabla"
         require(file["file_type"] != "xlsx" or sheet, "Selecciona la hoja antes de ejecutar.")
         with local_table(source, file["file_type"], sheet, settings) as path:
-            profile, records = original_table(file, path, settings, needed)
-        return profile, records, {"sha256": source["sha256"], "bytes": source["bytes"]}
+            profile = original_table(file, path, settings, needed, emit)
+        return profile, {"sha256": source["sha256"], "bytes": source["bytes"]}
     import base64
     import hashlib
 
@@ -411,10 +420,10 @@ def read_original(file, settings, needed):
         original.write_bytes(data)
         header_row = header_row_for(file["metadata"], sheet)
         table = derive_original(file["file_type"], original, settings, workdir, sheet, header_row)
-        profile, records = original_table(file, table["path"], settings, needed)
+        profile = original_table(file, table["path"], settings, needed, emit)
     finally:
         remove_tree(workdir)
-    return profile, records, {"sha256": hashlib.sha256(data).hexdigest(), "bytes": len(data)}
+    return profile, {"sha256": hashlib.sha256(data).hexdigest(), "bytes": len(data)}
 
 
 def load_originals(job, settings):
@@ -435,9 +444,10 @@ class Prepared:
     filtered_out: int
 
 
-def prepare(file, spec, settings, original):
+def prepare(file, spec, settings, original, *, last_use=False):
+    """Valores tipados y filtrados. Con ``last_use`` transforma las filas leídas en lugar de copiarlas."""
     profile, rows = original[0], original[1]
-    records = [row.copy() for row in rows]
+    records = rows if last_use else [row.copy() for row in rows]
     columns = {c["name"]: c for c in profile["columns"]}
     decisions = {d.variable.column: d for d in spec.decisions if d.variable.file_id == file["id"]}
     candidate_tokens = {v.strip().casefold() for v in settings.missing_value_markers.split(",") if v.strip()}

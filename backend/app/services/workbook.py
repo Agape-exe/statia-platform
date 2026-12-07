@@ -5,7 +5,6 @@ import zipfile
 from contextlib import suppress
 
 from fastapi import HTTPException
-from openpyxl import load_workbook
 
 # Aviso de la vista Datos; no se envía al proveedor (ver profiling.TYPE_DISCLAIMER).
 WORKBOOK_DISCLAIMER = (
@@ -17,12 +16,19 @@ LEGACY_WORKBOOK_DISCLAIMER = (
     "Los tipos son tentativos. Las hojas se examinan por separado; no se combinan ni se presupone correspondencia "
     "entre filas."
 )
-LIMIT_ERROR = re.compile(r"l[ií]mite|supera", re.IGNORECASE)
+LIMIT_ERROR = re.compile(r"l[ií]mite|supera|el máximo es", re.IGNORECASE)
 # Versión 2: lectura tolerante (`layout`) y rol de cada hoja. La 1 se amplía de forma efímera.
 WORKBOOK_PROFILE_VERSION = 2
 # openpyxl carga completa la tabla de cadenas compartidas: se acota su tamaño expandido.
 SHARED_STRINGS_LIMIT = 128 * 1024 * 1024
 FORMULA = re.compile(rb"<(?:[A-Za-z_][\w.-]*:)?f[\s>/]")
+
+
+def load_workbook(*args, **kwargs):
+    """openpyxl diferido: trae NumPy (~25 MiB) y solo lo necesita el proceso que lee el libro."""
+    from openpyxl import load_workbook as load
+
+    return load(*args, **kwargs)
 
 
 def validate_archive(path, settings):

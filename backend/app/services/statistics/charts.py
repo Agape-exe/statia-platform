@@ -49,6 +49,8 @@ class Charts:
             figure.clear()
 
     def histogram(self, values, label):
+        # Con listas, Matplotlib crea un objeto por valor (~35 MiB en 200 000 filas).
+        values = np.asarray(values, dtype=float)
         return self.make(
             f"Distribución de {label}",
             label,
@@ -75,6 +77,8 @@ class Charts:
         )
 
     def box(self, arrays, labels, label):
+        arrays = [np.asarray(values, dtype=float) for values in arrays]
+
         def draw(ax):
             artists = ax.boxplot(arrays, tick_labels=labels, showmeans=True)
             for i, label_name in enumerate(labels):

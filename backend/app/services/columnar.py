@@ -20,8 +20,6 @@ import json
 import tempfile
 from pathlib import Path
 
-import numpy as np
-
 # 2: hojas XLSX con lectura tolerante de encabezados (la 1 solo admitía la fila 1).
 SCHEMA_VERSION = 2
 MIME = "application/vnd.apache.parquet"
@@ -171,6 +169,9 @@ class TableWriter:
     def flush(self):
         if not self.buffer:
             return
+        # Diferido: solo quien escribe derivados paga los ~20 MiB de NumPy.
+        import numpy as np
+
         if self.typed:
             frame = {f"c{i}": np.array([row[i][0] for row in self.buffer], dtype=object) for i in range(self.width)}
         else:

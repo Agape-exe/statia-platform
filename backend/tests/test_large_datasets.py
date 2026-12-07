@@ -447,7 +447,7 @@ def test_used_cells_cap_replaces_whole_file_cap():
         decision["variable"] = variable
         decision["missing_markers"] = ["NA"]
     job["limits"] = {"max_execution_cells": 5000}
-    with pytest.raises(AnalysisError, match="MAX_EXECUTION_CELLS"):
+    with pytest.raises(AnalysisError, match="carga como máximo"):
         calculate(job)
     # Columnas usadas más participante y codigo (identificadores para la evidencia de unidades).
     job["limits"] = {"max_execution_cells": 12_000}
@@ -548,7 +548,7 @@ def test_interrupted_ingestion_is_shown_as_failed_and_retried(large_api):
 
 def test_api_process_never_loads_duckdb_nor_the_statistical_engine():
     # En Linux DuckDB retiene ~40-60 MiB por proceso y SciPy ~70: la API no debe cargarlos nunca.
-    code = "import sys, app.main; print({'duckdb', 'scipy', 'matplotlib'} & set(sys.modules))"
+    code = "import sys, app.main; print({'duckdb', 'numpy', 'scipy', 'matplotlib'} & set(sys.modules))"
     output = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, check=True)
     assert output.stdout.strip() == "set()"
 

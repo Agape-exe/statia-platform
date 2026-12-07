@@ -231,30 +231,6 @@ def descriptive(fid, sheet, column, outputs=None):
     }
 
 
-def test_global_profiles_are_independent_heterogeneous_and_open_book_once(tmp_path):
-    from app.services.profiling import inspect_path
-    from app.services.workbook import load_workbook
-
-    original = tmp_path / "arbitrario.xlsx"
-    original.write_bytes(heterogeneous())
-    # inspect_file trabaja en un proceso hijo: aquí se cuenta la apertura en el mismo proceso.
-    with patch("app.services.workbook.load_workbook", wraps=load_workbook) as opening:
-        meta, _ = inspect_path(original.name, original, "dataset", Settings(_env_file=None), workdir=tmp_path)
-    # Varias hojas de datos: el sistema elige la de más registros, sin preguntar.
-    assert opening.call_count == 1 and not meta["needs_sheet_selection"]
-    assert meta["selected_sheet"] == "Medición física" and meta["profile"]["row_count"] == 123
-    measure, economy, empty, notes = meta["sheet_profiles"]
-    assert measure["profile"]["row_count"] == 123 and measure["profile"]["column_count"] == 2
-    assert economy["profile"]["row_count"] == 3 and economy["profile"]["column_count"] == 3
-    assert economy["profile"]["columns"][0]["ambiguous_missing"] == {"NA": 1}
-    assert economy["profile"]["columns"][1]["inferred_type"] == "mixed"
-    assert empty["status"] == "unavailable" and empty["warnings"] and empty["role"] == "ilegible"
-    # Encabezado repetido: se nombra, pero la hoja de una fila de texto es auxiliar y no muestra avisos de lectura.
-    assert notes["status"] == "available" and notes["role"] == "auxiliar"
-    assert [c["name"] for c in notes["profile"]["columns"]] == ["título", "título (2)"]
-    assert notes["warnings"] == []
-
-
 @pytest.mark.parametrize("mode", ["general", "thesis"])
 def test_understanding_with_automatic_sheet_and_context_privacy(local, mode):
     client, store, provider = local
@@ -502,3 +478,28 @@ def test_named_statistics_do_not_turn_prepositions_into_products_or_allow_catego
         validate_plan(
             Plan.model_validate(descriptive(file["id"], "tabla", "region")), [file], {"project_type": "general"}
         )
+
+
+# Al final: deja DuckDB cargado en el proceso de pytest, que cuenta en la barrera de memoria conjunta.
+def test_global_profiles_are_independent_heterogeneous_and_open_book_once(tmp_path):
+    from app.services.profiling import inspect_path
+    from app.services.workbook import load_workbook
+
+    original = tmp_path / "arbitrario.xlsx"
+    original.write_bytes(heterogeneous())
+    # inspect_file trabaja en un proceso hijo: aquí se cuenta la apertura en el mismo proceso.
+    with patch("app.services.workbook.load_workbook", wraps=load_workbook) as opening:
+        meta, _ = inspect_path(original.name, original, "dataset", Settings(_env_file=None), workdir=tmp_path)
+    # Varias hojas de datos: el sistema elige la de más registros, sin preguntar.
+    assert opening.call_count == 1 and not meta["needs_sheet_selection"]
+    assert meta["selected_sheet"] == "Medición física" and meta["profile"]["row_count"] == 123
+    measure, economy, empty, notes = meta["sheet_profiles"]
+    assert measure["profile"]["row_count"] == 123 and measure["profile"]["column_count"] == 2
+    assert economy["profile"]["row_count"] == 3 and economy["profile"]["column_count"] == 3
+    assert economy["profile"]["columns"][0]["ambiguous_missing"] == {"NA": 1}
+    assert economy["profile"]["columns"][1]["inferred_type"] == "mixed"
+    assert empty["status"] == "unavailable" and empty["warnings"] and empty["role"] == "ilegible"
+    # Encabezado repetido: se nombra, pero la hoja de una fila de texto es auxiliar y no muestra avisos de lectura.
+    assert notes["status"] == "available" and notes["role"] == "auxiliar"
+    assert [c["name"] for c in notes["profile"]["columns"]] == ["título", "título (2)"]
+    assert notes["warnings"] == []
