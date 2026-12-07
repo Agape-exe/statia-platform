@@ -1,8 +1,9 @@
 """Capa columnar: equivalencia con el backend anterior y datasets mayores que los topes previos.
 
-La referencia es el backend archivado de develop antes de esta sesión (431dc7c): mismo
-perfil v2, mismos mensajes de error, misma preparación (huellas incluidas) y mismos
-resultados numéricos. Los datasets grandes se generan en el momento; nunca se versionan.
+La referencia es el backend archivado con el análisis de Excel sobre todas las hojas y sin capa
+columnar (5be71fe): mismo perfil v2, mismos roles, lectura de hojas y relaciones, mismos mensajes
+de error, misma preparación (huellas incluidas) y mismos resultados numéricos.
+Los datasets grandes se generan en el momento; nunca se versionan.
 """
 
 import asyncio
@@ -19,6 +20,7 @@ from datetime import datetime, timedelta
 from pathlib import Path
 
 import pytest
+import workbook_fixtures as wf
 from fastapi import HTTPException
 from fastapi.testclient import TestClient
 from openpyxl import Workbook
@@ -38,12 +40,13 @@ from app.core.auth import Identity, authenticated
 from app.core.config import Settings
 from app.main import create_app
 from app.services.columnar import new_workdir, remove_tree
+from app.services.derivation import size_error
 from app.services.derived import derive_original, opened_tables
 from app.services.profiling import inspect_file
 from app.services.statistics.engine import calculate
 from app.services.statistics.preparation import AnalysisError, load_original
 
-BASE = "431dc7c"
+BASE = "5be71fe"
 HELPER = Path(__file__).parent / "helpers" / "run_archived_backend.py"
 FIXTURES = Path(__file__).parent / "fixtures"
 
@@ -58,7 +61,7 @@ def run_backend(root, requests):
         [sys.executable, str(HELPER), str(root)],
         input=json.dumps(requests, ensure_ascii=True).encode("ascii"),
         capture_output=True,
-        timeout=600,
+        timeout=1200,  # Un proceso de ingesta por perfil y uno lector por tabla.
         check=False,
     )
     assert process.returncode == 0, process.stderr.decode("utf-8", "replace")[-3000:]
@@ -131,6 +134,50 @@ def literal_json():
     return ("[" + ",".join(patterns[i % 3] % i for i in range(45)) + "]").encode("utf-8")
 
 
+def unusual_workbook():
+    """Título, notas, totales, fórmulas, márgenes vacíos y hojas sin tabla, sin valores reales."""
+    book = Workbook()
+    report = book.active
+    report.title = "Informe"
+    report.append([None, "Reporte trimestral"])
+    report.append([])
+    report.append([None, "tienda", "monto", None, "monto", "doble"])
+    for i in range(12):
+        report.append([None, f"T{i % 3}", 10.5 + i, "x" if i % 2 else None, i, f"=C{i + 4}*2"])
+    report.append([None, "Total", 192.0])
+    report.append([None, "Fuente: registro interno"])
+    report.append([])
+    report["J30"] = "  "
+    long_cell = book.create_sheet("Celda larga")
+    long_cell.append(["Encuesta 2024"])
+    for row in (["a", "b"], ["x" * 2001, 1], ["y", 2], ["Total", 3]):
+        long_cell.append(row)
+    quote = book.create_sheet("Cita")
+    quote.append(["Texto suelto de una cita sin tabla de datos asociada"])
+    late = book.create_sheet("Fechas")
+    late.append(["Periodo", None, None])
+    late.append(["fecha", "activo", "valor"])
+    for i in range(8):
+        late.append([datetime(2024, 3, 1) + timedelta(days=i), bool(i % 2), None if i == 3 else i / 4])
+    late.append([None, None, None])
+    return wf.save(book)
+
+
+WORKBOOKS = {
+    name: getattr(wf, name)()
+    for name in (
+        "independent",
+        "stackable",
+        "relational",
+        "paired",
+        "sections_pre_post",
+        "with_dictionary",
+        "messy",
+        "low_match",
+        "many_to_many",
+        "single_sheet",
+    )
+}
 PROFILE_CASES = [
     ("titanic.csv", (FIXTURES / "titanic.csv").read_bytes(), None),
     ("penguins.csv", (FIXTURES / "penguins.csv").read_bytes(), None),
@@ -151,6 +198,15 @@ PROFILE_CASES = [
     ("anidado.json", b'[{"a":{"b":1}}]', None),
     ("objeto.json", b'{"a":1}', None),
     ("no_finito.json", b'[{"a":NaN}]', None),
+    ("raro.xlsx", unusual_workbook(), None),
+    ("raro.xlsx", unusual_workbook(), "Informe"),
+    *((f"{name}.xlsx", data, None) for name, data in WORKBOOKS.items()),
+]
+HEADER_CASES = [
+    ("messy.xlsx", WORKBOOKS["messy"], {"Ventas": 1}),
+    ("messy.xlsx", WORKBOOKS["messy"], {"Ventas": 2}),
+    ("messy.xlsx", WORKBOOKS["messy"], {"Ventas": 60}),
+    ("raro.xlsx", unusual_workbook(), {"Informe": 3, "Fechas": 1}),
 ]
 
 
@@ -167,10 +223,15 @@ def test_profiles_and_errors_match_previous_backend(previous_backend):
         }
         for name, data, sheet in PROFILE_CASES
     ]
+    requests += [
+        {"op": "profile", "name": name, "data": base64.b64encode(data).decode("ascii"), "header_rows": rows}
+        | {"limits": limits}
+        for name, data, rows in HEADER_CASES
+    ]
     before = run_backend(previous_backend, requests)
     after = run_backend(Path(__file__).resolve().parents[1], requests)
-    for (name, _, sheet), old, current in zip(PROFILE_CASES, before, after):
-        assert current == old, f"{name} / {sheet}"
+    for (name, _, variant), old, current in zip(PROFILE_CASES + HEADER_CASES, before, after):
+        assert current == old, f"{name} / {variant}"
     assert sum("value" in item for item in after) >= 9
 
 
@@ -280,6 +341,24 @@ def test_preparation_and_results_match_previous_backend(previous_backend):
         old["value"].pop("created_at", None)
         current["value"].pop("created_at", None)
         assert current == old, requests[index]["op"] + f" #{index % len(jobs)}"
+
+
+def test_sheets_relations_and_views_match_previous_backend(previous_backend):
+    """Evidencia entre hojas y cálculo sobre cada hoja y vista: idénticos a la lectura sin derivado."""
+    requests = [
+        {"op": "workbook", "name": f"{name}.xlsx", "data": base64.b64encode(data).decode("ascii")}
+        # Evidencia de todos los libros; cálculo en la última hoja de datos y las vistas de cinco.
+        | {"calculate": name in ("stackable", "relational", "paired", "messy", "raro")}
+        for name, data in [*WORKBOOKS.items(), ("raro", unusual_workbook())]
+    ]
+    before = run_backend(previous_backend, requests)
+    after = run_backend(Path(__file__).resolve().parents[1], requests)
+    kinds = set()
+    for request, old, current in zip(requests, before, after):
+        assert "value" in current, (request["name"], current)
+        assert current == old, request["name"]
+        kinds |= {run["kind"] for run in current["value"]["runs"] if run["output"].get("result")}
+    assert kinds == {"sheet", "stacked", "joined", "paired"}
 
 
 def large_csv(rows):
@@ -467,11 +546,11 @@ def test_interrupted_ingestion_is_shown_as_failed_and_retried(large_api):
     assert client.post(base + "/ingestion").status_code == 409
 
 
-def test_api_process_never_loads_duckdb():
-    # En Linux DuckDB retiene ~40-60 MiB por proceso: la API no debe cargarlo nunca.
-    code = "import sys, app.main; print('duckdb' in sys.modules)"
+def test_api_process_never_loads_duckdb_nor_the_statistical_engine():
+    # En Linux DuckDB retiene ~40-60 MiB por proceso y SciPy ~70: la API no debe cargarlos nunca.
+    code = "import sys, app.main; print({'duckdb', 'scipy', 'matplotlib'} & set(sys.modules))"
     output = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, check=True)
-    assert output.stdout.strip() == "False"
+    assert output.stdout.strip() == "set()"
 
 
 def test_historical_file_without_derived_pages_and_loads_columns(large_api, monkeypatch):
@@ -522,7 +601,51 @@ def test_historical_file_without_derived_pages_and_loads_columns(large_api, monk
     assert {"body_mass_g"} <= set(records[0]) and "island" not in records[0]
 
 
-def test_upload_above_limit_is_rejected_before_reading_with_plan_message():
+def test_header_correction_replaces_the_stored_parquet_outside_the_api_process(large_api, monkeypatch):
+    """Otra fila de encabezado es otra tabla: «Ver datos» y el cálculo nunca leen el Parquet anterior."""
+    import duckdb
+
+    client, store, _, app = large_api
+    path = new(client, store)
+    assert turn(client, path, action="instrument_no").status_code == 200
+
+    def forbidden(*args, **kwargs):
+        raise AssertionError("El proceso de la API no debe abrir DuckDB.")
+
+    def entries(metadata):
+        return {t["sheet"]: t for t in metadata["derived"]["tables"]}
+
+    with monkeypatch.context() as patch:
+        patch.setattr(duckdb, "connect", forbidden)
+        response = upload(client, path, "raro.xlsx", unusual_workbook())
+        assert response.status_code == 201, response.text
+        file = response.json()
+        base = f"/projects/{store.project_id}/files/{file['id']}"
+        before = entries(file["metadata"])
+        rows = client.get(base + "/rows", params={"sheet": "Fechas"}).json()
+        assert rows["columns"] == ["fecha", "activo", "valor"] and rows["total_rows"] == 8
+        corrected = client.put(base + "/sheets/Fechas/header", json={"header_row": 1})
+        assert corrected.status_code == 200, corrected.text
+        after = entries(corrected.json()["metadata"])
+        rows = client.get(base + "/rows", params={"sheet": "Fechas"}).json()
+    assert rows["columns"][0] == "Periodo" and rows["total_rows"] == 9
+    assert before["Fechas"]["path"] not in store.objects and after["Fechas"]["path"] in store.objects
+    assert after["Fechas"]["header_row"] == 1 and before["Informe"] == after["Informe"]
+    assert store.originals[file["storage_path"]] == store.objects[file["storage_path"]]
+
+    # Un derivado de otra lectura (por ejemplo, si no se pudo sustituir) se ignora: manda el original.
+    stale = copy.deepcopy(store.data["project_files"][0])
+    stale["metadata"]["header_overrides"] = {}
+
+    async def opened():
+        async with opened_tables(store, app.state.settings) as open_table:
+            return await open_table(stale, "Fechas"), await open_table(stale, "Informe")
+
+    ignored, valid = asyncio.run(opened())
+    assert "original" in ignored and "path" not in ignored and "path" in valid
+
+
+def test_upload_above_limit_is_rejected_before_reading_with_plain_message():
     settings = Settings(_env_file=None, max_file_bytes=4096)
     app = create_app(settings)
     store = MemoryStore()
@@ -533,9 +656,20 @@ def test_upload_above_limit_is_rejected_before_reading_with_plan_message():
         assert turn(client, path, action="instrument_no").status_code == 200
         response = upload(client, path, "pesado.csv", b"a,b\n" + b"1,2\n" * 2000)
         assert response.status_code == 413
-        assert "Supabase Storage Free admite como máximo 50 MB" in response.json()["detail"]
+        assert "el máximo es de 0.00390625 MB por archivo" in response.json()["detail"]
         assert not store.objects and not store.data["project_files"]
         assert attach_dataset(client, path)
+
+
+def test_default_limits_are_prudent_and_explained_in_plain_language():
+    settings = Settings(_env_file=None)
+    assert (settings.max_file_bytes, settings.max_rows) == (25 * 1024 * 1024, 200_000)
+    assert settings.max_execution_cells == 600_000 and settings.max_json_bytes == 10 * 1024 * 1024
+    assert "el máximo es de 25 MB por archivo" in size_error(settings).detail
+    table = b"a\n" + b"1\n" * 200_000
+    assert inspect_file("justo.csv", table, "dataset", settings)["profile"]["row_count"] == 200_000
+    with pytest.raises(HTTPException, match="el máximo es de 200 000 filas por tabla"):
+        inspect_file("excede.csv", table + b"1\n", "dataset", settings)
 
 
 def test_ephemeral_derivation_never_modifies_the_original(tmp_path):
