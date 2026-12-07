@@ -219,6 +219,13 @@ export interface ProjectFile {
   file_type: string
   file_role: 'dataset' | 'instrument'
   file_size: number
+  /** Solo en el listado de archivos: tamaño de la tabla o de la hoja principal. */
+  summary?: {
+    sheets: number
+    sheet: string | null
+    rows: number | null
+    columns: number | null
+  }
   metadata: {
     sheets: string[]
     selected_sheet?: string | null

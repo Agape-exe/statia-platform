@@ -265,17 +265,40 @@ async def decide(project_id: UUID, conversation_id: UUID, proposal_id: UUID, bod
     return {'status': body.status, 'warnings': descriptive_warnings(plan) if body.status == 'accepted' else []}
 
 
+# Solo los datos del resumen plegado de Datos: el perfil completo no se lee al listar.
+SUMMARY_SELECT = ('sheets:metadata->sheets,selected_sheet:metadata->selected_sheet,rows:metadata->profile->row_count,'
+                  'columns:metadata->profile->column_count,empty:metadata->layout->empty_unnamed_columns')
+
+
+def listed_summary(file, metadata):
+    if metadata is None:
+        values = {key: file.pop(key, None) for key in ('sheets', 'selected_sheet', 'rows', 'columns', 'empty')}
+    else:
+        profile = metadata.get('profile') or {}
+        values = {'sheets': metadata.get('sheets'), 'selected_sheet': metadata.get('selected_sheet'),
+                  'rows': profile.get('row_count'), 'columns': profile.get('column_count'),
+                  'empty': (metadata.get('layout') or {}).get('empty_unnamed_columns')}
+    if file['file_role'] != 'dataset' or (values['rows'] is None and not values['sheets']):
+        return None
+    columns = values['columns']
+    return {'sheets': len(values['sheets'] or []) if file['file_type'] == 'xlsx' else 0, 'sheet': values['selected_sheet'],
+            'rows': values['rows'], 'columns': None if columns is None else columns - len(values['empty'] or [])}
+
+
 @router.get('/files', summary='Listar archivos disponibles para reutilización')
 async def list_files(project_id: UUID, user: CurrentUser, request: Request):
     await project_for(user, project_id)
     files = await user.store.rows('project_files', {'project_id': str(project_id)}, order='created_at.desc',
-                                 select='id,original_name,file_type,file_role,file_size,created_at,ingestion:metadata->ingestion')
+                                 select='id,original_name,file_type,file_role,file_size,created_at,ingestion:metadata->ingestion,' + SUMMARY_SELECT)
     registry = request.app.state.ingestions
     listed = []
     for file in files:
-        stored = file.pop('ingestion') if 'ingestion' in file else (file.pop('metadata', None) or {}).get('ingestion')
+        metadata = None if 'ingestion' in file else file.pop('metadata', None) or {}
+        stored = file.pop('ingestion') if metadata is None else metadata.get('ingestion')
+        summary = listed_summary(file, metadata)
         state = effective({'id': file['id'], 'metadata': {'ingestion': stored}}, registry)
-        listed.append({**file, 'metadata': {'sheets': [], **({'ingestion': state} if state else {})}})
+        listed.append({**file, 'metadata': {'sheets': [], **({'ingestion': state} if state else {})},
+                       **({'summary': summary} if summary else {})})
     return listed
 
 

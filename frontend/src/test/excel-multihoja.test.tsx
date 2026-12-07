@@ -53,6 +53,9 @@ const file: ProjectFile = {
 }
 
 const viewData = async () => {
+  await userEvent.click(
+    await screen.findByRole('button', { name: 'libro.xlsx' }),
+  )
   const button = await screen.findByRole('button', { name: 'Ver datos' })
   await waitFor(() => expect(button).toBeEnabled())
   return button
@@ -82,6 +85,7 @@ beforeEach(() => {
       const other = sheet === 'Economía 日本'
       return {
         sheet: sheet || 'Medición física',
+        unsaved_formulas: [[0, 0]],
         offset,
         limit: 50,
         columns: other ? ['categoría', 'valor'] : ['presión kPa'],
@@ -105,6 +109,7 @@ it('cambia solo la hoja visual, reinicia paginación y consulta su perfil sin mo
   render(<ProjectData projectId="privado" />)
   await user.click(await viewData())
   await screen.findByText(/Filas 1–50 de 123/)
+  expect(screen.getAllByText('Fórmula sin valor guardado')).toHaveLength(1)
   const selector = screen.getByRole('combobox', {
     name: /Hoja visible de libro.xlsx/,
   })

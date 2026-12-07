@@ -33,6 +33,7 @@ const exploration: Exploration = {
     rows: 40,
     columns: 32,
     cells: 1280,
+    omitted_columns: 1,
     missing: 4,
     duplicate_rows: 3,
     constant_columns: ['fijo'],
@@ -84,13 +85,58 @@ beforeEach(() => {
   vi.mocked(chatService.exploration).mockResolvedValue(exploration)
 })
 
-it('al abrir Datos muestra la exploración y permite filtrar columnas', async () => {
+const open = async (name = 'datos.csv') =>
+  userEvent.click(await screen.findByRole('button', { name }))
+
+it('cada dataset empieza cerrado, se abre con teclado y se busca por nombre', async () => {
+  const user = userEvent.setup()
+  vi.mocked(chatService.files).mockResolvedValue([
+    { ...file, summary: { sheets: 0, sheet: 'tabla', rows: 40, columns: 32 } },
+    {
+      ...file,
+      id: 'libro',
+      original_name: 'Medición.xlsx',
+      file_type: 'xlsx',
+      summary: { sheets: 3, sheet: 'Pre', rows: 1, columns: 5 },
+    },
+  ])
+  render(<ProjectData projectId="p" />)
+  const toggle = await screen.findByRole('button', { name: 'datos.csv' })
+  expect(toggle).toHaveAttribute('aria-expanded', 'false')
+  expect(
+    screen.getByText(/CSV · 0.5 KB · 40 filas y 32 columnas/),
+  ).toBeVisible()
+  expect(screen.getByText(/3 hojas · «Pre»: 1 fila y 5 columnas/)).toBeVisible()
+  expect(chatService.exploration).not.toHaveBeenCalled()
+  toggle.focus()
+  await user.keyboard('{Enter}')
+  const view = await screen.findByRole('region', { name: /Exploración de/ })
+  expect(view).toBeVisible()
+  await user.keyboard(' ')
+  expect(toggle).toHaveAttribute('aria-expanded', 'false')
+  expect(view).not.toBeVisible()
+  await user.keyboard(' ')
+  expect(view).toBeVisible()
+  expect(chatService.exploration).toHaveBeenCalledTimes(1)
+  const search = screen.getByRole('searchbox', { name: /Buscar archivo/ })
+  await user.type(search, 'medicion')
+  expect(screen.getAllByRole('article')).toHaveLength(1)
+  expect(screen.getByRole('button', { name: 'Medición.xlsx' })).toBeVisible()
+  await user.type(search, 'zzz')
+  expect(screen.getByText('Ningún archivo coincide.')).toBeVisible()
+})
+
+it('al abrir un dataset muestra la exploración y permite filtrar columnas', async () => {
   const user = userEvent.setup()
   render(<ProjectData projectId="p" />)
+  await open()
   const view = await screen.findByRole('region', {
     name: 'Exploración de datos.csv',
   })
   expect(within(view).getByText('4 (0,3 %)')).toBeInTheDocument()
+  expect(
+    within(view).getByText('Se omitió 1 columna vacía sin título.'),
+  ).toBeInTheDocument()
   const age = within(view).getByRole('heading', { name: 'edad' }).closest('li')!
   expect(within(age).getByText('4 (10 %)')).toBeInTheDocument()
   expect(within(age).getByText('33,46')).toBeInTheDocument()
@@ -101,9 +147,10 @@ it('al abrir Datos muestra la exploración y permite filtrar columnas', async ()
   expect(within(view).getAllByRole('heading')).toHaveLength(24)
   await user.click(screen.getByRole('button', { name: 'Mostrar más columnas' }))
   expect(within(view).getAllByRole('heading')).toHaveLength(32)
-  await user.type(screen.getByRole('searchbox'), 'SED')
+  const columns = screen.getByRole('searchbox', { name: 'Buscar columna' })
+  await user.type(columns, 'SED')
   expect(within(view).getAllByRole('heading')).toHaveLength(1)
-  await user.clear(screen.getByRole('searchbox'))
+  await user.clear(columns)
   await user.selectOptions(screen.getByRole('combobox'), 'numérica')
   expect(screen.getByText('1 de 32 columnas')).toBeInTheDocument()
 })
@@ -113,6 +160,7 @@ it('informa el fallo, permite reintentar y distingue una tabla vacía', async ()
     .mockRejectedValueOnce(new Error('Sin memoria'))
     .mockResolvedValueOnce({ sheet: null, sheets: [], table: null })
   render(<ProjectData projectId="p" />)
+  await open()
   expect(await screen.findByRole('alert')).toHaveTextContent('Sin memoria')
   await userEvent.click(
     screen.getByRole('button', { name: 'Reintentar exploración' }),
@@ -137,6 +185,7 @@ it('un procesamiento fallido se reintenta y después se explora', async () => {
   ])
   vi.mocked(chatService.retryIngestion).mockResolvedValue(file)
   render(<ProjectData projectId="p" />)
+  await open()
   expect(await screen.findByRole('alert')).toHaveTextContent('Se interrumpió')
   expect(chatService.exploration).not.toHaveBeenCalled()
   await userEvent.click(

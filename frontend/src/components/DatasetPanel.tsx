@@ -1,7 +1,8 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useId, useState } from 'react'
 import { chatService } from '../services/chat'
 import type { Ingestion, ProjectFile } from '../types/chat'
 import type { Exploration, ExploredSheet } from '../types/exploration'
+import { formatNumber } from '../lib/exploration-format'
 import {
   hasFailed,
   ingestionLabel,
@@ -27,16 +28,41 @@ const groups: [ExploredSheet['role'], string][] = [
   ['ilegible', 'Hojas ilegibles'],
 ]
 
-/** Dataset de la vista Datos: estado, exploración general, registros y descarga. */
+const count = (value: number, one: string, many: string) =>
+  `${formatNumber(value)} ${value === 1 ? one : many}`
+
+function sizeSummary({ summary }: ProjectFile) {
+  if (!summary) return ''
+  const { sheets, sheet, rows, columns } = summary
+  const size =
+    rows === null || columns === null
+      ? ''
+      : `${count(rows, 'fila', 'filas')} y ${count(columns, 'columna', 'columnas')}`
+  if (!sheets) return size
+  const book = count(sheets, 'hoja', 'hojas')
+  if (!size) return book
+  // Con varias hojas, el tamaño es el de la principal: no se suman tablas distintas.
+  return `${book} · ${sheets > 1 && sheet ? `«${sheet}»: ` : ''}${size}`
+}
+
+/** Dataset plegable de la vista Datos: estado, exploración general, registros y descarga. */
 export function DatasetPanel({
   projectId,
   file,
   details,
+  hidden,
+  onReady,
 }: {
   projectId: string
   file: ProjectFile
   details: string
+  hidden: boolean
+  onReady: () => void
 }) {
+  const contentId = useId()
+  const [open, setOpen] = useState(false)
+  // La exploración se pide al abrir por primera vez y se conserva al cerrar.
+  const [requested, setRequested] = useState(false)
   const [ingestion, setIngestion] = useState<Ingestion | undefined>(
     file.metadata.ingestion,
   )
@@ -64,6 +90,7 @@ export function DatasetPanel({
         if (!active) return
         setActionError('')
         setIngestion(state)
+        if (state.status === 'listo') onReady()
       } catch (caught) {
         if (!active) return
         setActionError(
@@ -77,10 +104,10 @@ export function DatasetPanel({
       active = false
       clearTimeout(timer)
     }
-  }, [processing, projectId, file.id])
+  }, [processing, projectId, file.id, onReady])
 
   useEffect(() => {
-    if (!ready) return
+    if (!ready || !requested) return
     let active = true
     const load = async () => {
       if (!active) return
@@ -101,7 +128,7 @@ export function DatasetPanel({
     return () => {
       active = false
     }
-  }, [ready, projectId, file.id, sheet, attempt])
+  }, [ready, requested, projectId, file.id, sheet, attempt])
 
   function reload(next = sheet) {
     setLoading(true)
@@ -123,13 +150,29 @@ export function DatasetPanel({
   }
   const visible = sheet ?? result?.sheet ?? undefined
   const excel = file.file_type === 'xlsx'
+  const size = ready ? sizeSummary(file) : ''
   return (
-    <article className="flow-card">
-      <h2>{file.original_name}</h2>
-      <p>
-        {details}
-        {!ready && ingestion && <> · {ingestionLabel(ingestion)}</>}
-      </p>
+    <article className="flow-card" hidden={hidden}>
+      <div className="dataset-header">
+        <h2>
+          <button
+            type="button"
+            aria-expanded={open}
+            aria-controls={contentId}
+            onClick={() => {
+              setOpen(!open)
+              setRequested(true)
+            }}
+          >
+            {file.original_name}
+          </button>
+        </h2>
+        <p>
+          {details}
+          {size && <> · {size}</>}
+          {!ready && ingestion && <> · {ingestionLabel(ingestion)}</>}
+        </p>
+      </div>
       {processing && ingestion && (
         <progress
           max={1}
@@ -139,98 +182,106 @@ export function DatasetPanel({
           {percent(ingestion.progress)}
         </progress>
       )}
-      {failed && ingestion?.error && <Alert>{ingestion.error}</Alert>}
-      {actionError && <Alert>{actionError}</Alert>}
-      {ingestion?.warning && <p className="muted">{ingestion.warning}</p>}
-      <div className="chat-actions">
-        {failed && ingestion?.retryable && (
-          <button
-            className="btn secondary"
-            disabled={busy}
-            onClick={() =>
-              void perform(async () => {
-                const updated = await chatService.retryIngestion(
-                  projectId,
-                  file.id,
-                )
-                setIngestion(updated.metadata.ingestion)
-              }, 'No se pudo reintentar el procesamiento.')
-            }
-          >
-            Reintentar procesamiento
-          </button>
+      <div id={contentId} hidden={!open}>
+        {requested && (
+          <>
+            {failed && ingestion?.error && <Alert>{ingestion.error}</Alert>}
+            {actionError && <Alert>{actionError}</Alert>}
+            {ingestion?.warning && <p className="muted">{ingestion.warning}</p>}
+            <div className="chat-actions">
+              {failed && ingestion?.retryable && (
+                <button
+                  className="btn secondary"
+                  disabled={busy}
+                  onClick={() =>
+                    void perform(async () => {
+                      const updated = await chatService.retryIngestion(
+                        projectId,
+                        file.id,
+                      )
+                      setIngestion(updated.metadata.ingestion)
+                    }, 'No se pudo reintentar el procesamiento.')
+                  }
+                >
+                  Reintentar procesamiento
+                </button>
+              )}
+              <button
+                className="btn secondary"
+                disabled={!ready || (excel && loading && !visible)}
+                aria-expanded={showRows}
+                onClick={() => setShowRows((value) => !value)}
+              >
+                {showRows ? 'Ocultar datos' : 'Ver datos'}
+              </button>
+              <button
+                className="btn secondary"
+                disabled={busy}
+                onClick={() =>
+                  void perform(
+                    () => chatService.download(projectId, file),
+                    'No se pudo descargar el original.',
+                  )
+                }
+              >
+                Descargar original
+              </button>
+            </div>
+            {sheets.length > 0 && (
+              <label className="exploration-sheet">
+                Hoja visible de {file.original_name}
+                <select
+                  value={visible ?? ''}
+                  onChange={(event) => reload(event.target.value)}
+                >
+                  {!visible && <option value="">Sin hojas legibles</option>}
+                  {groups.map(([role, label]) => {
+                    const items = sheets.filter((item) => item.role === role)
+                    return items.length ? (
+                      <optgroup key={role} label={label}>
+                        {items.map((item) => (
+                          <option key={item.sheet}>{item.sheet}</option>
+                        ))}
+                      </optgroup>
+                    ) : null
+                  })}
+                </select>
+              </label>
+            )}
+            {showRows && ready && (
+              <DatasetRows
+                key={`registros:${visible ?? ''}`}
+                projectId={projectId}
+                file={file}
+                sheet={excel ? visible : undefined}
+              />
+            )}
+            {ready &&
+              (loading ? (
+                <Loading />
+              ) : error ? (
+                <Alert>
+                  {error}{' '}
+                  <button onClick={() => reload()}>
+                    Reintentar exploración
+                  </button>
+                </Alert>
+              ) : result?.table?.rows ? (
+                <ExplorationView
+                  key={`exploracion:${visible ?? ''}`}
+                  table={result.table}
+                  label={
+                    excel && visible
+                      ? `${file.original_name}, hoja ${visible}`
+                      : file.original_name
+                  }
+                />
+              ) : (
+                <p>Sin datos para explorar.</p>
+              ))}
+          </>
         )}
-        <button
-          className="btn secondary"
-          disabled={!ready || (excel && loading && !visible)}
-          aria-expanded={showRows}
-          onClick={() => setShowRows((value) => !value)}
-        >
-          {showRows ? 'Ocultar datos' : 'Ver datos'}
-        </button>
-        <button
-          className="btn secondary"
-          disabled={busy}
-          onClick={() =>
-            void perform(
-              () => chatService.download(projectId, file),
-              'No se pudo descargar el original.',
-            )
-          }
-        >
-          Descargar original
-        </button>
       </div>
-      {sheets.length > 0 && (
-        <label className="exploration-sheet">
-          Hoja visible de {file.original_name}
-          <select
-            value={visible ?? ''}
-            onChange={(event) => reload(event.target.value)}
-          >
-            {!visible && <option value="">Sin hojas legibles</option>}
-            {groups.map(([role, label]) => {
-              const items = sheets.filter((item) => item.role === role)
-              return items.length ? (
-                <optgroup key={role} label={label}>
-                  {items.map((item) => (
-                    <option key={item.sheet}>{item.sheet}</option>
-                  ))}
-                </optgroup>
-              ) : null
-            })}
-          </select>
-        </label>
-      )}
-      {showRows && ready && (
-        <DatasetRows
-          key={`registros:${visible ?? ''}`}
-          projectId={projectId}
-          file={file}
-          sheet={excel ? visible : undefined}
-        />
-      )}
-      {ready &&
-        (loading ? (
-          <Loading />
-        ) : error ? (
-          <Alert>
-            {error}{' '}
-            <button onClick={() => reload()}>Reintentar exploración</button>
-          </Alert>
-        ) : result?.table?.rows ? (
-          <ExplorationView
-            key={`exploracion:${visible ?? ''}`}
-            table={result.table}
-            label={
-              excel && visible
-                ? `${file.original_name}, hoja ${visible}`
-                : file.original_name
-            }
-          />
-        ) : (
-          <p>Sin datos para explorar.</p>
-        ))}
     </article>
   )
 }

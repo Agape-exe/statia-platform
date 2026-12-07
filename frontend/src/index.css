@@ -2619,6 +2619,40 @@ input[type='radio'] {
 }
 
 /* Exploración general de la vista Datos: cifras y distribuciones sin librerías de gráficos. */
+.dataset-header {
+  position: relative;
+}
+.dataset-header h2,
+.dataset-header p {
+  margin: 0;
+}
+.dataset-header button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+.dataset-header button::before {
+  content: '▸' / '';
+  display: inline-block;
+  width: 1.2em;
+}
+.dataset-header button[aria-expanded='true']::before {
+  content: '▾' / '';
+}
+.dataset-header button::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+.exploration-note {
+  margin: 10px 0 0;
+  font-size: 12px;
+}
 .exploration {
   margin-top: 16px;
 }
@@ -2645,11 +2679,13 @@ input[type='radio'] {
   gap: 12px;
   margin: 18px 0 12px;
 }
-.exploration-filters label {
+.exploration-filters label,
+.file-search {
   display: grid;
   gap: 4px;
 }
 .exploration-filters input,
+.file-search input,
 .exploration-filters select,
 .exploration-sheet select {
   max-width: 100%;

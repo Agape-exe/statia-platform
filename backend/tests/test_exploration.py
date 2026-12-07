@@ -204,6 +204,17 @@ def test_empty_unnamed_columns_are_omitted_and_formulas_show_saved_values(local,
     assert store.data == snapshot and original in store.objects.values()
 
 
+def test_file_list_summarizes_size_without_the_profile(local):
+    client, store, _ = local
+    path = new(client, store)
+    upload(client, path, "datos.csv", CSV)
+    upload(client, path, "notas.xlsx", workbook_with_saved_formulas())
+    listed = {f["original_name"]: f for f in client.get(f"/projects/{store.project_id}/files").json()}
+    assert listed["datos.csv"]["summary"] == {"sheets": 0, "sheet": "tabla", "rows": 6, "columns": 6}
+    assert listed["notas.xlsx"]["summary"]["rows"] == 30
+    assert all("profile" not in f["metadata"] for f in listed.values())
+
+
 def test_processing_dataset_and_instrument_are_rejected(local):
     client, store, _ = local
     file = upload(client, new(client, store), "datos.csv", CSV)

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { chatService } from '../services/chat'
 import type { ProjectFile } from '../types/chat'
 import { DatasetCard } from './DatasetCard'
@@ -11,11 +11,16 @@ function fileSize(bytes: number) {
     : `${(bytes / 1024).toFixed(1)} KB`
 }
 
+/** Sin tildes ni mayúsculas; también iguala nombres Unicode compuestos y descompuestos. */
+const searchable = (text: string) =>
+  text.normalize('NFD').replace(/\p{M}/gu, '').toLocaleLowerCase('es')
+
 export function ProjectData({ projectId }: { projectId: string }) {
   const [files, setFiles] = useState<ProjectFile[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [retry, setRetry] = useState(0)
+  const [search, setSearch] = useState('')
   const [busy, setBusy] = useState<string | null>(null)
   const [opened, setOpened] = useState<string | null>(null)
   const [loaded, setLoaded] = useState<Set<string>>(new Set())
@@ -45,6 +50,22 @@ export function ProjectData({ projectId }: { projectId: string }) {
       active = false
     }
   }, [projectId, retry])
+
+  // Un dataset recién procesado ya tiene filas y columnas que resumir.
+  const refreshSummaries = useCallback(() => {
+    chatService
+      .files(projectId)
+      .then((items) => {
+        const summaries = new Map(items.map((file) => [file.id, file.summary]))
+        setFiles((current) =>
+          current.map((file) => ({
+            ...file,
+            summary: summaries.get(file.id) ?? file.summary,
+          })),
+        )
+      })
+      .catch(() => undefined) // El resumen es opcional: «Actualizar archivos» lo recupera.
+  }, [projectId])
 
   async function inspect(file: ProjectFile) {
     if (opened === file.id) {
@@ -90,6 +111,9 @@ export function ProjectData({ projectId }: { projectId: string }) {
     }
   }
   if (loading) return <Loading />
+  const query = searchable(search.trim())
+  const matches = (file: ProjectFile) =>
+    searchable(file.original_name).includes(query)
   return (
     <section aria-label="Archivos del proyecto" className="project-data">
       {error && <Alert>{error}</Alert>}
@@ -109,6 +133,19 @@ export function ProjectData({ projectId }: { projectId: string }) {
           asistente.
         </p>
       )}
+      {files.length > 0 && (
+        <label className="file-search">
+          Buscar archivo por nombre
+          <input
+            type="search"
+            value={search}
+            onChange={(event) => setSearch(event.target.value)}
+          />
+        </label>
+      )}
+      {files.length > 0 && !files.some(matches) && (
+        <p role="status">Ningún archivo coincide.</p>
+      )}
       {files.map((file) =>
         file.file_role === 'dataset' ? (
           <DatasetPanel
@@ -116,9 +153,11 @@ export function ProjectData({ projectId }: { projectId: string }) {
             projectId={projectId}
             file={file}
             details={`Dataset · ${file.file_type.toUpperCase()} · ${fileSize(file.file_size)}`}
+            hidden={!matches(file)}
+            onReady={refreshSummaries}
           />
         ) : (
-          <article className="flow-card" key={file.id}>
+          <article className="flow-card" key={file.id} hidden={!matches(file)}>
             <h2>{file.original_name}</h2>
             <p>
               Instrumento · {file.file_type.toUpperCase()} ·{' '}

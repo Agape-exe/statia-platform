@@ -38,12 +38,14 @@ ejecución reproducen exactamente las lecturas anteriores (`str.strip()`, «007�
   sobre el derivado en un proceso hijo, mismo contrato `FileRows`; lecturas por lotes de
   columnas. Arrancar el hijo añade ~1-2 s por página.
 - **Exploración de Datos** (`GET /files/{id}/exploration` → `services/exploration_worker.py` →
-  `services/exploration.py`): al abrir Datos, cada dataset muestra sus cifras generales y por
+  `services/exploration.py`): al abrir un dataset en Datos se muestran sus cifras generales y por
   columna, sobre todos los registros y sin proveedor de IA. Parte del perfil v2 guardado, que no
   cambia, y añade desviación estándar, cuartiles sin redondear e histogramas en un proceso hijo
   acotado. Los históricos se derivan del original; un perfil anterior a v2 se recalcula sin
   guardarlo. El resultado se conserva en disco efímero (`statia-exploraciones`, 200 tablas) y solo
-  se lee después de comprobar el acceso al archivo con RLS.
+  se lee después de comprobar el acceso al archivo con RLS. Exploración y «Ver datos» omiten las
+  columnas de `layout.empty_unnamed_columns` (salvo si contienen fórmulas sin valor guardado); el
+  perfil y el original las conservan.
 - **Ejecución** (`execution_preparation.originals_for` → `statistics/reader.py` →
   `statistics/preparation.py`): el subproceso recibe la ruta local del derivado (descargado y verificado por SHA-256, con
   caché LRU `DERIVED_CACHE_MB`) y carga solo las columnas del plan, de la especificación,
@@ -395,7 +397,8 @@ propiedad/proyecto y usa REST/Storage con JWT y clave publicable. Contrato `File
 el navegador pide 50, únicamente al abrir «Ver datos» o cambiar de página. Relee el
 objeto original por página; no hay índice persistente, caché nueva ni migración.
 CSV conserva texto, espacios, ceros y marcadores; JSON conserva números sin pérdida
-de precisión; XLSX utiliza la hoja seleccionada, fórmulas literales y fechas ISO.
+de precisión; XLSX utiliza la hoja seleccionada, el valor guardado de las
+fórmulas (sin calcularlas; `unsaved_formulas` señala las que no lo tienen) y fechas ISO.
 No modifica archivos ni perfiles y no envía registros a IA. PDF sigue en metadatos.
 
 `interpretation_guards.py` cubre patrones observados de asimetría no acreditada,
