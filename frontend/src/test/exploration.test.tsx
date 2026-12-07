@@ -91,13 +91,16 @@ const open = async (name = 'datos.csv') =>
 it('cada dataset empieza cerrado, se abre con teclado y se busca por nombre', async () => {
   const user = userEvent.setup()
   vi.mocked(chatService.files).mockResolvedValue([
-    { ...file, summary: { sheets: 0, sheet: 'tabla', rows: 40, columns: 32 } },
+    {
+      ...file,
+      summary: { data_sheets: null, total_sheets: null, rows: 40, columns: 32 },
+    },
     {
       ...file,
       id: 'libro',
       original_name: 'Medición.xlsx',
       file_type: 'xlsx',
-      summary: { sheets: 3, sheet: 'Pre', rows: 1, columns: 5 },
+      summary: { data_sheets: 4, total_sheets: 5, rows: null, columns: null },
     },
   ])
   render(<ProjectData projectId="p" />)
@@ -106,7 +109,7 @@ it('cada dataset empieza cerrado, se abre con teclado y se busca por nombre', as
   expect(
     screen.getByText(/CSV · 0.5 KB · 40 filas y 32 columnas/),
   ).toBeVisible()
-  expect(screen.getByText(/3 hojas · «Pre»: 1 fila y 5 columnas/)).toBeVisible()
+  expect(screen.getByText(/XLSX · 0.5 KB · 4 hojas$/)).toBeVisible()
   expect(chatService.exploration).not.toHaveBeenCalled()
   toggle.focus()
   await user.keyboard('{Enter}')

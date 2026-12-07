@@ -219,10 +219,11 @@ export interface ProjectFile {
   file_type: string
   file_role: 'dataset' | 'instrument'
   file_size: number
-  /** Solo en el listado de archivos: tamaño de la tabla o de la hoja principal. */
+  /** Solo en el listado: filas y columnas únicamente si hay una sola tabla de datos. */
   summary?: {
-    sheets: number
-    sheet: string | null
+    /** Nulo en CSV/JSON y en libros históricos cuyas hojas no tienen rol guardado. */
+    data_sheets: number | null
+    total_sheets: number | null
     rows: number | null
     columns: number | null
   }

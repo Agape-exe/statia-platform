@@ -266,23 +266,37 @@ async def decide(project_id: UUID, conversation_id: UUID, proposal_id: UUID, bod
 
 
 # Solo los datos del resumen plegado de Datos: el perfil completo no se lee al listar.
+MAX_SHEETS = 30  # Límite de hojas por libro en la ingesta.
 SUMMARY_SELECT = ('sheets:metadata->sheets,selected_sheet:metadata->selected_sheet,rows:metadata->profile->row_count,'
-                  'columns:metadata->profile->column_count,empty:metadata->layout->empty_unnamed_columns')
+                  'columns:metadata->profile->column_count,empty:metadata->layout->empty_unnamed_columns,'
+                  + ','.join(f'role_{i}:metadata->sheet_profiles->{i}->role' for i in range(MAX_SHEETS)))
 
 
 def listed_summary(file, metadata):
+    """Hojas de datos del libro; filas y columnas solo si hay una única tabla. Ninguna hoja se destaca."""
     if metadata is None:
         values = {key: file.pop(key, None) for key in ('sheets', 'selected_sheet', 'rows', 'columns', 'empty')}
+        roles = [file.pop(f'role_{i}', None) for i in range(MAX_SHEETS)]
     else:
         profile = metadata.get('profile') or {}
         values = {'sheets': metadata.get('sheets'), 'selected_sheet': metadata.get('selected_sheet'),
                   'rows': profile.get('row_count'), 'columns': profile.get('column_count'),
                   'empty': (metadata.get('layout') or {}).get('empty_unnamed_columns')}
-    if file['file_role'] != 'dataset' or (values['rows'] is None and not values['sheets']):
+        roles = [entry.get('role') for entry in metadata.get('sheet_profiles') or []]
+    names = values['sheets'] or []
+    if file['file_role'] != 'dataset' or (values['rows'] is None and not names):
         return None
-    columns = values['columns']
-    return {'sheets': len(values['sheets'] or []) if file['file_type'] == 'xlsx' else 0, 'sheet': values['selected_sheet'],
-            'rows': values['rows'], 'columns': None if columns is None else columns - len(values['empty'] or [])}
+    data_sheets, single = None, True
+    if file['file_type'] == 'xlsx':
+        if any(roles):
+            data = [name for name, role in zip(names, roles) if role == 'datos']
+            data_sheets, single = len(data), data == [values['selected_sheet']]
+        else:
+            single = len(names) == 1  # Libro histórico: sus hojas aún no tienen rol guardado.
+    known = single and values['rows'] is not None and values['columns'] is not None
+    return {'data_sheets': data_sheets, 'total_sheets': len(names) if file['file_type'] == 'xlsx' else None,
+            'rows': values['rows'] if known else None,
+            'columns': values['columns'] - len(values['empty'] or []) if known else None}
 
 
 @router.get('/files', summary='Listar archivos disponibles para reutilización')

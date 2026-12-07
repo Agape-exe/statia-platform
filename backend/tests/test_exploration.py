@@ -148,7 +148,7 @@ def workbook_with_saved_formulas():
     """Título, columnas vacías con y sin nombre, y fórmulas con y sin valor guardado."""
     book = Workbook()
     sheet = book.active
-    sheet.title = "Notas"
+    sheet.title = "Medidas"
     sheet.append(["Registro de notas"])
     sheet.append(["inicio", "fin", '=UPPER("cambio")', "vacía con título", None, None, "media"])
     for i in range(1, 31):
@@ -209,9 +209,24 @@ def test_file_list_summarizes_size_without_the_profile(local):
     path = new(client, store)
     upload(client, path, "datos.csv", CSV)
     upload(client, path, "notas.xlsx", workbook_with_saved_formulas())
+    book = Workbook()
+    for name in ("Pre", "Post"):
+        sheet = book.create_sheet(name)
+        sheet.append(["puntos", "sede"])
+        for i in range(30):
+            sheet.append([i + 0.5, "Norte" if i % 3 else "Sur"])
+    notes = book.create_sheet("Diccionario")
+    for row in (["variable", "descripcion"], ["puntos", "Total"], ["sede", "Lugar"]):
+        notes.append(row)
+    book.remove(book.worksheets[0])
+    stream = io.BytesIO()
+    book.save(stream)
+    upload(client, path, "libro.xlsx", stream.getvalue())
     listed = {f["original_name"]: f for f in client.get(f"/projects/{store.project_id}/files").json()}
-    assert listed["datos.csv"]["summary"] == {"sheets": 0, "sheet": "tabla", "rows": 6, "columns": 6}
-    assert listed["notas.xlsx"]["summary"]["rows"] == 30
+    assert listed["datos.csv"]["summary"] == {"data_sheets": None, "total_sheets": None, "rows": 6, "columns": 6}
+    # La única hoja de datos da sus cifras; con varias solo se cuentan, sin destacar ninguna.
+    assert listed["notas.xlsx"]["summary"] == {"data_sheets": 1, "total_sheets": 1, "rows": 30, "columns": 5}
+    assert listed["libro.xlsx"]["summary"] == {"data_sheets": 2, "total_sheets": 3, "rows": None, "columns": None}
     assert all("profile" not in f["metadata"] for f in listed.values())
 
 

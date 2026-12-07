@@ -33,16 +33,12 @@ const count = (value: number, one: string, many: string) =>
 
 function sizeSummary({ summary }: ProjectFile) {
   if (!summary) return ''
-  const { sheets, sheet, rows, columns } = summary
-  const size =
-    rows === null || columns === null
-      ? ''
-      : `${count(rows, 'fila', 'filas')} y ${count(columns, 'columna', 'columnas')}`
-  if (!sheets) return size
-  const book = count(sheets, 'hoja', 'hojas')
-  if (!size) return book
-  // Con varias hojas, el tamaño es el de la principal: no se suman tablas distintas.
-  return `${book} · ${sheets > 1 && sheet ? `«${sheet}»: ` : ''}${size}`
+  const { data_sheets, total_sheets, rows, columns } = summary
+  if (rows !== null && columns !== null)
+    return `${count(rows, 'fila', 'filas')} y ${count(columns, 'columna', 'columnas')}`
+  if (data_sheets === 0) return 'Sin hojas de datos'
+  if (data_sheets !== null) return count(data_sheets, 'hoja', 'hojas')
+  return total_sheets ? `${count(total_sheets, 'hoja', 'hojas')} en total` : ''
 }
 
 /** Dataset plegable de la vista Datos: estado, exploración general, registros y descarga. */

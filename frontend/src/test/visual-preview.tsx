@@ -63,7 +63,7 @@ const files: ProjectFile[] = [
     file_role: 'dataset',
     file_type: 'csv',
     file_size: 6400,
-    summary: { sheets: 0, sheet: 'tabla', rows: 48, columns: 4 },
+    summary: { data_sheets: null, total_sheets: null, rows: 48, columns: 4 },
     metadata: {
       sheets: ['Datos'],
       selected_sheet: 'Datos',
@@ -531,7 +531,7 @@ if (new URLSearchParams(location.search).has('libro')) {
     file_role: 'dataset',
     file_type: 'xlsx',
     file_size: 21000,
-    summary: { sheets: 3, sheet: 'Pacientes', rows: 48, columns: 4 },
+    summary: { data_sheets: 2, total_sheets: 3, rows: null, columns: null },
     metadata: {
       sheets: ['Pacientes', 'Mediciones', 'Diccionario'],
       selected_sheet: 'Mediciones',
