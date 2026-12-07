@@ -628,6 +628,51 @@ async def get_rows(project_id: UUID, file_id: UUID, request: Request, user: Curr
     return page
 
 
+@router.get('/files/{file_id}/exploration', summary='Explorar una tabla completa para la vista Datos, sin enviar datos a IA')
+async def get_exploration(project_id: UUID, file_id: UUID, request: Request, user: CurrentUser, response: Response,
+                          sheet: str | None = Query(default=None, min_length=1, max_length=31)):
+    from app.services.analysis_worker import run_calculation
+    from app.services.data_preview import requested_sheet
+    from app.services.derived import opened_tables
+    from app.services.exploration import cache_path, initial_sheet, read_cache, sheet_list, stored_profile, write_cache
+    from app.services.exploration_worker import MESSAGES
+    from app.services.ingestion_worker import limits
+    await project_for(user, project_id)
+    file = await user.store.one('project_files', {'id': str(file_id), 'project_id': str(project_id)})
+    if file['file_role'] != 'dataset':
+        raise HTTPException(422, 'La exploración está disponible para datasets CSV, XLSX y JSON tabular.')
+    if status(file, request.app.state.ingestions) not in (None, 'listo'):
+        raise HTTPException(409, 'El archivo todavía no está listo para explorarlo.')
+    response.headers['Cache-Control'] = 'no-store'
+    file = await with_workbook(file, request, user)
+    sheets = sheet_list(file)
+    if file['file_type'] == 'xlsx':
+        sheet = sheet or initial_sheet(sheets)
+        if sheet is None:
+            return {'sheet': None, 'sheets': sheets, 'table': None}
+        entry = next((s for s in sheets if s['sheet'] == sheet), None)
+        if entry is None:
+            raise HTTPException(422, 'La hoja seleccionada no existe en el original.')
+        if not entry['available']:
+            raise HTTPException(422, f'No se puede explorar esta hoja: {entry["reason"]}')
+    else:
+        sheet = requested_sheet(file, sheet)
+    settings = request.app.state.settings
+    cached = cache_path(file, sheet, settings)
+    table = await asyncio.to_thread(read_cache, cached)
+    if table is None:
+        async with opened_tables(user.store, settings) as open_table:
+            source = await open_table(file, sheet)
+            async with request.app.state.profile_lock:
+                table = await run_calculation(
+                    {'table': source, 'file_type': file['file_type'], 'sheet': sheet,
+                     'profile': stored_profile(file, sheet), 'limits': limits(settings)},
+                    timeout=settings.ingest_timeout_seconds, memory_mb=320, module='app.services.exploration_worker',
+                    messages=MESSAGES, output_limit=16 * 1024 * 1024)
+        await asyncio.to_thread(write_cache, cached, table)
+    return {'sheet': sheet, 'sheets': sheets, 'table': table}
+
+
 @router.get('/files/{file_id}/download', summary='Descargar original con autorización del propietario y RLS')
 async def download_file(project_id: UUID, file_id: UUID, user: CurrentUser):
     await project_for(user, project_id)

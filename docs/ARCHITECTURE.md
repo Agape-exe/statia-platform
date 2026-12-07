@@ -37,6 +37,13 @@ ejecución reproducen exactamente las lecturas anteriores (`str.strip()`, «007�
 - **Ver datos** (`services/table_worker.py` → `services/data_preview.py`): `LIMIT/OFFSET`
   sobre el derivado en un proceso hijo, mismo contrato `FileRows`; lecturas por lotes de
   columnas. Arrancar el hijo añade ~1-2 s por página.
+- **Exploración de Datos** (`GET /files/{id}/exploration` → `services/exploration_worker.py` →
+  `services/exploration.py`): al abrir Datos, cada dataset muestra sus cifras generales y por
+  columna, sobre todos los registros y sin proveedor de IA. Parte del perfil v2 guardado, que no
+  cambia, y añade desviación estándar, cuartiles sin redondear e histogramas en un proceso hijo
+  acotado. Los históricos se derivan del original; un perfil anterior a v2 se recalcula sin
+  guardarlo. El resultado se conserva en disco efímero (`statia-exploraciones`, 200 tablas) y solo
+  se lee después de comprobar el acceso al archivo con RLS.
 - **Ejecución** (`execution_preparation.originals_for` → `statistics/reader.py` →
   `statistics/preparation.py`): el subproceso recibe la ruta local del derivado (descargado y verificado por SHA-256, con
   caché LRU `DERIVED_CACHE_MB`) y carga solo las columnas del plan, de la especificación,
