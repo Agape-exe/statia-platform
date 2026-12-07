@@ -36,7 +36,7 @@ function sendWithProgress<T>(
     const request = new XMLHttpRequest()
     request.open('POST', `${apiUrl()}${path}`)
     request.setRequestHeader('Authorization', `Bearer ${token}`)
-    // 50 MB por conexiones lentas: el servidor también responde «procesando» sin esperar al perfil.
+    // Archivos grandes por conexiones lentas: el servidor también responde «procesando» sin esperar al perfil.
     request.timeout = 15 * 60 * 1000
     request.upload.onprogress = (event) => {
       if (event.lengthComputable && event.total)

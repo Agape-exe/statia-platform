@@ -153,9 +153,9 @@ def storage_error(response):
     status = str(body.get("statusCode") or response.status_code)
     text = f"{body.get('error', '')} {body.get('message', '')}".lower()
     if status == "413" or response.status_code == 413 or "too large" in text or "maximum allowed size" in text:
-        raise HTTPException(413, "Supabase Storage rechazó el archivo por superar el tamaño máximo por archivo del "
-                                 "bucket «project-files» o del plan (Free: 50 MB). Admitirlo requiere un plan de pago "
-                                 "de Supabase y ampliar el límite del bucket y MAX_FILE_BYTES.",
+        raise HTTPException(413, "El almacenamiento rechazó el archivo por su tamaño: el espacio de archivos del proyecto "
+                                 "admite todavía un máximo menor. Sube un archivo más pequeño o pide a quien administra "
+                                 "la instalación que aplique la migración 202612040011_derived_tables.sql.",
                             headers={"X-Statia-Error": "storage_size"})
     if status == "415" or "mime" in text:
         raise HTTPException(502, "Supabase Storage no admite el tipo del archivo derivado. Aplica la migración "

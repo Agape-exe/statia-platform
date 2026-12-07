@@ -2,10 +2,10 @@ import type { Ingestion, ProjectFile } from '../types/chat'
 
 /** Límites predeterminados de la instalación; el servidor valida y explica los reales. */
 export const UPLOAD_LIMITS_TEXT =
-  'Datos: CSV, XLSX o JSON · hasta 50 MB por archivo (JSON hasta 10 MB) · Instrumentos: PDF o DOCX hasta 10 MB'
+  'Datos: CSV, XLSX o JSON · hasta 25 MB y 200 000 filas por tabla (JSON hasta 10 MB) · Instrumentos: PDF o DOCX hasta 10 MB'
 
 export const UPLOAD_LIMITS_TITLE =
-  'Adjuntar CSV, XLSX, JSON, PDF o DOCX. Datasets hasta 50 MB por archivo (límite de Supabase Storage Free; JSON hasta 10 MB) e instrumentos hasta 10 MB, con la configuración predeterminada'
+  'Adjuntar CSV, XLSX, JSON, PDF o DOCX. Datasets hasta 25 MB por archivo y 200 000 filas por tabla u hoja (JSON hasta 10 MB) e instrumentos hasta 10 MB, con la configuración predeterminada'
 
 export function ingestionOf(file: ProjectFile): Ingestion | undefined {
   return file.file_role === 'dataset' ? file.metadata.ingestion : undefined

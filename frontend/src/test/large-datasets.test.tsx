@@ -141,7 +141,7 @@ describe('procesamiento de datasets grandes', () => {
   })
 
   it('el texto de límites de la carga no menciona el tope anterior de 10 MB para datos', () => {
-    expect(UPLOAD_LIMITS_TEXT).toContain('hasta 50 MB por archivo')
+    expect(UPLOAD_LIMITS_TEXT).toContain('hasta 25 MB y 200 000 filas por tabla')
     expect(UPLOAD_LIMITS_TEXT).toContain('Instrumentos: PDF o DOCX hasta 10 MB')
   })
 })
@@ -184,7 +184,7 @@ describe('subida con progreso', () => {
       { status: 401, body: '{}' },
       {
         status: 413,
-        body: '{"detail":"El archivo supera el límite de 50 MB por archivo de esta instalación (MAX_FILE_BYTES)."}',
+        body: '{"detail":"El archivo es demasiado grande: el máximo es de 25 MB por archivo."}',
       },
     ]
     vi.stubGlobal(
@@ -202,7 +202,7 @@ describe('subida con progreso', () => {
       uploadWithProgress('/files', new FormData(), progress),
     ).rejects.toMatchObject({
       status: 413,
-      message: expect.stringContaining('MAX_FILE_BYTES'),
+      message: expect.stringContaining('el máximo es de 25 MB'),
     })
     expect(progress).toHaveBeenCalledWith(0.25)
     expect(FakeRequest.sent.map((r) => r.headers.Authorization)).toEqual([

@@ -19,11 +19,11 @@ class Settings(BaseSettings):
     openai_max_output_tokens: int = Field(default=12000, ge=256, le=16000)
     ai_requests_per_minute: int = Field(default=20, ge=1, le=120)
     ai_max_requests_per_turn: int = Field(default=4, ge=1, le=4)
-    # Datasets: 50 MB coincide con el máximo por archivo de Supabase Storage Free. Un valor
-    # mayor exige un plan de pago y ampliar file_size_limit del bucket project-files.
-    max_file_bytes: int = Field(default=50 * 1024 * 1024, ge=1024, le=1024 * 1024 * 1024)
-    # Techos de cordura por tabla u hoja (no topes de memoria: el perfil lee una columna cada vez).
-    max_rows: int = Field(default=1_000_000, ge=1, le=20_000_000)
+    # Datasets: límite prudente medido de extremo a extremo. Supabase Storage Free admite hasta 50 MB
+    # por archivo; más exige un plan de pago y ampliar file_size_limit del bucket project-files.
+    max_file_bytes: int = Field(default=25 * 1024 * 1024, ge=1024, le=1024 * 1024 * 1024)
+    # Límites por tabla u hoja: la ejecución admite además max_execution_cells celdas usadas.
+    max_rows: int = Field(default=200_000, ge=1, le=20_000_000)
     max_columns: int = Field(default=2000, ge=1, le=16384)
     max_table_cells: int = Field(default=30_000_000, ge=1, le=500_000_000)
     # Celdas agregadas que una inspección global de un libro XLSX puede examinar.
