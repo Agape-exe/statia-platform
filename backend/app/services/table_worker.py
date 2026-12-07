@@ -27,7 +27,14 @@ def main():
         job = json.loads(sys.stdin.buffer.read(1024 * 1024))
         settings = Settings(_env_file=None, **job["limits"])
         with local_table(job["table"], job["file_type"], job["sheet"], settings, preview=True) as path:
-            response = preview_table(path, settings, job["offset"], job["limit"], job["sheet"])
+            response = preview_table(
+                path,
+                settings,
+                job["offset"],
+                job["limit"],
+                job["sheet"],
+                omit=job["table"].get("empty_unnamed_columns", job["omit"]),
+            )
     except HTTPException as exc:
         response = {"error": str(exc.detail), "status": exc.status_code}
     except Exception:

@@ -599,7 +599,7 @@ async def get_rows(project_id: UUID, file_id: UUID, request: Request, user: Curr
                    offset: int = Query(default=0, ge=0, le=20_000_000), limit: int = Query(default=50, ge=1, le=100),
                    sheet: str | None = Query(default=None, min_length=1, max_length=31)):
     from app.services.analysis_worker import run_calculation
-    from app.services.data_preview import requested_sheet
+    from app.services.data_preview import empty_unnamed_columns, requested_sheet
     from app.services.derived import opened_tables
     from app.services.ingestion_worker import limits
     from app.services.table_worker import MESSAGES
@@ -621,7 +621,7 @@ async def get_rows(project_id: UUID, file_id: UUID, request: Request, user: Curr
         async with request.app.state.profile_lock:
             page = await run_calculation(
                 {'table': table, 'file_type': file['file_type'], 'sheet': sheet, 'offset': offset, 'limit': limit,
-                 'limits': limits(settings)},
+                 'omit': empty_unnamed_columns(file['metadata'], sheet), 'limits': limits(settings)},
                 timeout=settings.ingest_timeout_seconds, memory_mb=320, module='app.services.table_worker',
                 messages=MESSAGES, output_limit=16 * 1024 * 1024)
     response.headers['Cache-Control'] = 'no-store'
@@ -632,7 +632,7 @@ async def get_rows(project_id: UUID, file_id: UUID, request: Request, user: Curr
 async def get_exploration(project_id: UUID, file_id: UUID, request: Request, user: CurrentUser, response: Response,
                           sheet: str | None = Query(default=None, min_length=1, max_length=31)):
     from app.services.analysis_worker import run_calculation
-    from app.services.data_preview import requested_sheet
+    from app.services.data_preview import empty_unnamed_columns, requested_sheet
     from app.services.derived import opened_tables
     from app.services.exploration import cache_path, initial_sheet, read_cache, sheet_list, stored_profile, write_cache
     from app.services.exploration_worker import MESSAGES
@@ -666,7 +666,8 @@ async def get_exploration(project_id: UUID, file_id: UUID, request: Request, use
             async with request.app.state.profile_lock:
                 table = await run_calculation(
                     {'table': source, 'file_type': file['file_type'], 'sheet': sheet,
-                     'profile': stored_profile(file, sheet), 'limits': limits(settings)},
+                     'profile': stored_profile(file, sheet), 'omit': empty_unnamed_columns(file['metadata'], sheet),
+                     'limits': limits(settings)},
                     timeout=settings.ingest_timeout_seconds, memory_mb=320, module='app.services.exploration_worker',
                     messages=MESSAGES, output_limit=16 * 1024 * 1024)
         await asyncio.to_thread(write_cache, cached, table)

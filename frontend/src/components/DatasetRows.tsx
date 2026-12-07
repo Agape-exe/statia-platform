@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { chatService } from '../services/chat'
+import { omittedColumns } from '../lib/exploration-format'
 import type { DataPage, ProjectFile } from '../types/chat'
 import { Alert, Loading } from './ui'
 
@@ -81,6 +82,11 @@ export function DatasetRows({
                 : `No hay registros en esta página. Total: ${page.total_rows}`}
               . {page.columns.length} columnas.
             </p>
+            {!!page.omitted_columns && (
+              <p className="muted exploration-note">
+                {omittedColumns(page.omitted_columns)}
+              </p>
+            )}
             {file.file_type === 'xlsx' && (
               <p className="muted">
                 Las fórmulas se muestran sin ejecutarlas; las fechas se

@@ -7,6 +7,12 @@ export function formatNumber(value: number) {
   )
 }
 
+export function omittedColumns(count: number) {
+  return count === 1
+    ? 'Se omitió 1 columna vacía sin título.'
+    : `Se omitieron ${formatNumber(count)} columnas vacías sin título.`
+}
+
 export function formatPercent(part: number, total: number) {
   if (!total) return '0 %'
   const value = (part / total) * 100

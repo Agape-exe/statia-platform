@@ -19,7 +19,7 @@ from pathlib import Path
 
 from app.services.dataset_overview import kind
 
-VERSION = 1
+VERSION = 2
 MAX_BINS = 20
 MAX_CATEGORIES = 10
 CACHE = Path(tempfile.gettempdir()) / "statia-exploraciones"
@@ -183,9 +183,10 @@ def usable(profile, headers, rows):
     )
 
 
-def explore_table(path, profile, settings):
+def explore_table(path, profile, settings, omit=()):
     """En el proceso hijo: resumen y columnas de un derivado, una columna o un lote cada vez."""
     from app.services.columnar import connect, row_count, table_metadata
+    from app.services.data_preview import visible_columns
     from app.services.profiling import profile_table
 
     con = connect(settings)
@@ -200,10 +201,11 @@ def explore_table(path, profile, settings):
                 "source": meta["source"],
             }
             profile = profile_table(con, table, settings)
-        columns = profile["columns"]
+        # Las columnas sin título ni valores no se muestran ni se cuentan; el perfil no cambia.
+        columns = {i: profile["columns"][i] for i in visible_columns(meta, omit)}
         pending = [
             i
-            for i, c in enumerate(columns)
+            for i, c in columns.items()
             if not c["possible_identifier"] and (c["physical_type"] == "numeric" or c["possible_temporal"])
         ]
         # Agrupar columnas solo compensa en tablas con pocas filas.
@@ -218,11 +220,12 @@ def explore_table(path, profile, settings):
             "rows": rows,
             "columns": len(columns),
             "cells": rows * len(columns),
-            "missing": profile["missing_count"],
+            "omitted_columns": len(headers) - len(columns),
+            "missing": sum(c["missing"] for c in columns.values()),
             "duplicate_rows": profile["duplicate_rows"],
-            "constant_columns": [c["name"] for c in columns if c["unique"] == 1],
-            "possible_identifiers": [c["name"] for c in columns if c["possible_identifier"]],
-            "variables": [explored.get(i) or explore_column(c, rows, None) for i, c in enumerate(columns)],
+            "constant_columns": [c["name"] for c in columns.values() if c["unique"] == 1],
+            "possible_identifiers": [c["name"] for c in columns.values() if c["possible_identifier"]],
+            "variables": [explored.get(i) or explore_column(c, rows, None) for i, c in columns.items()],
         }
     finally:
         con.close()

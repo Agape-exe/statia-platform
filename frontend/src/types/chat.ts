@@ -373,4 +373,5 @@ export interface DataPage {
   total_rows: number
   has_more: boolean
   sheet: string | null
+  omitted_columns?: number
 }

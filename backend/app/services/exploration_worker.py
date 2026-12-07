@@ -22,7 +22,8 @@ def main():
         job = json.loads(sys.stdin.buffer.read())
         settings = Settings(_env_file=None, **job["limits"])
         with local_table(job["table"], job["file_type"], job["sheet"], settings) as path:
-            response = explore_table(path, job["profile"], settings)
+            omit = job["table"].get("empty_unnamed_columns", job["omit"])
+            response = explore_table(path, job["profile"], settings, omit)
         output = json.dumps(response, ensure_ascii=False, allow_nan=False)
     except HTTPException as exc:
         output = json.dumps({"error": str(exc.detail), "status": exc.status_code})

@@ -1,5 +1,9 @@
 import { useState } from 'react'
-import { formatNumber, formatPercent } from '../lib/exploration-format'
+import {
+  formatNumber,
+  formatPercent,
+  omittedColumns,
+} from '../lib/exploration-format'
 import type {
   ExploredColumn,
   ExploredTable,
@@ -172,6 +176,11 @@ export function ExplorationView({
           ],
         ]}
       />
+      {!!table.omitted_columns && (
+        <p className="muted exploration-note">
+          {omittedColumns(table.omitted_columns)}
+        </p>
+      )}
       <div className="exploration-filters">
         <label>
           Buscar columna

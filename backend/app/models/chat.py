@@ -58,6 +58,8 @@ class FileRows(StrictModel):
     total_rows: int = Field(ge=0)
     has_more: bool
     sheet: str | None
+    # Columnas sin título ni valores que la vista no muestra.
+    omitted_columns: int = Field(default=0, ge=0)
 
 
 IngestionStatus = Literal['pendiente', 'procesando', 'listo', 'fallido']

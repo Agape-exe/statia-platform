@@ -30,6 +30,7 @@ export interface ExploredTable {
   rows: number
   columns: number
   cells: number
+  omitted_columns?: number
   missing: number
   duplicate_rows: number
   constant_columns: string[]

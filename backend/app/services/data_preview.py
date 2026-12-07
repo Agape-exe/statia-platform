@@ -30,7 +30,7 @@ def cell(value):
 
 
 def shown(text, tag, overlay):
-    """Representación de «Ver datos»: fórmulas XLSX y literales JSON tal como en el original."""
+    """Texto de una celda; con overlay, su representación en el original."""
     if overlay is not None:
         kind, raw = overlay[0], overlay[1:]
         if kind == "x":
@@ -52,7 +52,21 @@ def preview_check(text, tag, overlay):
         invalid("Una celda supera el límite de longitud permitido.")
 
 
-def preview_table(path, settings, offset, limit, sheet, *, memory_mb=32):
+def empty_unnamed_columns(metadata, sheet):
+    """Columnas sin título ni valores que la lectura de la hoja ya identificó."""
+    entry = next((e for e in metadata.get("sheet_profiles") or [] if e["sheet"] == sheet), None)
+    if entry is None and sheet == metadata.get("selected_sheet"):
+        entry = metadata
+    return ((entry or {}).get("layout") or {}).get("empty_unnamed_columns") or []
+
+
+def visible_columns(meta, omit):
+    """Posiciones que muestra Datos. Una columna con fórmulas sin valor guardado no está vacía."""
+    omit, formulas = set(omit), set(meta.get("overlay", []))
+    return [i for i, name in enumerate(meta["headers"]) if name not in omit or i in formulas]
+
+
+def preview_table(path, settings, offset, limit, sheet, *, memory_mb=32, omit=()):
     con = connect(settings, memory_mb=memory_mb)
     try:
         meta = table_metadata(con, path)
@@ -68,11 +82,12 @@ def preview_table(path, settings, offset, limit, sheet, *, memory_mb=32):
             invalid("Los encabezados deben ser únicos y no vacíos.")
         if meta.get("preview_error"):
             invalid(meta["preview_error"])
-        width, typed, overlay = len(headers), meta["typed"], set(meta.get("overlay", []))
-        select = [f"c{i}" for i in range(width)]
+        visible = visible_columns(meta, omit)
+        width, typed, overlay = len(visible), meta["typed"], set(meta.get("overlay", []))
+        select = [f"c{i}" for i in visible]
         if typed:
-            select += [f"t{i}" for i in range(width)]
-            select += [f"o{i}" if i in overlay else "NULL" for i in range(width)]
+            select += [f"t{i}" for i in visible]
+            select += [f"o{i}" if i in overlay else "NULL" for i in visible]
         total = row_count(con, path)
         records = fetch_columns(con, path, select, " LIMIT ? OFFSET ?", (limit, offset))
         rows = []
@@ -82,13 +97,14 @@ def preview_table(path, settings, offset, limit, sheet, *, memory_mb=32):
             else:
                 rows.append(list(record))
         return {
-            "columns": headers,
+            "columns": [headers[i] for i in visible],
             "rows": rows,
             "offset": offset,
             "limit": limit,
             "total_rows": total,
             "has_more": offset + len(rows) < total,
             "sheet": sheet,
+            "omitted_columns": len(headers) - width,
         }
     finally:
         con.close()
@@ -121,6 +137,7 @@ def preview_rows(file, data, settings, offset, limit, sheet=None):
         source.write_bytes(data)
         header_row = header_row_for(file["metadata"], sheet)
         table = derive_original(file["file_type"], source, settings, workdir, sheet, header_row, preview=True)
-        return preview_table(table["path"], settings, offset, limit, sheet)
+        omit = table.get("empty_unnamed_columns", [])
+        return preview_table(table["path"], settings, offset, limit, sheet, omit=omit)
     finally:
         remove_tree(workdir)
