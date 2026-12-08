@@ -48,6 +48,8 @@ MESSAGES = {
     "refusal": "OpenAI rechazó generar esta respuesta. No se guardó una propuesta.",
     "invalid_response": "OpenAI devolvió una respuesta que no cumple el contrato de Statia.",
     "provider": "OpenAI no pudo completar la consulta.",
+    "memory": "El entorno de cálculo se detuvo a mitad del trabajo; es probable que le faltara memoria.",
+    "container": "El entorno temporal de cálculo caducó.",
 }
 
 

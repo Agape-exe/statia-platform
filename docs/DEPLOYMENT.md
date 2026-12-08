@@ -65,7 +65,7 @@ Variables del servicio (tomar nombres de `backend/.env.example`):
 | GEMINI_MODEL | `gemini-3.5-flash-lite` o modelo autorizado disponible |
 | ALLOWED_ORIGINS | Origen HTTPS exacto de Vercel y `http://localhost:5173`, separados por coma, sin barra final |
 | GEMINI_TIMEOUT_SECONDS / GEMINI_CONTEXT_CHARS | 35 / 45000 inicialmente |
-| MAX_FILE_BYTES / MAX_ROWS / MAX_COLUMNS | 26214400 / 200000 / 2000 (25 MB; Supabase Free admite hasta 50 MB por archivo) |
+| MAX_FILE_BYTES / MAX_ROWS / MAX_COLUMNS | 26214400 / 200000 / 1000 (25 MB; Supabase Free admite hasta 50 MB por archivo) |
 | MAX_TABLE_CELLS / MAX_WORKBOOK_CELLS / MAX_JSON_BYTES | 30000000 / 30000000 / 10485760 |
 | MAX_XLSX_EXPANDED_BYTES / MAX_EXECUTION_CELLS | 805306368 / 600000 (calibrado en Linux con Python 3.12 y 200 000 filas: hijo de 290 MiB con barrera de 320 MiB; 392 MiB con la API, barrera de 450) |
 | INGEST_TIMEOUT_SECONDS / INGEST_WAIT_SECONDS | 900 / 20 |

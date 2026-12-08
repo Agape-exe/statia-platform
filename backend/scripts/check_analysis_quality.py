@@ -89,6 +89,14 @@ TARGETS = [
     "tests/workbook_fixtures.py",
     "tests/test_excel_relaciones.py",
     "tests/test_excel_todas_las_hojas.py",
+    "app/api/correction.py",
+    "app/models/correction.py",
+    "app/services/code_interpreter.py",
+    "app/services/correction.py",
+    "app/services/correction_functions.py",
+    "app/services/correction_worker.py",
+    "tests/test_correction_functions.py",
+    "tests/test_correction_api.py",
 ]
 
 if __name__ == "__main__":

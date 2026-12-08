@@ -230,7 +230,12 @@ describe('espacio de trabajo', () => {
     expect(
       await screen.findByRole('link', { name: 'Contexto' }),
     ).toBeInTheDocument()
-    for (const name of ['Datos', 'Resultados', 'Asistente Estadístico'])
+    for (const name of [
+      'Datos',
+      'Corregir dataset',
+      'Resultados',
+      'Asistente Estadístico',
+    ])
       expect(screen.getByRole('link', { name })).toBeInTheDocument()
   })
   it('bloquea Contexto por URL en proyectos generales', async () => {

@@ -24,7 +24,7 @@ class Settings(BaseSettings):
     max_file_bytes: int = Field(default=25 * 1024 * 1024, ge=1024, le=1024 * 1024 * 1024)
     # Límites por tabla u hoja: la ejecución admite además max_execution_cells celdas usadas.
     max_rows: int = Field(default=200_000, ge=1, le=20_000_000)
-    max_columns: int = Field(default=2000, ge=1, le=16384)
+    max_columns: int = Field(default=1000, ge=1, le=16384)
     max_table_cells: int = Field(default=30_000_000, ge=1, le=500_000_000)
     # Celdas agregadas que una inspección global de un libro XLSX puede examinar.
     max_workbook_cells: int = Field(default=30_000_000, ge=1, le=500_000_000)

@@ -74,6 +74,32 @@ ejecución reproducen exactamente las lecturas anteriores (`str.strip()`, «007�
 Instrumentos PDF/DOCX conservan su flujo y sus límites. Detalle, mediciones y límites reales
 en [el informe](SESION_DATASETS_GRANDES_REPORT.md).
 
+## Corregir dataset (Terra con Code Interpreter)
+
+Sección independiente del proyecto (`/projects/{id}/dataset-correction`): no guarda archivos ni
+resultados, no tiene migraciones y no aparece en Datos, Resultados ni chats. El original se envía a
+OpenAI, con aviso visible.
+
+- **Cliente** (`services/code_interpreter.py`, reutilizable por el chat): contenedor de 1 GB, subida
+  directa al contenedor, turno con streaming y `store: false`, código, salidas y archivos. Comparte
+  disponibilidad, presupuesto y diagnósticos con `OpenAIProvider`. Un error genérico tras 20 s de
+  ejecución se trata como posible falta de memoria (`openai_memory`); un contenedor perdido, como
+  `openai_container`.
+- **Módulo verificado** (`services/correction_functions.py`): se sube al contenedor y solo depende de
+  pandas, numpy y openpyxl. Diagnostica y corrige en un proceso hijo y siempre deja un JSON, también
+  si falla. Lo dudoso (día o mes, miles o decimal, valores extremos) se señala y no se cambia. Terra
+  lo ejecuta, explica los problemas y propone unir categorías; solo escribe código (`ajustar`) para
+  la indicación libre, y el módulo mide qué cambió.
+- **Trabajos** (`services/correction.py`): en memoria, uno por usuario y seis por proceso, ligados a
+  usuario y proyecto. A los 20 minutos sin actividad se borran el contenedor y los temporales. Un
+  reinicio de la API los pierde. Los textos del modelo con cifras se descartan.
+- **Verificación** (`services/correction_worker.py`, proceso hijo sin pandas): compara en streaming el
+  original y el corregido, celda a celda, con `cambios.json`. Hojas, filas, columnas y cuentas deben
+  coincidir y cada cambio debe corresponder a algo elegido; si no, no se entrega.
+- **Límites**: el XLSX nuevo guarda solo valores (sin fórmulas, formato, gráficos ni celdas con
+  error) y puede pesar más que el original. Se rechazan los libros con fórmulas sin resultado guardado.
+  Con una indicación libre se comprueba que la lista de cambios es cierta, no que Terra la entendiera.
+
 ## Excel multihoja inteligente: relaciones, apilado y unión declarados
 
 **Lectura tolerante (`services/sheet_layout.py`).** `read_table` detecta la fila de
