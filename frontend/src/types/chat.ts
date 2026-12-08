@@ -402,18 +402,6 @@ export interface ConversationDetail {
   retry_turn?: Turn | null
   has_more_messages?: boolean
 }
-export const stageLabel: Record<Stage, string> = {
-  reuse: 'Selección de archivos',
-  instrument: 'Instrumentos',
-  upload_instrument: 'Carga de instrumentos',
-  upload_dataset: 'Carga de datasets',
-  understanding: 'Conversación',
-  clarification: 'Conversación',
-  goal: 'Conversación',
-  proposal: 'Conversación',
-  ready: 'Conversación',
-}
-
 export interface DataPage {
   columns: string[]
   rows: (string | null)[][]

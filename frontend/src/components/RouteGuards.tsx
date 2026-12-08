@@ -1,15 +1,18 @@
 import { Navigate, Outlet } from 'react-router-dom'
 import { useAuth } from '../hooks/auth-context'
-import { Alert, Loading } from './ui'
+import { Alert, Loading, RetryButton } from './ui'
 export function PrivateRoute() {
   const { session, loading, error } = useAuth()
   if (loading) return <Loading />
   if (error)
     return (
-      <Alert>
-        {error}{' '}
-        <button onClick={() => window.location.reload()}>Reintentar</button>
-      </Alert>
+      <main className="dashboard">
+        <Alert
+          action={<RetryButton onClick={() => window.location.reload()} />}
+        >
+          {error}
+        </Alert>
+      </main>
     )
   return session ? (
     <Outlet key={session.user.id} />

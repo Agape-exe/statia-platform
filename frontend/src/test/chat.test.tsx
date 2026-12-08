@@ -171,7 +171,7 @@ it('identifica la asociación de un CSV sin etiquetarla como evento de un plan o
   })
   chat()
   expect(
-    await screen.findByText('Archivos asociados', { selector: 'strong' }),
+    await screen.findByText(`Archivo: ${dataset.original_name}`),
   ).toBeVisible()
   expect(screen.queryByText('Estado del plan')).not.toBeInTheDocument()
   expect(
@@ -446,7 +446,9 @@ describe('chat persistente y acciones', () => {
   it('renombra y exige confirmar antes de eliminar', async () => {
     chat()
     const user = userEvent.setup()
-    await user.click(await screen.findByRole('button', { name: 'Renombrar' }))
+    await user.click(
+      await screen.findByRole('button', { name: 'Renombrar conversación' }),
+    )
     await user.clear(screen.getByLabelText('Título de la conversación'))
     await user.type(
       screen.getByLabelText('Título de la conversación'),
@@ -460,7 +462,9 @@ describe('chat persistente y acciones', () => {
         'Mi objetivo',
       ),
     )
-    await user.click(screen.getByRole('button', { name: /^Eliminar$/ }))
+    await user.click(
+      screen.getByRole('button', { name: 'Eliminar conversación' }),
+    )
     expect(chatService.remove).not.toHaveBeenCalled()
     await user.click(
       screen.getByRole('button', { name: 'Confirmar eliminación' }),
@@ -677,17 +681,21 @@ describe('compositor y navegación accesibles', () => {
     const user = userEvent.setup()
     const input = await screen.findByLabelText('Mensaje para Statia')
     await user.type(input, 'Un borrador')
-    await user.click(screen.getByRole('button', { name: 'Ocultar historial' }))
+    await user.click(
+      screen.getByRole('button', { name: 'Ocultar conversaciones' }),
+    )
     expect(
-      screen.getByRole('button', { name: 'Mostrar historial' }),
+      screen.getByRole('button', { name: 'Mostrar conversaciones' }),
     ).toHaveAttribute('aria-expanded', 'false')
     expect(
       screen.queryByRole('navigation', { name: 'Conversaciones' }),
     ).not.toBeInTheDocument()
     expect(input).toHaveValue('Un borrador')
-    await user.click(screen.getByRole('button', { name: 'Mostrar historial' }))
+    await user.click(
+      screen.getByRole('button', { name: 'Mostrar conversaciones' }),
+    )
     expect(
-      screen.getByRole('button', { name: 'Ocultar historial' }),
+      screen.getByRole('button', { name: 'Ocultar conversaciones' }),
     ).toHaveAttribute('aria-expanded', 'true')
     expect(chatService.get).toHaveBeenCalledTimes(1)
     vi.mocked(chatService.turn).mockRejectedValueOnce(
@@ -696,7 +704,9 @@ describe('compositor y navegación accesibles', () => {
     await user.keyboard('{Tab}')
     await user.click(screen.getByRole('button', { name: 'Enviar' }))
     await screen.findByText('Error recuperable')
-    await user.click(screen.getByRole('button', { name: 'Ocultar historial' }))
+    await user.click(
+      screen.getByRole('button', { name: 'Ocultar conversaciones' }),
+    )
     expect(
       screen.getByRole('button', { name: 'Reintentar solicitud' }),
     ).toBeEnabled()
@@ -739,9 +749,9 @@ describe('compositor y navegación accesibles', () => {
     expect(
       screen.queryByRole('navigation', { name: 'Conversaciones' }),
     ).not.toBeInTheDocument()
-    await user.click(screen.getByRole('button', { name: 'Mostrar historial' }))
+    await user.click(screen.getByRole('button', { name: 'Abrir menú' }))
     expect(
-      screen.getByRole('dialog', { name: 'Historial de conversaciones' }),
+      screen.getByRole('dialog', { name: 'Menú del proyecto' }),
     ).toBeInTheDocument()
     await user.click(
       screen.getByRole('button', {
