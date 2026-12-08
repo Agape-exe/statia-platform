@@ -3,7 +3,7 @@ import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import { StatisticalChat } from '../components/StatisticalChat'
-import { csvText } from '../lib/chat-analysis'
+import { csvText, shortTable } from '../lib/chat-analysis'
 import { chatService } from '../services/chat'
 import type {
   ChatAnalysis,
@@ -29,7 +29,6 @@ vi.mock('../services/chat', () => ({
 const analysis: ChatAnalysis = {
   id: 'a1',
   title: 'peso según sexo',
-  code: 'statia.comparar_grupos("T1")',
   manifest: {
     tipo: 'comparacion_grupos',
     datos: [{ tabla: 'T1', archivo: 'pesos.csv', hoja: null, filas: 12 }],
@@ -113,7 +112,7 @@ const chat = () =>
 const input = () =>
   screen.findByRole('textbox', { name: 'Mensaje para Statia' })
 
-it('espera la respuesta en segundo plano y muestra el análisis con sus descargas', async () => {
+it('espera la respuesta en segundo plano y muestra los resultados dentro del mensaje', async () => {
   vi.mocked(chatService.turnStatus)
     .mockResolvedValueOnce({
       status: 'processing',
@@ -125,12 +124,10 @@ it('espera la respuesta en segundo plano y muestra el análisis con sus descarga
         id: 'm2',
         position: 2,
         role: 'assistant',
-        content: 'Hay diferencia.',
+        content:
+          'Hay diferencia.\n\n{{tabla:1.1}}\n\nAsí se ve.\n\n{{grafico:1.1}}',
         message_type: 'text',
-        metadata: {
-          recommendations: ['Revisar la edad'],
-          failures: ['La hoja B no tiene pesos'],
-        },
+        metadata: { inline_results: true },
         analyses: [analysis],
       })
       return { status: 'completed', stage: null, error: null }
@@ -138,28 +135,73 @@ it('espera la respuesta en segundo plano y muestra el análisis con sus descarga
   chat()
   await userEvent.type(await input(), 'Compara los grupos{Enter}')
   expect(await screen.findByText('Calculando con Python…')).toBeInTheDocument()
-  const card = await screen.findByRole(
-    'article',
-    { name: 'Análisis: peso según sexo' },
-    { timeout: 4000 },
-  )
-  expect(card).toHaveTextContent('10 usados y 2 excluidos (2 sin peso)')
-  expect(card).toHaveTextContent('edad > 25')
-  expect(card).toHaveTextContent('-9.75')
-  expect(await within(card).findByRole('img')).toBeInTheDocument()
+  const answer = (
+    await screen.findByText('Hay diferencia.', {}, { timeout: 4000 })
+  ).closest('article')!
+  expect(answer).toHaveTextContent(/Hay diferencia\..*-9\.75.*Así se ve\./)
+  expect(await within(answer).findByRole('img')).toBeInTheDocument()
   expect(chatService.chart).toHaveBeenCalledWith('p1', 'c1', 'a1', 1)
   expect(
-    within(card).getByRole('button', { name: 'Descargar PNG de Cajas' }),
+    within(answer).getByRole('button', { name: 'Descargar PNG de Cajas' }),
   ).toBeInTheDocument()
   expect(
-    within(card).getByRole('button', { name: 'Descargar CSV de Comparación' }),
+    within(answer).getByRole('button', {
+      name: 'Descargar CSV de Comparación',
+    }),
   ).toBeInTheDocument()
-  expect(
-    within(card).getByText('Código de Python').closest('details'),
-  ).not.toHaveAttribute('open')
-  expect(screen.getByText('Recomendado, sin ejecutar')).toBeInTheDocument()
-  expect(screen.getByText('La hoja B no tiene pesos')).toBeInTheDocument()
+  expect(answer).not.toHaveTextContent(/\{\{|Método|Casos|ejecutado/i)
   expect(await input()).toBeEnabled()
+})
+
+it('integra las respuestas guardadas y oculta la solicitud automática', async () => {
+  detail.messages = [
+    {
+      id: 'm1',
+      position: 1,
+      role: 'user',
+      content: 'Comprender los archivos adjuntos',
+      message_type: 'text',
+      metadata: {},
+    },
+    {
+      id: 'm2',
+      position: 2,
+      role: 'assistant',
+      content: 'Revisé tus datos.',
+      message_type: 'text',
+      metadata: {
+        recommendations: ['Revisar la edad'],
+        failures: ['La hoja B no tiene pesos'],
+      },
+      analyses: [analysis, { ...analysis, id: 'a2' }],
+    },
+  ]
+  chat()
+  const answer = (await screen.findByText('Revisé tus datos.')).closest(
+    'article',
+  )!
+  expect(
+    screen.queryByText('Comprender los archivos adjuntos'),
+  ).not.toBeInTheDocument()
+  expect(within(answer).getByText('Revisar la edad').tagName).toBe('LI')
+  expect(answer).toHaveTextContent('La hoja B no tiene pesos')
+  expect(
+    within(answer).getByText('Ver más tablas y gráficos').closest('details'),
+  ).not.toHaveAttribute('open')
+  expect(answer).not.toHaveTextContent(/Recomendado, sin ejecutar|Python/)
+})
+
+it('resume los descriptivos a las columnas esenciales', () => {
+  const columnas =
+    'Variable,n,Ausentes,Media,Desviación estándar,IC 95 % inferior,IC 95 % superior,Mínimo,Q1,Mediana,Q3,Máximo'.split(
+      ',',
+    )
+  const fila = ['peso', 10, 0, 5, 1, 4, 6, 2, 3, 5, 7, 9]
+  expect(shortTable({ titulo: 'x', columnas, filas: [fila] })).toMatchObject({
+    columnas:
+      'Variable,n,Media,Desviación estándar,Mínimo,Mediana,Máximo'.split(','),
+    filas: [['peso', 10, 5, 1, 2, 5, 9]],
+  })
 })
 
 it('informa el fallo y reintenta la misma solicitud', async () => {

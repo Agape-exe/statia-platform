@@ -153,7 +153,6 @@ export interface DataSource {
 export interface ChatAnalysis {
   id: string
   title: string
-  code: string
   manifest: {
     tipo: string
     datos: {
@@ -213,6 +212,9 @@ export interface Message {
     execution_status?: string
     narration?: import('./analysis').ResultNarration
     workbook_correction?: WorkbookCorrection & { file_id: string }
+    /** El texto lleva marcadores con el lugar de cada tabla y gráfico. */
+    inline_results?: boolean
+    /** Solo en respuestas guardadas sin marcadores. */
     recommendations?: string[]
     failures?: string[]
   }

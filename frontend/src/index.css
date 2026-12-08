@@ -2887,18 +2887,39 @@ input[type='radio'] {
   max-height: 420px;
   overflow-y: auto;
 }
-.chat-analysis pre {
-  overflow-x: auto;
-  max-height: 360px;
-  padding: 12px;
-  font-size: 12px;
-  background: var(--surface-soft);
-  border-radius: var(--radius-sm);
+.chat-result {
+  margin: 14px 0;
 }
-.message-notes {
-  margin-top: 12px;
+.chat-result .statistical-table {
+  margin: 0;
+  background: var(--surface);
 }
-.message-notes ol {
-  margin: 4px 0 0;
+.chat-result .statistical-table th,
+.chat-result .statistical-table td {
+  min-width: 0;
+}
+.chat-message .statistical-chart {
+  max-width: 560px;
+  padding: 0;
+  background: none;
+}
+.chat-message .chat-markdown ol {
+  list-style: decimal;
   padding-left: 22px;
+  margin: 8px 0;
+}
+.text-button.result-download {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  text-decoration: none;
+  font-weight: 400;
+  margin-right: 12px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.chat-more-results summary {
+  font-size: 13px;
+  color: var(--muted);
+  cursor: pointer;
 }

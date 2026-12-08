@@ -29,13 +29,12 @@ import {
 } from '../types/chat'
 import { Alert, Loading } from './ui'
 import { Modal } from './Modal'
-import { ChatMarkdown } from './ChatMarkdown'
 import { DatasetCard } from './DatasetCard'
 import { ComponentStates } from './ComponentStates'
 import { ProposalCard } from './ProposalCard'
 import { AnalysisResultCard } from './AnalysisResultCard'
 import { NarratedResult } from './NarratedResult'
-import { ChatAnalysisCard } from './ChatAnalysisCard'
+import { ChatAnswer } from './ChatAnswer'
 import { ChatComposer } from './ChatComposer'
 import { IngestionStatusCard } from './IngestionStatus'
 import { isProcessing, percent } from '../lib/ingestion'
@@ -43,6 +42,8 @@ import { ConversationHistory } from './ConversationHistory'
 import { useChatScroll } from '../hooks/use-chat-scroll'
 
 const POLL_MS = 1500
+/** Solicitud automática al adjuntar archivos: no la escribió el usuario y no se muestra. */
+const FILES_READY = 'Comprender los archivos adjuntos'
 // Consultas fallidas seguidas antes de rendirse: un corte breve no pierde la respuesta.
 const MAX_POLL_FAILURES = 20
 
@@ -271,7 +272,7 @@ export function StatisticalChat({ project }: { project: Project }) {
       await explore(current)
   }
 
-  /** Statia explora los datos por su cuenta en cuanto están listos. */
+  /** Statia describe los datos en cuanto están listos, sin ejecutar análisis. */
   async function explore(current: ConversationDetail | null | undefined) {
     if (
       !current ||
@@ -396,17 +397,6 @@ export function StatisticalChat({ project }: { project: Project }) {
     )
   }
 
-  const noteList = (title: string, values?: string[]) =>
-    !!values?.length && (
-      <div className="message-notes">
-        <strong>{title}</strong>
-        <ol>
-          {values.map((value) => (
-            <li key={value}>{visible(value)}</li>
-          ))}
-        </ol>
-      </div>
-    )
   if (loading) return <Loading />
   return (
     <div
@@ -505,8 +495,8 @@ export function StatisticalChat({ project }: { project: Project }) {
             <MessageSquarePlus size={36} />
             <h2>Comienza con una pregunta</h2>
             <p>
-              Adjunta tus datos y pide lo que necesites: Statia los explora,
-              ejecuta los análisis y te explica los resultados.
+              Adjunta tus datos y pide lo que necesites: Statia te cuenta qué
+              contienen, ejecuta los análisis y te explica los resultados.
             </p>
             <button
               className="btn primary"
@@ -578,7 +568,8 @@ export function StatisticalChat({ project }: { project: Project }) {
                       >
                         {renderRunEvent(message)}
                       </div>
-                    ) : (
+                    ) : message.role === 'user' &&
+                      message.content === FILES_READY ? null : (
                       <article
                         key={message.id}
                         className={`chat-message ${message.role} ${message.metadata.source === 'deterministic' || message.metadata.generation?.source === 'deterministic' || message.message_type === 'event' ? 'system-message' : ''} ${proposalWarnings(message.message_type, message.metadata.warnings).length ? 'has-warning' : ''}`}
@@ -624,12 +615,15 @@ export function StatisticalChat({ project }: { project: Project }) {
                             </small>
                           )}
                         {message.role === 'assistant' ? (
-                          <ChatMarkdown>
-                            {visible(
+                          <ChatAnswer
+                            projectId={project.id}
+                            conversationId={conversation.id}
+                            message={message}
+                            text={visible(
                               message.content,
                               message.metadata.technical_details,
                             )}
-                          </ChatMarkdown>
+                          />
                         ) : (
                           <p>
                             {visible(
@@ -664,24 +658,8 @@ export function StatisticalChat({ project }: { project: Project }) {
                             ))}
                           </ul>
                         )}
-                        {noteList(
-                          'No se pudo ejecutar',
-                          message.metadata.failures,
-                        )}
-                        {noteList(
-                          'Recomendado, sin ejecutar',
-                          message.metadata.recommendations,
-                        )}
                       </article>
                     )}
-                    {message.analyses?.map((analysis) => (
-                      <ChatAnalysisCard
-                        key={analysis.id}
-                        projectId={project.id}
-                        conversationId={conversation.id}
-                        analysis={analysis}
-                      />
-                    ))}
                     {detail.proposals
                       .filter(
                         (p) =>
