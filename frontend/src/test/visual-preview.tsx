@@ -9,11 +9,15 @@ import { Workspace } from '../pages/Workspace'
 import { AuthPage } from '../pages/AuthPage'
 import { projectsService } from '../services/projects'
 import { chatService } from '../services/chat'
+import { chatResultsService } from '../services/chat-results'
+import { correctionService } from '../services/correction'
 import { analysisService } from '../services/analysis'
 import { researchContextService } from '../services/research-context'
 import { emptyContext } from '../lib/research-context'
 import type { Project } from '../types/project'
+import type { CorrectionJob } from '../types/correction'
 import type {
+  ChatAnalysis,
   ConversationDetail,
   ProjectFile,
   Proposal,
@@ -640,7 +644,224 @@ if (new URLSearchParams(location.search).has('libro')) {
     },
   })
 }
-const screen = new URLSearchParams(location.search).get('screen') || 'dashboard'
+// ?terra: respuesta actual con resultados dentro del texto, Resultados y Corregir dataset.
+// ?vacio y ?error: listas sin elementos o con fallo de carga. ?corregido: archivo ya corregido.
+const options = new URLSearchParams(location.search)
+const analysis: ChatAnalysis = {
+  id: 'analysis',
+  title: 'Bienestar según participación',
+  manifest: {
+    tipo: 'comparacion_grupos',
+    datos: [
+      {
+        tabla: 't1',
+        archivo: 'respuestas_estudiantes.csv',
+        hoja: null,
+        filas: 48,
+      },
+    ],
+    variables: ['bienestar', 'participacion'],
+    filtros: [],
+    metodo: 't de Welch para dos grupos independientes (bilateral)',
+    n_usado: 46,
+    n_excluido: 2,
+    exclusiones: ['2 filas con datos ausentes'],
+    confianza: 0.95,
+    tablas: [
+      {
+        titulo: 'Bienestar por grupo — datos sintéticos',
+        columnas: ['Grupo', 'n', 'Media', 'DE', 'IC 95 % inf.', 'IC 95 % sup.'],
+        filas: [
+          ['Participa', 26, 70.42, 8.913, 66.82, 74.02],
+          ['No participa', 20, 61.15, 9.274, 56.81, 65.49],
+        ],
+      },
+      {
+        titulo: 'Comparación',
+        columnas: ['Medida', 'Valor'],
+        filas: [
+          ['Diferencia de medias', 9.27],
+          ['t de Welch', 3.421],
+          ['p', 0.0004],
+        ],
+      },
+    ],
+    graficos: [{ titulo: 'Bienestar según participación' }],
+    limitaciones: ['Supone casos independientes; no demuestra causalidad.'],
+  },
+}
+if (options.has('terra')) {
+  detail.conversation.current_stage = 'goal'
+  detail.conversation.assistant_provider = 'openai'
+  detail.proposals = []
+  detail.messages = [
+    {
+      id: 'attached',
+      role: 'system',
+      position: 1,
+      message_type: 'event',
+      content: 'Archivo asociado a la conversación.',
+      metadata: { file_ids: ['data'] },
+    },
+    {
+      id: 'question',
+      role: 'user',
+      position: 2,
+      message_type: 'text',
+      content: '¿El bienestar cambia según la participación?',
+      metadata: {},
+    },
+    {
+      id: 'answer',
+      role: 'assistant',
+      position: 3,
+      message_type: 'text',
+      content:
+        'Quienes participan tienen un bienestar **más alto** en este ejemplo sintético.\n\n{{tabla:1.1}}\n\nLa diferencia es de 9.27 puntos.\n\n{{grafico:1.1}}\n\nTambién te recomiendo:\n\n1. Revisar los valores alejados.\n2. Describir cada grupo.',
+      metadata: { inline_results: true },
+      analyses: [analysis],
+    },
+  ]
+}
+if (options.has('vacio')) {
+  files.length = 0
+  Object.assign(projectsService, { list: async () => [] })
+  Object.assign(chatService, { list: async () => [] })
+  Object.assign(analysisService, { list: async () => [] })
+}
+if (options.has('error')) {
+  const fail = async () => {
+    throw new Error(
+      'No se pudo conectar con Statia o la respuesta no llegó completa. Comprueba tu internet y reintenta.',
+    )
+  }
+  Object.assign(projectsService, { list: fail })
+  Object.assign(chatService, { files: fail, exploration: fail })
+  Object.assign(chatResultsService, { list: fail })
+  Object.assign(analysisService, { list: fail })
+}
+const item = {
+  id: analysis.id,
+  conversation_id: 'chat',
+  analysis_type: analysis.manifest.tipo,
+  title: analysis.title,
+  created_at: date,
+}
+if (!options.has('error'))
+  Object.assign(chatResultsService, {
+    list: async () => ({
+      items: options.has('vacio') ? [] : [{ ...item, ...analysis.manifest }],
+      has_more: false,
+    }),
+    get: async () => ({ ...item, manifest: analysis.manifest }),
+  })
+Object.assign(chatService, {
+  chart: async () => (await localFetch(chartUrl)).blob(),
+  rows: async () => ({
+    columns: ['id_estudiante', 'participacion', 'bienestar'],
+    rows: [
+      ['1', 'A veces', '6'],
+      ['2', 'Nunca', null],
+    ],
+    total_rows: 2,
+    offset: 0,
+  }),
+})
+const job: CorrectionJob = {
+  id: 'job',
+  file_name: 'respuestas_estudiantes.csv',
+  file_type: 'csv',
+  status: options.has('corregido') ? 'corregido' : 'listo',
+  error: null,
+  retryable: false,
+  expires_in: 3600,
+  diagnosis: {
+    ok: true,
+    summary: 'Encontré categorías escritas de varias formas.',
+    sheets: [
+      {
+        index: 0,
+        sheet: 'respuestas_estudiantes',
+        tabular: true,
+        rows: 48,
+        columns: 4,
+        corrections: [
+          {
+            id: 'c1',
+            title: 'Unificar categorías',
+            reason: 'La misma respuesta aparece escrita de varias formas.',
+            count: 7,
+            unit: 'celdas',
+            columns: [
+              {
+                name: 'participacion',
+                count: 7,
+                examples: [['a veces ', 'A veces']],
+              },
+            ],
+            recommended: true,
+            deletes: false,
+          },
+          {
+            id: 'c2',
+            title: 'Quitar filas repetidas',
+            reason: 'Hay filas idénticas en todas sus columnas.',
+            count: 2,
+            unit: 'filas',
+            columns: [],
+            recommended: false,
+            deletes: true,
+          },
+        ],
+        notes: [
+          {
+            kind: 'range',
+            text: 'Valores fuera de lo habitual',
+            column: 'bienestar',
+            count: 1,
+            examples: ['99'],
+          },
+        ],
+        missing: [{ column: 'bienestar', type: 'numérica', count: 2 }],
+      },
+    ],
+  },
+  result: options.has('corregido')
+    ? {
+        changes: [
+          {
+            sheet: 'respuestas_estudiantes',
+            column: 'participacion',
+            action: 'Unificar categorías',
+            count: 7,
+            unit: 'celdas',
+          },
+        ],
+        unchanged: [
+          {
+            sheet: 'respuestas_estudiantes',
+            column: null,
+            text: 'Quitar filas repetidas',
+            count: 2,
+            unit: 'filas',
+            review: false,
+          },
+        ],
+        note: null,
+        note_ok: true,
+        recoded: false,
+      }
+    : null,
+}
+Object.assign(correctionService, {
+  overview: async () => ({
+    available: true,
+    message: null,
+    job: options.has('vacio') ? null : job,
+  }),
+  job: async () => job,
+})
+const screen = options.get('screen') || 'dashboard'
 const route =
   screen === 'dashboard'
     ? '/dashboard'
@@ -672,8 +893,8 @@ createRoot(document.getElementById('root')!).render(
         bottom: 0,
         right: 0,
         padding: '2px 8px',
-        background: '#eef2ff',
-        color: '#3730a3',
+        background: '#f4e5ee',
+        color: '#5c1f4a',
         fontSize: 10,
         pointerEvents: 'none',
         zIndex: 20,
