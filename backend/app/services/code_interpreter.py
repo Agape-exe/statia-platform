@@ -13,7 +13,12 @@ from pathlib import Path
 import httpx
 from fastapi import HTTPException
 
-from app.services.openai_provider import MODEL, diagnostic, http_diagnostic
+from app.services.openai_provider import (
+    MODEL,
+    diagnostic,
+    http_diagnostic,
+    without_balance,
+)
 from app.services.provider_runtime import record_generation
 
 API = "https://api.openai.com/v1"
@@ -258,6 +263,8 @@ def failure(error, elapsed):
     """Fallo informado dentro del streaming, cuando la respuesta HTTP ya era 200."""
     if is_container_error(error):
         return diagnostic("container", 410)
+    if without_balance(error):
+        return diagnostic("balance", 503)
     if "rate_limit" in str(error.get("code")) or "quota" in str(error.get("code")):
         return diagnostic("quota", 429)
     if elapsed >= MEMORY_SUSPECT_SECONDS:

@@ -238,6 +238,10 @@ def test_errors_memory_retry_and_expired_container(api, monkeypatch):
     remote.fail = [stream({"type": "response.failed", "response": {"status": "failed", "error": {"code": "x"}}})]
     assert client.post(url + "/retry").status_code == 202
     assert wait(client, url)["error"] == "OpenAI no pudo completar la consulta."
+    no_balance = {"type": "insufficient_quota", "code": "credit_balance_exhausted"}
+    remote.fail = [stream({"type": "error", "error": no_balance})]
+    client.post(url + "/retry")
+    assert "no tiene saldo disponible" in wait(client, url)["error"]
     client.post(url + "/retry")
     assert wait(client, url)["status"] == "listo"
     remote.containers.clear()  # Caducó el contenedor: se crea otro y se vuelve a subir el archivo.
