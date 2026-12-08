@@ -9,4 +9,5 @@
 - Nunca versionar secretos, `.env`, credenciales de prueba reales o archivos de usuarios. Solo `.env.example` con valores vacíos o públicos de ejemplo.
 - Ejecutar las comprobaciones relevantes; no inventar resultados ni presentar mocks como integración real. Documentar las validaciones externas pendientes.
 - El asistente prepara planes versionados; la ejecución inferencial autorizada en Sesión 03 pertenece al motor Python determinista, nunca a Gemini. Revalidar archivos/hojas/columnas y decisiones al generar, aceptar y ejecutar planes. Sin Gemini configurado, informar el problema sin respuestas simuladas. Mantener originales privados e intactos; no unir ni limpiar datos automáticamente.
+- La usuaria autoriza enviar los archivos originales a OpenAI en «Corregir dataset» y en el futuro chat con Code Interpreter. La limpieza de datos solo ocurre por elección explícita del usuario y produce un archivo nuevo; el original nunca se modifica.
 - Antes de entregar: revisar diff, secretos, pruebas, TypeScript, lint y compilación. Consultar `docs/SETUP.md` y `docs/ARCHITECTURE.md`.
