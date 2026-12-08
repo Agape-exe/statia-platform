@@ -29,6 +29,12 @@ registra en un manifiesto `/mnt/data/analisis-<intento>-NN.json` que el servidor
 (`models/chat_analysis.py`) y guarda en `chat_analyses` dentro de `finish_chat_turn`, con
 `analysis_type`, código y tablas; los PNG van a `analysis-results/{usuario}/{proyecto}/{conversación}/`.
 
+**Presentación.** Al adjuntar archivos, Terra solo los describe a partir del perfil, sin Python ni análisis
+guardado. Cada respuesta es un único mensaje: el modelo coloca marcadores `{{tabla:n.m}}` y
+`{{grafico:n.m}}`, el servidor los traduce a la posición de los análisis del mensaje (`placed`) y
+`ChatAnswer.tsx` pinta ahí la tabla o el PNG guardados. `metadata.inline_results` distingue estas respuestas
+de las anteriores, que muestran sus resultados tras el texto. El código se guarda, pero la API no lo devuelve.
+
 **Cifras.** `chat_figures.py` comprueba que cada cifra del texto conste en los manifiestos, los
 archivos, el contexto o los mensajes. Si no, pide una corrección; si vuelve a fallar, se muestran las
 tablas con una explicación fija. Comprueba que la cifra exista, no que se atribuya a la variable correcta.
