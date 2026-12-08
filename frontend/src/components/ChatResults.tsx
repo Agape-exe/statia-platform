@@ -1,6 +1,6 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useId, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Download } from 'lucide-react'
+import { ArrowUpRight, ChevronDown, ChevronRight, Download } from 'lucide-react'
 import { chatResultsService } from '../services/chat-results'
 import { chatService } from '../services/chat'
 import { visibleChatText } from '../lib/chat-text'
@@ -11,7 +11,7 @@ import {
 } from '../types/chat-results'
 import type { Conversation } from '../types/chat'
 import { ResultChart, ResultTable } from './ChatAnswer'
-import { Alert, Loading } from './ui'
+import { Alert, EmptyState, Loading, RetryButton } from './ui'
 
 const number = (value: number) => value.toLocaleString('es-PE')
 const failure = (caught: unknown) =>
@@ -67,9 +67,8 @@ function ResultDetail({
 
   if (error)
     return (
-      <Alert>
-        {error}{' '}
-        <button onClick={() => setAttempt((n) => n + 1)}>Reintentar</button>
+      <Alert action={<RetryButton onClick={() => setAttempt((n) => n + 1)} />}>
+        {error}
       </Alert>
     )
   if (!result) return <p role="status">Cargando resultado…</p>
@@ -111,7 +110,7 @@ function ResultDetail({
       ))}
       {manifest.limitaciones.length > 0 && (
         <>
-          <h4>Limitaciones</h4>
+          <h3>Limitaciones</h3>
           <ul>
             {manifest.limitaciones.map((text) => (
               <li key={text}>{text}</li>
@@ -141,16 +140,27 @@ function ResultItem({
   item: ChatResultItem
   conversation: string
 }) {
+  const contentId = useId()
+  const [open, setOpen] = useState(false)
   // Una vez abierto se conserva: volver a desplegarlo no repite las descargas.
   const [opened, setOpened] = useState(false)
   return (
     <article className="chat-result-item">
-      <details
-        onToggle={(event) => {
-          if (event.currentTarget.open) setOpened(true)
+      <button
+        type="button"
+        aria-expanded={open}
+        aria-controls={contentId}
+        onClick={() => {
+          setOpen(!open)
+          setOpened(true)
         }}
       >
-        <summary>
+        {open ? (
+          <ChevronDown size={16} aria-hidden="true" />
+        ) : (
+          <ChevronRight size={16} aria-hidden="true" />
+        )}
+        <span>
           <strong>{item.title}</strong>
           <small>
             {new Date(item.created_at).toLocaleString('es-PE', {
@@ -163,15 +173,21 @@ function ResultItem({
             Filtros: {item.filtros.join('; ') || 'ninguno'} · Casos:{' '}
             {number(item.n_usado)} usados y {number(item.n_excluido)} excluidos
           </small>
-        </summary>
-        {opened && <ResultDetail projectId={projectId} item={item} />}
-      </details>
-      <Link
-        to={`/proyectos/${projectId}/asistente?conversacion=${item.conversation_id}`}
-        aria-label={`Abrir la conversación «${conversation}»`}
-      >
-        Conversación: {conversation}
-      </Link>
+        </span>
+      </button>
+      <div className="chat-result-body">
+        <Link
+          className="text-button"
+          to={`/proyectos/${projectId}/asistente?conversacion=${item.conversation_id}`}
+          aria-label={`Abrir la conversación «${conversation}»`}
+        >
+          <span>Conversación: {conversation}</span>
+          <ArrowUpRight size={13} aria-hidden="true" />
+        </Link>
+        <div id={contentId} hidden={!open}>
+          {opened && <ResultDetail projectId={projectId} item={item} />}
+        </div>
+      </div>
     </article>
   )
 }
@@ -284,28 +300,32 @@ export function ChatResults({ projectId }: { projectId: string }) {
       </div>
       {loading && <Loading />}
       {error && (
-        <Alert>
-          {error}{' '}
-          <button
-            onClick={() => {
-              reload()
-              setAttempt((n) => n + 1)
-            }}
-          >
-            Reintentar
-          </button>
+        <Alert
+          action={
+            <RetryButton
+              onClick={() => {
+                reload()
+                setAttempt((n) => n + 1)
+              }}
+            />
+          }
+        >
+          {error}
         </Alert>
       )}
       {!loading && !error && !items.length && (
-        <div className="module-placeholder">
-          <h2>
-            {filtered
+        <EmptyState
+          title={
+            filtered
               ? 'No hay resultados con estos filtros'
-              : 'Aún no hay resultados'}
-          </h2>
+              : 'Aún no hay resultados'
+          }
+        >
           {!filtered && (
             <>
-              <p>Pide un análisis en el asistente y aparecerá aquí.</p>
+              <p className="muted">
+                Pide un análisis en el asistente y aparecerá aquí.
+              </p>
               <Link
                 className="btn primary"
                 to={`/proyectos/${projectId}/asistente`}
@@ -314,7 +334,7 @@ export function ChatResults({ projectId }: { projectId: string }) {
               </Link>
             </>
           )}
-        </div>
+        </EmptyState>
       )}
       {analysisTypes.map(([type, name]) => {
         const group = items.filter(
@@ -339,7 +359,7 @@ export function ChatResults({ projectId }: { projectId: string }) {
       })}
       {more && (
         <button
-          className="btn secondary"
+          className="btn secondary load-more"
           disabled={paging}
           onClick={() => void next()}
         >

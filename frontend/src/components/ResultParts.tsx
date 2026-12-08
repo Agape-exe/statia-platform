@@ -1,49 +1,57 @@
 import { viewTraceText } from '../lib/workbook'
 import { useEffect, useState } from 'react'
+import {
+  CircleAlert,
+  CircleCheck,
+  LoaderCircle,
+  TriangleAlert,
+} from 'lucide-react'
 import { analysisService } from '../services/analysis'
-import type {
-  AnalysisArtifact,
-  AnalysisRun,
-  ComponentResult,
-  ResultTable,
+import {
+  runStatus,
+  type AnalysisArtifact,
+  type AnalysisRun,
+  type ComponentResult,
+  type ResultTable,
 } from '../types/analysis'
 import { formatResult } from '../lib/analysis-format'
 import { Alert } from './ui'
+import { DataTable } from './DataTable'
 import { Modal } from './Modal'
 import { ResponseMeaning } from './ResponseMeaning'
+
+const statusIcon = {
+  running: LoaderCircle,
+  completed: CircleCheck,
+  partial: TriangleAlert,
+  failed: CircleAlert,
+}
+
+export function RunStatus({ status }: { status: AnalysisRun['status'] }) {
+  const Icon = statusIcon[status]
+  return (
+    <span className={`run-status ${status}`}>
+      <Icon size={13} aria-hidden="true" />
+      {runStatus[status]}
+    </span>
+  )
+}
 
 /** Tabla del motor con sus cifras y formato originales; desplazamiento horizontal en móvil. */
 export function StatisticalTable({ table }: { table: ResultTable }) {
   return (
-    <div
-      className="statistical-table"
-      tabIndex={0}
-      role="region"
-      aria-label={table.title}
-    >
-      <table>
-        <caption>{table.title}</caption>
-        <thead>
-          <tr>
-            {table.columns.map((c) => (
-              <th scope="col" key={c}>
-                {c}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {table.rows.map((row, index) => (
-            <tr key={index}>
-              {table.columns.map((c) => (
-                <td key={c}>
-                  {formatResult(row[c], row.Medida === 'p' ? 'p' : c)}
-                </td>
-              ))}
-            </tr>
-          ))}
-        </tbody>
-      </table>
+    <div className="chat-result">
+      <DataTable
+        title={table.title}
+        columns={table.columns}
+        rows={table.rows.map((row) => table.columns.map((c) => row[c]))}
+        format={(value, row, column) =>
+          formatResult(
+            value,
+            row[table.columns.indexOf('Medida')] === 'p' ? 'p' : column,
+          )
+        }
+      />
       <ResponseMeaning table={table} />
     </div>
   )
@@ -90,6 +98,7 @@ export function PrivateChart({
   }, [projectId, runId, artifact.id])
   return (
     <figure className="statistical-chart">
+      <figcaption>{title}</figcaption>
       {error ? (
         <Alert>{error}</Alert>
       ) : url ? (
@@ -97,15 +106,16 @@ export function PrivateChart({
       ) : (
         <p role="status">Cargando gráfico privado…</p>
       )}
-      <figcaption>{title}</figcaption>
       {url && (
-        <button
-          type="button"
-          className="text-button"
-          onClick={() => setEnlarged(true)}
-        >
-          Ampliar gráfico
-        </button>
+        <div className="result-actions">
+          <button
+            type="button"
+            className="text-button"
+            onClick={() => setEnlarged(true)}
+          >
+            Ampliar gráfico
+          </button>
+        </div>
       )}
       {enlarged && (
         <Modal
