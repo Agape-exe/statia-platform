@@ -9,6 +9,7 @@ import type {
   Message,
   ProjectFile,
   Turn,
+  TurnStatus,
 } from '../types/chat'
 import type { Exploration } from '../types/exploration'
 import { DEFAULT_PROVIDER } from '../types/chat'
@@ -57,10 +58,21 @@ export const chatService = {
   remove: (projectId: string, id: string) =>
     api<void>(chat(projectId, id), { method: 'DELETE' }),
   turn: (projectId: string, id: string, turn: Turn) =>
-    api(chat(projectId, id) + '/turns', {
-      method: 'POST',
-      body: JSON.stringify(turn),
-    }),
+    api<{ status: 'processing' | 'completed' }>(
+      chat(projectId, id) + '/turns',
+      {
+        method: 'POST',
+        body: JSON.stringify(turn),
+      },
+    ),
+  turnStatus: (projectId: string, id: string, requestId: string) =>
+    api<TurnStatus>(`${chat(projectId, id)}/turns/${requestId}`),
+  chart: (projectId: string, id: string, analysisId: string, number: number) =>
+    api<Blob>(
+      `${chat(projectId, id)}/analyses/${analysisId}/charts/${number}`,
+      {},
+      true,
+    ),
   files: (projectId: string) => api<ProjectFile[]>(`${base(projectId)}/files`),
   rows: (projectId: string, id: string, offset = 0, sheet?: string) =>
     api<DataPage>(

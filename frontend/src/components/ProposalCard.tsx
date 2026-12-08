@@ -14,7 +14,8 @@ export function ProposalCard({
   proposal: Proposal
   files: ProjectFile[]
   busy: boolean
-  onDecide: (status: 'accepted' | 'rejected') => void
+  /** Sin esta acción la tarjeta es un registro histórico de solo lectura. */
+  onDecide?: (status: 'accepted' | 'rejected') => void
   onExecute?: (executeWhenReady: boolean) => void
   prepared?: boolean
 }) {
@@ -224,7 +225,7 @@ export function ProposalCard({
           </ul>
         </div>
       )}
-      {proposal.status === 'proposed' ? (
+      {!onDecide ? null : proposal.status === 'proposed' ? (
         <div className="chat-actions">
           <button
             className="btn primary"

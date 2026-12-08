@@ -2887,3 +2887,18 @@ input[type='radio'] {
   max-height: 420px;
   overflow-y: auto;
 }
+.chat-analysis pre {
+  overflow-x: auto;
+  max-height: 360px;
+  padding: 12px;
+  font-size: 12px;
+  background: var(--surface-soft);
+  border-radius: var(--radius-sm);
+}
+.message-notes {
+  margin-top: 12px;
+}
+.message-notes ol {
+  margin: 4px 0 0;
+  padding-left: 22px;
+}

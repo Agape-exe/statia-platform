@@ -1,8 +1,6 @@
 import { useEffect, useLayoutEffect, useRef } from 'react'
 import { LoaderCircle, Paperclip, Send } from 'lucide-react'
 import type { Turn } from '../types/chat'
-import { providerName } from '../lib/assistant-provider'
-import type { AssistantProviderId } from '../types/chat'
 import { UPLOAD_LIMITS_TEXT, UPLOAD_LIMITS_TITLE } from '../lib/ingestion'
 
 export function ChatComposer({
@@ -11,34 +9,22 @@ export function ChatComposer({
   busy,
   busyLabel,
   pending,
-  samples,
-  instrumentText,
-  provider,
-  retryConflict,
   onText,
   onSend,
   onFiles,
   onRetry,
   onDiscard,
-  onSamples,
-  onInstrumentText,
 }: {
   text: string
   disabled: boolean
   busy: boolean
   busyLabel: string
   pending: Turn | null
-  samples: boolean
-  instrumentText: boolean
-  provider: AssistantProviderId
-  retryConflict: boolean
   onText: (value: string) => void
   onSend: () => void
   onFiles: (files: File[]) => void
   onRetry: () => void
   onDiscard: () => void
-  onSamples: (value: boolean) => void
-  onInstrumentText: (value: boolean) => void
 }) {
   const textarea = useRef<HTMLTextAreaElement>(null)
   const fileInput = useRef<HTMLInputElement>(null)
@@ -101,9 +87,8 @@ export function ChatComposer({
     >
       {pending && !busy && (
         <div className="retry-turn" role="status">
-          {retryConflict
-            ? 'El reintento está en conflicto con el estado o la configuración del proveedor. Conserva la solicitud original o elige escribir una nueva; se usará otra clave de solicitud.'
-            : 'Puedes recuperar esta solicitud. Al reintentar, Statia comprobará primero si ya se guardó la respuesta.'}
+          Tu mensaje se conservó. Al reintentar, Statia comprobará primero si ya
+          se guardó la respuesta.
           <div className="chat-actions">
             <button
               type="button"
@@ -198,56 +183,18 @@ export function ChatComposer({
       </div>
       <div className="composer-footer">
         <details className="privacy-options">
-          <summary>Información compartida con {providerName(provider)}</summary>
+          <summary>Información compartida con OpenAI</summary>
           <div className="privacy-content">
             <p>
-              Se envían mensajes y resúmenes de columnas: tipo deducido con su
-              evidencia (número de valores distintos y rango) y repeticiones de
-              identificadores, sin sus valores. Al adjuntar un dataset se envía
-              además un resumen descriptivo agregado de cada columna: rango,
-              media, mediana y cuartiles, asimetría, posibles atípicos,
-              ausencias, duplicados y, en columnas con pocas categorías, los
-              niveles más frecuentes con sus conteos; nunca valores de columnas
-              identificadoras o sensibles. En libros de Excel con varias hojas
-              se envía su estructura: papel de cada hoja y, entre hojas, conteos
-              y porcentajes de coincidencia de columnas clave, sin los valores
-              de las claves ni el texto de las hojas auxiliares. Al terminar
-              cada ejecución, para redactar la explicación de los resultados, y
-              al consultarlos después, se envían las tablas agregadas (de las
-              tablas con muchas categorías, solo las 10 más frecuentes que se
-              repiten, el total de categorías y el porcentaje del resto), la
-              muestra y las exclusiones, los supuestos y advertencias del motor
-              y descriptores de la forma de los gráficos (rangos, conteos por
-              tramo, tendencia y atípicos), nunca filas ni imágenes. En tablas
-              muy anchas, si el resumen supera el límite de contexto se envía
-              menos detalle por columna o solo parte de las columnas
-              (priorizando las que nombras) y se indica la omisión; el perfil
-              completo sigue en Datos. Evita información personal o secretos.
-              Los archivos completos permanecen en el almacenamiento privado.
-              Los mensajes anteriores siguen formando parte del historial.
+              Para responder y calcular, Statia envía a OpenAI tus mensajes, el
+              contenido completo de los datasets de esta conversación (todas sus
+              filas, columnas y hojas), el texto del instrumento, el contexto de
+              tu tesis y los resultados guardados. Los cálculos se hacen en un
+              entorno temporal de OpenAI que se descarta tras 20 minutos sin
+              uso. Tus originales siguen en el almacenamiento privado y nunca se
+              modifican. Quita nombres, documentos de identidad y otros datos
+              personales antes de adjuntar un archivo.
             </p>
-            <label className="checkbox-label">
-              <input
-                type="checkbox"
-                checked={samples}
-                disabled={disabled || !!pending}
-                onChange={(event) => onSamples(event.target.checked)}
-              />
-              Compartir muestras pequeñas sin identificadores detectados
-            </label>
-            <label className="checkbox-label">
-              <input
-                type="checkbox"
-                checked={instrumentText}
-                disabled={disabled || !!pending}
-                onChange={(event) => onInstrumentText(event.target.checked)}
-              />
-              Compartir extractos de instrumentos PDF y DOCX
-            </label>
-            <small>
-              La detección de datos sensibles es parcial. Revisa tus archivos
-              antes de habilitar estas opciones.
-            </small>
           </div>
         </details>
         <span id="composer-hint">

@@ -96,9 +96,8 @@ export function IngestionStatusCard({
       })}
       {processing.length > 0 && (
         <p className="muted">
-          Se deriva una copia columnar privada y se perfila cada columna. La
-          comprensión y los planes esperan a que termine; el original no se
-          modifica.
+          Se deriva una copia columnar privada y se perfila cada columna. Los
+          análisis esperan a que termine; el original no se modifica.
         </p>
       )}
       {failed.map((file) => {
@@ -119,8 +118,8 @@ export function IngestionStatusCard({
               </button>
             ) : (
               <p className="muted">
-                Corrige el archivo y súbelo de nuevo. No participa en la
-                comprensión ni en los planes.
+                Corrige el archivo y súbelo de nuevo. No participa en los
+                análisis.
               </p>
             )}
           </div>
