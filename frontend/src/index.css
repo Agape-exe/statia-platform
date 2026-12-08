@@ -2818,3 +2818,72 @@ input[type='radio'] {
   padding: 10px;
   margin: 10px 0;
 }
+
+/* Corregir dataset */
+.dataset-correction .flow-card > p {
+  margin: 8px 0 12px;
+}
+.correction-file {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  overflow-wrap: anywhere;
+}
+.correction-sheet {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  margin: 16px 0;
+  padding: 8px 14px 14px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.correction-sheet legend {
+  font-weight: 600;
+  padding: 0 6px;
+}
+.correction-sheet input[type='checkbox'] + span small {
+  margin: 2px 0 4px;
+}
+.correction-sheet > ul {
+  list-style: none;
+  padding: 0;
+}
+.correction-sheet li {
+  margin: 8px 0;
+}
+.correction-sheet details {
+  font-size: 13px;
+}
+.correction-sheet li details {
+  margin-left: 26px;
+}
+.correction-option {
+  display: flex;
+  margin: 0;
+  align-items: flex-start;
+  gap: 10px;
+  font-size: 14px;
+}
+.correction-option input {
+  width: 16px;
+  min-height: 16px;
+  margin: 3px 0 0;
+  flex-shrink: 0;
+  accent-color: var(--primary);
+}
+.correction-option em {
+  font-style: normal;
+  font-size: 12px;
+  color: var(--primary);
+}
+.correction-option small {
+  display: block;
+  font-weight: 400;
+  color: var(--muted);
+}
+.correction-changes {
+  max-height: 420px;
+  overflow-y: auto;
+}

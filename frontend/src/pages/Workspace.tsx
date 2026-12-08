@@ -14,6 +14,7 @@ import {
   Menu,
   MessageSquare,
   Sparkles,
+  WandSparkles,
 } from 'lucide-react'
 import { AppHeader } from '../layouts/AppHeader'
 import { useAuth } from '../hooks/auth-context'
@@ -43,6 +44,11 @@ const ProjectData = lazy(() =>
     default: module.ProjectData,
   })),
 )
+const DatasetCorrection = lazy(() =>
+  import('../components/DatasetCorrection').then((module) => ({
+    default: module.DatasetCorrection,
+  })),
+)
 const modules = [
   // Los módulos de chat y resultados se cargan bajo demanda.
   {
@@ -68,6 +74,13 @@ const modules = [
     text: 'El punto de partida de cada descubrimiento.',
     detail:
       'Carga datasets e instrumentos desde el Asistente Estadístico. Allí puedes revisar sus perfiles y reutilizarlos entre conversaciones del proyecto.',
+  },
+  {
+    path: 'corregir-dataset',
+    title: 'Corregir dataset',
+    icon: WandSparkles,
+    text: 'Revisa un archivo y descárgalo corregido. No se guarda en el proyecto.',
+    detail: 'Aplica solo las correcciones que elijas.',
   },
   {
     path: 'resultados',
@@ -230,6 +243,10 @@ export function Workspace() {
           ) : module === 'datos' ? (
             <Suspense fallback={<Loading />}>
               <ProjectData key={project.id} projectId={project.id} />
+            </Suspense>
+          ) : module === 'corregir-dataset' ? (
+            <Suspense fallback={<Loading />}>
+              <DatasetCorrection key={project.id} projectId={project.id} />
             </Suspense>
           ) : module === 'resultados' ? (
             <Suspense fallback={<Loading />}>
