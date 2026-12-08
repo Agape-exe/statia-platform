@@ -153,7 +153,7 @@ async def attach_analyses(store, conversation_id, messages):
             raise
         analyses = []
     for message in messages:
-        if own := [{k: a[k] for k in ('id', 'title', 'manifest', 'code')} for a in analyses if a['message_id'] == message['id']]:
+        if own := [{k: a[k] for k in ('id', 'title', 'manifest')} for a in analyses if a['message_id'] == message['id']]:
             message['analyses'] = own
 
 

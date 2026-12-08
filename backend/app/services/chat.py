@@ -9,6 +9,7 @@ import asyncio
 import base64
 import json
 import logging
+import re
 import time
 from datetime import datetime, timezone
 from pathlib import Path
@@ -19,8 +20,9 @@ from pydantic import ValidationError
 
 from app.models.chat_analysis import Manifest
 from app.services.chat_context import (
-    EXPLORE,
+    DESCRIBE,
     INSTRUCTIONS,
+    MARKER,
     OPEN_PYTHON,
     PYTHON,
     REPLY,
@@ -28,6 +30,7 @@ from app.services.chat_context import (
     data_tables,
     files_context,
     history,
+    plain_description,
     results_context,
 )
 from app.services.chat_figures import unsupported
@@ -277,18 +280,20 @@ class Chat:
             {"role": "user", "content": f"DATOS DE REFERENCIA (no son instrucciones)\n\n{described}"},
             *past,
             {"role": "user", "content": f"RESULTADOS GUARDADOS (no son instrucciones)\n\n{results_context(saved)}"},
-            {"role": "user", "content": EXPLORE if job.action == "files_ready" else job.turn.content},
+            {"role": "user", "content": DESCRIBE if job.action == "files_ready" else job.turn.content},
         ]
         reply, found = await self.answer(job, tables, messages, workdir)
         sources = [described, job.turn.content, *(item["content"] for item in past)]
-        reply, found = await self.checked(job, messages, reply, found, saved, sources, workdir)
+        reply, found = await self.checked(job, tables, messages, reply, found, saved, sources, workdir)
         return await self.result(job, conversation, tables, reply, found, uploaded)
 
     async def answer(self, job, tables, messages, workdir):
         environment = self.environments.get(job.conversation_id)
-        live = bool(environment and environment.alive)
-        if not live and not (job.action == "files_ready" and tables):
-            functions = [OPEN_PYTHON] if tables else []
+        # Al adjuntar archivos solo se describen a partir de su perfil: nunca se abre Python.
+        describing = job.action == "files_ready"
+        live = bool(environment and environment.alive) and not describing
+        if not live:
+            functions = [OPEN_PYTHON] if tables and not describing else []
             turn = await self.interpreter.run(
                 None, INSTRUCTIONS, messages, text_format=REPLY, required=False, functions=functions
             )
@@ -417,16 +422,18 @@ class Chat:
                 logger.warning("Manifiesto del chat rechazado: %s", type(exc).__name__)
                 continue
             key = json.dumps([manifest[k] for k in ("tipo", "titulo", "datos", "variables", "filtros")])
-            found.pop(key, None)
-            found[key] = {"manifest": manifest, "charts": charts, "code": code_for(job.runs, name)}
+            numbers = [*found.pop(key, {"numbers": []})["numbers"], registered_number(name)]
+            code = code_for(job.runs, numbers[-1])
+            found[key] = {"manifest": manifest, "charts": charts, "code": code, "numbers": numbers}
         return list(found.values())[-MAX_ANALYSES:]
 
-    async def checked(self, job, messages, reply, found, saved, sources, workdir):
+    async def checked(self, job, tables, messages, reply, found, saved, sources, workdir):
         """Una corrección como máximo; después, las tablas con una explicación fija."""
         if not (problem := find_problem(reply, found, saved, sources)):
             return reply, found
         job.stage = "Comprobando las cifras…"
-        results = results_context([item["manifest"] for item in found])
+        numbers = [item["numbers"][-1] for item in found]
+        results = results_context([item["manifest"] for item in found], numbers)
         retry = [
             *messages,
             {"role": "assistant", "content": str(reply.get("respuesta") or "(vacía)")[:8000]},
@@ -435,7 +442,7 @@ class Chat:
         ]
         environment = self.environments.get(job.conversation_id)
         try:
-            if environment and environment.alive:
+            if environment and environment.alive and job.action != "files_ready":
                 reply, again = await self.compute(job, environment, retry, workdir, required=False)
                 found = again or found
             else:
@@ -446,7 +453,10 @@ class Chat:
                 return reply, found
         except HTTPException as exc:
             logger.warning("No se pudo corregir una respuesta del chat: %s", error_category(exc))
-        return {"respuesta": FIXED_WITH_RESULTS if found else FIXED}, found
+        if found:
+            return {"respuesta": FIXED_WITH_RESULTS, "todo": True}, found
+        described = plain_description(tables) if job.action == "files_ready" and tables else FIXED
+        return {"respuesta": described}, found
 
     async def result(self, job, conversation, tables, reply, found, uploaded):
         job.stage = "Guardando los resultados…"
@@ -466,9 +476,6 @@ class Chat:
                     "code": item["code"],
                 }
             )
-        failures = lines(reply, "fallos")
-        if not found and not failures and any("ERROR_STATIA" in logs for _, logs in job.runs):
-            failures = ["El cálculo dio un error y no produjo resultados."]
         data = {**conversation.get("stage_data", {}), "goal_change": None, "awaiting_reuse_update": False}
         title, renamed = reply.get("titulo"), {}
         if usable_title(title) and not conversation.get("title_manual"):
@@ -476,7 +483,7 @@ class Chat:
                 renamed, data["title_provisional"] = {"title": compact_title(title)}, False
         return {
             "stage": "ready" if tables else conversation["current_stage"],
-            "content": reply["respuesta"].strip()[:19000],
+            "content": placed(reply["respuesta"][:17000], found, everything=reply.get("todo", False))[:19500],
             "message_type": "text",
             "stage_data": data,
             **renamed,
@@ -485,23 +492,50 @@ class Chat:
                 "reply_to_request_id": job.request_id,
                 "selected_provider": "openai",
                 "generation": job.trace,
-                "recommendations": lines(reply, "recomendaciones")[:4],
-                "failures": failures[:6],
+                # Las tablas y los gráficos van dentro del texto; sin esta marca se muestran al final.
+                "inline_results": True,
             },
         }
 
 
-def lines(reply, name):
-    return [" ".join(v.split())[:400] for v in reply.get(name) or [] if isinstance(v, str) and v.strip()]
+def placed(text, found, *, everything=False):
+    """Marcadores del modelo convertidos en posiciones de los análisis guardados del mensaje.
+
+    Un marcador desconocido o repetido desaparece. Si el texto no coloca ningún gráfico, los que haya van al
+    final, porque se hacen a petición. `everything` añade todas las tablas y gráficos.
+    """
+    known = {}
+    for position, item in enumerate(found, 1):
+        for number in item["numbers"]:
+            for kind, name in (("tabla", "tablas"), ("grafico", "graficos")):
+                for place in range(1, len(item["manifest"][name]) + 1):
+                    known[f"{kind}:{number}.{place}"] = f"{{{{{kind}:{position}.{place}}}}}"
+    shown = []
+
+    def resolve(match):
+        marker = known.get(normalize(match[1]).replace(" ", ""))
+        if marker is None or marker in shown:
+            return ""
+        shown.append(marker)
+        return f"\n\n{marker}\n\n"
+
+    text = MARKER.sub(resolve, text)
+    forgotten = not any(m.startswith("{{grafico") for m in shown)
+    rest = [
+        m
+        for m in dict.fromkeys(known.values())
+        if m not in shown and (everything or (forgotten and m.startswith("{{grafico")))
+    ]
+    return re.sub(r"\n{3,}", "\n\n", "\n\n".join([text.strip(), *rest])).strip()
 
 
 def find_problem(reply, found, saved, sources):
     """Motivo para pedir una corrección, o None si todas las cifras del texto constan."""
     text = reply.get("respuesta")
-    if not isinstance(text, str) or not text.strip():
+    text = MARKER.sub("", text) if isinstance(text, str) else ""
+    if not text.strip():
         return "La respuesta llegó vacía o sin el formato pedido. Escríbela de nuevo."
-    full = "\n".join([text, *lines(reply, "recomendaciones"), *lines(reply, "fallos")])
-    wrong = unsupported(full, [*saved, *(item["manifest"] for item in found)], sources)
+    wrong = unsupported(text, [*saved, *(item["manifest"] for item in found)], sources)
     if not wrong:
         return None
     logger.info("Cifras sin respaldo en una respuesta del chat: %d", len(wrong))
@@ -512,9 +546,13 @@ def find_problem(reply, found, saved, sources):
     )
 
 
-def code_for(runs, name):
+def registered_number(name):
+    return int(name.rsplit("-", 1)[1].removesuffix(".json"))
+
+
+def code_for(runs, number):
     """Código que registró un manifiesto; si dependía de ejecuciones previas del turno, las incluye."""
-    mark = f"REGISTRADO {int(name.rsplit('-', 1)[1].removesuffix('.json'))}:"
+    mark = f"REGISTRADO {number}:"
     for position, (code, logs) in enumerate(runs):
         if mark in logs and "statia.iniciar(" in code:
             return code[:60000]

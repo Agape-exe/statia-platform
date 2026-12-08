@@ -86,7 +86,7 @@ class FakeOpenAI:
             logs = execute(f"{setup}\n{code}".replace("/mnt/data", self.containers[container].as_posix()))
             output = [{"type": "logs", "logs": logs}]
             items = [{"type": "code_interpreter_call", "code": f"{setup}\n{code}", "outputs": output}]
-        answer = {"recomendaciones": [], "fallos": [], "titulo": "Peso según el sexo", **answer}
+        answer = {"titulo": "Peso según el sexo", **answer}
         return stream(*items, {"type": "message", "content": [{"type": "output_text", "text": json.dumps(answer)}]})
 
 
@@ -145,25 +145,28 @@ def measures(analysis, title):
     return {row[0]: row[1] for t in analysis["manifest"]["tablas"] if t["titulo"] == title for row in t["filas"]}
 
 
-def test_setup_exploration_execution_and_saved_answer(api):
+def test_setup_description_execution_and_saved_answer(api):
     client, store, remote, path = api
     # El inicio guiado no usa el modelo.
     assert send(client, path, "No")[0] == 200
     assert client.get(path).json()["conversation"]["current_stage"] == "upload_dataset"
     attach(client, path)
-    explore = 'statia.descriptivos("T1", ["peso", "sexo"], tipo="exploracion")'
-    remote.script = [(explore, {"respuesta": "Hay 12 filas.", "recomendaciones": ["Comparar el peso por sexo"]})]
+    # Al adjuntar solo se describe: sin Python, sin contenedor y sin análisis guardado.
+    remote.script = [{"respuesta": "Hay 12 filas y 1 ausente. ¿Qué análisis quieres hacer?"}]
     assert send(client, path, action="files_ready")[0] == "completed"
-    assert remote.bodies[0]["tool_choice"] == "required" and remote.created == 1
-    answer = last(client, path)
-    assert answer["metadata"]["recommendations"] == ["Comparar el peso por sexo"]
-    assert answer["analyses"][0]["manifest"]["tipo"] == "exploracion"
+    assert not remote.bodies[0].get("tools") and remote.created == 0
+    assert "Hay 12 filas" in last(client, path)["content"] and "analyses" not in last(client, path)
+    remote.script = [{"respuesta": "1. Comparar el peso por sexo\n2. Describir la edad"}]
+    assert send(client, path, "Recomiéndame algo")[0] == "completed"
 
     welch = stats.ttest_ind(F, M, equal_var=False)
-    remote.script = [(WELCH, {"respuesta": f"El valor p es {welch.pvalue:.4f}."})]
+    text = f"El valor p es {welch.pvalue:.4f}.\n{{{{tabla:1.2}}}}\nEso es todo. {{{{tabla:1.2}}}} {{{{tabla:7.1}}}}"
+    remote.script = ["python", (WELCH[:-1] + ", grafico=True)", {"respuesta": text})]
     assert send(client, path, "Haz el primero")[0] == "completed"
-    assert remote.bodies[1]["tool_choice"] == "auto" and remote.created == 1
-    assert "1. Comparar el peso por sexo" in json.dumps(remote.bodies[1]["input"], ensure_ascii=False)
+    assert "1. Comparar el peso por sexo" in json.dumps(remote.bodies[-1]["input"], ensure_ascii=False)
+    # El gráfico que el texto olvidó va al final; los marcadores repetidos o desconocidos desaparecen.
+    placed = f"El valor p es {welch.pvalue:.4f}.\n\n{{{{tabla:1.2}}}}\n\nEso es todo.\n\n{{{{grafico:1.1}}}}"
+    assert last(client, path)["content"] == placed
     analysis = last(client, path)["analyses"][0]
     found, interval = measures(analysis, "Comparación"), welch.confidence_interval()
     assert math.isclose(found["p"], welch.pvalue) and math.isclose(found["t de Welch"], welch.statistic)
@@ -171,7 +174,9 @@ def test_setup_exploration_execution_and_saved_answer(api):
         found["IC 95 % superior"], interval.high
     )
     assert (analysis["manifest"]["n_usado"], analysis["manifest"]["n_excluido"]) == (11, 1)
-    assert "comparar_grupos" in analysis["code"] and "png" not in analysis["manifest"]["graficos"][0]
+    # El código se guarda, pero no llega a la interfaz.
+    assert "code" not in analysis and "comparar_grupos" in store.data["chat_analyses"][0]["code"]
+    assert "png" not in analysis["manifest"]["graficos"][0]
     chart = client.get(f"{path}/analyses/{analysis['id']}/charts/1")
     assert chart.content.startswith(b"\x89PNG") and chart.headers["cache-control"] == "private, no-store"
 
@@ -213,10 +218,17 @@ def test_invented_figure_is_corrected_once_and_then_replaced(api):
     assert "987,6" in remote.bodies[-1]["input"][-1]["content"]
     remote.script = [(WELCH, {"respuesta": "Son 987,6."}), {"respuesta": "Son 987,7."}]
     assert send(client, path, "Otra vez")[0] == "completed"
-    assert last(client, path)["content"] == FIXED_WITH_RESULTS and len(last(client, path)["analyses"]) == 1
+    assert (
+        last(client, path)["content"] == f"{FIXED_WITH_RESULTS}\n\n{{{{tabla:1.1}}}}\n\n{{{{tabla:1.2}}}}"
+        and len(last(client, path)["analyses"]) == 1
+    )
     remote.script = [{"respuesta": "Son 987,6."}, {"respuesta": "Son 987,7."}]
     assert send(client, path, "Dime algo")[0] == "completed"
     assert last(client, path)["content"] == FIXED
+    # Al adjuntar, la descripción sale del perfil aunque el contenedor siga abierto.
+    remote.script = [{"respuesta": "Son 987,6."}, {"respuesta": "Son 987,7."}]
+    assert send(client, path, action="files_ready")[0] == "completed"
+    assert "12 filas" in last(client, path)["content"] and not remote.bodies[-1].get("tools")
 
 
 def test_errors_keep_the_message_and_allow_retry(api):
@@ -228,10 +240,15 @@ def test_errors_keep_the_message_and_allow_retry(api):
     assert status == "failed" and state["error"]
     retry = client.get(path).json()["retry_turn"]
     assert retry["request_id"] == request_id and retry["content"] == "Compara"
-    # Un error de Python se informa como fallo, sin resultados inventados.
+    no_balance = {"type": "insufficient_quota", "code": "credit_balance_exhausted", "message": "x"}
+    event = f"data: {json.dumps({'type': 'error', 'error': no_balance})}\n\n"
+    for response in (httpx.Response(200, text=event), httpx.Response(429, json={"error": no_balance})):
+        remote.script = [response]
+        assert "no tiene saldo" in send(client, path, "Compara", request_id=request_id)[1]["error"]
+    # Un error de Python no deja resultados inventados.
     remote.script = ["python", ('statia.cargar("T9")', {"respuesta": "No pude hacerlo."})]
     assert send(client, path, "Compara", request_id=request_id)[0] == "completed"
-    assert last(client, path)["metadata"]["failures"] and "analyses" not in last(client, path)
+    assert last(client, path)["content"] == "No pude hacerlo." and "analyses" not in last(client, path)
     assert len([m for m in client.get(path).json()["messages"] if m["role"] == "user"]) == 1
 
 

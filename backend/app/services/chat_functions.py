@@ -291,6 +291,9 @@ def registrar(
         json.dump(manifest, handle, ensure_ascii=False, allow_nan=False)
     os.replace(path + ".tmp", path)
     print(f"REGISTRADO {number}: {manifest['titulo']}")
+    for kind, name in (("tabla", "tablas"), ("grafico", "graficos")):
+        for position, item in enumerate(manifest[name], 1):
+            print(f"{{{{{kind}:{number}.{position}}}}} = {item['titulo']}")
     print(json.dumps(summary(manifest), ensure_ascii=False)[:9000])
 
 
@@ -368,9 +371,12 @@ def frequency_rows(values, name):
 
 
 def descriptivos(
-    tabla, variables, filtros=None, por=None, categoricas=None, tipo="descriptivo", titulo=None, graficos=True
+    tabla, variables, filtros=None, por=None, categoricas=None, tipo="descriptivo", titulo=None, graficos=None
 ):
-    """Resumen numérico y frecuencias. `categoricas`: columnas numéricas que son códigos (sexo 1/2)."""
+    """Resumen numérico y frecuencias. `categoricas`: columnas numéricas que son códigos (sexo 1/2).
+
+    `graficos`: variables cuya distribución se dibuja, cuatro como máximo; ninguna por defecto ni con `por`.
+    """
     import pandas as pd
 
     confidence = 0.95
@@ -399,7 +405,7 @@ def descriptivos(
             tables[f"{name} por {por} (frecuencias)"] = counts.rename_axis(index=name, columns=None)
         else:
             tables[f"Frecuencias de {name}"] = frequency_rows(frame[name], name)
-    for name in variables[:4] if graficos and not por else []:
+    for name in [v for v in variables if not por and v in (graficos or [])][:4]:
         present = frame[name].dropna()
         if not len(present) or (name in others and present.nunique() > 12):
             continue
@@ -425,7 +431,7 @@ def descriptivos(
     )
 
 
-def comparar_grupos(tabla, respuesta, grupo, grupos=None, filtros=None, confianza=0.95):
+def comparar_grupos(tabla, respuesta, grupo, grupos=None, filtros=None, confianza=0.95, grafico=False):
     """t de Welch para dos grupos independientes, con intervalo y tamaño del efecto."""
     from scipy import stats
 
@@ -444,11 +450,14 @@ def comparar_grupos(tabla, respuesta, grupo, grupos=None, filtros=None, confianz
     margin = stats.t.ppf((1 + confianza) / 2, df) * math.sqrt(va + vb)
     pooled = math.sqrt(((len(a) - 1) * a.var() + (len(b) - 1) * b.var()) / (len(a) + len(b) - 2))
     cohen = difference / pooled
-    figure, axes = new_figure()
-    boxes = axes.boxplot([a, b], tick_labels=names, patch_artist=True, medianprops={"color": "black"})
-    for box in boxes["boxes"]:
-        box.set(facecolor=COLOR, alpha=0.45)
-    axes.set(xlabel=grupo, ylabel=respuesta)
+    charts = {}
+    if grafico:
+        figure, axes = new_figure()
+        boxes = axes.boxplot([a, b], tick_labels=names, patch_artist=True, medianprops={"color": "black"})
+        for box in boxes["boxes"]:
+            box.set(facecolor=COLOR, alpha=0.45)
+        axes.set(xlabel=grupo, ylabel=respuesta)
+        charts[f"{respuesta} según {grupo}"] = figure
     limits = []
     if min(len(a), len(b)) < 30:
         limits.append("Algún grupo tiene pocos casos: el resultado depende más de la forma de la distribución.")
@@ -475,14 +484,14 @@ def comparar_grupos(tabla, respuesta, grupo, grupos=None, filtros=None, confianz
                 "g de Hedges": cohen * (1 - 3 / (4 * (len(a) + len(b)) - 9)),
             },
         },
-        {f"{respuesta} según {grupo}": figure},
+        charts,
         ["Supone casos independientes entre sí; no demuestra causalidad.", *limits],
         missing_note(len(frame) - len(a) - len(b), "con datos ausentes o de otros grupos"),
         confianza=confianza,
     )
 
 
-def comparar_pareadas(tabla, antes, despues, filtros=None, confianza=0.95):
+def comparar_pareadas(tabla, antes, despues, filtros=None, confianza=0.95, grafico=False):
     """t pareada (después − antes) con las filas que tienen ambas medidas."""
     from scipy import stats
 
@@ -493,10 +502,13 @@ def comparar_pareadas(tabla, antes, despues, filtros=None, confianza=0.95):
         raise ValueError("Se necesitan al menos 2 pares completos y cambios que varíen.")
     test = stats.ttest_rel(pairs[despues], pairs[antes])
     low, high = mean_interval(changes, confianza)
-    figure, axes = new_figure()
-    axes.hist(changes, bins="sturges", color=COLOR, edgecolor="white")
-    axes.axvline(0, color="black", linewidth=1)
-    axes.set(xlabel=f"{despues} − {antes}", ylabel="Casos")
+    charts = {}
+    if grafico:
+        figure, axes = new_figure()
+        axes.hist(changes, bins="sturges", color=COLOR, edgecolor="white")
+        axes.axvline(0, color="black", linewidth=1)
+        axes.set(xlabel=f"{despues} − {antes}", ylabel="Casos")
+        charts["Distribución de los cambios"] = figure
     registrar(
         "comparacion_pareada",
         f"{despues} frente a {antes}",
@@ -516,7 +528,7 @@ def comparar_pareadas(tabla, antes, despues, filtros=None, confianza=0.95):
                 "d_z de Cohen": changes.mean() / changes.std(ddof=1),
             },
         },
-        {"Distribución de los cambios": figure},
+        charts,
         ["Cada fila debe ser la misma persona o unidad en ambas medidas."],
         missing_note(len(frame) - len(pairs), "sin ambas medidas"),
         confianza=confianza,
