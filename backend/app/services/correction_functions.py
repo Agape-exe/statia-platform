@@ -36,6 +36,8 @@ THOUSANDS = re.compile(r"[+-]?[1-9]\d{0,2}[.,]\d{3}")
 DECORATED = re.compile(r"(?:S/\.?|US\$|[$€])?\s*[+-]?\d[\d., ]*\s*[%€]?")
 YEAR_FIRST = re.compile(r"(\d{4})([-/.])(\d{1,2})\2(\d{1,2})(?:[T ](\d{1,2}):(\d{2})(?::(\d{2}))?)?")
 YEAR_LAST = re.compile(r"(\d{1,2})([-/.])(\d{1,2})\2(\d{4})")
+# Letras que no forman una palabra: sin vocales, cuatro consonantes seguidas o un final como el de PUCP.
+ACRONYM = re.compile(r"^[^aeiouy]+$|[^aeiouy]{4}|[bcdfgjmpqv][bcdfgjkmpqv]$", re.I)
 MAJORITY = 0.8
 HEAD_ROWS = 30
 CELL_KINDS = ("marcadores", "espacios", "numero_texto", "coma_decimal", "fechas", "fechas_dia_mes", "categorias")
@@ -176,6 +178,60 @@ def group_key(text):
     text = unicodedata.normalize("NFC", " ".join(text.split()).casefold()).replace("ñ", "\0")
     text = "".join(c for c in unicodedata.normalize("NFKD", text) if not unicodedata.combining(c))
     return text.replace("\0", "ñ").strip(" .")
+
+
+def accents(text):
+    """Cantidad de tildes; la ñ no cuenta."""
+    text = unicodedata.normalize("NFC", text.casefold()).replace("ñ", "n")
+    return sum(unicodedata.combining(c) > 0 for c in unicodedata.normalize("NFD", text))
+
+
+def is_code(text):
+    """Sigla o código de una sola palabra: F, UNI, PUCP, A1. Una palabra corriente, como LIMA, no lo es."""
+    if " " in text or accents(text):
+        return False
+    return len(text) <= 3 or not text.isalpha() or (len(text) <= 5 and bool(ACRONYM.search(text)))
+
+
+def sentence_case(text):
+    """«SAN JUAN» → «San juan»; conserva los códigos que siguen a una palabra: «GRUPO A», «TIPO II», «SEDE B2»."""
+    first, *rest = text.split(" ")
+    last = len(rest) - 1
+    kept = [
+        word
+        if (i == last and len(word) == 1) or re.fullmatch(r"[IVX]{2,}", word) or re.search(r"\d", word)
+        else word.lower()
+        for i, word in enumerate(rest)
+    ]
+    return " ".join([first[:1].upper() + first[1:].lower(), *kept])
+
+
+def best_form(forms):
+    """La forma mejor escrita de una categoría (inicial mayúscula y tildes); la frecuencia solo desempata."""
+    if len(forms) == 1:
+        return next(iter(forms))
+    plain = Counter()
+    for text, count in forms.items():
+        plain[unicodedata.normalize("NFC", text)] += count
+
+    def best(texts):
+        return max(texts, key=lambda t: (accents(t), not t.endswith("."), plain[t], t), default=None)
+
+    upper = [t for t in plain if t.isupper()]
+    title = [t for t in plain if t[:1].isupper() and not t.isupper()]
+    if upper and all(is_code(t.strip(" .")) for t in plain):
+        return max([*upper, *title], key=lambda t: (plain[t], t.isupper(), t))
+    # Sin mayúsculas, o todo en mayúsculas, se respeta el estilo de la columna.
+    mixed = upper and len(upper) < len(plain)
+    chosen = best(title) or (sentence_case(best(upper)) if mixed else best(plain))
+    # La tilde puede estar solo en otra forma: «Peru» y «PERÚ» dan «Perú».
+    accented = best(plain).strip(" .")
+    if any(not t.endswith(".") for t in plain):
+        chosen = chosen.strip(" .")
+    if accents(accented) > accents(chosen) and len(accented) == len(chosen):
+        pairs = zip(chosen, accented)
+        chosen = "".join((a.upper() if c.isupper() else a.lower()) if accents(a) else c for c, a in pairs)
+    return chosen
 
 
 def to_number(text):
@@ -357,12 +413,7 @@ class Column:
         if not groups or len(groups) > 50 or sum(self.values.values()) < 2 * len(groups):
             return
         self.type = "categórica"
-
-        def preference(item):
-            value, count = item
-            return count, not value.isascii(), value[:1].isupper() and not value[1:].isupper(), value
-
-        chosen = {key: max(forms.items(), key=preference)[0] for key, forms in groups.items()}
+        chosen = {key: best_form(forms) for key, forms in groups.items()}
         self.categories = sorted(
             ([chosen[key], sum(forms.values())] for key, forms in groups.items()), key=lambda c: (-c[1], c[0])
         )

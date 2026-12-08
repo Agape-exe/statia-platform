@@ -94,6 +94,33 @@ def test_csv_known_problems_and_exact_corrections(tmp_path):
     }
 
 
+@pytest.mark.parametrize(
+    "forms, expected",
+    [
+        ({"lima": 15, "Lima": 2, "LIMA": 7}, "Lima"),
+        ({"LIMA": 9, "lima": 1}, "Lima"),
+        ({"Peru": 9, "PERÚ": 1}, "Perú"),
+        ({"Sí": 1, "SI": 5, "si": 5}, "Sí"),
+        ({"Lima.": 3, "lima": 1}, "Lima"),
+        ({"San Juan": 1, "SAN JUAN": 8}, "San Juan"),
+        ({"MUY DE ACUERDO": 4, "muy de acuerdo": 5}, "Muy de acuerdo"),
+        ({"GRUPO A": 1, "grupo a": 5}, "Grupo A"),
+        # Siglas y códigos.
+        ({"UNI": 2, "uni": 9}, "UNI"),
+        ({"UNI": 9, "Uni": 1}, "UNI"),
+        ({"F": 1, "f": 5}, "F"),
+        ({"PUCP": 1, "pucp": 5}, "PUCP"),
+        ({"UNMSM": 1, "unmsm": 5}, "UNMSM"),
+        ({"B12": 1, "b12": 5}, "B12"),
+        # Una sola forma o un estilo uniforme no se tocan.
+        ({"LIMA": 9}, "LIMA"),
+        ({"cafe": 5, "café": 1}, "café"),
+    ],
+)
+def test_best_written_form_wins_over_the_most_repeated(forms, expected):
+    assert functions.best_form(forms) == expected
+
+
 def test_only_selected_corrections_are_applied(tmp_path):
     path = tmp_path / "sucio.csv"
     path.write_bytes(CSV)
