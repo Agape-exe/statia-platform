@@ -862,14 +862,15 @@ describe('resultados persistidos', () => {
     expect(within(result).getByRole('table')).toBeInTheDocument()
   })
 
-  it('muestra vacío y error de acceso sin datos de otras cuentas', async () => {
+  it('oculta la sección vacía y muestra el error de acceso sin datos de otras cuentas', async () => {
     vi.mocked(analysisService.list).mockResolvedValue([])
     const view = render(
       <MemoryRouter>
         <AnalysisResults projectId="proyecto" />
       </MemoryRouter>,
     )
-    await screen.findByText('Aún no hay ejecuciones')
+    // Sin resultados del motor anterior no aparece la sección.
+    await waitFor(() => expect(view.container).toBeEmptyDOMElement())
     view.unmount()
     vi.mocked(analysisService.get).mockRejectedValue(
       new Error('El recurso no existe o no tienes acceso.'),

@@ -17,7 +17,7 @@ const ROWS = 15
 /** Resultados visibles en las respuestas guardadas sin marcadores; el resto se despliega. */
 const VISIBLE = 3
 
-function ResultTable({ table }: { table: ChatTable }) {
+export function ResultTable({ table }: { table: ChatTable }) {
   const [all, setAll] = useState(false)
   const short = shortTable(table)
   const rows = all ? short.filas : short.filas.slice(0, ROWS)
@@ -82,7 +82,7 @@ function ResultTable({ table }: { table: ChatTable }) {
   )
 }
 
-function ResultChart({
+export function ResultChart({
   title,
   load,
 }: {

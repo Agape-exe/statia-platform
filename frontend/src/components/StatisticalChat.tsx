@@ -1,5 +1,5 @@
 import { Fragment, useEffect, useRef, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import {
   MessageSquarePlus,
   PanelLeftClose,
@@ -48,6 +48,8 @@ const FILES_READY = 'Comprender los archivos adjuntos'
 const MAX_POLL_FAILURES = 20
 
 export function StatisticalChat({ project }: { project: Project }) {
+  // Resultados enlaza a la conversación de origen; sin enlace se abre la más reciente.
+  const linked = useSearchParams()[0].get('conversacion')
   const [conversations, setConversations] = useState<Conversation[]>([])
   const [projectFiles, setProjectFiles] = useState<ProjectFile[]>([])
   const [detail, setDetail] = useState<ConversationDetail | null>(null)
@@ -123,7 +125,7 @@ export function StatisticalChat({ project }: { project: Project }) {
         if (!active) return
         setConversations(list)
         setProjectFiles(files)
-        const id = list[0]?.id
+        const id = (list.find((item) => item.id === linked) ?? list[0])?.id
         if (id) {
           const current = await chatService.get(project.id, id)
           if (!active) return
