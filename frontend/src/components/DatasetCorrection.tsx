@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { LoaderCircle } from 'lucide-react'
 import { ApiError } from '../lib/api'
 import { percent } from '../lib/ingestion'
-import { correctionService } from '../services/correction'
+import { correctionService, pendingLabel } from '../services/correction'
 import type {
   Correction,
   CorrectionJob,
@@ -35,6 +35,7 @@ function CorrectionOption({
   checked: boolean
   onChange: () => void
 }) {
+  const example = item.unit === 'celdas' && item.columns[0]?.examples[0]
   return (
     <li>
       <label className="correction-option">
@@ -43,6 +44,11 @@ function CorrectionOption({
           {item.title} · {amount(item.count, item.unit)}
           {item.recommended && <em> · Recomendada</em>}
           <small>{item.reason}</small>
+          {example && (
+            <small>
+              {`En tus datos: ${shown(example[0])} → ${shown(example[1])}`}
+            </small>
+          )}
         </span>
       </label>
       {item.columns.length > 0 && (
@@ -173,6 +179,31 @@ function CorrectionResult({
         </div>
       ) : (
         <p>No hubo cambios.</p>
+      )}
+      {result.unchanged.length > 0 && (
+        <div className="table-scroll correction-changes">
+          <table>
+            <caption>Lo que quedó sin cambiar o por revisar</caption>
+            <thead>
+              <tr>
+                <th>Hoja</th>
+                <th>Columna</th>
+                <th>Qué queda</th>
+                <th>Cantidad</th>
+              </tr>
+            </thead>
+            <tbody>
+              {result.unchanged.map((item, index) => (
+                <tr key={index}>
+                  <td>{item.sheet}</td>
+                  <td>{item.column ?? '—'}</td>
+                  <td>{pendingLabel(item)}</td>
+                  <td>{amount(item.count, item.unit)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       )}
     </section>
   )

@@ -7,6 +7,7 @@ from fastapi.responses import JSONResponse
 
 from app.api.analysis import router as analysis_router
 from app.api.chat import router as chat_router
+from app.api.chat_results import router as chat_results_router
 from app.api.chat_turns import router as chat_turns_router
 from app.api.correction import router as correction_router
 from app.api.health import router
@@ -74,6 +75,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(router)
     app.include_router(chat_router)
     app.include_router(chat_turns_router)
+    app.include_router(chat_results_router)
     app.include_router(analysis_router)
     app.include_router(context_router)
     app.include_router(correction_router)

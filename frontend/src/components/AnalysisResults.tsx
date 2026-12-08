@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Link, useSearchParams } from 'react-router-dom'
+import { useSearchParams } from 'react-router-dom'
 import { analysisService } from '../services/analysis'
 import { chatService } from '../services/chat'
 import type { AnalysisRun } from '../types/analysis'
@@ -77,6 +77,8 @@ export function AnalysisResults({ projectId }: { projectId: string }) {
   }
 
   if (loading) return <Loading />
+  // Los proyectos nuevos no tienen resultados del motor anterior: no se muestra la sección.
+  if (!runs.length && !selected && !error) return null
   const groups = new Map<string, AnalysisRun[]>()
   for (const item of runs)
     groups.set(item.conversation_id, [
@@ -84,7 +86,8 @@ export function AnalysisResults({ projectId }: { projectId: string }) {
       item,
     ])
   return (
-    <section className="results-module" aria-label="Resultados del proyecto">
+    <section className="results-module" aria-label="Análisis anteriores">
+      <h2>Análisis anteriores</h2>
       {error && <Alert>{error}</Alert>}
       <button
         className="btn secondary"
@@ -92,21 +95,6 @@ export function AnalysisResults({ projectId }: { projectId: string }) {
       >
         Actualizar resultados
       </button>
-      {!runs.length && !error && (
-        <div className="module-placeholder">
-          <h2>Aún no hay ejecuciones</h2>
-          <p>
-            Acepta una propuesta y revisa sus decisiones con «Ejecutar análisis»
-            en el asistente.
-          </p>
-          <Link
-            className="btn primary"
-            to={`/proyectos/${projectId}/asistente`}
-          >
-            Abrir asistente
-          </Link>
-        </div>
-      )}
       {selected && (
         <div>
           <button className="btn secondary" onClick={() => selectRun()}>

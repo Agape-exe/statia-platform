@@ -565,13 +565,17 @@ def chart_path(user_id, project_id, conversation_id, analysis_id, number):
     return f"{user_id}/{project_id}/{conversation_id}/{analysis_id}-{number}.png"
 
 
-async def saved_analyses(store, conversation_id, message_ids=None, limit=200):
-    """Análisis guardados, del más antiguo al más reciente. Sin la migración 012 lo dice con claridad."""
-    filters = {"conversation_id": conversation_id, **({"message_id": message_ids} if message_ids else {})}
+async def analysis_rows(store, filters, **options):
+    """Filas de chat_analyses. Sin la migración 012 lo dice con claridad."""
     try:
-        rows = await store.rows("chat_analyses", filters, order="created_at.desc,position.desc", limit=limit)
+        return await store.rows("chat_analyses", filters, **options)
     except HTTPException as exc:
         if exc.status_code != 502:
             raise
         raise HTTPException(503, MIGRATION, headers={"X-Statia-Error": "chat_migration"}) from None
-    return rows[::-1]
+
+
+async def saved_analyses(store, conversation_id, message_ids=None, limit=200):
+    """Análisis guardados de una conversación, del más antiguo al más reciente."""
+    filters = {"conversation_id": conversation_id, **({"message_id": message_ids} if message_ids else {})}
+    return (await analysis_rows(store, filters, order="created_at.desc,position.desc", limit=limit))[::-1]

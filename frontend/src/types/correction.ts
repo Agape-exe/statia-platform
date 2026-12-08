@@ -31,6 +31,15 @@ export interface CorrectionChange {
   count: number
   unit: string
 }
+/** Lo que sigue igual en el archivo corregido: sin aplicar o aviso para revisar. */
+export interface CorrectionPending {
+  sheet: string
+  column: string | null
+  text: string
+  count: number
+  unit: Correction['unit']
+  review: boolean
+}
 export interface CorrectionJob {
   id: string
   file_name: string
@@ -46,6 +55,7 @@ export interface CorrectionJob {
   } | null
   result: {
     changes: CorrectionChange[]
+    unchanged: CorrectionPending[]
     note: string | null
     note_ok: boolean
     recoded: boolean

@@ -109,6 +109,18 @@ const chat = () =>
       <StatisticalChat project={{ id: 'p1' } as Project} />
     </MemoryRouter>,
   )
+it('abre la conversación enlazada desde Resultados', async () => {
+  const other = { ...detail.conversation, id: 'c0' }
+  vi.mocked(chatService.list).mockResolvedValue([other, detail.conversation])
+  render(
+    <MemoryRouter initialEntries={['/?conversacion=c1']}>
+      <StatisticalChat project={{ id: 'p1' } as Project} />
+    </MemoryRouter>,
+  )
+  await input()
+  expect(chatService.get).toHaveBeenCalledWith('p1', 'c1')
+  expect(chatService.get).not.toHaveBeenCalledWith('p1', 'c0')
+})
 const input = () =>
   screen.findByRole('textbox', { name: 'Mensaje para Statia' })
 

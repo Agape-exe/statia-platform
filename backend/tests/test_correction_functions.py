@@ -37,6 +37,10 @@ def every_id(diagnosis):
     return [c["id"] for s in diagnosis["sheets"] for c in s["corrections"]]
 
 
+def pending(changes):
+    return {(p["kind"], p["column"]): p["count"] for s in changes["sheets"] for p in s["pending"]}
+
+
 def run(path, selected, adjust=None, **order):
     """Corrige, pasa el verificador del servidor y comprueba que el original no cambió."""
     before, output = path.read_bytes(), path.with_name("corregido" + path.suffix)
@@ -81,6 +85,40 @@ def test_csv_known_problems_and_exact_corrections(tmp_path):
     ]
     assert len(rows) == 10 and rows[-1][1] == "999"
     assert changes["sheets"][0]["removed_rows"] == {"filas_vacias": [5], "filas_repetidas": [7]}
+    # Con todo aplicado solo quedan los avisos.
+    assert pending(changes) == {
+        ("fechas_invalidas", "fecha"): 1,
+        ("valores_raros", "edad"): 1,
+        ("ausentes", "edad"): 1,
+        ("ausentes", "nota"): 2,
+    }
+
+
+@pytest.mark.parametrize(
+    "forms, expected",
+    [
+        ({"lima": 15, "Lima": 2, "LIMA": 7}, "Lima"),
+        ({"LIMA": 9, "lima": 1}, "Lima"),
+        ({"Peru": 9, "PERÚ": 1}, "Perú"),
+        ({"Sí": 1, "SI": 5, "si": 5}, "Sí"),
+        ({"Lima.": 3, "lima": 1}, "Lima"),
+        ({"San Juan": 1, "SAN JUAN": 8}, "San Juan"),
+        ({"MUY DE ACUERDO": 4, "muy de acuerdo": 5}, "Muy de acuerdo"),
+        ({"GRUPO A": 1, "grupo a": 5}, "Grupo A"),
+        # Siglas y códigos.
+        ({"UNI": 2, "uni": 9}, "UNI"),
+        ({"UNI": 9, "Uni": 1}, "UNI"),
+        ({"F": 1, "f": 5}, "F"),
+        ({"PUCP": 1, "pucp": 5}, "PUCP"),
+        ({"UNMSM": 1, "unmsm": 5}, "UNMSM"),
+        ({"B12": 1, "b12": 5}, "B12"),
+        # Una sola forma o un estilo uniforme no se tocan.
+        ({"LIMA": 9}, "LIMA"),
+        ({"cafe": 5, "café": 1}, "café"),
+    ],
+)
+def test_best_written_form_wins_over_the_most_repeated(forms, expected):
+    assert functions.best_form(forms) == expected
 
 
 def test_only_selected_corrections_are_applied(tmp_path):
@@ -92,12 +130,19 @@ def test_only_selected_corrections_are_applied(tmp_path):
     assert changes["sheets"][0]["columns"] == [
         {"position": 3, "name": "sede", "total": 2, "actions": {"categorias": 2}}
     ]
+    left = pending(changes)
+    assert ("categorias", "sede") not in left
+    assert left["coma_decimal", "peso"] == 10 and left["fechas", "fecha"] == 8 and left["marcadores", "nota"] == 3
+    assert left["filas_vacias", None] == left["filas_repetidas", None] == left["encabezados", "nota"] == 1
+    assert left["columnas_vacias", "columna_8"] == 1
     assert run(path, [])[0].read_bytes() == CSV
 
 
 def test_ambiguous_values_are_reported_and_never_changed(tmp_path):
     path = tmp_path / "dudas.csv"
-    rows = [f'0{i}/0{i + 1}/2024,"{i},234",{i}%,{"x" if i == 1 else i}' for i in range(1, 7)]
+    # Con pistas opuestas (día 25 y mes 25) tampoco se ofrece leerlas de una sola forma.
+    dates = ["25/03/2024", "03/25/2024", "02/03/2024", "03/04/2024", "04/05/2024", "05/06/2024"]
+    rows = [f'{dates[i - 1]},"{i},234",{i}%,{"x" if i == 1 else i}' for i in range(1, 7)]
     path.write_text("fecha,miles,tasa,mezcla\n" + "\n".join(rows), encoding="utf-8")
     sheet = functions.diagnose(str(path), LIMITS)["sheets"][0]
     assert sheet["corrections"] == []
@@ -106,6 +151,27 @@ def test_ambiguous_values_are_reported_and_never_changed(tmp_path):
         ("numeros_ambiguos", "miles", 6),
         ("tipos_mezclados", "mezcla", 1),
     }
+
+
+def test_unclear_dates_are_an_unmarked_option_read_as_day_month_year(tmp_path):
+    data = "id,fecha\n" + "".join(f"{i},0{i}/0{i + 1}/2026\n" for i in range(1, 6))
+    path = tmp_path / "fechas.csv"
+    path.write_text(data, encoding="utf-8")
+    sheet = functions.diagnose(str(path), LIMITS)["sheets"][0]
+    (option,) = sheet["corrections"]
+    assert (option["id"], option["count"], option["recommended"]) == ("h0.fechas_dia_mes", 5, False)
+    assert sheet["notes"] == []
+    output, changes = run(path, [])
+    assert output.read_text(encoding="utf-8") == data and pending(changes) == {("fechas_dia_mes", "fecha"): 5}
+    output, changes = run(path, ["h0.fechas_dia_mes"])
+    assert "\n2,2026-03-02\n" in output.read_text(encoding="utf-8") and pending(changes) == {}
+
+    book = Workbook()
+    for line in data.splitlines():
+        book.active.append(line.split(","))
+    book.save(path := tmp_path / "fechas.xlsx")
+    output, _ = run(path, ["h0.fechas_dia_mes"])
+    assert load_workbook(output).active["B3"].value == datetime(2026, 3, 2)
 
 
 def workbook(path):
@@ -164,6 +230,10 @@ def test_xlsx_multisheet_types_merges_and_untouched_sheets(tmp_path):
     assert book["Limpia"]["B2"].data_type == "s" and book["Limpia"].sheet_state == "hidden"
     sexo = next(c for c in changes["sheets"][0]["columns"] if c["name"] == "sexo")
     assert sexo["total"] == 5 and sum(sexo["actions"].values()) == 5
+    assert ("variantes", "sexo") not in pending(changes)
+    # Sin unir las abreviaturas, siguen pendientes aunque se igualen las mayúsculas.
+    left = pending(run(path, ["h0.categorias"], merges=merges)[1])
+    assert left["variantes", "sexo"] == 3 and ("categorias", "sexo") not in left
 
 
 def test_free_instruction_is_measured_and_cannot_restructure(tmp_path):
@@ -180,6 +250,9 @@ def test_free_instruction_is_measured_and_cannot_restructure(tmp_path):
     assert sheet["removed_rows"] == {"filas_vacias": [5], "indicacion": [4]}
     assert sheet["removed_columns"] == [{"position": 8, "name": "codigo", "kind": "indicacion"}]
     assert sheet["columns"] == [{"position": 1, "name": "edad", "total": 1, "actions": {"indicacion": 1}}]
+    # La indicación vació el 999: deja de ser un valor extremo y pasa a ser un ausente.
+    left = pending(changes)
+    assert ("valores_raros", "edad") not in left and left["ausentes", "edad"] == 2 and left["marcadores", "nota"] == 3
     for body in ("return tabla.iloc[::-1]", "return tabla.assign(nueva=1)", "return tabla['no existe']"):
         with pytest.raises(functions.AdjustError):
             run(path, [], f"def ajustar(hoja, tabla):\n    {body}\n")

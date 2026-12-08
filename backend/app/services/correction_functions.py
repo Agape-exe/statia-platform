@@ -36,9 +36,11 @@ THOUSANDS = re.compile(r"[+-]?[1-9]\d{0,2}[.,]\d{3}")
 DECORATED = re.compile(r"(?:S/\.?|US\$|[$€])?\s*[+-]?\d[\d., ]*\s*[%€]?")
 YEAR_FIRST = re.compile(r"(\d{4})([-/.])(\d{1,2})\2(\d{1,2})(?:[T ](\d{1,2}):(\d{2})(?::(\d{2}))?)?")
 YEAR_LAST = re.compile(r"(\d{1,2})([-/.])(\d{1,2})\2(\d{4})")
+# Letras que no forman una palabra: sin vocales, cuatro consonantes seguidas o un final como el de PUCP.
+ACRONYM = re.compile(r"^[^aeiouy]+$|[^aeiouy]{4}|[bcdfgjmpqv][bcdfgjkmpqv]$", re.I)
 MAJORITY = 0.8
 HEAD_ROWS = 30
-CELL_KINDS = ("marcadores", "espacios", "numero_texto", "coma_decimal", "fechas", "categorias")
+CELL_KINDS = ("marcadores", "espacios", "numero_texto", "coma_decimal", "fechas", "fechas_dia_mes", "categorias")
 ERROR_CODES = ("#NULL!", "#DIV/0!", "#VALUE!", "#REF!", "#NAME?", "#NUM!", "#N/A")
 
 
@@ -178,6 +180,60 @@ def group_key(text):
     return text.replace("\0", "ñ").strip(" .")
 
 
+def accents(text):
+    """Cantidad de tildes; la ñ no cuenta."""
+    text = unicodedata.normalize("NFC", text.casefold()).replace("ñ", "n")
+    return sum(unicodedata.combining(c) > 0 for c in unicodedata.normalize("NFD", text))
+
+
+def is_code(text):
+    """Sigla o código de una sola palabra: F, UNI, PUCP, A1. Una palabra corriente, como LIMA, no lo es."""
+    if " " in text or accents(text):
+        return False
+    return len(text) <= 3 or not text.isalpha() or (len(text) <= 5 and bool(ACRONYM.search(text)))
+
+
+def sentence_case(text):
+    """«SAN JUAN» → «San juan»; conserva los códigos que siguen a una palabra: «GRUPO A», «TIPO II», «SEDE B2»."""
+    first, *rest = text.split(" ")
+    last = len(rest) - 1
+    kept = [
+        word
+        if (i == last and len(word) == 1) or re.fullmatch(r"[IVX]{2,}", word) or re.search(r"\d", word)
+        else word.lower()
+        for i, word in enumerate(rest)
+    ]
+    return " ".join([first[:1].upper() + first[1:].lower(), *kept])
+
+
+def best_form(forms):
+    """La forma mejor escrita de una categoría (inicial mayúscula y tildes); la frecuencia solo desempata."""
+    if len(forms) == 1:
+        return next(iter(forms))
+    plain = Counter()
+    for text, count in forms.items():
+        plain[unicodedata.normalize("NFC", text)] += count
+
+    def best(texts):
+        return max(texts, key=lambda t: (accents(t), not t.endswith("."), plain[t], t), default=None)
+
+    upper = [t for t in plain if t.isupper()]
+    title = [t for t in plain if t[:1].isupper() and not t.isupper()]
+    if upper and all(is_code(t.strip(" .")) for t in plain):
+        return max([*upper, *title], key=lambda t: (plain[t], t.isupper(), t))
+    # Sin mayúsculas, o todo en mayúsculas, se respeta el estilo de la columna.
+    mixed = upper and len(upper) < len(plain)
+    chosen = best(title) or (sentence_case(best(upper)) if mixed else best(plain))
+    # La tilde puede estar solo en otra forma: «Peru» y «PERÚ» dan «Perú».
+    accented = best(plain).strip(" .")
+    if any(not t.endswith(".") for t in plain):
+        chosen = chosen.strip(" .")
+    if accents(accented) > accents(chosen) and len(accented) == len(chosen):
+        pairs = zip(chosen, accented)
+        chosen = "".join((a.upper() if c.isupper() else a.lower()) if accents(a) else c for c, a in pairs)
+    return chosen
+
+
 def to_number(text):
     return int(text) if re.fullmatch(r"[+-]?\d+", text) else float(text)
 
@@ -210,6 +266,8 @@ class Column:
         self.texts = Counter(v for v in present if type(v) is str)
         others = [v for v in present if type(v) is not str]
         self.rules, self.notes, self.categories = {}, [], []
+        # Textos de cada aviso y límites de los valores extremos: sirven para contar lo que sigue igual al final.
+        self.noted, self.extreme, self.usual = {}, set(), None
         for text in self.texts:
             if blank(text) or text.strip().casefold() in MARKERS:
                 self.rules[text] = ("marcadores", None)
@@ -228,6 +286,7 @@ class Column:
         if texts:
             examples = [text.strip()[:60] for text in texts[:3]]
             self.notes.append({"kind": kind, "column": self.name, "count": self.count(texts), "examples": examples})
+            self.noted[kind] = {text.strip() for text in texts}
 
     def classify(self):
         dated = {t: None for t in self.values if date_like(t.strip())}
@@ -262,6 +321,10 @@ class Column:
         for text in dated:
             clean = text.strip()
             if unclear and YEAR_LAST.fullmatch(clean):
+                # Sin ninguna pista se ofrece leerlas como día/mes/año; con pistas opuestas solo se avisa.
+                value = None if day_first else parse_date(clean, True)
+                if value:
+                    self.rules[text] = ("fechas_dia_mes", value.date().isoformat() if self.csv else value)
                 continue
             value = parse_date(clean, day_first)
             if value is None:
@@ -271,7 +334,7 @@ class Column:
             elif ":" not in clean and value.date().isoformat() != clean:
                 self.rules[text] = ("fechas", value.date().isoformat())
         if unclear:
-            self.note("fechas_ambiguas", [t for t in dated if YEAR_LAST.fullmatch(t.strip())])
+            self.note("fechas_ambiguas", [t for t in dated if YEAR_LAST.fullmatch(t.strip()) and t not in self.rules])
         self.note("fechas_invalidas", invalid)
         self.note("tipos_mezclados", [t for t in self.values if t not in dated])
 
@@ -297,11 +360,15 @@ class Column:
             elif not self.csv:
                 self.rules[text] = ("numero_texto", to_number(value))
             valid += [float(value)] * self.texts[text]
+            clean[text] = value
         rest = [t for t in self.values if t not in clean]
         unclear |= {t for t in rest if DECORATED.fullmatch(t.strip())}
         self.note("numeros_ambiguos", [t for t in self.values if t in unclear])
         self.note("tipos_mezclados", [t for t in rest if t not in unclear])
         self.note_extremes(valid)
+        if self.usual:
+            far = {t: v for t, v in clean.items() if t not in unclear and self.is_extreme(float(v))}
+            self.extreme = {*far, *far.values()}
 
     def note_extremes(self, valid):
         import numpy as np
@@ -310,10 +377,34 @@ class Column:
         if len(valid) < 8:
             return
         low, high = np.percentile(valid, [25, 75])
-        far = valid[(valid < low - 3 * (high - low)) | (valid > high + 3 * (high - low))]
+        usual = low - 3 * (high - low), high + 3 * (high - low)
+        far = valid[(valid < usual[0]) | (valid > usual[1])]
         if high > low and len(far):
             examples = [f"{v:g}" for v in sorted(set(far.tolist()), key=lambda v: -abs(v - low))[:3]]
             self.notes.append({"kind": "valores_raros", "column": self.name, "count": len(far), "examples": examples})
+            self.usual = usual
+
+    def is_extreme(self, value):
+        return not self.usual[0] <= value <= self.usual[1]
+
+    def pending(self, values, merges):
+        """Lo que sigue igual en la columna ya corregida: celdas por corrección o aviso."""
+        found, merged = Counter(), {}
+        for merge in merges:
+            merged.update({group_key(value): merge["to"] for value in merge["from"]})
+        for value, count in Counter(v for v in values if v is not None).items():
+            if isinstance(value, str):
+                if value in self.rules:
+                    found[self.rules[value][0]] += count
+                if merged and merged.get(group_key(value), value) != value:
+                    found["variantes"] += count
+                for kind, texts in self.noted.items():
+                    if value.strip() in texts:
+                        found[kind] += count
+                found["valores_raros"] += count * (value in self.extreme)
+            elif self.usual and isinstance(value, (int, float)) and not isinstance(value, bool):
+                found["valores_raros"] += count * self.is_extreme(value)
+        return found
 
     def classify_categories(self):
         groups = {}
@@ -322,12 +413,7 @@ class Column:
         if not groups or len(groups) > 50 or sum(self.values.values()) < 2 * len(groups):
             return
         self.type = "categórica"
-
-        def preference(item):
-            value, count = item
-            return count, not value.isascii(), value[:1].isupper() and not value[1:].isupper(), value
-
-        chosen = {key: max(forms.items(), key=preference)[0] for key, forms in groups.items()}
+        chosen = {key: best_form(forms) for key, forms in groups.items()}
         self.categories = sorted(
             ([chosen[key], sum(forms.values())] for key, forms in groups.items()), key=lambda c: (-c[1], c[0])
         )
@@ -428,7 +514,7 @@ class Sheet:
                     texts.sort(key=lambda t: (-column.texts[t], t))
                     examples = [[t[:60], shown(column.rules[t][1])] for t in texts[:4]]
                     columns.append({"name": column.name, "count": column.count(texts), "examples": examples})
-            add(kind, "celdas", columns)
+            add(kind, "celdas", columns, recommended=kind != "fechas_dia_mes")
         renamed = [
             {"name": r["after"], "count": 1, "examples": [[shown(r["before"]), r["after"]]]} for r in self.renamed
         ]
@@ -504,7 +590,7 @@ def correct_sheet(sheet, selected, omit, merges, adjust, is_csv):
     import pandas as pd
 
     changes = {"index": sheet.index, "sheet": sheet.name, "header_row": sheet.header, "removed_rows": {}}
-    changes.update(removed_columns=[], renamed=[], columns=[])
+    changes.update(removed_columns=[], renamed=[], columns=[], pending=[])
     if not sheet.tabular:
         return sheet.grid, changes
 
@@ -559,7 +645,39 @@ def correct_sheet(sheet, selected, omit, merges, adjust, is_csv):
         if item["position"] in table.columns and active("encabezados", item["after"]):
             top.at[sheet.header, item["position"]] = item["after"]
             changes["renamed"].append({**item, "before": shown(item["before"])})
+    changes["pending"] = pending_changes(sheet, table, changes, merges)
     return pd.concat([top, table]), changes
+
+
+def pending_changes(sheet, table, changes, merges):
+    """Correcciones sin aplicar y avisos que siguen en la tabla final."""
+    found = []
+
+    def add(kind, count, column=None):
+        if count:
+            found.append({"kind": kind, "column": column, "count": int(count)})
+
+    kept, renamed = set(table.index), {item["position"] for item in changes["renamed"]}
+    vacant = sum(i in kept for i in sheet.empty_rows)
+    add("filas_vacias", vacant)
+    add("filas_repetidas", sum(i in kept for i in sheet.repeated_rows))
+    for kind, positions in sheet.removable.items():
+        for position in positions:
+            add(kind, position in table.columns, sheet.labels[position])
+    for item in sheet.renamed:
+        add("encabezados", item["position"] in table.columns and item["position"] not in renamed, item["after"])
+    for note in sheet.notes:
+        # La columna pudo quitarse por la indicación libre.
+        if any(sheet.labels[p] == note["column"] for p in table.columns):
+            add(note["kind"], note["count"], note["column"])
+    for position, column in sheet.columns.items():
+        if position in table.columns:
+            values = list(table[position])
+            for kind, count in column.pending(values, [m for m in merges if m["position"] == position]).items():
+                add(kind, count, column.name)
+            absent = sum(blank(v) or (type(v) is str and v.strip().casefold() in MARKERS) for v in values)
+            add("ausentes", max(0, absent - vacant), column.name)
+    return found
 
 
 def apply_adjust(adjust, sheet, table, changes, is_csv):

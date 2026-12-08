@@ -88,6 +88,24 @@ const corrected: CorrectionJob = {
         unit: 'celdas',
       },
     ],
+    unchanged: [
+      {
+        sheet: 'Datos',
+        column: 'sede',
+        text: 'Quitar espacios',
+        count: 2,
+        unit: 'celdas',
+        review: false,
+      },
+      {
+        sheet: 'Datos',
+        column: 'edad',
+        text: 'Valores muy alejados del resto',
+        count: 1,
+        unit: 'celdas',
+        review: true,
+      },
+    ],
     note: 'Se dejó edad como estaba.',
     note_ok: true,
     recoded: false,
@@ -125,6 +143,7 @@ it('avisa del envío, sube, deja elegir y entrega el resultado', async () => {
     await screen.findByText('Conviene arreglar esto', {}, { timeout: 4000 }),
   ).toBeInTheDocument()
   expect(screen.getByText(/p. ej. 999/)).toBeInTheDocument()
+  expect(screen.getAllByText('En tus datos: «LIMA» → «Lima»')).toHaveLength(2)
   // Nada empieza marcado y el atajo nunca marca lo que elimina.
   const boxes = screen.getAllByRole<HTMLInputElement>('checkbox')
   expect(boxes.map((box) => box.checked)).toEqual([false, false, false])
@@ -147,7 +166,12 @@ it('avisa del envío, sube, deja elegir y entrega el resultado', async () => {
     await screen.findByText('Se dejó edad como estaba.'),
   ).toBeInTheDocument()
   expect(screen.getByText(/no conserva fórmulas/)).toBeInTheDocument()
-  expect(screen.getByRole('cell', { name: '2 celdas' })).toBeInTheDocument()
+  expect(
+    screen.getByRole('table', { name: 'Lista de cambios' }),
+  ).toHaveTextContent('2 celdas')
+  const unchanged = screen.getByRole('table', { name: /quedó sin cambiar/ })
+  expect(unchanged).toHaveTextContent('No se aplicó: Quitar espacios')
+  expect(unchanged).toHaveTextContent('Para revisar: Valores muy alejados')
   await user.click(screen.getByRole('button', { name: /archivo corregido/ }))
   expect(correctionService.downloadFile).toHaveBeenCalled()
   await user.click(screen.getByRole('button', { name: /otras correcciones/ }))
@@ -173,5 +197,8 @@ it('la lista de cambios en CSV no deja fórmulas activas', () => {
   const change = { sheet: 'Datos', column: '=1+1', count: 1, unit: 'celdas' }
   expect(changesCsv([{ ...change, action: 'a "b"' }])).toContain(
     `"Datos";"'=1+1";"a ""b""";"1";"celdas"`,
+  )
+  expect(changesCsv([], corrected.result!.unchanged)).toContain(
+    '"Datos";"sede";"No se aplicó: Quitar espacios";"2";"celdas"',
   )
 })

@@ -34,6 +34,11 @@ const AnalysisResults = lazy(() =>
     default: module.AnalysisResults,
   })),
 )
+const ChatResults = lazy(() =>
+  import('../components/ChatResults').then((module) => ({
+    default: module.ChatResults,
+  })),
+)
 const ThesisContext = lazy(() =>
   import('../components/ThesisContext').then((module) => ({
     default: module.ThesisContext,
@@ -250,6 +255,7 @@ export function Workspace() {
             </Suspense>
           ) : module === 'resultados' ? (
             <Suspense fallback={<Loading />}>
+              <ChatResults key={`chat-${project.id}`} projectId={project.id} />
               <AnalysisResults key={project.id} projectId={project.id} />
             </Suspense>
           ) : (

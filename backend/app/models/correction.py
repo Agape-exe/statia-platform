@@ -6,7 +6,15 @@ from pydantic import BaseModel, Field
 
 Count = Annotated[int, Field(ge=0)]
 CellKind = Literal[
-    "marcadores", "espacios", "numero_texto", "coma_decimal", "fechas", "categorias", "variantes", "indicacion"
+    "marcadores",
+    "espacios",
+    "numero_texto",
+    "coma_decimal",
+    "fechas",
+    "fechas_dia_mes",
+    "categorias",
+    "variantes",
+    "indicacion",
 ]
 RowKind = Literal["filas_vacias", "filas_repetidas", "indicacion"]
 ColumnKind = Literal["columnas_vacias", "columnas_sin_datos", "indicacion"]
@@ -86,6 +94,12 @@ class ChangedColumn(BaseModel):
     actions: dict[CellKind, Count]
 
 
+class Pending(BaseModel):
+    kind: str
+    column: str | None
+    count: Count
+
+
 class SheetChanges(BaseModel):
     index: Count
     sheet: str
@@ -94,6 +108,7 @@ class SheetChanges(BaseModel):
     removed_columns: list[RemovedColumn]
     renamed: list[RenamedColumn]
     columns: list[ChangedColumn]
+    pending: list[Pending]
 
 
 class Changes(BaseModel):
