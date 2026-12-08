@@ -19,7 +19,7 @@ class MemoryStore:
     def __init__(self):
         self.user_id = str(uuid4())
         self.project_id = str(uuid4())
-        self.data = {name: [] for name in ('projects', 'conversations', 'messages', 'project_files', 'conversation_files', 'analysis_proposals', 'chat_requests', 'analysis_runs', 'analysis_artifacts', 'research_contexts')}
+        self.data = {name: [] for name in ('projects', 'conversations', 'messages', 'project_files', 'conversation_files', 'analysis_proposals', 'chat_requests', 'analysis_runs', 'analysis_artifacts', 'research_contexts', 'chat_analyses')}
         self.data['projects'] = [{'id': self.project_id, 'user_id': self.user_id, 'project_type': 'general'}]
         self.objects = {}
         self.fail_link = False
@@ -57,7 +57,7 @@ class MemoryStore:
     async def delete(self, table, filters):
         self.data[table] = [row for row in self.data[table] if not all(row.get(k) == v for k, v in filters.items())]
 
-    async def upload(self, path, data, mime):
+    async def upload(self, path, data, mime, **kwargs):
         self.objects[path] = data
 
     async def upload_file(self, path, source, mime, **kwargs):
@@ -84,7 +84,7 @@ class MemoryStore:
     async def close(self):
         pass
 
-    async def remove_object(self, path):
+    async def remove_object(self, path, **kwargs):
         self.objects.pop(path, None)
 
     async def download(self, path, **kwargs):
@@ -159,6 +159,9 @@ class MemoryStore:
             message = (await self.insert('messages', {'conversation_id': cid, 'role': 'assistant', 'content': result['content'], 'message_type': result['message_type'], 'metadata': result.get('metadata', {})}))[0]
             for plan in result.get('proposals', []):
                 await self.insert('analysis_proposals', {'conversation_id': cid, 'title': plan['title'], 'objective': plan['objective'], 'analysis_plan': plan, 'status': 'proposed', 'source_message_id': message['id']})
+            for position, analysis in enumerate(result.get('analyses', []), 1):
+                await self.insert('chat_analyses', {**analysis, 'project_id': c['project_id'], 'conversation_id': cid,
+                    'message_id': message['id'], 'request_id': data['p_request'], 'position': position})
             for fid in result.get('link_file_ids', []):
                 await self.insert('conversation_files', {'conversation_id': cid, 'file_id': fid, 'project_id': c['project_id']})
             await self.update('chat_requests', {'conversation_id': cid, 'request_id': data['p_request']}, {'status': 'completed'})
