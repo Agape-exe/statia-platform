@@ -1,27 +1,42 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
+import {
+  CircleCheck,
+  Download,
+  Info,
+  Plus,
+  Trash2,
+  TriangleAlert,
+  Upload,
+} from 'lucide-react'
 import { researchContextService } from '../services/research-context'
 import {
   contextFields,
   emptyContext,
   parseResearchContext,
   contextFingerprint,
+  extraFields,
+  extraRows,
+  MAX_EXTRA_FIELDS,
+  newExtraRow,
 } from '../lib/research-context'
 import { errorMessage } from '../lib/errors'
 import type {
   ResearchContextDocument,
   SavedResearchContext,
 } from '../types/research-context'
-import { Alert, Loading } from './ui'
+import { Alert, Loading, Notice, RetryButton } from './ui'
 import { Modal } from './Modal'
 
 const contextError = (error: unknown) =>
   error instanceof Error ? error.message : errorMessage(error)
 
+const missing = <span className="muted">Sin información proporcionada</span>
+
 export function ThesisContext({ projectId }: { projectId: string }) {
   const [saved, setSaved] = useState<SavedResearchContext | null>(null)
   const [draft, setDraft] = useState(emptyContext)
-  const [extras, setExtras] = useState('{}')
+  const [extras, setExtras] = useState(() => extraRows({}))
   const [importText, setImportText] = useState('')
   const [review, setReview] = useState<ResearchContextDocument | null>(null)
   const [loading, setLoading] = useState(true)
@@ -30,6 +45,8 @@ export function ThesisContext({ projectId }: { projectId: string }) {
   const [error, setError] = useState<string | null>(null)
   const [importNotice, setImportNotice] = useState('')
   const [notice, setNotice] = useState('')
+  const [imported, setImported] = useState(false)
+  const addButton = useRef<HTMLButtonElement>(null)
   const [retry, setRetry] = useState(0)
 
   function currentDocument() {
@@ -44,7 +61,7 @@ export function ThesisContext({ projectId }: { projectId: string }) {
     return parseResearchContext(
       JSON.stringify({
         ...cleaned,
-        additional_fields: JSON.parse(extras) as unknown,
+        additional_fields: extraFields(extras),
       }),
     )
   }
@@ -66,11 +83,10 @@ export function ThesisContext({ projectId }: { projectId: string }) {
         setSaved(context)
         setLoaded(true)
         setDraft(context?.document ?? emptyContext())
-        setExtras(
-          JSON.stringify(context?.document.additional_fields ?? {}, null, 2),
-        )
+        setExtras(extraRows(context?.document.additional_fields ?? {}))
         setError(null)
         setNotice('')
+        setImported(false)
       })
       .catch((err) => {
         if (active) setError(contextError(err))
@@ -87,13 +103,14 @@ export function ThesisContext({ projectId }: { projectId: string }) {
     try {
       const document = parseResearchContext(text)
       setDraft(document)
-      setExtras(JSON.stringify(document.additional_fields, null, 2))
+      setExtras(extraRows(document.additional_fields))
       setReview(null)
       setError(null)
       setImportNotice(
         'Contexto importado correctamente. Revisa los campos antes de guardar.',
       )
-      setNotice('Borrador importado; todavía no se ha guardado.')
+      setNotice('')
+      setImported(true)
     } catch (err) {
       setError(contextError(err))
     }
@@ -107,12 +124,19 @@ export function ThesisContext({ projectId }: { projectId: string }) {
       setReview(document)
       setError(null)
     } catch (err) {
-      setError(
-        err instanceof SyntaxError
-          ? 'Los campos adicionales deben ser un objeto JSON válido.'
-          : contextError(err),
-      )
+      setError(contextError(err))
     }
+  }
+
+  function edited() {
+    setNotice('')
+    setImported(false)
+  }
+  function editExtra(index: number, change: Partial<(typeof extras)[number]>) {
+    setExtras((rows) =>
+      rows.map((row, i) => (i === index ? { ...row, ...change } : row)),
+    )
+    edited()
   }
 
   async function save() {
@@ -128,8 +152,9 @@ export function ThesisContext({ projectId }: { projectId: string }) {
       setSaved(context)
       setImportNotice('')
       setDraft(context.document)
-      setExtras(JSON.stringify(context.document.additional_fields, null, 2))
+      setExtras(extraRows(context.document.additional_fields))
       setReview(null)
+      setImported(false)
       setNotice(
         'Contexto guardado. Las próximas consultas del asistente usarán esta revisión; los resultados históricos se conservan.',
       )
@@ -145,50 +170,48 @@ export function ThesisContext({ projectId }: { projectId: string }) {
   return (
     <section className="thesis-context">
       {error && (
-        <Alert>
-          {error} El borrador se conserva.{' '}
-          <button
-            type="button"
-            disabled={busy}
-            onClick={() => {
-              if (
-                window.confirm(
-                  'Recargar reemplazará tu borrador con la versión guardada. ¿Continuar?',
-                )
-              ) {
-                setLoading(true)
-                setRetry((value) => value + 1)
-              }
-            }}
-          >
-            Recargar versión guardada
-          </button>
+        <Alert
+          action={
+            <RetryButton
+              disabled={busy}
+              onClick={() => {
+                if (
+                  window.confirm(
+                    'Recargar reemplazará tu borrador con la versión guardada. ¿Continuar?',
+                  )
+                ) {
+                  setLoading(true)
+                  setRetry((value) => value + 1)
+                }
+              }}
+            >
+              Recargar versión guardada
+            </RetryButton>
+          }
+        >
+          {error} El borrador se conserva.
         </Alert>
       )}
-      {notice && (
-        <div className="notice" role="status">
-          {notice}
-        </div>
-      )}
-      <p className="context-version">
-        {saved
-          ? `Contexto confirmado · Revisión ${saved.revision}`
-          : 'Todavía no hay contexto guardado.'}
-        {saved && (
-          <small>
-            Actualizado el {new Date(saved.updated_at).toLocaleString('es-PE')}
-          </small>
+      {notice && <Notice tone="success">{notice}</Notice>}
+      <p className={saved ? 'context-version saved' : 'context-version'}>
+        {saved ? (
+          <CircleCheck size={17} aria-hidden="true" />
+        ) : (
+          <Info size={17} aria-hidden="true" />
         )}
-      </p>
-      <p
-        role="status"
-        className={`context-edit-state ${changed ? 'draft-changed' : ''}`}
-      >
-        {changed
-          ? 'Borrador modificado; los cambios aún no están guardados.'
-          : saved
-            ? 'Sin cambios pendientes.'
-            : 'Completa o importa el contexto para revisarlo.'}
+        <strong>
+          {saved
+            ? `Contexto confirmado · Revisión ${saved.revision}`
+            : 'Todavía no hay contexto guardado.'}
+        </strong>
+        {saved && (
+          <span className="muted">
+            Actualizado el{' '}
+            {new Date(saved.updated_at).toLocaleDateString('es-PE', {
+              dateStyle: 'medium',
+            })}
+          </span>
+        )}
       </p>
       <details className="context-guidance">
         <summary>Campos opcionales y uso del contexto</summary>
@@ -204,19 +227,15 @@ export function ThesisContext({ projectId }: { projectId: string }) {
         </p>
       </details>
       <details className="context-import">
-        {importNotice && (
-          <div className="notice" role="status">
-            {importNotice}
-          </div>
-        )}
         <summary>Importar contexto desde JSON</summary>
-        <p>
+        <p className="muted">
           Usa el prompt maestro con tu información metodológica. Importar
           reemplaza el borrador completo para revisarlo; no guarda
           automáticamente.
         </p>
-        <a className="back-link" href="/contexto-tesis-prompt.md" download>
-          Descargar prompt maestro y contrato JSON
+        <a className="text-button" href="/contexto-tesis-prompt.md" download>
+          <Download size={13} aria-hidden="true" />
+          Descargar prompt maestro
         </a>
         <label>
           Archivo JSON (hasta 100 KB)
@@ -240,14 +259,14 @@ export function ThesisContext({ projectId }: { projectId: string }) {
           />
         </label>
         <label>
-          JSON estructurado
+          O pega aquí la respuesta que obtuviste
           <textarea
-            rows={8}
+            rows={6}
             value={importText}
             maxLength={100000}
             disabled={busy}
             onChange={(event) => setImportText(event.target.value)}
-            placeholder={'{"schema_version": 1, "research_title": null}'}
+            placeholder="Pega el texto completo"
           />
         </label>
         <button
@@ -256,10 +275,12 @@ export function ThesisContext({ projectId }: { projectId: string }) {
           disabled={busy || !importText.trim()}
           onClick={() => importDraft()}
         >
+          <Upload size={16} aria-hidden="true" />
           Cargar importación para revisar
         </button>
+        {importNotice && <Notice tone="success">{importNotice}</Notice>}
       </details>
-      <form className="project-form context-form" onSubmit={prepareReview}>
+      <form className="context-form" onSubmit={prepareReview}>
         <fieldset disabled={busy || !loaded}>
           {contextFields.map((field) => (
             <label key={field.key}>
@@ -270,7 +291,10 @@ export function ThesisContext({ projectId }: { projectId: string }) {
                 </small>
               )}
               <textarea
-                rows={field.key === 'research_title' ? 2 : 3}
+                className={
+                  field.key === 'research_title' ? 'one-line' : undefined
+                }
+                rows={field.key === 'research_title' ? 1 : 2}
                 maxLength={field.list ? 10020 : 2000}
                 value={
                   field.list
@@ -283,45 +307,101 @@ export function ThesisContext({ projectId }: { projectId: string }) {
                     ...current,
                     [field.key]: field.list ? value.split('\n') : value || null,
                   }))
-                  setNotice('')
+                  edited()
                 }}
               />
             </label>
           ))}
-          <label>
-            Campos adicionales de tu disciplina (JSON)
-            <small className="muted">
-              Objeto con nombres propios y valores de texto o null. Usa {'{}'}{' '}
-              si no hay otros campos.
-            </small>
-            <textarea
-              rows={4}
-              value={extras}
-              maxLength={16000}
-              onChange={(event) => {
-                setExtras(event.target.value)
-                setNotice('')
+          <fieldset className="extra-fields">
+            <legend>Campos adicionales de tu disciplina</legend>
+            {extras.map((row, index) => (
+              <div className="extra-field" key={row.id}>
+                <input
+                  aria-label="Nombre del campo"
+                  placeholder="Nombre del campo"
+                  // Solo las filas añadidas en pantalla empiezan sin nombre guardado.
+                  autoFocus={row.edited && !row.name && !row.value}
+                  maxLength={80}
+                  value={row.name}
+                  onChange={(event) =>
+                    editExtra(index, { name: event.target.value, edited: true })
+                  }
+                />
+                <textarea
+                  aria-label="Valor del campo"
+                  placeholder="Valor del campo"
+                  className="one-line"
+                  rows={1}
+                  maxLength={2000}
+                  value={row.value ?? ''}
+                  onChange={(event) =>
+                    editExtra(index, { value: event.target.value })
+                  }
+                />
+                <button
+                  type="button"
+                  className="icon-btn"
+                  aria-label={
+                    row.name ? `Quitar campo ${row.name}` : 'Quitar campo'
+                  }
+                  title="Quitar campo"
+                  onClick={() => {
+                    setExtras((rows) => rows.filter((_, i) => i !== index))
+                    edited()
+                    addButton.current?.focus()
+                  }}
+                >
+                  <Trash2 size={16} aria-hidden="true" />
+                </button>
+              </div>
+            ))}
+            <button
+              type="button"
+              className="text-button"
+              ref={addButton}
+              aria-disabled={extras.length >= MAX_EXTRA_FIELDS}
+              onClick={() => {
+                if (extras.length < MAX_EXTRA_FIELDS)
+                  setExtras((rows) => [...rows, newExtraRow()])
               }}
-            />
-          </label>
+            >
+              <Plus size={13} aria-hidden="true" />
+              {extras.length >= MAX_EXTRA_FIELDS
+                ? `Máximo ${MAX_EXTRA_FIELDS} campos`
+                : 'Añadir campo'}
+            </button>
+          </fieldset>
         </fieldset>
-        <button
-          className="btn primary"
-          disabled={busy || !loaded || !changed}
-          type="submit"
-        >
-          Revisar antes de guardar
-        </button>
+        <div className="context-actions">
+          <p role="status" className={changed ? 'draft-changed' : 'muted'}>
+            {changed && <TriangleAlert size={16} aria-hidden="true" />}
+            {changed
+              ? imported
+                ? 'Borrador importado; todavía no se ha guardado.'
+                : 'Borrador modificado; los cambios aún no están guardados.'
+              : saved
+                ? 'Sin cambios pendientes.'
+                : 'Completa o importa el contexto para revisarlo.'}
+          </p>
+          <button
+            className="btn primary"
+            disabled={busy || !loaded || !changed}
+            type="submit"
+          >
+            Revisar antes de guardar
+          </button>
+        </div>
       </form>
       {review && (
         <Modal
           title="Revisar contexto de tesis"
+          className="context-modal"
           busy={busy}
           onClose={() => {
             if (!busy) setReview(null)
           }}
         >
-          <p>
+          <p className="muted">
             Confirma que estos datos describen tu estudio. Guardar reemplazará
             el contexto vigente del proyecto, sin cambiar resultados ni planes
             históricos.
@@ -331,17 +411,16 @@ export function ThesisContext({ projectId }: { projectId: string }) {
               <div key={field.key}>
                 <dt>{field.label}</dt>
                 <dd>
-                  {field.list
-                    ? review[field.key].join('\n') ||
-                      'Sin información proporcionada'
-                    : review[field.key] || 'Sin información proporcionada'}
+                  {(field.list
+                    ? review[field.key].join('\n')
+                    : review[field.key]) || missing}
                 </dd>
               </div>
             ))}
             {Object.entries(review.additional_fields).map(([key, value]) => (
               <div key={key}>
                 <dt>{key}</dt>
-                <dd>{value || 'Sin información proporcionada'}</dd>
+                <dd>{value || missing}</dd>
               </div>
             ))}
           </dl>

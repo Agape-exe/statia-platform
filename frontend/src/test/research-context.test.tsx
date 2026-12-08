@@ -3,7 +3,13 @@ import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { ThesisContext } from '../components/ThesisContext'
 import { researchContextService } from '../services/research-context'
-import { emptyContext, parseResearchContext } from '../lib/research-context'
+import {
+  emptyContext,
+  extraFields,
+  extraRows,
+  newExtraRow,
+  parseResearchContext,
+} from '../lib/research-context'
 
 vi.mock('../services/research-context', () => ({
   researchContextService: { get: vi.fn(), save: vi.fn() },
@@ -50,7 +56,9 @@ describe('contexto de tesis', () => {
     const user = userEvent.setup()
     await screen.findByText(/Todavía no hay contexto guardado/)
     await user.click(screen.getByText('Importar contexto desde JSON'))
-    await user.click(screen.getByLabelText('JSON estructurado'))
+    await user.click(
+      screen.getByLabelText('O pega aquí la respuesta que obtuviste'),
+    )
     await user.paste(
       JSON.stringify({
         schema_version: 1,
@@ -143,7 +151,10 @@ describe('contexto de tesis', () => {
       'Conservar',
     )
     await user.click(screen.getByText('Importar contexto desde JSON'))
-    await user.type(screen.getByLabelText('JSON estructurado'), 'JSON inválido')
+    await user.type(
+      screen.getByLabelText('O pega aquí la respuesta que obtuviste'),
+      'JSON inválido',
+    )
     await user.click(
       screen.getByRole('button', { name: 'Cargar importación para revisar' }),
     )
@@ -154,5 +165,44 @@ describe('contexto de tesis', () => {
       'Conservar',
     )
     expect(researchContextService.save).not.toHaveBeenCalled()
+  })
+})
+
+describe('campos adicionales como filas', () => {
+  it('conserva exactos los campos guardados, también los vacíos', () => {
+    const saved = { disciplina: 'Historia', ' Época ': 'a\nb', sede: null }
+    expect(extraFields(extraRows(saved))).toEqual(saved)
+    expect(extraFields([...extraRows(saved), newExtraRow()])).toEqual(saved)
+  })
+
+  it('rechaza nombres repetidos y valores sin nombre en lugar de perderlos', () => {
+    const rows = extraRows({ sede: 'Lima' })
+    expect(() =>
+      extraFields([...rows, { ...newExtraRow(), name: ' sede ', value: 'x' }]),
+    ).toThrow(/dos campos adicionales llamados «sede»/)
+    expect(() =>
+      extraFields([...rows, { ...newExtraRow(), value: 'x' }]),
+    ).toThrow(/Escribe un nombre/)
+  })
+
+  it('guarda las filas añadidas con el mismo formato', async () => {
+    render(<ThesisContext projectId="thesis-a" />)
+    const user = userEvent.setup()
+    await screen.findByText(/Todavía no hay contexto guardado/)
+    await user.click(screen.getByRole('button', { name: 'Añadir campo' }))
+    await user.type(screen.getByLabelText('Nombre del campo'), 'sede')
+    await user.type(screen.getByLabelText('Valor del campo'), 'Lima')
+    await user.click(
+      screen.getByRole('button', { name: 'Revisar antes de guardar' }),
+    )
+    await user.click(
+      screen.getByRole('button', { name: 'Confirmar y guardar contexto' }),
+    )
+    await waitFor(() =>
+      expect(
+        vi.mocked(researchContextService.save).mock.calls[0]?.[1]
+          .additional_fields,
+      ).toEqual({ sede: 'Lima' }),
+    )
   })
 })

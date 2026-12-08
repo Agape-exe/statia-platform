@@ -38,6 +38,53 @@ export function emptyContext(): ResearchContextDocument {
   }
 }
 
+export const MAX_EXTRA_FIELDS = 20
+
+/** Fila editable de un campo adicional; un nombre ya guardado se conserva exacto. */
+export interface ExtraRow {
+  id: string
+  name: string
+  value: string | null
+  edited: boolean
+}
+
+export const newExtraRow = (): ExtraRow => ({
+  id: crypto.randomUUID(),
+  name: '',
+  value: null,
+  edited: true,
+})
+
+export const extraRows = (
+  fields: ResearchContextDocument['additional_fields'],
+): ExtraRow[] =>
+  Object.entries(fields).map(([name, value]) => ({
+    id: crypto.randomUUID(),
+    name,
+    value,
+    edited: false,
+  }))
+
+/** Vuelve al formato guardado. Las filas sin nombre ni valor se ignoran. */
+export function extraFields(
+  rows: ExtraRow[],
+): ResearchContextDocument['additional_fields'] {
+  const fields = new Map<string, string | null>()
+  for (const row of rows) {
+    const name = row.edited ? row.name.trim() : row.name
+    if (!name) {
+      if (!row.value?.trim()) continue
+      throw new Error('Escribe un nombre para cada campo adicional.')
+    }
+    if (fields.has(name))
+      throw new Error(
+        `Hay dos campos adicionales llamados «${name}». Cambia uno de los nombres.`,
+      )
+    fields.set(name, row.value)
+  }
+  return Object.fromEntries(fields)
+}
+
 export function contextFingerprint(document: ResearchContextDocument): string {
   const normalized = Object.fromEntries(
     contextFields.map(({ key, list }) => [
@@ -115,7 +162,7 @@ export function parseResearchContext(text: string): ResearchContextDocument {
       !extras ||
       typeof extras !== 'object' ||
       Array.isArray(extras) ||
-      Object.keys(extras).length > 20 ||
+      Object.keys(extras).length > MAX_EXTRA_FIELDS ||
       Object.entries(extras).some(
         ([key, part]) =>
           !key.length ||
