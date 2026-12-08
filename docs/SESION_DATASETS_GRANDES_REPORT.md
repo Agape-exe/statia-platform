@@ -162,7 +162,7 @@ Supabase real (migración 011 no aplicada en remoto) y Render.
 | Tamaño por dataset | 50 MB (`MAX_FILE_BYTES`) | Supabase Storage **Free**: 50 MB por archivo |
 | JSON tabular | 10 MB (`MAX_JSON_BYTES`) | Se interpreta completo en memoria |
 | Instrumentos PDF/DOCX | 10 MB y 30 MB expandidos | Sin cambios |
-| Filas / columnas por tabla | 1 000 000 / 2000 | Techos de cordura; no son topes de memoria |
+| Filas / columnas por tabla | 1 000 000 / 2000 (hoy 1000) | Techos de cordura; no son topes de memoria |
 | Celdas usadas por ejecución | 600 000 (`MAX_EXECUTION_CELLS`, calibrado en Linux) | Barrera de 320 MiB del hijo / 450 MiB combinados (Render Free 512 MB) |
 | Tiempo de ingesta | 900 s | 0,1 CPU de Render Free (ver mediciones) |
 
@@ -325,7 +325,7 @@ Cambios, ninguno en las fórmulas estadísticas:
 | Límite | Valor |
 | --- | --- |
 | Archivo de datos | 25 MB (JSON 10 MB); instrumentos 10 MB |
-| Filas por tabla u hoja | 200 000 (2000 columnas) |
+| Filas por tabla u hoja | 200 000 (1000 columnas) |
 | Celdas usadas por ejecución | 600 000 (filas × columnas cargadas) |
 | Celdas por vista entre hojas | 400 000, sin cambios: en ese tope la unión llega a 245 MiB en el hijo |
 
