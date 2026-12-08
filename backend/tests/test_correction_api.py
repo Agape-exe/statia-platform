@@ -145,6 +145,10 @@ def test_full_flow_keeps_figures_from_files_and_saves_nothing(api):
         ("sexo", 3, "celdas"),
         ("peso", 1, "celdas"),
     ]
+    # Lo no elegido solo se lista si sigue en el archivo: unir variantes ya igualó «femenino».
+    assert [(c["text"], c["column"], c["count"], c["review"]) for c in job["result"]["unchanged"]] == [
+        (correction.ABSENT, "peso", 1, True)
+    ]
     file = client.get(url + "/file")
     assert "encuesta-corregido.csv" in file.headers["content-disposition"]
     expected = b"id,sexo,peso\n1,Femenino,60.5\n2,Femenino,61\n3,Femenino,62\n4,M,63\n5,M,\n6,Femenino,64\n"
@@ -156,6 +160,35 @@ def test_full_flow_keeps_figures_from_files_and_saves_nothing(api):
     assert client.get(url).status_code == 404 and not remote.containers and not workdir.exists()
     assert json.dumps(store.data) == before and not store.objects
     assert not any(path.startswith("/files") for _, path in remote.requests)
+
+
+def test_similar_options_differ_and_what_stays_the_same_is_listed(api):
+    client, _, remote, _, base = api
+    remote.review = {
+        **REVIEW,
+        "corrections": [
+            {"id": "h0.categorias", "recommended": True, "reason": "Une F y Femenino."},
+            {"id": "h0.fechas_dia_mes", "recommended": True, "reason": "Son fechas."},
+        ],
+    }
+    days = ["05/05/2026", "02/03/2026", "03/04/2026", "04/05/2026", "05/06/2026", "06/07/2026", "07/08/2026"]
+    lines = CSV.decode().splitlines()
+    data = "\n".join([lines[0] + ",fecha", *[f"{line},{day}" for line, day in zip(lines[1:], days)]]) + "\n"
+    url = start(client, base, data.encode())
+    found = {c["id"]: c for c in wait(client, url)["diagnosis"]["sheets"][0]["corrections"]}
+    same, merge, dates = (found[f"h0.{kind}"] for kind in ("categorias", "variantes", "fechas_dia_mes"))
+    assert "mayúsculas, tildes y espacios" in same["title"] and "No une palabras distintas" in same["reason"]
+    assert "abreviaturas" in merge["title"] and merge["columns"][0]["examples"] == [["F", "Femenino"]]
+    assert "«02/03/2026» se leería como 2 de marzo de 2026" in dates["reason"] and not dates["recommended"]
+    client.post(url + "/corrections", json={"selected": ["h0.categorias"]})
+    result = wait(client, url)["result"]
+    assert {(c["text"], c["count"], c["review"]) for c in result["unchanged"]} == {
+        (correction.TEXTS["marcadores"][0], 1, False),
+        (merge["title"], 3, False),
+        (dates["title"], 7, False),
+        (correction.ABSENT, 1, True),
+    }
+    assert b"02/03/2026" in client.get(url + "/file").content
 
 
 def test_other_user_and_other_project_cannot_see_the_job(api):

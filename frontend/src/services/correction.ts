@@ -3,6 +3,7 @@ import type {
   CorrectionChange,
   CorrectionJob,
   CorrectionOverview,
+  CorrectionPending,
 } from '../types/correction'
 
 const base = (projectId: string) => `/projects/${projectId}/dataset-correction`
@@ -25,7 +26,13 @@ const cell = (value: string | number) => {
   return `"${safe.replaceAll('"', '""')}"`
 }
 
-export function changesCsv(changes: CorrectionChange[]) {
+export const pendingLabel = (item: CorrectionPending) =>
+  `${item.review ? 'Para revisar' : 'No se aplicó'}: ${item.text}`
+
+export function changesCsv(
+  changes: CorrectionChange[],
+  unchanged: CorrectionPending[] = [],
+) {
   const rows = changes.map((change) => [
     change.sheet,
     change.column ?? '',
@@ -33,6 +40,14 @@ export function changesCsv(changes: CorrectionChange[]) {
     change.count,
     change.unit,
   ])
+  for (const item of unchanged)
+    rows.push([
+      item.sheet,
+      item.column ?? '',
+      pendingLabel(item),
+      item.count,
+      item.unit,
+    ])
   return [['Hoja', 'Columna', 'Acción', 'Cantidad', 'Unidad'], ...rows]
     .map((row) => row.map(cell).join(';'))
     .join('\r\n')
@@ -72,9 +87,12 @@ export const correctionService = {
     ),
   downloadChanges: (job: CorrectionJob) =>
     save(
-      new Blob(['﻿', changesCsv(job.result?.changes ?? [])], {
-        type: 'text/csv',
-      }),
+      new Blob(
+        ['﻿', changesCsv(job.result?.changes ?? [], job.result?.unchanged)],
+        {
+          type: 'text/csv',
+        },
+      ),
       `${stem(job.file_name)}-cambios.csv`,
     ),
 }

@@ -59,11 +59,18 @@ TEXTS = {
     "numero_texto": ("Convertir en número lo guardado como texto", "Como texto no se puede promediar ni comparar."),
     "coma_decimal": ("Pasar la coma decimal a punto", "Con coma, esos números se leen como texto."),
     "fechas": ("Dejar las fechas en un solo formato", "Con formatos distintos no se pueden ordenar ni agrupar."),
-    "categorias": (
-        "Unificar categorías escritas de varias formas",
-        "Cada forma de escribirla cuenta como un grupo distinto.",
+    "fechas_dia_mes": (
+        "Leer las fechas dudosas como día/mes/año",
+        "No se sabe si va primero el día o el mes. Márcala solo si sabes que es el día.",
     ),
-    "variantes": ("Unir categorías que parecen la misma", "Comprueba que significan lo mismo antes de unirlas."),
+    "categorias": (
+        "Igualar mayúsculas, tildes y espacios en las categorías",
+        "Es la misma palabra escrita de varias formas. No une palabras distintas.",
+    ),
+    "variantes": (
+        "Unir abreviaturas o variantes de una categoría",
+        "Son palabras distintas que parecen significar lo mismo. Compruébalo antes de unirlas.",
+    ),
     "encabezados": ("Arreglar nombres de columnas", "Un nombre vacío, repetido o con espacios causa confusiones."),
     "filas_vacias": ("Eliminar filas vacías", "No contienen datos y se contarían como registros."),
     "filas_repetidas": ("Eliminar filas repetidas", "Cada registro repetido se contaría más de una vez."),
@@ -77,8 +84,19 @@ NOTES = {
     "numeros_ambiguos": "Números con un formato dudoso (miles, símbolos o separadores)",
     "tipos_mezclados": "Valores de otro tipo que el resto de la columna",
     "valores_raros": "Valores muy alejados del resto; podrían ser reales",
-    "errores_excel": "Celdas con un error de Excel",
+    "errores_excel": "Celdas con un error de Excel; en el archivo corregido quedan vacías",
 }
+ABSENT = "Datos ausentes"
+# Motivos que el modelo no sustituye: distinguen opciones parecidas o explican una decisión del usuario.
+FIXED_REASONS = ("variantes", "filas_repetidas", "categorias", "fechas_dia_mes")
+ROW_UNITS = {
+    "filas_vacias": "filas",
+    "filas_repetidas": "filas",
+    "columnas_vacias": "columnas",
+    "columnas_sin_datos": "columnas",
+    "encabezados": "encabezados",
+}
+MONTHS = "enero febrero marzo abril mayo junio julio agosto septiembre octubre noviembre diciembre".split()
 
 INSTRUCTIONS = (
     "Ayudas a revisar y corregir datasets en Statia. Responde en español claro, con frases cortas y sin jerga "
@@ -211,8 +229,11 @@ def reviewed(diagnosis, review):
             if item["kind"] == "filas_repetidas" and not item["recommended"]:
                 reason = REPEATED_UNSURE
             opinion = opinions.get(item["id"], {})
-            if item["kind"] not in ("variantes", "filas_repetidas"):
+            if item["kind"] == "fechas_dia_mes":
+                reason = f"{spoken_date(item['columns'])} {reason}"
+            if item["kind"] not in FIXED_REASONS:
                 reason = plain_text(opinion.get("reason"), limit=200) or reason
+            if item["kind"] not in ("variantes", "filas_repetidas"):
                 # En columnas numéricas o de fechas el modelo no puede desaconsejar una corrección.
                 if any(types.get(c["name"]) in ("texto", "categórica") for c in item["columns"]):
                     item["recommended"] = item["recommended"] and opinion.get("recommended") is not False
@@ -230,6 +251,13 @@ def reviewed(diagnosis, review):
         "sheets": sheets,
     }
     return view, merges
+
+
+def spoken_date(columns):
+    """Ejemplo con palabras, a ser posible de una fecha en la que el orden importe."""
+    examples = [(text, *map(int, iso.split("-"))) for column in columns for text, iso in column["examples"]]
+    text, year, month, day = next((e for e in examples if e[2] != e[3]), examples[0])
+    return f"«{text.strip()}» se leería como {day} de {MONTHS[month - 1]} de {year}."
 
 
 def valid_merges(diagnosis, proposed):
@@ -277,6 +305,23 @@ def change_list(changes, instruction):
             for kind, count in column["actions"].items():
                 add(sheet, column["name"], kind, count, "celdas")
     return rows
+
+
+def unchanged_list(changes):
+    """Lo que quedó igual en el archivo corregido: correcciones sin aplicar primero y avisos después."""
+    rows = [
+        {
+            "sheet": sheet["sheet"],
+            "column": item["column"],
+            "text": TEXTS[item["kind"]][0] if item["kind"] in TEXTS else NOTES.get(item["kind"], ABSENT),
+            "count": item["count"],
+            "unit": ROW_UNITS.get(item["kind"], "celdas"),
+            "review": item["kind"] not in TEXTS,
+        }
+        for sheet in changes["sheets"]
+        for item in sheet["pending"]
+    ]
+    return sorted(rows, key=lambda row: row["review"])
 
 
 class Job:
@@ -577,6 +622,7 @@ class Corrections:
         job.corrected = corrected
         job.result = {
             "changes": change_list(changes.model_dump(), instruction),
+            "unchanged": unchanged_list(changes.model_dump()),
             "note": note,
             "note_ok": outcome.get("applied") is True if instruction else True,
             "recoded": job.diagnosis["recoded"],
