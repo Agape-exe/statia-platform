@@ -97,7 +97,7 @@ export function DatasetCard({
           <div className="table-scroll">
             <table>
               <caption>
-                Hojas del libro (se combinan solo con un plan aceptado)
+                Hojas del libro (el asistente puede usarlas todas)
               </caption>
               <thead>
                 <tr>
@@ -147,8 +147,7 @@ export function DatasetCard({
             </summary>
             <p className="instrument-excerpt">{file.metadata.text_excerpt}</p>
             <p className="muted">
-              Compartir extractos con el proveedor requiere habilitarlo
-              explícitamente en el asistente.
+              El asistente envía este texto a OpenAI para interpretar tus datos.
             </p>
           </details>
         )}
@@ -157,9 +156,7 @@ export function DatasetCard({
             {profile.profile_version !== 2 && (
               <p className="notice">
                 Este perfil se creó antes de la corrección de tipos y ausencias.
-                Para validar nuevos planes con el perfil actualizado, vuelve a
-                cargar el original en una conversación nueva; los planes
-                anteriores se conservan.
+                Para usar el perfil actualizado, vuelve a cargar el original.
               </p>
             )}
             <p>

@@ -57,7 +57,7 @@ const modules = [
     icon: MessageSquare,
     text: 'Un espacio para hacer preguntas y orientar tu análisis.',
     detail:
-      'Comprende tus datasets y prepara planes estadísticos en una conversación persistente.',
+      'Explora tus datos, ejecuta análisis y entiende los resultados en una conversación.',
   },
   {
     path: 'contexto',

@@ -1,0 +1,607 @@
+"""Módulo verificado del chat: se sube al contenedor de Code Interpreter y lo usa el código de Terra.
+
+Solo depende de pandas, numpy, scipy y matplotlib. Los datos llegan como CSV por hoja que exporta el
+servidor desde el mismo derivado que la vista Datos: mismos encabezados, nombres y ausencias. Cada análisis
+registrado escribe un manifiesto JSON en /mnt/data; las tablas que ve el usuario salen de ahí.
+"""
+
+import base64
+import glob
+import io
+import json
+import math
+import os
+import sys
+import traceback
+import types
+
+DATA = "/mnt/data"
+TYPES = (
+    "exploracion",
+    "descriptivo",
+    "comparacion_grupos",
+    "comparacion_pareada",
+    "fiabilidad",
+    "correlacion",
+    "asociacion",
+    "regresion",
+    "factorial",
+    "otro",
+)
+MAX_ROWS, MAX_COLUMNS, MAX_TABLES, MAX_CHARTS = 200, 30, 12, 6
+COLOR = "#4f46e5"
+STATE = {"index": None, "turn": None}
+
+
+def iniciar(indice, turno):
+    """Punto de partida de cada ejecución: borra los datos de ejecuciones anteriores y muestra los errores."""
+    space = sys._getframe(1).f_globals
+    for name, value in list(space.items()):
+        if not name.startswith("_") and name not in ("In", "Out"):
+            if not callable(value) and not isinstance(value, types.ModuleType):
+                del space[name]
+    with open(indice, encoding="utf-8") as handle:
+        STATE.update(index=json.load(handle), turn=turno)
+    import matplotlib
+
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+
+    plt.close("all")
+    if "get_ipython" in space:
+
+        def show(shell, kind, error, trace, tb_offset=None):
+            # La API no devuelve las excepciones: se imprimen para que las vean el modelo y el servidor.
+            detail = "".join(traceback.format_exception(kind, error, trace)[-2:])
+            print(f"ERROR_STATIA {kind.__name__}: {error}\n{detail[-1200:]}")
+
+        space["get_ipython"]().set_custom_exc((Exception,), show)
+
+
+def tablas():
+    """Todas las tablas disponibles con sus columnas y tipos."""
+    for table in STATE["index"]["tablas"]:
+        columns = ", ".join(f"{c['nombre']} ({c['tipo']})" for c in table["columnas"])
+        print(f"{table['id']} · {source_name(table)} · {table['filas']} filas: {columns}")
+
+
+def source_name(table):
+    return table["archivo"] + (f" / {table['hoja']}" if table["hoja"] else "")
+
+
+def find_table(table_id):
+    for table in STATE["index"]["tablas"]:
+        if table["id"] == table_id:
+            return table
+    raise ValueError(f"No existe la tabla {table_id}. Usa statia.tablas() para ver las disponibles.")
+
+
+def cargar(tabla, columnas=None, filtros=None):
+    """DataFrame recién leído, con los filtros aplicados sobre los datos completos."""
+    import pandas as pd
+
+    table = find_table(tabla)
+    known = {c["nombre"]: c for c in table["columnas"]}
+    filtros = [tuple(f) for f in filtros or []]
+    names = list(known) if columnas is None else list(dict.fromkeys(columnas))
+    needed = list(dict.fromkeys([*names, *(f[0] for f in filtros)]))
+    if unknown := [n for n in needed if n not in known]:
+        raise ValueError(f"No existen estas columnas en {tabla}: {unknown}. Nombres exactos: {list(known)[:80]}")
+    frames = []
+    for part, path in enumerate(table["partes"]):
+        chosen = [known[n] for n in needed if known[n]["parte"] == part]
+        if chosen:
+            frames.append(read_part(path, chosen))
+    frame = pd.concat(frames, axis=1) if len(frames) > 1 else frames[0]
+    if len(frame) != table["filas"]:
+        raise ValueError("La tabla no se leyó completa.")
+    frame = frame[needed]
+    for condition in filtros:
+        frame = frame[matches(frame[condition[0]], *condition[1:])]
+    frame = frame[names].copy()
+    frame.attrs["statia"] = {
+        "tabla": tabla,
+        "archivo": table["archivo"],
+        "hoja": table["hoja"],
+        "filas": table["filas"],
+        "filtradas": len(frame),
+        "filtros": [describe_filter(f) for f in filtros],
+    }
+    return frame
+
+
+def read_part(path, columns):
+    import pandas as pd
+
+    options = {
+        "usecols": [c["clave"] for c in columns],
+        "keep_default_na": False,
+        "na_values": [""],
+        "skip_blank_lines": False,
+        "compression": "gzip",
+        "encoding": "utf-8",
+    }
+    kinds = {c["clave"]: "float64" if c["tipo"] == "numero" else "str" for c in columns}
+    try:
+        frame = pd.read_csv(path, dtype=kinds, **options)
+    except ValueError:
+        # Números que Python admite y el lector rápido no (por ejemplo 1_000).
+        frame = pd.read_csv(path, dtype=str, **options)
+        for column in columns:
+            if column["tipo"] == "numero":
+                frame[column["clave"]] = frame[column["clave"]].map(float, na_action="ignore").astype("float64")
+    for column in columns:
+        key = column["clave"]
+        if column["tipo"] == "fecha":
+            dates = pd.to_datetime(frame[key], format="ISO8601", errors="coerce")
+            if dates.notna().sum() == frame[key].notna().sum():
+                frame[key] = dates
+        elif column["tipo"] == "numero" and frame[key].notna().all() and (frame[key] % 1 == 0).all():
+            if frame[key].abs().max() < 2**53:
+                frame[key] = frame[key].astype("int64")
+    return frame.rename(columns={c["clave"]: c["nombre"] for c in columns})
+
+
+def matches(series, operator, value=None):
+    import pandas as pd
+
+    if operator in ("in", "not in"):
+        found = series.isin([adapted(series, v) for v in value])
+        return found if operator == "in" else ~found & series.notna()
+    if operator in ("vacio", "no vacio"):
+        return series.isna() if operator == "vacio" else series.notna()
+    value = pd.Timestamp(value) if pd.api.types.is_datetime64_any_dtype(series) else adapted(series, value)
+    comparisons = {
+        "==": series.eq,
+        "!=": series.ne,
+        ">": series.gt,
+        ">=": series.ge,
+        "<": series.lt,
+        "<=": series.le,
+    }
+    if operator not in comparisons:
+        raise ValueError(f"Operador de filtro desconocido: {operator}")
+    return comparisons[operator](value) & series.notna()
+
+
+def adapted(series, value):
+    """Un filtro puede llegar como texto para una columna numérica, o al revés."""
+    import pandas as pd
+
+    if pd.api.types.is_numeric_dtype(series):
+        return float(value)
+    return value if pd.api.types.is_datetime64_any_dtype(series) else label(value)
+
+
+def describe_filter(condition):
+    name, operator, *value = condition
+    words = {"in": "es uno de", "not in": "no es ninguno de", "vacio": "está vacío", "no vacio": "no está vacío"}
+    text = words.get(operator, {"==": "=", "!=": "≠", ">=": "≥", "<=": "≤"}.get(operator, operator))
+    shown = [label(v) for v in (value[0] if operator in ("in", "not in") else value)]
+    return " ".join([str(name), text, ", ".join(shown)]).strip()
+
+
+# Registro de resultados
+
+
+def plain(value):
+    """Valor JSON: números finitos, textos o None."""
+    if value is None or isinstance(value, (str, bool)):
+        return value if not isinstance(value, str) else value[:300]
+    if hasattr(value, "item"):
+        value = value.item()
+    if isinstance(value, bool) or value is None:
+        return value
+    if isinstance(value, int):
+        return value
+    if isinstance(value, float):
+        return value if math.isfinite(value) else None
+    return None if str(value) in ("NaT", "<NA>") else str(value)[:300]
+
+
+def label(value):
+    """Nombre de una categoría: un código entero no se muestra como 1.0."""
+    value = plain(value)
+    return str(int(value)) if isinstance(value, float) and value.is_integer() else str(value)
+
+
+def as_table(title, content):
+    """Acepta un DataFrame, una lista de diccionarios o un diccionario de medidas."""
+    import pandas as pd
+
+    if isinstance(content, dict):
+        content = [{"Medida": k, "Valor": v} for k, v in content.items()]
+    frame = content.to_frame() if isinstance(content, pd.Series) else pd.DataFrame(content)
+    if not (isinstance(frame.index, pd.RangeIndex) or len(frame) == 0):
+        taken = {str(c) for c in frame.columns}
+        frame.index.names = [
+            str(n) if n is not None and str(n) not in taken else f"Grupo {i + 1}" if frame.index.nlevels > 1 else "Fila"
+            for i, n in enumerate(frame.index.names)
+        ]
+        frame = frame.reset_index()
+    if len(frame) > MAX_ROWS or len(frame.columns) > MAX_COLUMNS:
+        raise ValueError(f"La tabla «{title}» supera {MAX_ROWS} filas o {MAX_COLUMNS} columnas: resúmela.")
+    names = [" · ".join(map(str, c)) if isinstance(c, tuple) else str(c) for c in frame.columns]
+    if len(set(names)) != len(names) or not names:
+        raise ValueError(f"La tabla «{title}» necesita nombres de columna únicos.")
+    rows = [[plain(v) for v in row] for row in frame.itertuples(index=False, name=None)]
+    return {"titulo": str(title)[:200], "columnas": [n[:200] for n in names], "filas": rows}
+
+
+def as_png(figure):
+    figure = getattr(figure, "figure", figure)
+    for dpi in (130, 90, 60):
+        buffer = io.BytesIO()
+        figure.savefig(buffer, format="png", dpi=dpi, bbox_inches="tight", facecolor="white")
+        if buffer.tell() <= 1_500_000:
+            return base64.b64encode(buffer.getvalue()).decode()
+    raise ValueError("El gráfico es demasiado grande: simplifícalo.")
+
+
+def registrar(
+    tipo,
+    titulo,
+    datos,
+    variables,
+    metodo,
+    n_usado,
+    tablas,
+    graficos=None,
+    limitaciones=None,
+    exclusiones=None,
+    filtros=None,
+    confianza=None,
+    n_total=None,
+):
+    """Guarda un análisis ejecutado. `datos` es lo que devolvió cargar() (o una lista si combina tablas)."""
+    if tipo not in TYPES:
+        raise ValueError(f"tipo debe ser uno de {TYPES}")
+    sources = [frame.attrs.get("statia") for frame in (datos if isinstance(datos, (list, tuple)) else [datos])]
+    if not sources or None in sources:
+        raise ValueError("Pasa en datos el DataFrame que devolvió statia.cargar(), sin transformar.")
+    if len(sources) > 1 and n_total is None:
+        raise ValueError("Al combinar tablas, indica n_total: los casos que había antes de excluir ninguno.")
+    total = int(sources[0]["filas"] if n_total is None else n_total)
+    n_usado = int(n_usado)
+    if not 0 <= n_usado <= total:
+        raise ValueError(f"n_usado debe estar entre 0 y {total}.")
+    if not tablas or len(tablas) > MAX_TABLES or len(graficos or {}) > MAX_CHARTS:
+        raise ValueError(f"Registra entre 1 y {MAX_TABLES} tablas y como máximo {MAX_CHARTS} gráficos.")
+    if len(sources) == 1 and (dropped := total - sources[0]["filtradas"]):
+        exclusiones = [f"{dropped} fuera de los filtros", *(exclusiones or [])]
+    manifest = {
+        "version": 1,
+        "tipo": tipo,
+        "titulo": str(titulo)[:160],
+        "datos": [{k: s[k] for k in ("tabla", "archivo", "hoja", "filas")} for s in sources],
+        "variables": [str(v)[:240] for v in variables][:60],
+        "filtros": list(dict.fromkeys([f for s in sources for f in s["filtros"]] + [str(f) for f in filtros or []])),
+        "metodo": str(metodo)[:400],
+        "n_usado": n_usado,
+        "n_excluido": total - n_usado,
+        "exclusiones": [str(e)[:300] for e in exclusiones or []][:12],
+        "confianza": confianza,
+        "tablas": [as_table(name, content) for name, content in tablas.items()],
+        "graficos": [{"titulo": str(k)[:200], "png": as_png(v)} for k, v in (graficos or {}).items()],
+        "limitaciones": [str(item)[:500] for item in limitaciones or []][:12],
+    }
+    number = len(glob.glob(f"{DATA}/analisis-{STATE['turn']}-*.json")) + 1
+    path = f"{DATA}/analisis-{STATE['turn']}-{number:02d}.json"
+    with open(path + ".tmp", "w", encoding="utf-8") as handle:
+        json.dump(manifest, handle, ensure_ascii=False, allow_nan=False)
+    os.replace(path + ".tmp", path)
+    print(f"REGISTRADO {number}: {manifest['titulo']}")
+    for kind, name in (("tabla", "tablas"), ("grafico", "graficos")):
+        for position, item in enumerate(manifest[name], 1):
+            print(f"{{{{{kind}:{number}.{position}}}}} = {item['titulo']}")
+    print(json.dumps(summary(manifest), ensure_ascii=False)[:9000])
+
+
+def summary(manifest):
+    def short(value):
+        return float(f"{value:.6g}") if isinstance(value, float) else value
+
+    tables = [
+        {**t, "filas": [[short(v) for v in row] for row in t["filas"][:60]], "filas_totales": len(t["filas"])}
+        for t in manifest["tablas"]
+    ]
+    keys = ("filtros", "metodo", "n_usado", "n_excluido", "exclusiones", "confianza", "limitaciones")
+    return {**{k: manifest[k] for k in keys}, "tablas": tables, "graficos": [g["titulo"] for g in manifest["graficos"]]}
+
+
+# Funciones comprobadas
+
+
+def new_figure(width=6.4, height=3.8):
+    import matplotlib.pyplot as plt
+
+    figure, axes = plt.subplots(figsize=(width, height))
+    axes.spines[["top", "right"]].set_visible(False)
+    return figure, axes
+
+
+def numeric_column(frame, name):
+    import pandas as pd
+
+    if not pd.api.types.is_numeric_dtype(frame[name]):
+        raise ValueError(f"«{name}» no es numérica en los datos: contiene texto.")
+    return frame[name].astype("float64")
+
+
+def mean_interval(values, confidence):
+    from scipy import stats
+
+    if len(values) < 2:
+        return None, None
+    margin = stats.t.ppf((1 + confidence) / 2, len(values) - 1) * values.std(ddof=1) / math.sqrt(len(values))
+    return values.mean() - margin, values.mean() + margin
+
+
+def interval_name(confidence, end):
+    return f"IC {confidence * 100:g} % {end}"
+
+
+def numeric_row(values, confidence):
+    present = values.dropna()
+    low, high = mean_interval(present, confidence)
+    return {
+        "n": len(present),
+        "Ausentes": len(values) - len(present),
+        "Media": present.mean(),
+        "Desviación estándar": present.std(ddof=1),
+        interval_name(confidence, "inferior"): low,
+        interval_name(confidence, "superior"): high,
+        "Mínimo": present.min(),
+        "Q1": present.quantile(0.25),
+        "Mediana": present.median(),
+        "Q3": present.quantile(0.75),
+        "Máximo": present.max(),
+    }
+
+
+def frequency_rows(values, name):
+    counts = values.dropna().map(label).value_counts()
+    valid, shown = int(counts.sum()), counts.iloc[:15]
+    rows = [{name: k, "Frecuencia": int(c), "Porcentaje válido": 100 * c / valid} for k, c in shown.items()]
+    if len(counts) > 15:
+        rest = int(counts.iloc[15:].sum())
+        rows.append({name: f"Otras ({len(counts) - 15})", "Frecuencia": rest, "Porcentaje válido": 100 * rest / valid})
+    rows.append({name: "Ausentes", "Frecuencia": int(values.isna().sum()), "Porcentaje válido": None})
+    return rows
+
+
+def descriptivos(
+    tabla, variables, filtros=None, por=None, categoricas=None, tipo="descriptivo", titulo=None, graficos=None
+):
+    """Resumen numérico y frecuencias. `categoricas`: columnas numéricas que son códigos (sexo 1/2).
+
+    `graficos`: variables cuya distribución se dibuja, cuatro como máximo; ninguna por defecto ni con `por`.
+    """
+    import pandas as pd
+
+    confidence = 0.95
+    variables = list(dict.fromkeys(variables))
+    frame = cargar(tabla, [*variables, *([por] if por else [])], filtros)
+    codes = set(categoricas or [])
+    numbers = [v for v in variables if v not in codes and pd.api.types.is_numeric_dtype(frame[v])]
+    others = [v for v in variables if v not in numbers and v != por]
+    if len(others) > MAX_TABLES - 1:
+        raise ValueError(f"Pide como máximo {MAX_TABLES - 1} variables categóricas a la vez.")
+    tables, charts = {}, {}
+    if numbers and por:
+        tables[f"Resumen por {por}"] = [
+            {"Variable": v, por: label(key), **numeric_row(group[v].astype("float64"), confidence)}
+            for v in numbers
+            for key, group in frame.groupby(por)
+        ]
+    elif numbers:
+        tables["Resumen numérico"] = [
+            {"Variable": v, **numeric_row(frame[v].astype("float64"), confidence)} for v in numbers
+        ]
+    for name in others:
+        if por:
+            pairs = frame[[name, por]].dropna()
+            counts = pd.crosstab(pairs[name].map(label), pairs[por].map(label))
+            tables[f"{name} por {por} (frecuencias)"] = counts.rename_axis(index=name, columns=None)
+        else:
+            tables[f"Frecuencias de {name}"] = frequency_rows(frame[name], name)
+    for name in [v for v in variables if not por and v in (graficos or [])][:4]:
+        present = frame[name].dropna()
+        if not len(present) or (name in others and present.nunique() > 12):
+            continue
+        figure, axes = new_figure()
+        if name in numbers:
+            axes.hist(present.astype("float64"), bins="sturges", color=COLOR, edgecolor="white")
+            axes.set(xlabel=name, ylabel="Casos")
+        else:
+            counts = present.map(label).value_counts()[::-1]
+            axes.barh([str(k)[:40] for k in counts.index], counts.to_numpy(), color=COLOR)
+            axes.set(xlabel="Casos", ylabel=name)
+        charts[f"Distribución de {name}"] = figure
+    registrar(
+        tipo,
+        titulo or "Descriptivos de " + ", ".join(variables[:4]) + ("…" if len(variables) > 4 else ""),
+        frame,
+        [*variables, *([por] if por else [])],
+        "Estadística descriptiva; las ausencias se excluyen variable a variable",
+        len(frame),
+        tables,
+        charts,
+        confianza=confidence if numbers else None,
+    )
+
+
+def comparar_grupos(tabla, respuesta, grupo, grupos=None, filtros=None, confianza=0.95, grafico=False):
+    """t de Welch para dos grupos independientes, con intervalo y tamaño del efecto."""
+    from scipy import stats
+
+    frame = cargar(tabla, [respuesta, grupo], filtros)
+    values, groups = numeric_column(frame, respuesta), frame[grupo].map(label, na_action="ignore")
+    names = [label(g) for g in grupos] if grupos else sorted(groups.dropna().unique())
+    if len(names) != 2 or len(set(names)) != 2 or not set(names) <= set(groups.dropna()):
+        raise ValueError(f"Se necesitan dos grupos existentes; hay: {sorted(groups.dropna().unique())[:20]}")
+    a, b = (values[(groups == n)].dropna() for n in names)
+    if min(len(a), len(b)) < 2 or a.var() + b.var() == 0:
+        raise ValueError("Cada grupo necesita al menos 2 casos válidos y alguna variación.")
+    test = stats.ttest_ind(a, b, equal_var=False)
+    difference = a.mean() - b.mean()
+    va, vb = a.var(ddof=1) / len(a), b.var(ddof=1) / len(b)
+    df = (va + vb) ** 2 / (va**2 / (len(a) - 1) + vb**2 / (len(b) - 1))
+    margin = stats.t.ppf((1 + confianza) / 2, df) * math.sqrt(va + vb)
+    pooled = math.sqrt(((len(a) - 1) * a.var() + (len(b) - 1) * b.var()) / (len(a) + len(b) - 2))
+    cohen = difference / pooled
+    charts = {}
+    if grafico:
+        figure, axes = new_figure()
+        boxes = axes.boxplot([a, b], tick_labels=names, patch_artist=True, medianprops={"color": "black"})
+        for box in boxes["boxes"]:
+            box.set(facecolor=COLOR, alpha=0.45)
+        axes.set(xlabel=grupo, ylabel=respuesta)
+        charts[f"{respuesta} según {grupo}"] = figure
+    limits = []
+    if min(len(a), len(b)) < 30:
+        limits.append("Algún grupo tiene pocos casos: el resultado depende más de la forma de la distribución.")
+    registrar(
+        "comparacion_grupos",
+        f"{respuesta} según {grupo}",
+        frame,
+        [respuesta, grupo],
+        "t de Welch para dos grupos independientes (bilateral)",
+        len(a) + len(b),
+        {
+            "Grupos": [
+                {grupo if grupo not in ("n", "Media") else "Grupo": n, **numeric_row(g, confianza)}
+                for n, g in zip(names, (a, b))
+            ],
+            "Comparación": {
+                f"Diferencia de medias ({names[0]} − {names[1]})": difference,
+                interval_name(confianza, "inferior"): difference - margin,
+                interval_name(confianza, "superior"): difference + margin,
+                "t de Welch": test.statistic,
+                "Grados de libertad": df,
+                "p": test.pvalue,
+                "d de Cohen": cohen,
+                "g de Hedges": cohen * (1 - 3 / (4 * (len(a) + len(b)) - 9)),
+            },
+        },
+        charts,
+        ["Supone casos independientes entre sí; no demuestra causalidad.", *limits],
+        missing_note(len(frame) - len(a) - len(b), "con datos ausentes o de otros grupos"),
+        confianza=confianza,
+    )
+
+
+def comparar_pareadas(tabla, antes, despues, filtros=None, confianza=0.95, grafico=False):
+    """t pareada (después − antes) con las filas que tienen ambas medidas."""
+    from scipy import stats
+
+    frame = cargar(tabla, [antes, despues], filtros)
+    pairs = frame.assign(**{antes: numeric_column(frame, antes), despues: numeric_column(frame, despues)}).dropna()
+    changes = pairs[despues] - pairs[antes]
+    if len(changes) < 2 or changes.std() == 0:
+        raise ValueError("Se necesitan al menos 2 pares completos y cambios que varíen.")
+    test = stats.ttest_rel(pairs[despues], pairs[antes])
+    low, high = mean_interval(changes, confianza)
+    charts = {}
+    if grafico:
+        figure, axes = new_figure()
+        axes.hist(changes, bins="sturges", color=COLOR, edgecolor="white")
+        axes.axvline(0, color="black", linewidth=1)
+        axes.set(xlabel=f"{despues} − {antes}", ylabel="Casos")
+        charts["Distribución de los cambios"] = figure
+    registrar(
+        "comparacion_pareada",
+        f"{despues} frente a {antes}",
+        frame,
+        [antes, despues],
+        "t para muestras relacionadas (bilateral)",
+        len(pairs),
+        {
+            "Medidas": [{"Medida": n, **numeric_row(pairs[n], confianza)} for n in (antes, despues)],
+            "Comparación": {
+                f"Cambio medio ({despues} − {antes})": changes.mean(),
+                interval_name(confianza, "inferior"): low,
+                interval_name(confianza, "superior"): high,
+                "t": test.statistic,
+                "Grados de libertad": len(changes) - 1,
+                "p": test.pvalue,
+                "d_z de Cohen": changes.mean() / changes.std(ddof=1),
+            },
+        },
+        charts,
+        ["Cada fila debe ser la misma persona o unidad en ambas medidas."],
+        missing_note(len(frame) - len(pairs), "sin ambas medidas"),
+        confianza=confianza,
+    )
+
+
+def alfa(items):
+    """Alfa de Cronbach sobre filas completas."""
+    k = items.shape[1]
+    return k / (k - 1) * (1 - items.var(ddof=1).sum() / items.sum(axis=1).var(ddof=1))
+
+
+def alfa_cronbach(tabla, items, inversos=None, minimo=None, maximo=None, filtros=None, confianza=0.95):
+    """Fiabilidad de una escala. `inversos` exige el mínimo y el máximo posibles de la respuesta."""
+    from scipy import stats
+
+    items, inverse = list(dict.fromkeys(items)), list(inversos or [])
+    if len(items) < 2 or not set(inverse) <= set(items):
+        raise ValueError("Indica al menos 2 ítems; los inversos deben estar entre ellos.")
+    if inverse and (minimo is None or maximo is None):
+        raise ValueError("Para invertir ítems indica minimo y maximo de la escala de respuesta.")
+    frame = cargar(tabla, items, filtros)
+    scale = frame.assign(**{i: numeric_column(frame, i) for i in items}).dropna()
+    for item in inverse:
+        scale[item] = minimo + maximo - scale[item]
+    if len(scale) < 2 or scale.sum(axis=1).var() == 0:
+        raise ValueError("Se necesitan al menos 2 casos completos y variación en el total.")
+    n, k, value = len(scale), len(items), alfa(scale)
+    tail = (1 - confianza) / 2
+    df = (n - 1, (n - 1) * (k - 1))
+    rows, negative = [], []
+    for item in items:
+        rest = scale.drop(columns=item)
+        total = rest.sum(axis=1)
+        varies = scale[item].std() > 0 and total.std() > 0
+        link = float(scale[item].corr(total)) if varies else None
+        if link is not None and link < 0:
+            negative.append(item)
+        rows.append(
+            {
+                "Ítem": item + (" (invertido)" if item in inverse else ""),
+                "Media": scale[item].mean(),
+                "Desviación estándar": scale[item].std(ddof=1),
+                "Correlación ítem-resto": link,
+                "Alfa sin el ítem": alfa(rest) if k > 2 and total.var() > 0 else None,
+            }
+        )
+    limits = ["El alfa no demuestra que la escala mida una sola dimensión."]
+    if negative:
+        limits.append("Correlación negativa con el resto, posible ítem inverso: " + ", ".join(negative))
+    registrar(
+        "fiabilidad",
+        f"Fiabilidad de {k} ítems",
+        frame,
+        items,
+        "Alfa de Cronbach con casos completos; intervalo de Feldt",
+        n,
+        {
+            "Fiabilidad": {
+                "Alfa de Cronbach": value,
+                interval_name(confianza, "inferior"): 1 - (1 - value) * stats.f.ppf(1 - tail, *df),
+                interval_name(confianza, "superior"): 1 - (1 - value) * stats.f.ppf(tail, *df),
+                "Número de ítems": k,
+                "Casos completos": n,
+            },
+            "Ítems": rows,
+        },
+        None,
+        limits,
+        missing_note(len(frame) - n, "con algún ítem sin responder"),
+        confianza=confianza,
+    )
+
+
+def missing_note(count, reason):
+    return [f"{count} {reason}"] if count else []

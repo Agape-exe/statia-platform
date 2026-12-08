@@ -1,5 +1,10 @@
 # Configuración local
 
+Chat con Terra: aplica `supabase/migrations/202612070012_chat_analyses.sql` **antes** de desplegar el
+backend de esta versión. Exige 004 y 008 (se rechaza sola si faltan) y es aditiva; el backend anterior
+sigue funcionando con ella. Sin ella el historial se consulta, pero los mensajes nuevos responden 503 con
+el motivo. Necesita `OPENAI_API_KEY` y `OPENAI_TERRA_ENABLED=true`; `GEMINI_API_KEY` ya no se usa.
+
 Sesión de datasets grandes: [informe](SESION_DATASETS_GRANDES_REPORT.md). Nueva dependencia
 `duckdb==2.0.1` (reinstalar `requirements-dev.txt` en la `.venv`). Aplicar **una vez**
 `supabase/migrations/202612040011_derived_tables.sql` después de 002 y 009 (se rechaza

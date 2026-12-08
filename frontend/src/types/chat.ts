@@ -149,6 +149,40 @@ export interface DataSource {
     declared_by_user?: boolean
   } | null
 }
+/** Análisis del chat: las tablas salen del manifiesto guardado, nunca del texto del modelo. */
+export interface ChatAnalysis {
+  id: string
+  title: string
+  manifest: {
+    tipo: string
+    datos: {
+      tabla: string
+      archivo: string
+      hoja: string | null
+      filas: number
+    }[]
+    variables: string[]
+    filtros: string[]
+    metodo: string
+    n_usado: number
+    n_excluido: number
+    exclusiones: string[]
+    confianza: number | null
+    tablas: ChatTable[]
+    graficos: { titulo: string }[]
+    limitaciones: string[]
+  }
+}
+export interface ChatTable {
+  titulo: string
+  columnas: string[]
+  filas: (string | number | boolean | null)[][]
+}
+export interface TurnStatus {
+  status: 'processing' | 'completed' | 'failed'
+  stage: string | null
+  error: string | null
+}
 export interface Message {
   id: string
   position: number
@@ -178,7 +212,14 @@ export interface Message {
     execution_status?: string
     narration?: import('./analysis').ResultNarration
     workbook_correction?: WorkbookCorrection & { file_id: string }
+    /** El texto lleva marcadores con el lugar de cada tabla y gráfico. */
+    inline_results?: boolean
+    /** Solo en respuestas guardadas sin marcadores. */
+    recommendations?: string[]
+    failures?: string[]
   }
+  /** Análisis ejecutados en esta respuesta. */
+  analyses?: ChatAnalysis[]
   generation?: Generation | null
 }
 export interface Column {
@@ -366,11 +407,11 @@ export const stageLabel: Record<Stage, string> = {
   instrument: 'Instrumentos',
   upload_instrument: 'Carga de instrumentos',
   upload_dataset: 'Carga de datasets',
-  understanding: 'Comprensión',
-  clarification: 'Aclaraciones',
-  goal: 'Finalidad',
-  proposal: 'Confirmación de propuestas',
-  ready: 'Plan aceptado',
+  understanding: 'Conversación',
+  clarification: 'Conversación',
+  goal: 'Conversación',
+  proposal: 'Conversación',
+  ready: 'Conversación',
 }
 
 export interface DataPage {

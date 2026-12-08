@@ -37,6 +37,11 @@ class SupabaseStore:
         """Cliente independiente con el mismo JWT, para tareas que sobreviven a la petición."""
         return SupabaseStore(self.settings, self.token)
 
+    def renew(self, token):
+        """Sesión renovada por el navegador mientras una tarea larga sigue en marcha."""
+        self.token = token
+        self.client.headers["Authorization"] = f"Bearer {token}"
+
     async def request(self, method, path, **kwargs):
         with transport_errors(path):
             response = await self.client.request(method, path, **kwargs)

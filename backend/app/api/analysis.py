@@ -6,6 +6,7 @@ from uuid import UUID
 from fastapi import APIRouter, HTTPException, Query, Request, Response
 
 from app.api.chat import conversation_for, project_for
+from app.api.chat_turns import require_legacy
 from app.core.auth import CurrentUser
 from app.models.analysis import ExecuteRequest, NarrationView, ProcedureInfo, RunView
 from app.services.analysis import BUCKET, execute, public_run
@@ -32,6 +33,7 @@ async def execute_proposal(
     user: CurrentUser,
     request: Request,
 ):
+    require_legacy(request)
     project = await project_for(user, project_id)
     conversation = await conversation_for(user, project_id, conversation_id)
     proposal = await user.store.one(
@@ -77,6 +79,7 @@ async def get_run(project_id: UUID, run_id: UUID, user: CurrentUser):
 @router.post("/analysis-runs/{run_id}/narration", response_model=NarrationView)
 async def narrate_run(project_id: UUID, run_id: UUID, user: CurrentUser, request: Request):
     """Redacta y guarda la siguiente parte de la explicación narrada; no recalcula ni cambia resultados."""
+    require_legacy(request)
     project = await project_for(user, project_id)
     run = await user.store.one("analysis_runs", {"id": str(run_id), "project_id": str(project_id)})
     conversation = await conversation_for(user, project_id, run["conversation_id"])

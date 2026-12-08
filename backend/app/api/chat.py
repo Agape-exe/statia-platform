@@ -50,6 +50,12 @@ async def list_conversations(project_id: UUID, user: CurrentUser):
 @router.post('/conversations', status_code=201, summary='Crear conversación con bienvenida y etapa inicial')
 async def create_conversation(project_id: UUID, body: ConversationCreate, user: CurrentUser, request: Request):
     await project_for(user, project_id)
+    if not request.app.state.settings.legacy_chat:
+        from app.services.chat import check_available as check_chat
+        check_chat(request.app.state)
+        await require_rollback_safety(user.store, 'openai')
+        cid = await user.store.rpc('create_provider_conversation', {'p_project': str(project_id), 'p_source': None, 'p_provider': 'openai'})
+        return await user.store.one('conversations', {'id': cid})
     provider = body.provider
     if body.source_conversation_id:
         source = await conversation_for(user, project_id, body.source_conversation_id)
@@ -76,6 +82,8 @@ async def assistant_providers(project_id: UUID, user: CurrentUser, request: Requ
 
 @router.patch('/conversations/{conversation_id}/provider', summary='Cambiar explícitamente el destinatario de próximos turnos')
 async def change_provider(project_id: UUID, conversation_id: UUID, body: ProviderChange, user: CurrentUser, request: Request):
+    from app.api.chat_turns import require_legacy
+    require_legacy(request)
     await conversation_for(user, project_id, conversation_id)
     check_available(body.provider, request.app.state)
     await require_rollback_safety(user.store, body.provider)
@@ -92,6 +100,7 @@ async def get_conversation(project_id: UUID, conversation_id: UUID, user: Curren
     messages = await user.store.rows('messages', {'conversation_id': str(conversation_id)}, order='position.desc', limit=100)
     messages.reverse()
     await attach_run_events(user.store, conversation_id, messages)
+    await attach_analyses(user.store, conversation_id, messages)
     preparation_run = None
     request_id = (conversation.get('stage_data', {}).get('execution_preparation') or {}).get('result', {}).get('request_id')
     if request_id:
@@ -107,6 +116,10 @@ async def get_conversation(project_id: UUID, conversation_id: UUID, user: Curren
     if turns and (turns[0]['status'] == 'failed' or conversation.get('active_request_id') == turns[0]['request_id']):
         retry = {key: value for key, value in turns[0]['payload'].items() if key != 'display'}
         retry['request_id'] = turns[0]['request_id']
+        from app.api.chat_turns import ACTIONS
+        # Un turno del asistente anterior no se puede reintentar con el chat actual.
+        if not request.app.state.settings.legacy_chat and (turns[0].get('provider') != 'openai' or retry['action'] not in ACTIONS):
+            retry = None
     registry = request.app.state.ingestions
     files = [visible(f, registry) for f in await linked_files(user.store, conversation)]
     return {'conversation': conversation, 'messages': messages, 'files': files, 'proposals': proposals,
@@ -120,12 +133,28 @@ async def earlier_messages(project_id: UUID, conversation_id: UUID, user: Curren
     messages = await user.store.rows('messages', {'conversation_id': str(conversation_id), 'position': ('lt', before)}, order='position.desc', limit=100)
     messages.reverse()
     await attach_run_events(user.store, conversation_id, messages)
+    await attach_analyses(user.store, conversation_id, messages)
     return {'messages': messages, 'has_more_messages': len(messages) == 100}
 
 
 def ready_files(files, registry):
     # Un dataset fallido o en proceso no tiene perfil: no participa en comprensión ni planes.
     return [f for f in files if f['file_role'] != 'dataset' or status(f, registry) in (None, 'listo')]
+
+
+async def attach_analyses(store, conversation_id, messages):
+    """Análisis del chat junto al mensaje que los explica. Sin la migración 012 el historial sigue visible."""
+    from app.services.chat import saved_analyses
+    answers = [m['id'] for m in messages if m['role'] == 'assistant']
+    try:
+        analyses = await saved_analyses(store, str(conversation_id), answers) if answers else []
+    except HTTPException as exc:
+        if exc.status_code != 503:
+            raise
+        analyses = []
+    for message in messages:
+        if own := [{k: a[k] for k in ('id', 'title', 'manifest')} for a in analyses if a['message_id'] == message['id']]:
+            message['analyses'] = own
 
 
 async def attach_run_events(store, conversation_id, messages):
@@ -151,7 +180,19 @@ async def delete_conversation(project_id: UUID, conversation_id: UUID, user: Cur
     conversation = await conversation_for(user, project_id, conversation_id)
     if conversation.get('active_request_id'):
         raise HTTPException(409, 'Espera a que termine el turno antes de eliminar la conversación.')
+    await remove_charts(user, project_id, conversation_id)
     await user.store.delete('conversations', {'id': str(conversation_id)})
+
+
+async def remove_charts(user, project_id, conversation_id):
+    """Los gráficos del chat se borran antes que la conversación: después RLS ya no los reconoce."""
+    from app.services.chat import BUCKET, chart_path, saved_analyses
+    try:
+        for analysis in await saved_analyses(user.store, str(conversation_id), limit=1000):
+            for number in range(1, len(analysis['manifest']['graficos']) + 1):
+                await user.store.remove_object(chart_path(user.user_id, project_id, conversation_id, analysis['id'], number), bucket=BUCKET)
+    except HTTPException:
+        logging.getLogger(__name__).warning('Quedaron gráficos de una conversación eliminada sin borrar de Storage.')
 
 
 @router.post('/conversations/{conversation_id}/turns', summary='Persistir y procesar un turno idempotente o una acción del flujo')
@@ -159,6 +200,9 @@ async def send_turn(project_id: UUID, conversation_id: UUID, body: Turn, user: C
     conversation = await conversation_for(user, project_id, conversation_id)
     if body.action == 'message' and not body.content:
         raise HTTPException(422, 'Escribe un mensaje.')
+    if not request.app.state.settings.legacy_chat:
+        from app.api.chat_turns import start_turn
+        return await start_turn(project_id, conversation, body, user, request)
     payload = body.model_dump(mode='json', exclude={'request_id'}, exclude_none=True)
     execution_labels = EXECUTION_ACTIONS
     payload['display'] = body.content or execution_labels.get(body.action) or ACTION_LABELS[body.action]
@@ -235,6 +279,8 @@ async def send_turn(project_id: UUID, conversation_id: UUID, body: Turn, user: C
 @router.patch('/conversations/{conversation_id}/proposals/{proposal_id}', summary='Aceptar o rechazar un plan, sin ejecutar estadísticas')
 async def decide(project_id: UUID, conversation_id: UUID, proposal_id: UUID, body: Decision, user: CurrentUser,
                  request: Request):
+    from app.api.chat_turns import require_legacy
+    require_legacy(request)
     conversation = await conversation_for(user, project_id, conversation_id)
     proposal = await user.store.one('analysis_proposals', {'id': str(proposal_id), 'conversation_id': str(conversation_id)})
     # Replay de una decisión histórica: no transiciona a ready ni reinterpreta su contrato.

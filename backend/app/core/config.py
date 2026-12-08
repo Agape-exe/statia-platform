@@ -17,6 +17,8 @@ class Settings(BaseSettings):
     openai_terra_enabled: bool = False
     openai_timeout_seconds: int = Field(default=60, ge=5, le=65)
     openai_max_output_tokens: int = Field(default=12000, ge=256, le=16000)
+    # Registro histórico: el motor de planes y Gemini solo se reactivan para sus propias pruebas.
+    legacy_chat: bool = False
     ai_requests_per_minute: int = Field(default=20, ge=1, le=120)
     ai_max_requests_per_turn: int = Field(default=4, ge=1, le=4)
     # Datasets: límite prudente medido de extremo a extremo. Supabase Storage Free admite hasta 50 MB

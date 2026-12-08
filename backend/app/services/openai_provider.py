@@ -41,6 +41,7 @@ MESSAGES = {
     "schema": "OpenAI rechazó el esquema de respuesta estructurada.",
     "invalid_request": "OpenAI rechazó los parámetros de la solicitud.",
     "quota": "OpenAI informó un límite de cuota o solicitudes.",
+    "balance": "El servicio de análisis no tiene saldo disponible. Avisa a quien administra Statia.",
     "unavailable": "OpenAI está temporalmente no disponible.",
     "timeout": "OpenAI tardó demasiado. Tu mensaje se conservó; el consumo remoto puede ser desconocido.",
     "connectivity": "No se pudo completar la conexión con OpenAI. El consumo remoto puede ser desconocido.",
@@ -60,8 +61,18 @@ def diagnostic(category, status=502, upstream=None):
     return HTTPException(status, MESSAGES[category], headers=headers)
 
 
+def without_balance(error):
+    """Sin crédito en la cuenta de OpenAI: reintentar no sirve, a diferencia de un límite de solicitudes."""
+    return bool({str(error.get("type")), str(error.get("code"))} & {"insufficient_quota", "credit_balance_exhausted"})
+
+
 def http_diagnostic(response):
     status = response.status_code
+    try:
+        if without_balance(response.json().get("error") or {}):
+            return diagnostic("balance", 503, status)
+    except (ValueError, AttributeError):
+        pass
     category, local = {
         401: ("credentials", 502),
         403: ("permissions", 502),
