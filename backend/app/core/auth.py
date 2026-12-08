@@ -1,3 +1,4 @@
+import logging
 from dataclasses import dataclass
 from typing import Annotated
 
@@ -7,6 +8,7 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
 from app.services.supabase import SupabaseStore
 
+logger = logging.getLogger(__name__)
 bearer = HTTPBearer(auto_error=False)
 
 
@@ -21,13 +23,14 @@ async def authenticated(request: Request, credentials: Annotated[HTTPAuthorizati
         raise HTTPException(401, "Inicia sesión para utilizar el asistente.")
     settings = request.app.state.settings
     if not settings.supabase_url or not settings.supabase_publishable_key:
-        raise HTTPException(503, "Falta configurar Supabase en el backend.")
+        logger.error("Falta configurar Supabase en el backend.")
+        raise HTTPException(503, "Statia no está disponible por un problema de configuración. Avisa a quien administra Statia.")
     store = SupabaseStore(settings, credentials.credentials)
     try:
         user = await store.user()
         yield Identity(user["id"], store)
     except httpx.HTTPError:
-        raise HTTPException(503, "No se pudo conectar con Supabase. Inténtalo de nuevo.") from None
+        raise HTTPException(503, "No se pudo conectar con el servicio de Statia. Inténtalo de nuevo.") from None
     finally:
         await store.close()
 
