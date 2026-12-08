@@ -26,6 +26,11 @@ Orden obligatorio de archivos en `supabase/migrations`:
 
 Aplicar **solo los archivos ausentes**, completos y en orden, en SQL Editor. Si se administra con CLI, verificar vinculación e historial antes de `supabase db push`; reconciliar migraciones manuales con el historial antes de usarlo. No ejecutar ambos caminos sin reconciliación. Las migraciones nuevas de Contexto se documentan en `THESIS_CONTEXT.md`.
 
+Chat con Terra: aplica `supabase/migrations/202612070012_chat_analyses.sql` **antes** de desplegar el
+backend de esta versión. Exige 004 y 008 (se rechaza sola si faltan) y es aditiva; el backend anterior
+sigue funcionando con ella. Sin ella el historial se consulta, pero los mensajes nuevos responden 503 con
+el motivo. Necesita `OPENAI_API_KEY` y `OPENAI_TERRA_ENABLED=true`; `GEMINI_API_KEY` ya no se usa.
+
 Datasets grandes: `202612040011_derived_tables.sql` va **después de 002 y 009** (se rechaza
 completa si falta el tipo DOCX de 009). Añade `application/vnd.apache.parquet` a
 `project-files` y fija `file_size_limit` en 50 MB solo si era menor; no rebaja un límite de un

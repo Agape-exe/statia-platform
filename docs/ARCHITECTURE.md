@@ -1,5 +1,38 @@
 # Arquitectura
 
+## Chat con Terra y Code Interpreter (vigente)
+
+Sustituye al flujo de planes, preparación, ejecución y narración. Ese motor y Gemini quedan como
+registro histórico: sus mensajes y resultados se consultan, sus rutas de escritura responden 410 y su
+código solo se activa con `LEGACY_CHAT=true`, que usan sus pruebas. Las secciones siguientes que
+describen planes o proveedores se refieren a ese registro.
+
+**Turno.** `POST …/turns` guarda el mensaje, responde 202 y lanza una tarea (`services/chat.py`). El
+navegador consulta `GET …/turns/{id}`, que además renueva el JWT de la tarea. La tarea late cada 20 s
+en `conversations.active_since`; sin latido durante 90 s (reinicio de la API) la consulta libera el
+turno y ofrece reintentarlo. Máximo 15 minutos por turno. Los pasos iniciales (instrumento, archivos,
+reutilización) no usan el modelo. Requiere un solo worker.
+
+**Contenedor.** Uno de 1 GB por conversación y solo si hace falta: la primera solicitud va sin
+contenedor, con la función `usar_python`; si Terra la llama, se crea. Si caducó (404), se crea otro, se
+suben los datos, se avisa al modelo y se repite una vez. El historial viaja como texto junto con los
+resultados guardados (`store: false`); nunca con referencias a contenedores. Cuatro solicitudes como
+máximo por turno: decidir, ejecutar, repetir por contenedor y corregir cifras.
+
+**Datos.** `chat_export_worker.py` exporta en un proceso hijo cada hoja a CSV comprimido desde el mismo
+Parquet que la vista Datos: mismos encabezados, nombres y ausencias, y Excel no se abre en el
+contenedor. `statia.cargar` aplica siempre los filtros sobre la tabla completa.
+
+**Resultados.** `chat_functions.py` (solo corre en el contenedor; pandas no es dependencia de
+producción) trae descriptivos, Welch, t pareada y alfa; lo demás lo programa Terra. Cada análisis se
+registra en un manifiesto `/mnt/data/analisis-<intento>-NN.json` que el servidor valida
+(`models/chat_analysis.py`) y guarda en `chat_analyses` dentro de `finish_chat_turn`, con
+`analysis_type`, código y tablas; los PNG van a `analysis-results/{usuario}/{proyecto}/{conversación}/`.
+
+**Cifras.** `chat_figures.py` comprueba que cada cifra del texto conste en los manifiestos, los
+archivos, el contexto o los mensajes. Si no, pide una corrección; si vuelve a fallar, se muestran las
+tablas con una explicación fija. Comprueba que la cifra exista, no que se atribuya a la variable correcta.
+
 ## Capa columnar para datasets grandes (Parquet + DuckDB)
 
 Cada tabla CSV/JSON y cada hoja XLSX se deriva a un **Parquet privado** que se guarda en el
