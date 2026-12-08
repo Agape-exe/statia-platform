@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { chatService } from '../services/chat'
+import { omittedColumns } from '../lib/exploration-format'
 import type { DataPage, ProjectFile } from '../types/chat'
 import { Alert, Loading } from './ui'
 
@@ -52,6 +53,9 @@ export function DatasetRows({
     setError('')
     setRetry((n) => n + 1)
   }
+  const unsaved = new Set(
+    page?.unsaved_formulas?.map(([row, column]) => `${row}:${column}`),
+  )
   return (
     <section
       className="original-rows"
@@ -81,10 +85,15 @@ export function DatasetRows({
                 : `No hay registros en esta página. Total: ${page.total_rows}`}
               . {page.columns.length} columnas.
             </p>
+            {!!page.omitted_columns && (
+              <p className="muted exploration-note">
+                {omittedColumns(page.omitted_columns)}
+              </p>
+            )}
             {file.file_type === 'xlsx' && (
               <p className="muted">
-                Las fórmulas se muestran sin ejecutarlas; las fechas se
-                presentan en formato ISO.
+                Las fórmulas muestran el valor guardado en el Excel, sin
+                recalcularlo; las fechas se presentan en formato ISO.
               </p>
             )}
             <div
@@ -111,7 +120,11 @@ export function DatasetRows({
                       <th scope="row">{page.offset + index + 1}</th>
                       {row.map((value, i) => (
                         <td className="original-cell" key={i}>
-                          {value === null ? (
+                          {unsaved.has(`${index}:${i}`) ? (
+                            <span className="muted">
+                              Fórmula sin valor guardado
+                            </span>
+                          ) : value === null ? (
                             <span className="muted">Ausente</span>
                           ) : value === '' ? (
                             <span className="muted">Vacío</span>

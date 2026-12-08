@@ -15,6 +15,7 @@ vi.mock('../services/chat', () => ({
   chatService: {
     files: vi.fn(),
     rows: vi.fn(),
+    exploration: vi.fn(),
     list: vi.fn(),
     profile: vi.fn(),
     download: vi.fn(),
@@ -63,6 +64,11 @@ beforeEach(() => {
       original_name: 'instrumento.pdf',
     },
   ])
+  vi.mocked(chatService.exploration).mockResolvedValue({
+    sheet: 'tabla',
+    sheets: [],
+    table: null,
+  })
   vi.mocked(chatService.list).mockResolvedValue([])
   vi.mocked(analysisService.list).mockResolvedValue([run])
   vi.mocked(analysisService.get).mockResolvedValue(run)
@@ -87,6 +93,7 @@ it('consulta solo al elegir Ver datos, pagina todos los registros y mantiene vac
   const { container } = render(<ProjectData projectId="privado" />)
   const user = userEvent.setup()
   await screen.findByRole('heading', { name: 'original.csv' })
+  await user.click(screen.getByRole('button', { name: 'original.csv' }))
   expect(chatService.rows).not.toHaveBeenCalled()
   expect(screen.getAllByRole('button', { name: 'Ver datos' })).toHaveLength(1)
   await user.click(screen.getByRole('button', { name: 'Ver datos' }))
@@ -124,6 +131,9 @@ it('conserva un fallo de autorización visible sin simular registros y permite r
       sheet: 'tabla',
     })
   render(<ProjectData projectId="privado" />)
+  await userEvent.click(
+    await screen.findByRole('button', { name: 'original.csv' }),
+  )
   await userEvent.click(
     await screen.findByRole('button', { name: 'Ver datos' }),
   )

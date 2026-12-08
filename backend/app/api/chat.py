@@ -265,17 +265,54 @@ async def decide(project_id: UUID, conversation_id: UUID, proposal_id: UUID, bod
     return {'status': body.status, 'warnings': descriptive_warnings(plan) if body.status == 'accepted' else []}
 
 
+# Solo los datos del resumen plegado de Datos: el perfil completo no se lee al listar.
+MAX_SHEETS = 30  # Límite de hojas por libro en la ingesta.
+SUMMARY_SELECT = ('sheets:metadata->sheets,selected_sheet:metadata->selected_sheet,rows:metadata->profile->row_count,'
+                  'columns:metadata->profile->column_count,empty:metadata->layout->empty_unnamed_columns,'
+                  + ','.join(f'role_{i}:metadata->sheet_profiles->{i}->role' for i in range(MAX_SHEETS)))
+
+
+def listed_summary(file, metadata):
+    """Hojas de datos del libro; filas y columnas solo si hay una única tabla. Ninguna hoja se destaca."""
+    if metadata is None:
+        values = {key: file.pop(key, None) for key in ('sheets', 'selected_sheet', 'rows', 'columns', 'empty')}
+        roles = [file.pop(f'role_{i}', None) for i in range(MAX_SHEETS)]
+    else:
+        profile = metadata.get('profile') or {}
+        values = {'sheets': metadata.get('sheets'), 'selected_sheet': metadata.get('selected_sheet'),
+                  'rows': profile.get('row_count'), 'columns': profile.get('column_count'),
+                  'empty': (metadata.get('layout') or {}).get('empty_unnamed_columns')}
+        roles = [entry.get('role') for entry in metadata.get('sheet_profiles') or []]
+    names = values['sheets'] or []
+    if file['file_role'] != 'dataset' or (values['rows'] is None and not names):
+        return None
+    data_sheets, single = None, True
+    if file['file_type'] == 'xlsx':
+        if any(roles):
+            data = [name for name, role in zip(names, roles) if role == 'datos']
+            data_sheets, single = len(data), data == [values['selected_sheet']]
+        else:
+            single = len(names) == 1  # Libro histórico: sus hojas aún no tienen rol guardado.
+    known = single and values['rows'] is not None and values['columns'] is not None
+    return {'data_sheets': data_sheets, 'total_sheets': len(names) if file['file_type'] == 'xlsx' else None,
+            'rows': values['rows'] if known else None,
+            'columns': values['columns'] - len(values['empty'] or []) if known else None}
+
+
 @router.get('/files', summary='Listar archivos disponibles para reutilización')
 async def list_files(project_id: UUID, user: CurrentUser, request: Request):
     await project_for(user, project_id)
     files = await user.store.rows('project_files', {'project_id': str(project_id)}, order='created_at.desc',
-                                 select='id,original_name,file_type,file_role,file_size,created_at,ingestion:metadata->ingestion')
+                                 select='id,original_name,file_type,file_role,file_size,created_at,ingestion:metadata->ingestion,' + SUMMARY_SELECT)
     registry = request.app.state.ingestions
     listed = []
     for file in files:
-        stored = file.pop('ingestion') if 'ingestion' in file else (file.pop('metadata', None) or {}).get('ingestion')
+        metadata = None if 'ingestion' in file else file.pop('metadata', None) or {}
+        stored = file.pop('ingestion') if metadata is None else metadata.get('ingestion')
+        summary = listed_summary(file, metadata)
         state = effective({'id': file['id'], 'metadata': {'ingestion': stored}}, registry)
-        listed.append({**file, 'metadata': {'sheets': [], **({'ingestion': state} if state else {})}})
+        listed.append({**file, 'metadata': {'sheets': [], **({'ingestion': state} if state else {})},
+                       **({'summary': summary} if summary else {})})
     return listed
 
 
@@ -599,7 +636,7 @@ async def get_rows(project_id: UUID, file_id: UUID, request: Request, user: Curr
                    offset: int = Query(default=0, ge=0, le=20_000_000), limit: int = Query(default=50, ge=1, le=100),
                    sheet: str | None = Query(default=None, min_length=1, max_length=31)):
     from app.services.analysis_worker import run_calculation
-    from app.services.data_preview import requested_sheet
+    from app.services.data_preview import empty_unnamed_columns, requested_sheet
     from app.services.derived import opened_tables
     from app.services.ingestion_worker import limits
     from app.services.table_worker import MESSAGES
@@ -621,11 +658,57 @@ async def get_rows(project_id: UUID, file_id: UUID, request: Request, user: Curr
         async with request.app.state.profile_lock:
             page = await run_calculation(
                 {'table': table, 'file_type': file['file_type'], 'sheet': sheet, 'offset': offset, 'limit': limit,
-                 'limits': limits(settings)},
+                 'omit': empty_unnamed_columns(file['metadata'], sheet), 'limits': limits(settings)},
                 timeout=settings.ingest_timeout_seconds, memory_mb=320, module='app.services.table_worker',
                 messages=MESSAGES, output_limit=16 * 1024 * 1024)
     response.headers['Cache-Control'] = 'no-store'
     return page
+
+
+@router.get('/files/{file_id}/exploration', summary='Explorar una tabla completa para la vista Datos, sin enviar datos a IA')
+async def get_exploration(project_id: UUID, file_id: UUID, request: Request, user: CurrentUser, response: Response,
+                          sheet: str | None = Query(default=None, min_length=1, max_length=31)):
+    from app.services.analysis_worker import run_calculation
+    from app.services.data_preview import empty_unnamed_columns, requested_sheet
+    from app.services.derived import opened_tables
+    from app.services.exploration import cache_path, initial_sheet, read_cache, sheet_list, stored_profile, write_cache
+    from app.services.exploration_worker import MESSAGES
+    from app.services.ingestion_worker import limits
+    await project_for(user, project_id)
+    file = await user.store.one('project_files', {'id': str(file_id), 'project_id': str(project_id)})
+    if file['file_role'] != 'dataset':
+        raise HTTPException(422, 'La exploración está disponible para datasets CSV, XLSX y JSON tabular.')
+    if status(file, request.app.state.ingestions) not in (None, 'listo'):
+        raise HTTPException(409, 'El archivo todavía no está listo para explorarlo.')
+    response.headers['Cache-Control'] = 'no-store'
+    file = await with_workbook(file, request, user)
+    sheets = sheet_list(file)
+    if file['file_type'] == 'xlsx':
+        sheet = sheet or initial_sheet(sheets)
+        if sheet is None:
+            return {'sheet': None, 'sheets': sheets, 'table': None}
+        entry = next((s for s in sheets if s['sheet'] == sheet), None)
+        if entry is None:
+            raise HTTPException(422, 'La hoja seleccionada no existe en el original.')
+        if not entry['available']:
+            raise HTTPException(422, f'No se puede explorar esta hoja: {entry["reason"]}')
+    else:
+        sheet = requested_sheet(file, sheet)
+    settings = request.app.state.settings
+    cached = cache_path(file, sheet, settings)
+    table = await asyncio.to_thread(read_cache, cached)
+    if table is None:
+        async with opened_tables(user.store, settings) as open_table:
+            source = await open_table(file, sheet)
+            async with request.app.state.profile_lock:
+                table = await run_calculation(
+                    {'table': source, 'file_type': file['file_type'], 'sheet': sheet,
+                     'profile': stored_profile(file, sheet), 'omit': empty_unnamed_columns(file['metadata'], sheet),
+                     'limits': limits(settings)},
+                    timeout=settings.ingest_timeout_seconds, memory_mb=320, module='app.services.exploration_worker',
+                    messages=MESSAGES, output_limit=16 * 1024 * 1024)
+        await asyncio.to_thread(write_cache, cached, table)
+    return {'sheet': sheet, 'sheets': sheets, 'table': table}
 
 
 @router.get('/files/{file_id}/download', summary='Descargar original con autorización del propietario y RLS')

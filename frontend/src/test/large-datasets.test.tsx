@@ -137,6 +137,7 @@ describe('procesamiento de datasets grandes', () => {
     vi.mocked(chatService.files).mockResolvedValue([processing])
     render(<ProjectData projectId="p" />)
     expect(await screen.findByText(/40.0 MB/)).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'grande.csv' }))
     expect(screen.getByRole('button', { name: 'Ver datos' })).toBeDisabled()
   })
 

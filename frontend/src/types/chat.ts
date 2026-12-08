@@ -219,6 +219,14 @@ export interface ProjectFile {
   file_type: string
   file_role: 'dataset' | 'instrument'
   file_size: number
+  /** Solo en el listado: filas y columnas únicamente si hay una sola tabla de datos. */
+  summary?: {
+    /** Nulo en CSV/JSON y en libros históricos cuyas hojas no tienen rol guardado. */
+    data_sheets: number | null
+    total_sheets: number | null
+    rows: number | null
+    columns: number | null
+  }
   metadata: {
     sheets: string[]
     selected_sheet?: string | null
@@ -373,4 +381,7 @@ export interface DataPage {
   total_rows: number
   has_more: boolean
   sheet: string | null
+  omitted_columns?: number
+  /** Posiciones [fila, columna] de la página con una fórmula sin valor guardado. */
+  unsaved_formulas?: [number, number][]
 }

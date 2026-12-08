@@ -10,6 +10,7 @@ import type {
   ProjectFile,
   Turn,
 } from '../types/chat'
+import type { Exploration } from '../types/exploration'
 import { DEFAULT_PROVIDER } from '../types/chat'
 
 const base = (projectId: string) => `/projects/${encodeURIComponent(projectId)}`
@@ -64,6 +65,10 @@ export const chatService = {
   rows: (projectId: string, id: string, offset = 0, sheet?: string) =>
     api<DataPage>(
       `${base(projectId)}/files/${encodeURIComponent(id)}/rows?offset=${offset}&limit=50${sheet === undefined ? '' : `&sheet=${encodeURIComponent(sheet)}`}`,
+    ),
+  exploration: (projectId: string, id: string, sheet?: string) =>
+    api<Exploration>(
+      `${base(projectId)}/files/${encodeURIComponent(id)}/exploration${sheet === undefined ? '' : `?sheet=${encodeURIComponent(sheet)}`}`,
     ),
   profile: (projectId: string, id: string, sheet?: string) =>
     api<ProjectFile['metadata']>(

@@ -1,10 +1,9 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { chatService } from '../services/chat'
 import type { ProjectFile } from '../types/chat'
-import { DatasetRows } from './DatasetRows'
 import { DatasetCard } from './DatasetCard'
+import { DatasetPanel } from './DatasetPanel'
 import { Alert, Loading } from './ui'
-import { ingestionLabel, ingestionOf, isReady } from '../lib/ingestion'
 
 function fileSize(bytes: number) {
   return bytes >= 1024 * 1024
@@ -12,16 +11,19 @@ function fileSize(bytes: number) {
     : `${(bytes / 1024).toFixed(1)} KB`
 }
 
+/** Sin tildes ni mayúsculas; también iguala nombres Unicode compuestos y descompuestos. */
+const searchable = (text: string) =>
+  text.normalize('NFD').replace(/\p{M}/gu, '').toLocaleLowerCase('es')
+
 export function ProjectData({ projectId }: { projectId: string }) {
   const [files, setFiles] = useState<ProjectFile[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [retry, setRetry] = useState(0)
+  const [search, setSearch] = useState('')
   const [busy, setBusy] = useState<string | null>(null)
-  const [rowsId, setRowsId] = useState<string | null>(null)
   const [opened, setOpened] = useState<string | null>(null)
   const [loaded, setLoaded] = useState<Set<string>>(new Set())
-  const [visualSheets, setVisualSheets] = useState<Record<string, string>>({})
   useEffect(() => {
     let active = true
     chatService
@@ -31,8 +33,6 @@ export function ProjectData({ projectId }: { projectId: string }) {
         setFiles([...new Map(items.map((file) => [file.id, file])).values()])
         setLoaded(new Set())
         setOpened(null)
-        setRowsId(null)
-        setVisualSheets({})
         setError('')
       })
       .catch((err: unknown) => {
@@ -51,18 +51,29 @@ export function ProjectData({ projectId }: { projectId: string }) {
     }
   }, [projectId, retry])
 
-  async function inspect(file: ProjectFile, rows = false) {
-    if (rows && rowsId === file.id) {
-      setRowsId(null)
-      return
-    }
-    if (!rows && opened === file.id) {
+  // Un dataset recién procesado ya tiene filas y columnas que resumir.
+  const refreshSummaries = useCallback(() => {
+    chatService
+      .files(projectId)
+      .then((items) => {
+        const summaries = new Map(items.map((file) => [file.id, file.summary]))
+        setFiles((current) =>
+          current.map((file) => ({
+            ...file,
+            summary: summaries.get(file.id) ?? file.summary,
+          })),
+        )
+      })
+      .catch(() => undefined) // El resumen es opcional: «Actualizar archivos» lo recupera.
+  }, [projectId])
+
+  async function inspect(file: ProjectFile) {
+    if (opened === file.id) {
       setOpened(null)
       return
     }
     if (loaded.has(file.id)) {
-      if (rows) setRowsId(file.id)
-      else setOpened(file.id)
+      setOpened(file.id)
       return
     }
     setBusy(file.id)
@@ -75,46 +86,13 @@ export function ProjectData({ projectId }: { projectId: string }) {
         ),
       )
       setLoaded((ids) => new Set([...ids, file.id]))
-      const initial =
-        metadata.selected_sheet ||
-        metadata.sheet_profiles?.find((entry) => entry.status === 'available')
-          ?.sheet ||
-        metadata.sheets[0]
-      if (initial)
-        setVisualSheets((sheets) => ({ ...sheets, [file.id]: initial }))
-      if (rows) setRowsId(file.id)
-      else setOpened(file.id)
+      setOpened(file.id)
     } catch (err) {
       setError(
         err instanceof Error ? err.message : 'No se pudo consultar el perfil.',
       )
     } finally {
       setBusy(null)
-    }
-  }
-  function visualFile(file: ProjectFile): ProjectFile {
-    const sheet = visualSheets[file.id]
-    const entry = file.metadata.sheet_profiles?.find(
-      (item) => item.sheet === sheet,
-    )
-    if (!entry) return file
-    const sheetWarnings = new Set(
-      file.metadata.sheet_profiles?.flatMap((item) => item.warnings),
-    )
-    return {
-      ...file,
-      metadata: {
-        ...file.metadata,
-        selected_sheet: sheet,
-        profile: entry.profile,
-        needs_sheet_selection: false,
-        warnings: [
-          ...(file.metadata.warnings || []).filter(
-            (warning) => !sheetWarnings.has(warning),
-          ),
-          ...entry.warnings,
-        ],
-      },
     }
   }
   async function download(file: ProjectFile) {
@@ -133,12 +111,11 @@ export function ProjectData({ projectId }: { projectId: string }) {
     }
   }
   if (loading) return <Loading />
+  const query = searchable(search.trim())
+  const matches = (file: ProjectFile) =>
+    searchable(file.original_name).includes(query)
   return (
     <section aria-label="Archivos del proyecto" className="project-data">
-      <p>
-        Archivos de todas las conversaciones de este proyecto. Los originales se
-        conservan privados e intactos.
-      </p>
       {error && <Alert>{error}</Alert>}
       <button
         className="btn secondary"
@@ -156,102 +133,70 @@ export function ProjectData({ projectId }: { projectId: string }) {
           asistente.
         </p>
       )}
-      {files.map((file) => (
-        <article className="flow-card" key={file.id}>
-          <h2>{file.original_name}</h2>
-          <p>
-            {file.file_role === 'dataset' ? 'Dataset' : 'Instrumento'} ·{' '}
-            {file.file_type.toUpperCase()} · {fileSize(file.file_size)}
-            {ingestionOf(file) && !isReady(file) && (
-              <> · {ingestionLabel(ingestionOf(file)!)}</>
-            )}
-          </p>
-          {ingestionOf(file)?.status === 'fallido' &&
-            ingestionOf(file)?.error && (
-              <p className="muted">{ingestionOf(file)!.error}</p>
-            )}
-          <div className="chat-actions">
-            <button
-              className="btn secondary"
-              disabled={!!busy}
-              aria-expanded={opened === file.id}
-              onClick={() => void inspect(file)}
-            >
-              {busy === file.id
-                ? 'Cargando…'
-                : opened === file.id
-                  ? 'Ocultar metadatos y perfil'
-                  : 'Consultar metadatos y perfil'}
-            </button>
-            {file.file_role === 'dataset' && (
-              <button
-                className="btn secondary"
-                disabled={!!busy || !isReady(file)}
-                title={
-                  isReady(file)
-                    ? undefined
-                    : 'Disponible cuando termine el procesamiento del archivo'
-                }
-                aria-expanded={rowsId === file.id}
-                onClick={() =>
-                  file.file_type === 'xlsx'
-                    ? void inspect(file, true)
-                    : setRowsId((id) => (id === file.id ? null : file.id))
-                }
-              >
-                {rowsId === file.id ? 'Ocultar datos' : 'Ver datos'}
-              </button>
-            )}
-            {opened !== file.id && (
+      {files.length > 0 && (
+        <label className="file-search">
+          Buscar archivo por nombre
+          <input
+            type="search"
+            value={search}
+            onChange={(event) => setSearch(event.target.value)}
+          />
+        </label>
+      )}
+      {files.length > 0 && !files.some(matches) && (
+        <p role="status">Ningún archivo coincide.</p>
+      )}
+      {files.map((file) =>
+        file.file_role === 'dataset' ? (
+          <DatasetPanel
+            key={file.id}
+            projectId={projectId}
+            file={file}
+            details={`Dataset · ${file.file_type.toUpperCase()} · ${fileSize(file.file_size)}`}
+            hidden={!matches(file)}
+            onReady={refreshSummaries}
+          />
+        ) : (
+          <article className="flow-card" key={file.id} hidden={!matches(file)}>
+            <h2>{file.original_name}</h2>
+            <p>
+              Instrumento · {file.file_type.toUpperCase()} ·{' '}
+              {fileSize(file.file_size)}
+            </p>
+            <div className="chat-actions">
               <button
                 className="btn secondary"
                 disabled={!!busy}
-                onClick={() => void download(file)}
+                aria-expanded={opened === file.id}
+                onClick={() => void inspect(file)}
               >
-                Descargar original
+                {busy === file.id
+                  ? 'Cargando…'
+                  : opened === file.id
+                    ? 'Ocultar metadatos y perfil'
+                    : 'Consultar metadatos y perfil'}
               </button>
+              {opened !== file.id && (
+                <button
+                  className="btn secondary"
+                  disabled={!!busy}
+                  onClick={() => void download(file)}
+                >
+                  Descargar original
+                </button>
+              )}
+            </div>
+            {opened === file.id && (
+              <DatasetCard
+                file={file}
+                busy={!!busy}
+                expanded
+                onDownload={() => void download(file)}
+              />
             )}
-          </div>
-          {file.file_type === 'xlsx' && loaded.has(file.id) && (
-            <label>
-              Hoja visible de {file.original_name}
-              <select
-                value={visualSheets[file.id] || ''}
-                onChange={(event) =>
-                  setVisualSheets((sheets) => ({
-                    ...sheets,
-                    [file.id]: event.target.value,
-                  }))
-                }
-              >
-                {file.metadata.sheets.map((sheet) => (
-                  <option key={sheet}>{sheet}</option>
-                ))}
-              </select>
-              <span className="muted">
-                Esta selección solo cambia la vista de Datos; conserva las hojas
-                de conversaciones y planes.
-              </span>
-            </label>
-          )}
-          {rowsId === file.id && (
-            <DatasetRows
-              key={`${file.id}:${visualSheets[file.id] || ''}`}
-              projectId={projectId}
-              file={visualFile(file)}
-              sheet={visualSheets[file.id]}
-            />
-          )}
-          {opened === file.id && (
-            <DatasetCard
-              file={visualFile(file)}
-              busy={!!busy}
-              expanded
-              onDownload={() => void download(file)}
-            />
-          )}
-        </article>
-      ))}
+          </article>
+        ),
+      )}
     </section>
   )
 }

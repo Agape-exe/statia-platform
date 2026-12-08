@@ -2,6 +2,8 @@
 
 import copy
 import io
+from concurrent.futures import ProcessPoolExecutor
+from multiprocessing import get_context
 from uuid import uuid4
 
 import pytest
@@ -135,6 +137,13 @@ def test_rows_http_pages_preserve_original_and_do_not_call_ai(local):
     assert data in store.objects.values()
 
 
+def rows_in_child(*args):
+    """Como en producción, DuckDB solo en un proceso hijo: cargado en pytest restaría margen a la
+    barrera conjunta de memoria de los cálculos posteriores."""
+    with ProcessPoolExecutor(1, mp_context=get_context("spawn")) as pool:
+        return pool.submit(preview_rows, *args).result(timeout=60)
+
+
 def test_xlsx_selected_sheet_formulas_and_json_records():
     settings = Settings(_env_file=None)
     book, out = Workbook(), io.BytesIO()
@@ -147,14 +156,15 @@ def test_xlsx_selected_sheet_formulas_and_json_records():
     book.save(out)
     original = out.getvalue()
     file = {"file_role": "dataset", "file_type": "xlsx", "metadata": {"selected_sheet": "Datos"}}
-    page = preview_rows(file, original, settings, 0, 50)
-    assert page["columns"] == ["código", "valor", "fórmula"] and page["rows"] == [["001", None, "=1+2"]]
+    page = rows_in_child(file, original, settings, 0, 50)
+    assert page["columns"] == ["código", "valor", "fórmula"] and page["rows"] == [["001", None, None]]
+    assert page["unsaved_formulas"] == [(0, 2)]  # Sin valor guardado: se señala, no se calcula.
     assert out.getvalue() == original
     file = {"file_role": "dataset", "file_type": "json", "metadata": {"selected_sheet": "tabla"}}
     data = b'[{"texto":"  NA ","n":9007199254740993,"v":null},{"texto":"<script>x</script>","n":1.00}]'
-    page = preview_rows(file, data, settings, 0, 1)
+    page = rows_in_child(file, data, settings, 0, 1)
     assert page["rows"] == [["  NA ", "9007199254740993", None]] and page["has_more"]
-    assert preview_rows(file, data, settings, 1, 50)["rows"][0][1] == "1.00"
+    assert rows_in_child(file, data, settings, 1, 50)["rows"][0][1] == "1.00"
 
 
 def test_instrument_has_no_rows_endpoint(local):

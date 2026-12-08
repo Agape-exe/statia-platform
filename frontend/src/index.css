@@ -2618,6 +2618,160 @@ input[type='radio'] {
   padding-left: 0.6rem;
 }
 
+/* Exploración general de la vista Datos: cifras y distribuciones sin librerías de gráficos. */
+.dataset-header {
+  position: relative;
+}
+.dataset-header h2,
+.dataset-header p {
+  margin: 0;
+}
+.dataset-header button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+.dataset-header button::before {
+  content: '▸' / '';
+  display: inline-block;
+  width: 1.2em;
+}
+.dataset-header button[aria-expanded='true']::before {
+  content: '▾' / '';
+}
+.dataset-header button::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+.exploration-note {
+  margin: 10px 0 0;
+  font-size: 12px;
+}
+.exploration {
+  margin-top: 16px;
+}
+.exploration-facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  gap: 10px 16px;
+  margin: 0;
+}
+.exploration-facts dt {
+  color: var(--muted);
+  font-size: 12px;
+}
+.exploration-facts dd {
+  margin: 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.exploration-filters,
+.exploration-sheet {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px;
+  margin: 18px 0 12px;
+}
+.exploration-filters label,
+.file-search {
+  display: grid;
+  gap: 4px;
+}
+.exploration-filters input,
+.file-search input,
+.exploration-filters select,
+.exploration-sheet select {
+  max-width: 100%;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface);
+}
+.exploration-columns {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+  gap: 12px;
+  margin: 0 0 12px;
+  padding: 0;
+  list-style: none;
+}
+.exploration-column {
+  min-width: 0;
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+}
+.exploration-column h4 {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.exploration-column > p {
+  margin: 2px 0 10px;
+  font-size: 12px;
+}
+.exploration-column .exploration-facts {
+  grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
+  gap: 8px;
+  font-size: 13px;
+}
+.exploration-histogram {
+  margin: 14px 0 0;
+}
+.exploration-histogram > div {
+  display: flex;
+  gap: 2px;
+  height: 72px;
+  border-bottom: 1px solid var(--border);
+}
+.exploration-histogram > div > span {
+  display: flex;
+  flex: 1;
+  align-items: flex-end;
+}
+.exploration-histogram i {
+  width: 100%;
+  border-radius: 2px 2px 0 0;
+  background: var(--primary);
+}
+.exploration-histogram figcaption {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 4px;
+  color: var(--muted);
+  font-size: 11px;
+}
+.exploration-categories {
+  margin: 14px 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 12px;
+}
+.exploration-categories li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 2px 8px;
+  margin-top: 6px;
+}
+.exploration-categories li > span:first-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.exploration-categories i {
+  grid-column: 1 / -1;
+  height: 5px;
+  min-width: 2px;
+  border-radius: 3px;
+  background: var(--primary);
+}
+
 .original-cell {
   white-space: pre-wrap;
   overflow-wrap: anywhere;

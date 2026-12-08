@@ -4,74 +4,45 @@ import userEvent from '@testing-library/user-event'
 import { ProjectData } from '../components/ProjectData'
 import { chatService } from '../services/chat'
 import type { ProjectFile } from '../types/chat'
+import type {
+  ExploredColumn,
+  ExploredSheet,
+  ExploredTable,
+} from '../types/exploration'
 
 vi.mock('../services/chat', () => ({
   chatService: {
     files: vi.fn(),
-    profile: vi.fn(),
+    exploration: vi.fn(),
     rows: vi.fn(),
     download: vi.fn(),
-    sheet: vi.fn(),
   },
 }))
 
-const firstProfile = {
-  profile_version: 2,
-  row_count: 123,
-  column_count: 1,
-  missing_count: 0,
+const column = (name: string, rows: number): ExploredColumn => ({
+  name,
+  type: 'numérica',
+  present: rows,
+  missing: 0,
+  possible_missing: 0,
+  distinct: rows,
+})
+const table = (rows: number, names: string[]): ExploredTable => ({
+  rows,
+  columns: names.length,
+  cells: rows * names.length,
+  missing: 0,
   duplicate_rows: 0,
-  columns: [
-    {
-      name: 'presión kPa',
-      physical_type: 'numeric',
-      statistical_type: 'quantitative',
-      semantic_hint: 'Tentativo',
-      unique: 123,
-      missing: 0,
-    },
-  ],
-}
-const secondProfile = {
-  ...firstProfile,
-  row_count: 2,
-  column_count: 2,
-  missing_count: 1,
-  columns: [
-    {
-      ...firstProfile.columns[0]!,
-      name: 'categoría',
-      physical_type: 'text',
-      statistical_type: 'categorical',
-    },
-    { ...firstProfile.columns[0]!, name: 'valor' },
-  ],
-}
-const metadata: ProjectFile['metadata'] = {
-  sheets: ['Medición física', 'Economía 日本', 'Vacía'],
-  selected_sheet: 'Medición física',
-  profile: firstProfile,
-  workbook_profile_version: 1,
-  sheet_profiles: [
-    {
-      sheet: 'Medición física',
-      status: 'available',
-      profile: firstProfile,
-      warnings: [],
-    },
-    {
-      sheet: 'Economía 日本',
-      status: 'available',
-      profile: secondProfile,
-      warnings: [],
-    },
-    {
-      sheet: 'Vacía',
-      status: 'unavailable',
-      warnings: ['La tabla no contiene registros.'],
-    },
-  ],
-}
+  constant_columns: [],
+  possible_identifiers: [],
+  variables: names.map((name) => column(name, rows)),
+})
+const sheets: ExploredSheet[] = [
+  { sheet: 'Medición física', role: 'datos', available: true },
+  { sheet: 'Economía 日本', role: 'datos', available: true },
+  { sheet: 'Diccionario', role: 'auxiliar', available: true },
+  { sheet: 'Vacía', role: 'ilegible', available: false },
+]
 const file: ProjectFile = {
   id: 'excel',
   original_name: 'libro.xlsx',
@@ -81,16 +52,40 @@ const file: ProjectFile = {
   metadata: { sheets: [] },
 }
 
+const viewData = async () => {
+  await userEvent.click(
+    await screen.findByRole('button', { name: 'libro.xlsx' }),
+  )
+  const button = await screen.findByRole('button', { name: 'Ver datos' })
+  await waitFor(() => expect(button).toBeEnabled())
+  return button
+}
+const sheetSelector = () =>
+  screen.findByRole('combobox', { name: /Hoja visible de libro.xlsx/ })
+
 beforeEach(() => {
   vi.resetAllMocks()
   vi.mocked(chatService.files).mockResolvedValue([file])
-  vi.mocked(chatService.profile).mockResolvedValue(structuredClone(metadata))
+  vi.mocked(chatService.exploration).mockImplementation(
+    async (_project, _file, sheet = 'Medición física') => {
+      if (sheet === 'Vacía') throw new Error('No se puede explorar esta hoja.')
+      return {
+        sheet,
+        sheets,
+        table:
+          sheet === 'Economía 日本'
+            ? table(2, ['categoría', 'valor'])
+            : table(123, ['presión kPa']),
+      }
+    },
+  )
   vi.mocked(chatService.rows).mockImplementation(
     async (_project, _file, offset = 0, sheet) => {
       if (sheet === 'Vacía') throw new Error('La tabla no contiene registros.')
       const other = sheet === 'Economía 日本'
       return {
         sheet: sheet || 'Medición física',
+        unsaved_formulas: [[0, 0]],
         offset,
         limit: 50,
         columns: other ? ['categoría', 'valor'] : ['presión kPa'],
@@ -111,10 +106,10 @@ beforeEach(() => {
 
 it('cambia solo la hoja visual, reinicia paginación y consulta su perfil sin modificar la selección histórica', async () => {
   const user = userEvent.setup()
-  const historical = structuredClone(metadata)
   render(<ProjectData projectId="privado" />)
-  await user.click(await screen.findByRole('button', { name: 'Ver datos' }))
+  await user.click(await viewData())
   await screen.findByText(/Filas 1–50 de 123/)
+  expect(screen.getAllByText('Fórmula sin valor guardado')).toHaveLength(1)
   const selector = screen.getByRole('combobox', {
     name: /Hoja visible de libro.xlsx/,
   })
@@ -137,23 +132,21 @@ it('cambia solo la hoja visual, reinicia paginación y consulta su perfil sin mo
   expect(
     screen.getByRole('button', { name: 'Página siguiente' }),
   ).toBeDisabled()
-  await user.click(
-    screen.getByRole('button', { name: 'Consultar metadatos y perfil' }),
-  )
-  const profileTable = screen.getByRole('table', {
-    name: 'Perfil de columnas de libro.xlsx',
+  const exploration = await screen.findByRole('region', {
+    name: 'Exploración de libro.xlsx, hoja Economía 日本',
   })
-  expect(within(profileTable).getByText('categoría')).toBeInTheDocument()
   expect(
-    within(profileTable).queryByText('presión kPa'),
-  ).not.toBeInTheDocument()
-  expect(chatService.profile).toHaveBeenCalledOnce()
+    within(exploration).getByRole('heading', { name: 'categoría' }),
+  ).toBeInTheDocument()
+  expect(within(exploration).queryByText('presión kPa')).not.toBeInTheDocument()
+  expect(
+    within(screen.getByRole('group', { name: 'Hojas auxiliares' })).getByRole(
+      'option',
+      { name: 'Diccionario' },
+    ),
+  ).toBeInTheDocument()
   await user.click(screen.getByRole('button', { name: 'Descargar original' }))
-  expect(chatService.download).toHaveBeenCalledWith('privado', {
-    ...file,
-    metadata,
-  })
-  expect(metadata).toEqual(historical)
+  expect(chatService.download).toHaveBeenCalledWith('privado', file)
   await user.selectOptions(selector, 'Medición física')
   await screen.findByText(/Filas 1–50 de 123/)
   expect(chatService.rows).toHaveBeenLastCalledWith(
@@ -167,14 +160,17 @@ it('cambia solo la hoja visual, reinicia paginación y consulta su perfil sin mo
 it('informa hojas no examinables y permite volver a una válida', async () => {
   const user = userEvent.setup()
   render(<ProjectData projectId="privado" />)
-  await user.click(await screen.findByRole('button', { name: 'Ver datos' }))
+  await user.click(await viewData())
   await screen.findByText(/Filas 1–50/)
-  await user.selectOptions(screen.getByRole('combobox'), 'Vacía')
-  expect(await screen.findByRole('alert')).toHaveTextContent(
-    'no contiene registros',
-  )
+  await user.selectOptions(await sheetSelector(), 'Vacía')
+  expect(
+    await screen.findByText(/La tabla no contiene registros/),
+  ).toBeInTheDocument()
+  expect(
+    await screen.findByText(/No se puede explorar esta hoja/),
+  ).toBeInTheDocument()
   expect(screen.queryByRole('table')).not.toBeInTheDocument()
-  await user.selectOptions(screen.getByRole('combobox'), 'Economía 日本')
+  await user.selectOptions(await sheetSelector(), 'Economía 日本')
   await screen.findByRole('table')
   expect(screen.queryByRole('alert')).not.toBeInTheDocument()
 })
@@ -190,8 +186,8 @@ it('ignora una respuesta tardía de otra hoja al cambiar la selección', async (
   )
   render(<ProjectData projectId="privado" />)
   const user = userEvent.setup()
-  await user.click(await screen.findByRole('button', { name: 'Ver datos' }))
-  await user.selectOptions(await screen.findByRole('combobox'), 'Economía 日本')
+  await user.click(await viewData())
+  await user.selectOptions(await sheetSelector(), 'Economía 日本')
   await screen.findByText(/Filas 1–2 de 2/)
   resolve?.({
     sheet: 'Medición física',

@@ -45,7 +45,7 @@ def derive_original(file_type, path, settings, workdir, sheet, header_row=None, 
             if entry["table"] is None:
                 prefix = "No se puede leer esta hoja: " if preview else "No se puede perfilar esta hoja: "
                 raise HTTPException(422, prefix + " ".join(entry["warnings"]))
-            return entry["table"].describe()
+            return {**entry["table"].describe(), "empty_unnamed_columns": entry["layout"]["empty_unnamed_columns"]}
     except HTTPException as exc:
         if preview and exc.detail == "La hoja seleccionada no existe en el libro.":
             raise HTTPException(422, "La hoja seleccionada no existe en el original.") from None
@@ -208,6 +208,9 @@ def local_table(table, file_type, sheet, settings, *, preview=False):
     workdir = new_workdir()
     try:
         original, header_row = Path(table["original"]), table.get("header_row")
-        yield derive_original(file_type, original, settings, workdir, sheet, header_row, preview=preview)["path"]
+        derived = derive_original(file_type, original, settings, workdir, sheet, header_row, preview=preview)
+        # La vista Datos omite estas columnas; un histórico puede no tenerlas en sus metadatos.
+        table["empty_unnamed_columns"] = derived.get("empty_unnamed_columns", [])
+        yield derived["path"]
     finally:
         remove_tree(workdir)

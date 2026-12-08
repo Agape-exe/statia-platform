@@ -7,7 +7,12 @@ import { chatService } from '../services/chat'
 import type { ProjectFile } from '../types/chat'
 
 vi.mock('../services/chat', () => ({
-  chatService: { files: vi.fn(), profile: vi.fn(), download: vi.fn() },
+  chatService: {
+    files: vi.fn(),
+    profile: vi.fn(),
+    download: vi.fn(),
+    exploration: vi.fn(),
+  },
 }))
 beforeEach(() => vi.resetAllMocks())
 
