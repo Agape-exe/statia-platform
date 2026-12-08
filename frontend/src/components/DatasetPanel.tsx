@@ -1,4 +1,5 @@
 import { useEffect, useId, useState } from 'react'
+import { Download } from 'lucide-react'
 import { chatService } from '../services/chat'
 import type { Ingestion, ProjectFile } from '../types/chat'
 import type { Exploration, ExploredSheet } from '../types/exploration'
@@ -11,7 +12,8 @@ import {
 } from '../lib/ingestion'
 import { DatasetRows } from './DatasetRows'
 import { ExplorationView } from './ExplorationView'
-import { Alert, Loading } from './ui'
+import { FileRow } from './FileRow'
+import { Alert, Loading, RetryButton } from './ui'
 
 const message = (error: unknown, fallback: string) =>
   error instanceof Error ? error.message : fallback
@@ -148,27 +150,49 @@ export function DatasetPanel({
   const excel = file.file_type === 'xlsx'
   const size = ready ? sizeSummary(file) : ''
   return (
-    <article className="flow-card" hidden={hidden}>
-      <div className="dataset-header">
-        <h2>
-          <button
-            type="button"
-            aria-expanded={open}
-            aria-controls={contentId}
-            onClick={() => {
-              setOpen(!open)
-              setRequested(true)
-            }}
-          >
-            {file.original_name}
-          </button>
-        </h2>
-        <p>
-          {details}
-          {size && <> · {size}</>}
-          {!ready && ingestion && <> · {ingestionLabel(ingestion)}</>}
-        </p>
-      </div>
+    <article className="project-file" hidden={hidden}>
+      <FileRow
+        file={file}
+        details={
+          <>
+            {details}
+            {size && <> · {size}</>}
+            {!ready && ingestion && <> · {ingestionLabel(ingestion)}</>}
+          </>
+        }
+        open={open}
+        controls={contentId}
+        onToggle={() => {
+          setOpen(!open)
+          setRequested(true)
+        }}
+      >
+        <button
+          className="btn secondary small"
+          disabled={!ready}
+          aria-expanded={open && showRows}
+          onClick={() => {
+            setShowRows(!(open && showRows))
+            setOpen(true)
+            setRequested(true)
+          }}
+        >
+          {open && showRows ? 'Ocultar datos' : 'Ver datos'}
+        </button>
+        <button
+          className="btn ghost small"
+          disabled={busy}
+          onClick={() =>
+            void perform(
+              () => chatService.download(projectId, file),
+              'No se pudo descargar el original.',
+            )
+          }
+        >
+          <Download size={16} aria-hidden="true" />
+          Descargar original
+        </button>
+      </FileRow>
       {processing && ingestion && (
         <progress
           max={1}
@@ -178,51 +202,35 @@ export function DatasetPanel({
           {percent(ingestion.progress)}
         </progress>
       )}
-      <div id={contentId} hidden={!open}>
+      {actionError && <Alert>{actionError}</Alert>}
+      <div id={contentId} className="file-content" hidden={!open}>
         {requested && (
           <>
-            {failed && ingestion?.error && <Alert>{ingestion.error}</Alert>}
-            {actionError && <Alert>{actionError}</Alert>}
-            {ingestion?.warning && <p className="muted">{ingestion.warning}</p>}
-            <div className="chat-actions">
-              {failed && ingestion?.retryable && (
-                <button
-                  className="btn secondary"
-                  disabled={busy}
-                  onClick={() =>
-                    void perform(async () => {
-                      const updated = await chatService.retryIngestion(
-                        projectId,
-                        file.id,
-                      )
-                      setIngestion(updated.metadata.ingestion)
-                    }, 'No se pudo reintentar el procesamiento.')
-                  }
-                >
-                  Reintentar procesamiento
-                </button>
-              )}
-              <button
-                className="btn secondary"
-                disabled={!ready || (excel && loading && !visible)}
-                aria-expanded={showRows}
-                onClick={() => setShowRows((value) => !value)}
-              >
-                {showRows ? 'Ocultar datos' : 'Ver datos'}
-              </button>
-              <button
-                className="btn secondary"
-                disabled={busy}
-                onClick={() =>
-                  void perform(
-                    () => chatService.download(projectId, file),
-                    'No se pudo descargar el original.',
+            {failed && ingestion && (
+              <Alert
+                action={
+                  ingestion.retryable && (
+                    <RetryButton
+                      disabled={busy}
+                      onClick={() =>
+                        void perform(async () => {
+                          const updated = await chatService.retryIngestion(
+                            projectId,
+                            file.id,
+                          )
+                          setIngestion(updated.metadata.ingestion)
+                        }, 'No se pudo reintentar el procesamiento.')
+                      }
+                    >
+                      Reintentar procesamiento
+                    </RetryButton>
                   )
                 }
               >
-                Descargar original
-              </button>
-            </div>
+                {ingestion.error || ingestionLabel(ingestion)}
+              </Alert>
+            )}
+            {ingestion?.warning && <p className="muted">{ingestion.warning}</p>}
             {sheets.length > 0 && (
               <label className="exploration-sheet">
                 Hoja visible de {file.original_name}
@@ -244,7 +252,8 @@ export function DatasetPanel({
                 </select>
               </label>
             )}
-            {showRows && ready && (
+            {/* En Excel se espera a conocer la hoja visible para no pedir otra. */}
+            {showRows && ready && !(excel && loading && !visible) && (
               <DatasetRows
                 key={`registros:${visible ?? ''}`}
                 projectId={projectId}
@@ -256,11 +265,14 @@ export function DatasetPanel({
               (loading ? (
                 <Loading />
               ) : error ? (
-                <Alert>
-                  {error}{' '}
-                  <button onClick={() => reload()}>
-                    Reintentar exploración
-                  </button>
+                <Alert
+                  action={
+                    <RetryButton onClick={() => reload()}>
+                      Reintentar exploración
+                    </RetryButton>
+                  }
+                >
+                  {error}
                 </Alert>
               ) : result?.table?.rows ? (
                 <ExplorationView

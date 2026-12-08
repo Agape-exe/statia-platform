@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react'
+import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { chatService } from '../services/chat'
 import { omittedColumns } from '../lib/exploration-format'
 import type { DataPage, ProjectFile } from '../types/chat'
-import { Alert, Loading } from './ui'
+import { Alert, Loading, RetryButton } from './ui'
 
 export function DatasetRows({
   projectId,
@@ -61,13 +62,17 @@ export function DatasetRows({
       className="original-rows"
       aria-label={`Datos originales de ${file.original_name}`}
     >
-      <p>
+      <p className="muted">
         Registros originales; vacíos y ausentes se conservan. Esta vista no
         comparte registros con la IA.
       </p>
       {error && (
-        <Alert>
-          {error} <button onClick={reload}>Reintentar consulta</button>
+        <Alert
+          action={
+            <RetryButton onClick={reload}>Reintentar consulta</RetryButton>
+          }
+        >
+          {error}
         </Alert>
       )}
       {loading ? (
@@ -86,9 +91,7 @@ export function DatasetRows({
               . {page.columns.length} columnas.
             </p>
             {!!page.omitted_columns && (
-              <p className="muted exploration-note">
-                {omittedColumns(page.omitted_columns)}
-              </p>
+              <p className="muted">{omittedColumns(page.omitted_columns)}</p>
             )}
             {file.file_type === 'xlsx' && (
               <p className="muted">
@@ -97,13 +100,15 @@ export function DatasetRows({
               </p>
             )}
             <div
-              className="table-scroll"
+              className="table-scroll grid"
               role="region"
               aria-label="Tabla de registros originales"
               tabIndex={0}
             >
-              <table>
-                <caption>{file.original_name} · Registros originales</caption>
+              <table className="grid-table">
+                <caption className="sr-only">
+                  {file.original_name} · Registros originales
+                </caption>
                 <thead>
                   <tr>
                     <th scope="col">Fila</th>
@@ -141,20 +146,22 @@ export function DatasetRows({
           </>
         )
       )}
-      <div className="chat-actions">
+      <div className="pagination">
         <button
-          className="btn secondary"
+          className="btn secondary small"
           disabled={loading || offset === 0}
           onClick={() => goTo(Math.max(0, offset - 50))}
         >
+          <ChevronLeft size={16} aria-hidden="true" />
           Página anterior
         </button>
         <button
-          className="btn secondary"
+          className="btn secondary small"
           disabled={loading || !!error || !page?.has_more}
           onClick={() => goTo(offset + 50)}
         >
           Página siguiente
+          <ChevronRight size={16} aria-hidden="true" />
         </button>
       </div>
     </section>

@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Search } from 'lucide-react'
 import {
   formatNumber,
   formatPercent,
@@ -55,6 +56,7 @@ function Histogram({ name, bins }: { name: string; bins: HistogramBin[] }) {
 
 function Categories({ column }: { column: ExploredColumn }) {
   const items = column.categories!
+  const top = Math.max(...items.map((item) => item.count))
   const rest = column.present - items.reduce((sum, item) => sum + item.count, 0)
   const others = column.distinct - items.length
   return (
@@ -65,16 +67,19 @@ function Categories({ column }: { column: ExploredColumn }) {
       {items.map((item, index) => (
         <li key={index}>
           <span title={item.value}>{item.value}</span>
+          <span className="bar" aria-hidden="true">
+            <i style={{ width: `${(item.count / top) * 100}%` }} />
+          </span>
           <span>
             {formatNumber(item.count)} ·{' '}
             {formatPercent(item.count, column.present)}
           </span>
-          <i style={{ width: `${(item.count / column.present) * 100}%` }} />
         </li>
       ))}
       {rest > 0 && others > 0 && (
         <li className="muted">
           <span>Otros {formatNumber(others)} valores</span>
+          <span aria-hidden="true" />
           <span>
             {formatNumber(rest)} · {formatPercent(rest, column.present)}
           </span>
@@ -119,9 +124,13 @@ function ColumnCard({
   if (range) facts.push(['Desde', range.first], ['Hasta', range.last])
   return (
     <li className="exploration-column">
-      <h4>{column.name}</h4>
-      <p className="muted">{column.type}</p>
-      <Facts items={facts} />
+      <div>
+        <div className="column-name">
+          <h3>{column.name}</h3>
+          <span className="muted">{column.type}</span>
+        </div>
+        <Facts items={facts} />
+      </div>
       {column.categories?.length ? (
         <Categories column={column} />
       ) : (
@@ -177,15 +186,15 @@ export function ExplorationView({
         ]}
       />
       {!!table.omitted_columns && (
-        <p className="muted exploration-note">
-          {omittedColumns(table.omitted_columns)}
-        </p>
+        <p className="muted">{omittedColumns(table.omitted_columns)}</p>
       )}
       <div className="exploration-filters">
-        <label>
-          Buscar columna
+        <label className="search-field">
+          <span className="sr-only">Buscar columna</span>
+          <Search size={16} aria-hidden="true" />
           <input
             type="search"
+            placeholder="Buscar columna"
             value={search}
             onChange={(event) => {
               setSearch(event.target.value)

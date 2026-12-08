@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useState } from 'react'
+import { Database, Download, RotateCcw, Search } from 'lucide-react'
 import { chatService } from '../services/chat'
 import type { ProjectFile } from '../types/chat'
 import { DatasetCard } from './DatasetCard'
 import { DatasetPanel } from './DatasetPanel'
-import { Alert, Loading } from './ui'
+import { FileRow } from './FileRow'
+import { Alert, EmptyState, Loading, RetryButton } from './ui'
 
 function fileSize(bytes: number) {
   return bytes >= 1024 * 1024
@@ -18,6 +20,7 @@ const searchable = (text: string) =>
 export function ProjectData({ projectId }: { projectId: string }) {
   const [files, setFiles] = useState<ProjectFile[]>([])
   const [loading, setLoading] = useState(true)
+  const [listError, setListError] = useState('')
   const [error, setError] = useState('')
   const [retry, setRetry] = useState(0)
   const [search, setSearch] = useState('')
@@ -33,11 +36,12 @@ export function ProjectData({ projectId }: { projectId: string }) {
         setFiles([...new Map(items.map((file) => [file.id, file])).values()])
         setLoaded(new Set())
         setOpened(null)
+        setListError('')
         setError('')
       })
       .catch((err: unknown) => {
         if (active)
-          setError(
+          setListError(
             err instanceof Error
               ? err.message
               : 'No se pudieron cargar los archivos.',
@@ -67,6 +71,10 @@ export function ProjectData({ projectId }: { projectId: string }) {
       .catch(() => undefined) // El resumen es opcional: «Actualizar archivos» lo recupera.
   }, [projectId])
 
+  function reload() {
+    setLoading(true)
+    setRetry((n) => n + 1)
+  }
   async function inspect(file: ProjectFile) {
     if (opened === file.id) {
       setOpened(null)
@@ -115,33 +123,40 @@ export function ProjectData({ projectId }: { projectId: string }) {
   const matches = (file: ProjectFile) =>
     searchable(file.original_name).includes(query)
   return (
-    <section aria-label="Archivos del proyecto" className="project-data">
-      {error && <Alert>{error}</Alert>}
-      <button
-        className="btn secondary"
-        disabled={!!busy}
-        onClick={() => {
-          setLoading(true)
-          setRetry((n) => n + 1)
-        }}
-      >
-        Actualizar archivos
-      </button>
-      {!files.length && !error && (
-        <p>
-          Aún no hay archivos. Adjunta datasets o instrumentos PDF/DOCX desde el
-          asistente.
-        </p>
+    <section aria-label="Archivos del proyecto">
+      <div className="data-toolbar">
+        {files.length > 0 && (
+          <label className="search-field">
+            <span className="sr-only">Buscar archivo por nombre</span>
+            <Search size={16} aria-hidden="true" />
+            <input
+              type="search"
+              placeholder="Buscar archivo por nombre"
+              value={search}
+              onChange={(event) => setSearch(event.target.value)}
+            />
+          </label>
+        )}
+        {!listError && (
+          <button className="btn ghost" disabled={!!busy} onClick={reload}>
+            <RotateCcw size={16} aria-hidden="true" />
+            Actualizar archivos
+          </button>
+        )}
+      </div>
+      {listError && (
+        <Alert action={<RetryButton disabled={!!busy} onClick={reload} />}>
+          {listError}
+        </Alert>
       )}
-      {files.length > 0 && (
-        <label className="file-search">
-          Buscar archivo por nombre
-          <input
-            type="search"
-            value={search}
-            onChange={(event) => setSearch(event.target.value)}
-          />
-        </label>
+      {error && <Alert>{error}</Alert>}
+      {!files.length && !listError && (
+        <EmptyState icon={<Database size={28} aria-hidden="true" />}>
+          <p className="muted">
+            Aún no hay archivos. Adjunta datasets o instrumentos PDF/DOCX desde
+            el asistente.
+          </p>
+        </EmptyState>
       )}
       {files.length > 0 && !files.some(matches) && (
         <p role="status">Ningún archivo coincide.</p>
@@ -157,15 +172,21 @@ export function ProjectData({ projectId }: { projectId: string }) {
             onReady={refreshSummaries}
           />
         ) : (
-          <article className="flow-card" key={file.id} hidden={!matches(file)}>
-            <h2>{file.original_name}</h2>
-            <p>
-              Instrumento · {file.file_type.toUpperCase()} ·{' '}
-              {fileSize(file.file_size)}
-            </p>
-            <div className="chat-actions">
+          <article
+            className="project-file"
+            key={file.id}
+            hidden={!matches(file)}
+          >
+            <FileRow
+              file={file}
+              details={`Instrumento · ${file.file_type.toUpperCase()} · ${fileSize(file.file_size)}`}
+              open={opened === file.id}
+              controls={`instrumento-${file.id}`}
+              disabled={!!busy}
+              onToggle={() => void inspect(file)}
+            >
               <button
-                className="btn secondary"
+                className="btn secondary small"
                 disabled={!!busy}
                 aria-expanded={opened === file.id}
                 onClick={() => void inspect(file)}
@@ -176,24 +197,24 @@ export function ProjectData({ projectId }: { projectId: string }) {
                     ? 'Ocultar metadatos y perfil'
                     : 'Consultar metadatos y perfil'}
               </button>
-              {opened !== file.id && (
-                <button
-                  className="btn secondary"
-                  disabled={!!busy}
-                  onClick={() => void download(file)}
-                >
-                  Descargar original
-                </button>
+              <button
+                className="btn ghost small"
+                disabled={!!busy}
+                onClick={() => void download(file)}
+              >
+                <Download size={16} aria-hidden="true" />
+                Descargar original
+              </button>
+            </FileRow>
+            <div
+              id={`instrumento-${file.id}`}
+              className="file-content"
+              hidden={opened !== file.id}
+            >
+              {opened === file.id && (
+                <DatasetCard file={file} busy={!!busy} expanded />
               )}
             </div>
-            {opened === file.id && (
-              <DatasetCard
-                file={file}
-                busy={!!busy}
-                expanded
-                onDownload={() => void download(file)}
-              />
-            )}
           </article>
         ),
       )}
