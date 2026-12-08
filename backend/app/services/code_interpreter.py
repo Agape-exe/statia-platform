@@ -29,6 +29,9 @@ class Execution:
 
     text: str = ""
     code: list[str] = field(default_factory=list)
+    # Nombres de las funciones propias que pidió el modelo y pares (código, consola) de cada ejecución.
+    calls: list[str] = field(default_factory=list)
+    runs: list[tuple[str, str]] = field(default_factory=list)
     logs: list[str] = field(default_factory=list)
     output: list[dict] = field(default_factory=list)
     usage: dict = field(default_factory=dict)
@@ -81,16 +84,20 @@ class CodeInterpreter:
         with open(source, "rb") as handle:
             return (await self.request("POST", path, seconds=300, files={"file": (name, handle)})).json()["path"]
 
-    async def download(self, container, name, target, max_bytes):
-        """Descarga /mnt/data/<name> a disco por bloques. Devuelve False si el archivo no existe."""
+    async def files(self, container, name=None):
+        """Archivos del contenedor {ruta: id}; con `name` deja de paginar al encontrarlo."""
         files, after = {}, None
         while True:
             params = {"limit": 100, **({"after": after} if after else {})}
             page = (await self.request("GET", f"/containers/{container}/files", params=params)).json()
             files.update({item["path"]: item["id"] for item in page["data"]})
-            if DATA + name in files or not page.get("has_more") or not page["data"]:
-                break
+            if (name and DATA + name in files) or not page.get("has_more") or not page["data"]:
+                return files
             after = page["data"][-1]["id"]
+
+    async def download(self, container, name, target, max_bytes):
+        """Descarga /mnt/data/<name> a disco por bloques. Devuelve False si el archivo no existe."""
+        files = await self.files(container, name)
         if DATA + name not in files:
             return False
         size, url = 0, f"{API}/containers/{container}/files/{files[DATA + name]}/content"
@@ -126,16 +133,21 @@ class CodeInterpreter:
         except HTTPException:
             pass
 
-    async def run(self, container, instructions, history, *, seconds=600, text_format=None):
-        """Un turno que debe ejecutar Python. `history` es la lista `input` de Responses API."""
+    async def run(
+        self, container, instructions, history, *, seconds=600, text_format=None, required=True, functions=()
+    ):
+        """Un turno con Python. `history` es la lista `input` de Responses API.
+
+        Con `required=False` el modelo decide si ejecuta; sin contenedor solo dispone de `functions`.
+        """
         self.check_available()
         self.provider.budget.reserve()
+        tools = [{"type": "code_interpreter", "container": container}] if container else list(functions)
         body = {
             "model": MODEL,
             "instructions": instructions,
             "input": history,
-            "tools": [{"type": "code_interpreter", "container": container}],
-            "tool_choice": "required",
+            **({"tools": tools, "tool_choice": "required" if required else "auto"} if tools else {}),
             "include": ["code_interpreter_call.outputs", "reasoning.encrypted_content"],
             "reasoning": {"effort": "low"},
             "max_output_tokens": self.settings.openai_max_output_tokens,
@@ -207,13 +219,17 @@ async def events(response):
 def collect(execution, item):
     execution.output.append(item)
     if item["type"] == "code_interpreter_call":
+        logs = [part["logs"] for part in item.get("outputs") or [] if part.get("type") == "logs"]
         execution.code.append(item.get("code") or "")
-        execution.logs += [part["logs"] for part in item.get("outputs") or [] if part.get("type") == "logs"]
+        execution.logs += logs
+        execution.runs.append((item.get("code") or "", "\n".join(logs)))
+    elif item["type"] == "function_call":
+        execution.calls.append(item["name"])
     elif item["type"] == "message":
-        for part in item["content"]:
-            if part["type"] == "refusal":
-                raise diagnostic("refusal")
-            execution.text += part.get("text", "")
+        if any(part["type"] == "refusal" for part in item["content"]):
+            raise diagnostic("refusal")
+        # Entre ejecuciones puede haber mensajes intermedios: la respuesta es el último.
+        execution.text = "".join(part.get("text", "") for part in item["content"])
 
 
 def container_diagnostic(response, elapsed=0.0):
