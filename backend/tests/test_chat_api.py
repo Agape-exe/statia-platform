@@ -24,14 +24,19 @@ class MemoryStore:
         self.objects = {}
         self.fail_link = False
 
-    async def rows(self, table, filters=None, order=None, limit=None, select='*'):
+    async def rows(self, table, filters=None, order=None, limit=None, select='*', offset=0):
         def matches(row, k, v):
             return row.get(k) in v if isinstance(v, list) else row.get(k) < v[1] if isinstance(v, tuple) else row.get(k) == v
         rows = [copy.deepcopy(row) for row in self.data[table] if all(matches(row, k, v) for k, v in (filters or {}).items())]
         if order:
             key = order.split('.')[0]
             rows.sort(key=lambda row: row.get(key, 0), reverse='.desc' in order)
-        return rows[:limit] if limit else rows
+        rows = rows[offset:offset + limit] if limit else rows
+        if table != 'chat_analyses' or select == '*':
+            return rows
+        # Como PostgREST: solo las columnas pedidas, con «alias:columna->clave».
+        fields = [(name.split(':')[0], name.split(':')[-1].split('->')) for name in select.split(',')]
+        return [{alias: row[path[0]][path[1]] if len(path) > 1 else row.get(path[0]) for alias, path in fields} for row in rows]
 
     async def one(self, table, filters):
         rows = await self.rows(table, filters)

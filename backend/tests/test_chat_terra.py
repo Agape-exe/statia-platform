@@ -6,6 +6,7 @@ import json
 import math
 import re
 import time
+import zipfile
 from datetime import datetime, timedelta, timezone
 from uuid import uuid4
 
@@ -285,6 +286,59 @@ def test_other_user_missing_key_and_historical_engine(api):
     assert client.get(f"{path}/analyses/{analysis}/charts/1").status_code == 404
     assert client.get(f"{path}/turns/{uuid4()}").status_code == 404
     assert send(client, path, "Hola")[0] == 404
+
+
+def test_results_module_lists_filters_and_exports_without_code(api):
+    client, store, remote, path = api
+    attach(client, path)
+    title = "Peso | según *sexo*"
+    described = 'statia.descriptivos("T1", ["peso"], filtros=[("sexo", "==", "F")], titulo="' + title + '")'
+    remote.script = ["python", (WELCH[:-1] + ", grafico=True)\n" + described, {"respuesta": "Listo."})]
+    assert send(client, path, "Compara y describe")[0] == "completed"
+    results = f"/projects/{store.project_id}/chat-analyses"
+    page = client.get(results).json()
+    assert {i["analysis_type"] for i in page["items"]} == {"comparacion_grupos", "descriptivo"} and not page["has_more"]
+    assert not any({"code", "manifest"} & set(item) for item in page["items"])
+    first, second = (client.get(results, params={"limit": 1, "offset": i}).json() for i in (0, 1))
+    assert (first["has_more"], second["has_more"]) == (True, False)
+    assert first["items"] + second["items"] == page["items"]
+    item = client.get(results, params={"analysis_type": "descriptivo"}).json()["items"][0]
+    assert (item["title"], item["filtros"], item["n_usado"]) == (title, ["sexo = F"], 7)
+    assert item["datos"][0]["archivo"] == "pesos.csv"
+    assert client.get(results, params={"conversation_id": str(uuid4())}).json()["items"] == []
+    assert client.get(results, params={"analysis_type": "inventado"}).status_code == 422
+
+    compared = client.get(results, params={"analysis_type": "comparacion_grupos"}).json()["items"][0]["id"]
+    detail = client.get(f"{results}/{compared}").json()
+    assert "code" not in detail and len(detail["manifest"]["tablas"]) == 2
+    response = client.get(f"{results}/{compared}/download")
+    with zipfile.ZipFile(io.BytesIO(response.content)) as archive:
+        files = {name: archive.read(name) for name in archive.namelist()}
+    assert list(files) == [
+        "resumen.md",
+        "tablas/01_Grupos.csv",
+        "tablas/02_Comparación.csv",
+        "graficos/01_peso_según_sexo.png",
+    ]
+    assert files["graficos/01_peso_según_sexo.png"].startswith(b"\x89PNG")
+    assert files["tablas/02_Comparación.csv"].startswith(b"\xef\xbb\xbfMedida,Valor\r\n")
+    summary = files["resumen.md"].decode()
+    assert "11 usados y 1 excluidos" in summary and "| p | < 0.001 |" in summary and "## Limitaciones" in summary
+    assert not any(b"comparar_grupos" in data for data in files.values())
+    other = client.get(f"{results}/{item['id']}/download").content
+    with zipfile.ZipFile(io.BytesIO(other)) as archive:
+        assert archive.read("resumen.md").decode().startswith("# Peso \\| según \\*sexo\\*\n")
+
+    # Otro usuario, o el mismo análisis pedido desde otro proyecto: 404.
+    mine = str(uuid4())
+    store.data["projects"].append({"id": mine, "user_id": str(uuid4()), "project_type": "general"})
+    intruder = Identity(store.data["projects"][-1]["user_id"], store)
+    client.app.dependency_overrides[authenticated] = lambda: intruder
+    for suffix in ("", f"/{compared}", f"/{compared}/download"):
+        assert client.get(results + suffix).status_code == 404
+    assert client.get(f"/projects/{mine}/chat-analyses").json()["items"] == []
+    for suffix in ("", "/download"):
+        assert client.get(f"/projects/{mine}/chat-analyses/{compared}{suffix}").status_code == 404
 
 
 def test_every_sheet_with_the_headers_of_the_data_view_and_known_alpha(api):
