@@ -2,5 +2,5 @@
 pytest>=8,<10
 httpx>=0.28,<1
 ruff==0.17.5
-# Solo para probar correction_functions.py, que en producción corre en el contenedor de OpenAI.
+# Solo para probar correction_functions.py y chat_functions.py, que en producción corren en el contenedor de OpenAI.
 pandas==2.2.3
