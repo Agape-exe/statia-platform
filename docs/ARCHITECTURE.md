@@ -1,5 +1,11 @@
 # Arquitectura
 
+Vigente: las secciones del chat, Resultados, la capa columnar y «Corregir dataset», y la lectura tolerante
+de Excel. Todo pasa por un solo worker de FastAPI con el JWT del usuario; los datos se envían a OpenAI al
+calcular en el chat y al corregir un dataset. Configuración, migraciones en orden, límites y costos en
+[SETUP](SETUP.md). **Desde «Excel multihoja inteligente», el texto describe sobre todo el motor anterior y
+se conserva como registro histórico.**
+
 ## Chat con Terra y Code Interpreter (vigente)
 
 Sustituye al flujo de planes, preparación, ejecución y narración. Ese motor y Gemini quedan como
@@ -38,6 +44,16 @@ de las anteriores, que muestran sus resultados tras el texto. El código se guar
 **Cifras.** `chat_figures.py` comprueba que cada cifra del texto conste en los manifiestos, los
 archivos, el contexto o los mensajes. Si no, pide una corrección; si vuelve a fallar, se muestran las
 tablas con una explicación fija. Comprueba que la cifra exista, no que se atribuya a la variable correcta.
+
+## Resultados
+
+`GET /projects/{id}/chat-analyses` (`api/chat_results.py`) lista `chat_analyses` del más reciente al más
+antiguo, de 50 en 50, con filtros por tipo y conversación y sin las tablas, que se piden al abrir cada
+resultado. `…/{id}/download` arma el ZIP en memoria (`services/chat_exports.py`): CSV con todos los
+decimales, PNG guardados y `resumen.md`. El código nunca sale de la API. `ChatResults.tsx` agrupa por
+`analysis_type` y reutiliza la tabla y el gráfico de `ChatAnswer.tsx`; el enlace
+`asistente?conversacion={id}` abre la conversación de origen. `AnalysisResults.tsx` conserva los del motor
+anterior como «Análisis anteriores» y no aparece si no hay ninguno.
 
 ## Capa columnar para datasets grandes (Parquet + DuckDB)
 
@@ -126,7 +142,9 @@ OpenAI, con aviso visible.
   `openai_container`.
 - **Módulo verificado** (`services/correction_functions.py`): se sube al contenedor y solo depende de
   pandas, numpy y openpyxl. Diagnostica y corrige en un proceso hijo y siempre deja un JSON, también
-  si falla. Lo dudoso (día o mes, miles o decimal, valores extremos) se señala y no se cambia. Terra
+  si falla. Lo dudoso (miles o decimal, valores extremos) se señala y no se cambia. Si nada indica qué va
+  primero en las fechas de una columna, se ofrece sin marcar leerlas como día/mes/año; con pistas opuestas
+  solo se avisa. Al corregir, cuenta sobre la tabla final lo que quedó sin aplicar o por revisar. Terra
   lo ejecuta, explica los problemas y propone unir categorías; solo escribe código (`ajustar`) para
   la indicación libre, y el módulo mide qué cambió.
 - **Trabajos** (`services/correction.py`): en memoria, uno por usuario y seis por proceso, ligados a

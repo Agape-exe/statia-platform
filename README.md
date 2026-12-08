@@ -1,66 +1,62 @@
 # Statia Platform
 
-La consulta de resultados parciales conserva las aclaraciones pendientes. Revisar componentes abre sus detalles sin volver a preparar; ver [la corrección de conversación y revisión](docs/RESULTS_CONVERSATION.md).
+Plataforma para analizar datos de tesis e investigaciones conversando en español. El asistente (Terra, de OpenAI) elige el análisis, lo ejecuta con Python en Code Interpreter y explica el resultado; las tablas y los gráficos salen de los cálculos guardados, nunca del texto del modelo.
 
-Los análisis integrales admiten preparación y ejecución parcial confirmada por componentes, con continuidad y resultados cronológicos. Requiere la migración aditiva 005; consulta [la documentación](docs/INTEGRAL_EXECUTION.md).
+## Qué hace cada sección
 
-Plataforma de análisis estadístico conversacional para investigaciones y datasets. Conserva Auth, proyectos y conversaciones con Gemini; incorpora ejecución estadística Python, resultados persistentes y recursos privados descargables. [Contexto de tesis](docs/THESIS_CONTEXT.md) permite edición/importación revisada y persistencia con RLS (migración 006).
+| Sección | Qué hace |
+| --- | --- |
+| **Asistente Estadístico** | Chat para adjuntar datos e instrumentos, pedir análisis y ver tablas y gráficos en la respuesta. |
+| **Contexto** | Solo en proyectos de tesis: metodología confirmada que orienta al asistente. |
+| **Datos** | Archivos del proyecto, con exploración por columna y vista de registros. No usa IA. |
+| **Corregir dataset** | Revisa un CSV o XLSX y entrega una copia con las correcciones elegidas. No guarda nada en el proyecto ni cambia el original. |
+| **Resultados** | Análisis del chat agrupados por tipo, con filtros y descargas en CSV, PNG y ZIP. Los del motor anterior aparecen como «Análisis anteriores». |
 
-**Sesión 04:** configuración preparada para despliegue manual en Render/Vercel, sin servicios creados ni cambios remotos. Consultar [guía paso a paso](docs/DEPLOYMENT.md), [plan](docs/SESSION04_PLAN.md) y [validaciones y pendientes](docs/SESSION04_VALIDATION.md). El usuario configura Supabase y realiza los despliegues; todavía no se acredita una URL pública funcional.
+## Privacidad
 
-**Sesión 03:** motor y recorrido de ejecución implementados. P0 y ampliación P1 con validación numérica; revisión explícita antes de calcular, resultados en chat y módulo Resultados, CSV/PNG/JSON/Markdown/ZIP. La migración nueva y el recorrido autenticado en Supabase remoto siguen pendientes. Gemini real interpretó correctamente una síntesis sintética calculada localmente. Ver [motor y límites](docs/STATISTICAL_ENGINE.md) y [validación](docs/VALIDATION.md).
+**Los datos se envían a OpenAI.** El chat envía las tablas completas de los archivos de la conversación cuando necesita calcular, además de los mensajes, el texto de los instrumentos y el contexto de la tesis. «Corregir dataset» envía el archivo original. No subas datos que no puedas compartir con ese servicio. Los archivos y resultados guardados en Supabase son privados por usuario (RLS).
 
-## Tecnologías y estructura
+## Tecnologías
 
-- `frontend/`: React, TypeScript, Vite, Tailwind CSS, React Router, Supabase JS y Lucide. Componentes, páginas, layouts, hooks, servicios y tipos separados.
-- `backend/`: Python 3.12, FastAPI, Pydantic, `google-genai`, openpyxl, pypdf, NumPy, SciPy y Matplotlib/Agg. Auth servidor, perfilado acotado y estado conversacional; `GET /health` independiente de credenciales.
-- `supabase/migrations/`: proyectos, conversaciones, mensajes, archivos, relaciones, propuestas e idempotencia. RLS, RPC y buckets privados `project-files` (originales) y `analysis-results` (recursos).
-- `docs/`: [configuración](docs/SETUP.md), [arquitectura](docs/ARCHITECTURE.md) y [validación](docs/VALIDATION.md).
+- `frontend/`: React, TypeScript, Vite, Tailwind CSS y Supabase JS (sesión y proyectos).
+- `backend/`: FastAPI con Python 3.12, **un solo worker**. Usa el JWT del usuario, nunca `service_role`.
+- `supabase/`: migraciones, RLS y pruebas locales con PGlite.
 
-## Instalación y ejecución (PowerShell)
+## Empezar (PowerShell)
 
-Requisitos: Node.js 22.12+ o 24 LTS, npm y Python 3.12. Desde la raíz:
-
-```powershell
-cd frontend
-npm ci
-Copy-Item .env.example .env.local
-# Completar URL y clave PUBLICABLE en frontend/.env.local.
-npm run dev
-```
-
-Ejecutar las migraciones y configurar Auth, Storage y Gemini siguiendo [SETUP](docs/SETUP.md). En otra terminal desde la raíz:
+Requisitos: Node.js 24, Python 3.12, un proyecto de Supabase con las [12 migraciones](docs/SETUP.md#1-supabase) y una clave de OpenAI con saldo.
 
 ```powershell
 cd backend
 py -3.12 -m venv .venv
 ./.venv/Scripts/python -m pip install -r requirements-dev.txt
-Copy-Item .env.example .env
-# Completar Supabase y Gemini solo en backend/.env.
-./.venv/Scripts/python -m uvicorn app.main:app --reload
+Copy-Item .env.example .env   # Completar Supabase y OpenAI
+./.venv/Scripts/python -m uvicorn app.main:app
 ```
 
-Frontend: `http://localhost:5173`. API: `http://localhost:8000/health`; OpenAPI en `/docs`. No se necesita Docker. Auth y proyectos siguen usando Supabase JS; el asistente requiere FastAPI. Sin clave Gemini se pueden administrar conversaciones y perfilar archivos; la interpretación informa que falta habilitar el proveedor.
-
-## Validaciones
+En otra terminal:
 
 ```powershell
 cd frontend
-npm test
-npm run typecheck
-npm run lint
-npm run build
+npm ci
+Copy-Item .env.example .env.local   # Completar URL y clave publicable
+npm run dev
 ```
+
+Abre `http://localhost:5173`. La API responde en `http://localhost:8000/health`.
+
+## Comprobaciones
 
 ```powershell
-cd backend
-./.venv/Scripts/python scripts/check_analysis_quality.py
-./.venv/Scripts/python -m pytest -q
-./.venv/Scripts/python -m pip check
+cd frontend; npm test; npm run typecheck; npm run lint; npm run format:check; npm run build
+cd backend; ./.venv/Scripts/python scripts/check_analysis_quality.py; ./.venv/Scripts/python -m pytest -q
+cd supabase; npm ci; npm test
 ```
 
-Desde `supabase`, `npm ci` y `npm test` validan las seis migraciones y RLS en PostgreSQL local con PGlite sin Docker.
+## Documentación
 
-No versionar `.env.local`, `.env` ni archivos de usuarios. `VITE_API_URL` apunta a FastAPI; nunca usar una variable `VITE_` para claves privadas. CSV UTF-8/coma/punto y coma, XLSX con elección de hoja, JSON array de objetos y PDF con texto: 10 MB por archivo por defecto. No hay OCR, uniones ni correcciones automáticas.
+Vigente: [configuración, límites y costos](docs/SETUP.md), [despliegue](docs/DEPLOYMENT.md) y [arquitectura](docs/ARCHITECTURE.md).
 
-La aceptación de un plan no ejecuta cálculos: **Ejecutar análisis** prepara los datos y presenta un resumen o una aclaración en el mismo chat. El cálculo requiere una segunda acción explícita desde **Análisis preparado**. **Opciones avanzadas** conserva la revisión técnica opcional. La preparación determinista, resultados y descargas funcionan sin Gemini. El motor relee originales, no une tablas ni imputa valores. Producción prevista: un worker y límites documentados de memoria/tiempo; no hay cola durable. Ver [recorrido, decisiones y límites](docs/EXECUTION_UX.md).
+**Los demás informes de `docs/` son históricos**: describen sesiones anteriores (Gemini, planes y motor estadístico propio) y pueden no coincidir con el producto actual.
+
+No versionar `.env`, `.env.local`, claves ni archivos de usuarios.
