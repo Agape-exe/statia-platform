@@ -7,9 +7,12 @@ from fastapi.responses import JSONResponse
 
 from app.api.analysis import router as analysis_router
 from app.api.chat import router as chat_router
+from app.api.correction import router as correction_router
 from app.api.health import router
 from app.api.research_context import router as context_router
 from app.core.config import Settings
+from app.services.code_interpreter import CodeInterpreter
+from app.services.correction import Corrections
 from app.services.gemini import GeminiProvider
 from app.services.openai_provider import OpenAIProvider
 
@@ -23,6 +26,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.file_upload_lock = asyncio.Lock()
     app.state.analysis_lock = asyncio.Semaphore(1)
     app.state.profile_lock = app.state.analysis_lock
+    app.state.code_interpreter = CodeInterpreter(app.state.openai_provider)
+    # Revisiones temporales de «Corregir dataset»: nada se guarda en Supabase.
+    app.state.corrections = Corrections(app.state)
     # Ingestas en segundo plano de este proceso (un worker; sin cola durable).
     app.state.ingestions = {}
     # Ejecuciones cuya explicación se está redactando en este proceso (un worker).
@@ -31,7 +37,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     @app.middleware("http")
     async def upload_size(request: Request, call_next):
         # Rechazar antes de leer el cuerpo: la subida no debe ocupar disco más allá del límite.
-        if request.method == "POST" and request.url.path.endswith("/files") and "/conversations/" in request.url.path:
+        path = request.url.path
+        is_upload = path.endswith("/dataset-correction") or (path.endswith("/files") and "/conversations/" in path)
+        if request.method == "POST" and is_upload:
             from app.services.derivation import size_error
 
             length = request.headers.get("content-length")
@@ -63,6 +71,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(chat_router)
     app.include_router(analysis_router)
     app.include_router(context_router)
+    app.include_router(correction_router)
 
     @app.exception_handler(Exception)
     async def unexpected_error(request: Request, exc: Exception) -> JSONResponse:
