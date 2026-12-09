@@ -22,6 +22,7 @@ from app.core.auth import Identity, authenticated
 from app.core.config import Settings
 from app.main import create_app
 from app.services.chat import FIXED, FIXED_WITH_RESULTS
+from app.services.chat_context import GENERAL, THESIS, files_context
 from app.services.chat_figures import unsupported
 
 F, M = [60.5, 61, 62, 64, 65, 58], [70, 72.5, 69, 75, 71]
@@ -377,3 +378,43 @@ def test_figures_accept_rounding_and_reject_inventions():
     assert unsupported(good, [manifest], ["mayores de 25"]) == []
     assert unsupported("La media es 1 235,9.", [manifest], []) == ["1235,9"]
     assert unsupported("p < 0,0001", [manifest], []) == ["p < 0,0001"]
+
+
+def test_project_type_and_context_reach_every_conversation(api):
+    client, store, remote, path = api
+    attach(client, path)
+    remote.script = [{"respuesta": "Hola."}]
+    assert send(client, path, "Hola")[0] == "completed"
+    general = remote.bodies[-1]
+    assert GENERAL in general["instructions"] and THESIS not in general["instructions"]
+    assert "Contexto de la tesis" not in general["input"][0]["content"]
+
+    # Tesis sin contexto: funciona y lo sabe, también al corregir una cifra.
+    store.data["projects"][0]["project_type"] = "thesis"
+    remote.script = [{"respuesta": "Hay 777 casos."}, {"respuesta": "Hola."}]
+    assert send(client, path, "Hola")[0] == "completed"
+    for body in remote.bodies[-2:]:
+        assert THESIS in body["instructions"] and GENERAL not in body["instructions"]
+        assert "todavía no se ha guardado" in body["input"][0]["content"]
+
+    # Con contexto, lo recibe también otra conversación, incluso con Python.
+    document = {"schema_version": 1, "general_objective": "Comparar el peso por sexo"}
+    store.data["research_contexts"] = [{"project_id": store.project_id, "document": document, "revision": 1}]
+    second = client.post(f"/projects/{store.project_id}/conversations", json={}).json()["id"]
+    path = path.rsplit("/", 1)[0] + f"/{second}"
+    attach(client, path)
+    remote.script = ["python", (WELCH, {"respuesta": "Listo."})]
+    assert send(client, path, "Compara")[0] == "completed"
+    assert THESIS in remote.bodies[-1]["instructions"]
+    assert "Comparar el peso por sexo" in remote.bodies[-1]["input"][0]["content"]
+
+
+def test_instrument_text_says_when_it_is_missing_or_incomplete():
+    def described(**metadata):
+        return files_context([{"file_role": "instrument", "original_name": "i.pdf", "metadata": metadata}], [], [])
+
+    whole = described(fragments=[{"text": "1. Duermo bien"}])
+    assert "1. Duermo bien" in whole and "incompleto" not in whole
+    assert "No se pudo leer" in described(fragments=[], pages_without_text=[1])
+    assert "texto incompleto" in described(fragments=[{"text": "1. Duermo bien"}], pages_without_text=[2])
+    assert "texto incompleto" in described(fragments=[{"text": "a" * 30_000}])
