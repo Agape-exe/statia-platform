@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
-    "build:production": "node scripts/check-production-env.mjs && npm run build",
+    "build:production": "node scripts/check-production-env.mjs && npm run build && node -e \"require('node:fs').copyFileSync('dist/index.html', 'dist/404.html')\"",
     "lint": "oxlint src vite.config.ts scripts",
     "preview": "vite preview",
     "test": "vitest run",

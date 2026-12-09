@@ -1,6 +1,6 @@
 # Configuración
 
-Para publicar la aplicación, ver [DEPLOYMENT](DEPLOYMENT.md).
+Esta guía describe el entorno local. La configuración de GitHub Pages, Heroku y los dominios está en [Despliegue](DEPLOYMENT.md).
 
 ## 1. Supabase
 
@@ -54,6 +54,8 @@ Las demás tienen valores adecuados en `.env.example`. `GEMINI_*` ya no se usa. 
 ## 3. Arrancar
 
 Comandos en el [README](../README.md#empezar-powershell). **Un solo worker**: los turnos del chat, las cargas y las revisiones de «Corregir dataset» viven en la memoria del proceso. Si la API se reinicia, el chat permite reintentar el turno y las revisiones en curso se pierden. Con `--reload`, guardar un archivo del backend también la reinicia.
+
+En Linux, `cd backend` y `PORT=8000 sh start.sh` usan el mismo comando del `Procfile`. Para reproducir la configuración de Heroku, añade `INGEST_WAIT_SECONDS=0`, `HTTP_RESPONSE_TIMEOUT_SECONDS=25` y `API_DOCS_ENABLED=false`. `npm run build:production` exige las cuatro variables públicas de compilación, con orígenes HTTPS, y genera `dist/404.html` para Pages. `npm run dev` conserva la configuración local.
 
 ## 4. Límites
 

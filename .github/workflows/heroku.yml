@@ -1,0 +1,43 @@
+name: Publicar backend en Heroku
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: heroku-backend
+  cancel-in-progress: false
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/develop'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Separar el historial de backend
+        id: backend
+        run: |
+          revision=$(git subtree split --quiet --prefix=backend HEAD)
+          echo "revision=$revision" >> "$GITHUB_OUTPUT"
+      - name: Enviar el backend a Heroku Git
+        env:
+          HEROKU_APP_NAME: ${{ vars.HEROKU_APP_NAME }}
+          HEROKU_API_KEY: ${{ secrets.HEROKU_API_KEY }}
+          BACKEND_REVISION: ${{ steps.backend.outputs.revision }}
+          GIT_TERMINAL_PROMPT: '0'
+        run: |
+          if [[ ! "$HEROKU_APP_NAME" =~ ^[a-z][a-z0-9-]{1,28}[a-z0-9]$ ]]; then
+            echo '::error::Configura la variable HEROKU_APP_NAME con el nombre de la app.'
+            exit 1
+          fi
+          if [[ -z "$HEROKU_API_KEY" ]]; then
+            echo '::error::Configura el secreto HEROKU_API_KEY del repositorio.'
+            exit 1
+          fi
+          askpass=$(mktemp)
+          trap 'rm -f "$askpass"' EXIT
+          printf '%s\n' '#!/bin/sh' 'printf "%s\n" "$HEROKU_API_KEY"' > "$askpass"
+          chmod 700 "$askpass"
+          GIT_ASKPASS="$askpass" git -c credential.helper= -c credential.username=heroku push \
+            "https://git.heroku.com/${HEROKU_APP_NAME}.git" "${BACKEND_REVISION}:refs/heads/main"
