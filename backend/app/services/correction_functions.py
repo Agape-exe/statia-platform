@@ -56,7 +56,7 @@ class AdjustError(Exception):
 
 
 def csv_format(path):
-    """Codificación, separador y fin de línea de un CSV."""
+    """Codificación, separador y fin de línea de un CSV o TSV."""
     with open(path, "rb") as source:
         raw = source.read()
     if b"\0" in raw:
@@ -68,8 +68,9 @@ def csv_format(path):
             break
         except UnicodeDecodeError:
             continue
-    sample, best = text[:16000], (0, 0, ",")
-    for delimiter in ",;\t":
+    tabbed = path.lower().endswith(".tsv")
+    sample, best = text[:16000], (0, 0, "\t" if tabbed else ",")
+    for delimiter in "\t" if tabbed else ",;\t":
         rows = [row for row in csv.reader(io.StringIO(sample, newline=""), delimiter=delimiter) if row]
         rows = rows[:-1] if len(text) > len(sample) and len(rows) > 1 else rows
         width = len(rows[0]) if rows else 0
@@ -86,6 +87,25 @@ def csv_rows(path, form):
 
 def blank(value):
     return value is None or (isinstance(value, str) and not value.strip())
+
+
+def code_text(value):
+    return repr(value) if isinstance(value, float) else str(value)
+
+
+def is_declared(value, missing):
+    """Si un código figura entre los valores perdidos que declara un archivo de SPSS o Stata."""
+    if not missing or value is None or isinstance(value, bool):
+        return False
+    if isinstance(value, float) and value.is_integer():
+        value = int(value)
+    text = value.strip() if isinstance(value, str) else code_text(value)
+    if text in missing.get("values", ()) or (missing.get("extended") and re.fullmatch(r"\.[a-z]", text)):
+        return True
+    if not isinstance(value, (int, float)):
+        return False
+    ranges = missing.get("ranges", ())
+    return any((low is None or value >= low) and (high is None or value <= high) for low, high in ranges)
 
 
 def plain_value(value):
@@ -260,9 +280,10 @@ def parse_date(text, day_first):
 
 
 class Column:
-    def __init__(self, values, name, is_csv):
-        self.name, self.csv = name, is_csv
-        present = [v for v in values if v is not None]
+    def __init__(self, values, name, is_csv, declared=None):
+        self.name, self.csv, self.declared = name, is_csv, declared
+        # Los perdidos declarados de SPSS o Stata conservan su código y cuentan como ausentes.
+        present = [v for v in values if v is not None and not is_declared(v, declared)]
         self.texts = Counter(v for v in present if type(v) is str)
         others = [v for v in present if type(v) is not str]
         self.rules, self.notes, self.categories = {}, [], []
@@ -403,7 +424,7 @@ class Column:
                         found[kind] += count
                 found["valores_raros"] += count * (value in self.extreme)
             elif self.usual and isinstance(value, (int, float)) and not isinstance(value, bool):
-                found["valores_raros"] += count * self.is_extreme(value)
+                found["valores_raros"] += count * (self.is_extreme(value) and not is_declared(value, self.declared))
         return found
 
     def classify_categories(self):
@@ -429,10 +450,11 @@ class Column:
 class Sheet:
     """Problemas de una hoja. Las posiciones de filas y columnas son las de la cuadrícula, desde 0."""
 
-    def __init__(self, index, name, grid, errors, is_csv):
+    def __init__(self, index, name, grid, errors, is_csv, declared=None, context=False):
         self.index, self.name, self.grid = index, name, grid
         self.header = find_header(grid)
         self.tabular = self.header is not None and len(grid) > self.header + 1 and (is_csv or grid.shape[1] > 1)
+        self.tabular = self.tabular and not context
         self.columns, self.renamed, self.removable, self.notes = {}, [], {}, []
         if not self.tabular:
             return
@@ -451,7 +473,8 @@ class Sheet:
         self.name_columns(titles, empty)
         for column in grid.columns:
             if column not in empty:
-                self.columns[column] = Column(self.data[column], self.labels[column], is_csv)
+                missing = (declared or {}).get(self.labels[column])
+                self.columns[column] = Column(self.data[column], self.labels[column], is_csv, missing)
         for column, count in errors.items():
             self.notes.append({"kind": "errores_excel", "column": self.labels[column], "count": count, "examples": []})
         self.find_rows()
@@ -560,12 +583,19 @@ def shown(value):
     return "" if value is None else str(value)[:60]
 
 
-def diagnose(path, limits):
+def read_sheet(source, index, name, order):
+    """`labels_sheet` es la hoja «Etiquetas» de un archivo convertido: acompaña a los datos y no se corrige."""
+    grid, errors = source.grid(name)
+    if order.get("labels_sheet") == name:
+        return Sheet(index, name, grid, errors, source.csv, context=True)
+    return Sheet(index, name, grid, errors, source.csv, order.get("declared"))
+
+
+def diagnose(path, limits, order=None):
     source = Source(path, limits)
     sheets = []
     for index, name in enumerate(source.names):
-        grid, errors = source.grid(name)
-        sheets.append(Sheet(index, name, grid, errors, source.csv).describe())
+        sheets.append(read_sheet(source, index, name, order or {}).describe())
     if not any(sheet["tabular"] for sheet in sheets):
         raise Problem("No se encontró una tabla con encabezado y datos en el archivo.")
     return {
@@ -675,7 +705,10 @@ def pending_changes(sheet, table, changes, merges):
             values = list(table[position])
             for kind, count in column.pending(values, [m for m in merges if m["position"] == position]).items():
                 add(kind, count, column.name)
-            absent = sum(blank(v) or (type(v) is str and v.strip().casefold() in MARKERS) for v in values)
+            absent = sum(
+                blank(v) or (type(v) is str and v.strip().casefold() in MARKERS) or is_declared(v, column.declared)
+                for v in values
+            )
             add("ausentes", max(0, absent - vacant), column.name)
     return found
 
@@ -774,8 +807,7 @@ def correct(path, output, order, adjust=None):
     omit = {(item[0], item[1]) for item in order.get("omit") or []}
     sheets = []
     for index, name in enumerate(source.names):
-        grid, errors = source.grid(name)
-        sheet = Sheet(index, name, grid, errors, source.csv)
+        sheet = read_sheet(source, index, name, order)
         merges = [m for m in order.get("merges") or [] if m["sheet"] == index]
         grid, changes = correct_sheet(sheet, selected, omit, merges, adjust, source.csv)
         writer.add(name, grid)
@@ -845,7 +877,7 @@ def work(job):
     """Trabajo del proceso hijo: escribe siempre un JSON, también cuando falla."""
     try:
         if job["action"] == "diagnosticar":
-            result = diagnose(job["source"], job["limits"])
+            result = diagnose(job["source"], job["limits"], job)
             print(brief(result))
         else:
             adjust = compile_adjust(job["adjust"]) if job.get("adjust") else None

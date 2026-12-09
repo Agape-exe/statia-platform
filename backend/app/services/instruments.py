@@ -4,14 +4,20 @@ import io
 import re
 import zipfile
 from pathlib import PurePosixPath
+from types import SimpleNamespace
 
 from defusedxml.ElementTree import fromstring
 from fastapi import HTTPException
 from pypdf import PdfReader, apply_configuration
 
+from app.services.formats import WORKBOOKS
+
 MAX_TEXT = 240_000
-MAX_FRAGMENTS = 600
+# Un DOCX usa un fragmento por párrafo: cada opción de respuesta de una tabla cuenta como uno.
+MAX_FRAGMENTS = 4000
 FRAGMENT_SIZE = 1400
+STEP = FRAGMENT_SIZE - 200
+TRUNCATED = "Extracción parcial: se alcanzó el límite de texto o fragmentos recuperables."
 WORD_NS = {
     "http://schemas.openxmlformats.org/wordprocessingml/2006/main",
     "http://purl.oclc.org/ooxml/wordprocessingml/main",
@@ -48,7 +54,7 @@ class Extraction:
 
     def add(self, text, location):
         text = text.strip()
-        for start in range(0, len(text), FRAGMENT_SIZE - 200):
+        for start in range(0, len(text), STEP):
             piece = text[start : start + FRAGMENT_SIZE]
             remaining = MAX_TEXT - self.chars
             if remaining <= 0 or len(self.fragments) >= MAX_FRAGMENTS:
@@ -62,9 +68,23 @@ class Extraction:
             if start + FRAGMENT_SIZE >= len(text):
                 break
 
+    def add_lines(self, lines, location, title=None):
+        """Líneas agrupadas en fragmentos; deja de leer al llegar al límite."""
+        block = []
+        for line in lines:
+            if title:
+                block, title = [title], None
+            if block and sum(map(len, block)) + len(block) + len(line) > STEP:
+                self.add("\n".join(block), location)
+                block = []
+            block.append(line)
+            if self.truncated:
+                return
+        self.add("\n".join(block), location)
+
     def result(self, **metadata):
         if self.truncated:
-            self.warnings.append("Extracción parcial: se alcanzó el límite de texto o fragmentos recuperables.")
+            self.warnings.append(TRUNCATED)
         if not self.fragments:
             self.warnings.append(
                 "No se recuperó texto accesible. No se realiza OCR ni se interpreta texto de imágenes."
@@ -258,8 +278,62 @@ def extract_docx(data, settings):
         return extraction.result(parts=parts)
 
 
+def cell_text(value):
+    if hasattr(value, "isoformat"):
+        return value.isoformat().removesuffix("T00:00:00")
+    return "" if value is None else " ".join(str(value).split())
+
+
+def extract_workbook(extension, data, settings):
+    """Preguntas de un XLSForm o, en otro Excel, el texto de sus hojas en orden. Solo valores guardados."""
+    from app.services.workbook import load_workbook, validate_archive
+    from app.services.xls import SIGNATURE, XlsBook
+    from app.services.xlsform import form_lines, is_xlsform, key
+
+    if data.startswith(SIGNATURE):
+        book = XlsBook(data=data)
+    else:
+        validate_archive(io.BytesIO(data), SimpleNamespace(max_xlsx_expanded_bytes=settings.max_expanded_bytes))
+        book = load_workbook(io.BytesIO(data), read_only=True, data_only=True, keep_links=False)
+    extraction = Extraction(extension)
+    try:
+        names = book.sheetnames
+        if len(names) > 30:
+            invalid("El libro supera las 30 hojas permitidas.")
+
+        def rows(name):
+            if not name:
+                return iter(())
+            tab = book[name]
+            if hasattr(tab, "reset_dimensions"):
+                tab.reset_dimensions()  # El tamaño que declara un XLSX puede ser falso.
+            return (row[:1000] for row in tab.iter_rows(values_only=True))
+
+        found = {key(name): name for name in names}
+        head = {name: next((r for r in rows(found.get(name)) if any(r)), ()) for name in ("survey", "choices")}
+        form = "choices" in found and is_xlsform(head)
+        if form:
+            # Cada hoja se lee entera antes de abrir la siguiente: XLS mantiene una sola en memoria.
+            sheets = [list(rows(found.get(name))) for name in ("survey", "choices", "settings")]
+            extraction.add_lines(form_lines(*sheets), "Formulario")
+            if extraction.fragments:
+                extraction.warnings.append(
+                    "Formulario XLSForm: se leen las preguntas con sus variables y códigos; se omiten el "
+                    "consentimiento, los metadatos, las ayudas y las validaciones."
+                )
+        else:
+            for name in names:
+                lines = (" | ".join(filter(None, map(cell_text, row))) for row in rows(name))
+                extraction.add_lines(filter(None, lines), f"Hoja {name}", title=f"Hoja «{name}»")
+        return extraction.result(sheets=names, xlsform=form)
+    finally:
+        book.close()
+
+
 def extract_instrument(extension, data, settings):
     try:
+        if extension in WORKBOOKS:
+            return extract_workbook(extension, data, settings)
         return extract_pdf(data, settings) if extension == "pdf" else extract_docx(data, settings)
     except HTTPException:
         raise

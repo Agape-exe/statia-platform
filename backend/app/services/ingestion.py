@@ -27,6 +27,7 @@ logger = logging.getLogger(__name__)
 STALE_SECONDS = 90
 ACTIVE = ("pendiente", "procesando")
 INTERRUPTED = "El procesamiento se interrumpió (por ejemplo, por un reinicio del servidor). Pulsa Reintentar."
+FORM = "Este libro parece un instrumento (formulario XLSForm de Kobo u ODK), no un dataset."
 MESSAGES = {
     "memory": "El archivo supera la memoria disponible para procesarlo en este servidor. Reduce filas o columnas, "
     "o divide el archivo.",
@@ -175,6 +176,9 @@ class Ingestion:
                 uploaded.append(path)
                 tables.append(table_entry(table, path))
             state = self.metadata["ingestion"]
+            warning = " ".join(
+                filter(None, [FORM if output["metadata"].get("looks_like_instrument") else None, skipped])
+            )
             self.metadata = {
                 **output["metadata"],
                 "content_sha256": self.metadata["content_sha256"],
@@ -196,7 +200,7 @@ class Ingestion:
                     "stage": "Listo",
                     "error": None,
                     "finished_at": now(),
-                    **({"warning": skipped} if skipped else {}),
+                    **({"warning": warning} if warning else {}),
                 },
             }
             await self.patch(store)

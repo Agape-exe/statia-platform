@@ -39,6 +39,8 @@ class Table:
         self.exec_headers = exec_headers or headers
         self.preview_headers = preview_headers if preview_headers is not None else headers
         self.exec_error = exec_error
+        # Etiquetas y perdidos declarados por columna (SAV y DTA); acaban en el perfil.
+        self.labels, self.labels_shortened = {}, False
         self.result = None
 
     def finish(self):
@@ -62,6 +64,7 @@ class Table:
             "headers": self.headers,
             "source": self.source,
             "typed": self.writer.typed,
+            **({"labels": self.labels} if self.labels else {}),
             **self.result,
         }
 
@@ -191,9 +194,9 @@ def csv_dialect(handle):
         return ";" if line.count(";") > line.count(",") else ","
 
 
-def csv_table(path, settings, workdir):
+def csv_table(path, settings, workdir, delimiter=None):
     with open(path, encoding="utf-8-sig", newline="\n") as handle:
-        delimiter = csv_dialect(handle)
+        delimiter = delimiter or csv_dialect(handle)
         handle.seek(0)
         iterator = csv.reader(handle, delimiter=delimiter, strict=True)
         raw_headers = next(iterator, [])
@@ -202,7 +205,8 @@ def csv_table(path, settings, workdir):
     return Table("tabla", headers, "csv", writer, preview_headers=[preview_header(h) for h in raw_headers]).finish()
 
 
-def json_table(path, settings, workdir):
+def json_rows(path, settings):
+    """Encabezados originales y filas de un JSON tabular; los números conservan su literal."""
     from app.services.profiling import invalid as profile_invalid
 
     with open(path, "rb") as source:
@@ -230,8 +234,12 @@ def json_table(path, settings, workdir):
     if len(records) > settings.max_rows:
         rows_error(settings.max_rows, "El JSON")
     raw_headers = list(dict.fromkeys(k for record in records for k in record))
+    return raw_headers, ([record.get(h) for h in raw_headers] for record in records)
+
+
+def json_table(path, settings, workdir):
+    raw_headers, rows = json_rows(path, settings)
     headers = profile_headers(raw_headers, settings)
-    rows = ([record.get(h) for h in raw_headers] for record in records)
     writer = write_rows(headers, rows, settings, workdir, "tabla", source="json")
     return Table("tabla", headers, "json", writer, preview_headers=[preview_header(h) for h in raw_headers]).finish()
 

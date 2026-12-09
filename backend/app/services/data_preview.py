@@ -6,6 +6,7 @@ from datetime import date, datetime
 from fastapi import HTTPException
 
 from app.services.columnar import connect, fetch_columns, row_count, table_metadata
+from app.services.formats import DATASETS, WORKBOOKS
 
 NON_SCALAR = "El JSON debe contener valores escalares, sin objetos ni arrays anidados."
 NON_FINITE = "El archivo contiene números no finitos."
@@ -121,7 +122,7 @@ def preview_table(path, settings, offset, limit, sheet, *, memory_mb=32, omit=()
 
 def requested_sheet(file, sheet):
     sheet = sheet if sheet is not None else file["metadata"].get("selected_sheet")
-    if file["file_type"] == "xlsx":
+    if file["file_type"] in WORKBOOKS:
         if not sheet:
             invalid("Este libro no tiene una hoja de datos legible para mostrar.")
     elif sheet not in (None, "tabla"):
@@ -137,8 +138,8 @@ def preview_rows(file, data, settings, offset, limit, sheet=None):
 
     if not data or len(data) > settings.max_file_bytes:
         raise HTTPException(413, "El original supera el límite permitido para consultar registros.")
-    if file["file_role"] != "dataset" or file["file_type"] not in {"csv", "xlsx", "json"}:
-        invalid("Ver datos está disponible para datasets CSV, XLSX y JSON tabular.")
+    if file["file_role"] != "dataset" or file["file_type"] not in DATASETS:
+        invalid("Ver datos solo está disponible para datasets.")
     sheet = requested_sheet(file, sheet)
     workdir = new_workdir()
     try:
