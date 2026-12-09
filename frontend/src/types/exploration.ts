@@ -7,10 +7,14 @@ export interface HistogramBin {
 }
 export interface ExploredColumn {
   name: string
+  /** Etiqueta de la variable en SPSS o Stata. */
+  label?: string
   type: string
   present: number
   missing: number
   possible_missing: number
+  /** Códigos que SPSS o Stata declaran como perdidos; ya cuentan como nulos. */
+  declared_missing?: { value: string; count: number }[]
   distinct: number
   numeric?: {
     min: number

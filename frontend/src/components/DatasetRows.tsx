@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
+import { isWorkbook } from '../lib/formats'
 import { chatService } from '../services/chat'
 import { omittedColumns } from '../lib/exploration-format'
 import type { DataPage, ProjectFile } from '../types/chat'
@@ -19,12 +20,12 @@ export function DatasetRows({
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [retry, setRetry] = useState(0)
+  const excel = isWorkbook(file)
   useEffect(() => {
     let active = true
-    const query =
-      file.file_type === 'xlsx'
-        ? chatService.rows(projectId, file.id, offset, sheet)
-        : chatService.rows(projectId, file.id, offset)
+    const query = excel
+      ? chatService.rows(projectId, file.id, offset, sheet)
+      : chatService.rows(projectId, file.id, offset)
     query
       .then((result) => {
         if (active) setPage(result)
@@ -43,7 +44,7 @@ export function DatasetRows({
     return () => {
       active = false
     }
-  }, [projectId, file.id, file.file_type, offset, retry, sheet])
+  }, [projectId, file.id, excel, offset, retry, sheet])
   function goTo(next: number) {
     setLoading(true)
     setError('')
@@ -82,9 +83,7 @@ export function DatasetRows({
         page && (
           <>
             <p role="status">
-              {file.file_type === 'xlsx' && page.sheet
-                ? `Hoja: ${page.sheet}. `
-                : ''}
+              {excel && page.sheet ? `Hoja: ${page.sheet}. ` : ''}
               {page.rows.length
                 ? `Filas ${page.offset + 1}–${page.offset + page.rows.length} de ${page.total_rows}`
                 : `No hay registros en esta página. Total: ${page.total_rows}`}
@@ -93,7 +92,7 @@ export function DatasetRows({
             {!!page.omitted_columns && (
               <p className="muted">{omittedColumns(page.omitted_columns)}</p>
             )}
-            {file.file_type === 'xlsx' && (
+            {excel && (
               <p className="muted">
                 Las fórmulas muestran el valor guardado en el Excel, sin
                 recalcularlo; las fechas se presentan en formato ISO.

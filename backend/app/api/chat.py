@@ -2,7 +2,6 @@ import asyncio
 import logging
 from contextlib import asynccontextmanager
 from datetime import datetime, timedelta, timezone
-from pathlib import PurePath
 from typing import Annotated
 from uuid import UUID, uuid4
 
@@ -19,7 +18,8 @@ from app.services.gemini import validate_reply
 from app.services.conversation import ACTION_LABELS, linked_files, process_turn
 from app.services.columnar import new_workdir, remove_tree
 from app.services.ingestion import effective, new_state, receive, start, status, visible
-from app.services.profiling import MIMES, instrument_limit, safe_name
+from app.services.formats import DATASETS, INSTRUMENTS, MIMES, WORKBOOKS, check_format
+from app.services.profiling import instrument_limit, safe_name
 from app.services.execution_preparation import EXECUTION_ACTIONS, normalized_preparation
 from app.services.titles import title_completed_activity
 
@@ -333,14 +333,14 @@ def listed_summary(file, metadata):
     if file['file_role'] != 'dataset' or (values['rows'] is None and not names):
         return None
     data_sheets, single = None, True
-    if file['file_type'] == 'xlsx':
+    if file['file_type'] in WORKBOOKS:
         if any(roles):
             data = [name for name, role in zip(names, roles) if role == 'datos']
             data_sheets, single = len(data), data == [values['selected_sheet']]
         else:
             single = len(names) == 1  # Libro histórico: sus hojas aún no tienen rol guardado.
     known = single and values['rows'] is not None and values['columns'] is not None
-    return {'data_sheets': data_sheets, 'total_sheets': len(names) if file['file_type'] == 'xlsx' else None,
+    return {'data_sheets': data_sheets, 'total_sheets': len(names) if file['file_type'] in WORKBOOKS else None,
             'rows': values['rows'] if known else None,
             'columns': values['columns'] - len(values['empty'] or []) if known else None}
 
@@ -379,11 +379,11 @@ async def upload_project_file(project_id, conversation_id, request, user, file, 
     registry = request.app.state.ingestions
     files = await linked_files(user.store, conversation)
     name = (file.filename or 'archivo')[:240]
-    extension = PurePath(name).suffix.lower().lstrip('.')
+    extension = check_format(name, INSTRUMENTS if file_role == 'instrument' else DATASETS)
     workdir = new_workdir('statia-subida-')
     keep = False
     try:
-        source = workdir / f'original.{extension or "bin"}'
+        source = workdir / f'original.{extension}'
         if file_role == 'instrument':
             # Los instrumentos conservan su flujo y su límite de 10 MB.
             limit = instrument_limit(settings)
@@ -396,8 +396,6 @@ async def upload_project_file(project_id, conversation_id, request, user, file, 
             size, digest = await receive(file, source, settings.max_file_bytes, settings)
             if not size:
                 raise HTTPException(422, 'El archivo está vacío.')
-            if extension not in ('csv', 'xlsx', 'json'):
-                raise HTTPException(422, 'Usa CSV, XLSX o JSON para datasets, y PDF o DOCX para instrumentos.')
             metadata = {'file_type': extension, 'ingestion': new_state()}
         existing = await user.store.rows('project_files', {'project_id': str(project_id)})
         match = next((f for f in existing if f['file_role'] == file_role and f['file_type'] == metadata['file_type']
@@ -405,7 +403,7 @@ async def upload_project_file(project_id, conversation_id, request, user, file, 
                       # Un fallo de validación no se reutiliza: una subida nueva vuelve a procesarse.
                       and not (status(f, registry) == 'fallido' and not effective(f, registry).get('retryable'))
                       # Un libro perfilado puede necesitar otra hoja: conservar la posibilidad de nueva referencia.
-                      and not (f['file_type'] == 'xlsx' and f.get('metadata', {}).get('profile'))), None)
+                      and not (f['file_type'] in WORKBOOKS and f.get('metadata', {}).get('profile'))), None)
         linked = {f['id'] for f in files}
         if match and match['id'] in linked:
             return visible(match, registry)
@@ -505,8 +503,8 @@ async def select_sheet(project_id: UUID, file_id: UUID, body: Rename, request: R
 
 async def store_sheet(file, sheet, request, user, project_id, replace=False):
     """Escribe la hoja interna (`selected_sheet`, compatibilidad) con el JWT del usuario."""
-    if file['file_type'] != 'xlsx':
-        raise HTTPException(422, 'Solo los libros XLSX permiten seleccionar hojas.')
+    if file['file_type'] not in WORKBOOKS:
+        raise HTTPException(422, 'Solo los libros de Excel permiten seleccionar hojas.')
     if status(file, request.app.state.ingestions) not in (None, 'listo'):
         raise HTTPException(409, 'El libro todavía no está listo. Espera a que termine su procesamiento.')
     # Congelar el perfil usado por planes: otra hoja se adjunta como nueva referencia.
@@ -529,7 +527,7 @@ async def auto_select_sheet(file, request, user, project_id):
     """Libros pendientes (también históricos): el sistema fija la hoja interna de compatibilidad."""
     from app.services.workbook import principal_sheet
     metadata = file['metadata']
-    if file['file_type'] != 'xlsx' or file['file_role'] != 'dataset' or metadata.get('profile') or not metadata.get('sheet_profiles'):
+    if file['file_type'] not in WORKBOOKS or file['file_role'] != 'dataset' or metadata.get('profile') or not metadata.get('sheet_profiles'):
         return file
     sheet = principal_sheet(metadata['sheet_profiles'])
     if sheet is None:
@@ -551,8 +549,8 @@ async def set_header_row(project_id: UUID, file_id: UUID, sheet: str, body: Head
 
 async def store_header_row(file_id, sheet, header_row, request, user, project_id):
     file = await user.store.one('project_files', {'id': file_id, 'project_id': str(project_id)})
-    if file['file_type'] != 'xlsx' or file['file_role'] != 'dataset':
-        raise HTTPException(422, 'Solo los libros XLSX de datos permiten corregir la fila de encabezado.')
+    if file['file_type'] not in WORKBOOKS or file['file_role'] != 'dataset':
+        raise HTTPException(422, 'Solo los libros de Excel con datos permiten corregir la fila de encabezado.')
     if status(file, request.app.state.ingestions) not in (None, 'listo'):
         raise HTTPException(409, 'El libro todavía no está listo. Espera a que termine su procesamiento.')
     from app.services.derived import replace_derived
@@ -635,7 +633,7 @@ async def reinspected(file, request, user, header_rows):
     settings = request.app.state.settings
     workdir = new_workdir()
     try:
-        source = workdir / 'original.xlsx'
+        source = workdir / f"original.{file['file_type']}"
         await user.store.download_to(file['storage_path'], source, max_bytes=settings.max_file_bytes)
         yield await run_calculation(
             {'name': file['original_name'], 'path': str(source), 'workdir': str(workdir), 'header_rows': header_rows,
@@ -649,7 +647,9 @@ async def reinspected(file, request, user, header_rows):
 async def with_workbook(file, request, user):
     """Ampliación efímera de perfiles antiguos; jamás reescribe su selección o perfil."""
     from app.services.workbook import WORKBOOK_PROFILE_VERSION
-    if file['file_type'] != 'xlsx' or (file['metadata'].get('workbook_profile_version') or 0) >= WORKBOOK_PROFILE_VERSION:
+    if file['file_type'] not in WORKBOOKS or (file['metadata'].get('workbook_profile_version') or 0) >= WORKBOOK_PROFILE_VERSION:
+        return file
+    if file['metadata'].get('original_only'):
         return file
     async with request.app.state.profile_lock, reinspected(file, request, user, file['metadata'].get('header_overrides')) as output:
         inspected = output['metadata']
@@ -668,13 +668,20 @@ async def get_profile(project_id: UUID, file_id: UUID, user: CurrentUser, reques
     file = await with_workbook(file, request, user)
     metadata = file['metadata']
     if sheet is not None:
-        if file['file_type'] == 'xlsx':
+        if file['file_type'] in WORKBOOKS:
             from app.services.workbook import select_profile
             metadata = select_profile(metadata, sheet)
         elif file['file_role'] != 'dataset' or sheet != metadata.get('selected_sheet'):
             raise HTTPException(422, 'La hoja solicitada no existe en esta tabla.')
     response.headers['Cache-Control'] = 'no-store'
     return metadata
+
+
+def without_preview(file):
+    """Un dataset que Statia no pudo interpretar se guarda sin vista previa: el chat usa su original."""
+    if (file['metadata'] or {}).get('original_only'):
+        from app.services.ingestion_worker import ORIGINAL_ONLY
+        raise HTTPException(422, ORIGINAL_ONLY)
 
 
 @router.get('/files/{file_id}/rows', response_model=FileRows, summary='Consultar una página de registros del derivado, sin enviar datos a IA')
@@ -689,14 +696,13 @@ async def get_rows(project_id: UUID, file_id: UUID, request: Request, user: Curr
     await project_for(user, project_id)
     file = await user.store.one('project_files', {'id': str(file_id), 'project_id': str(project_id)})
     if file['file_role'] != 'dataset':
-        raise HTTPException(422, 'Los instrumentos PDF se consultan desde sus metadatos.')
-    if file['file_type'] not in {'csv', 'xlsx', 'json'}:
-        raise HTTPException(422, 'Ver datos está disponible para datasets CSV, XLSX y JSON tabular.')
+        raise HTTPException(422, 'Los instrumentos se consultan desde sus metadatos.')
     if status(file, request.app.state.ingestions) not in (None, 'listo'):
         raise HTTPException(409, 'El archivo todavía no está listo para consultar sus registros.')
+    without_preview(file)
     settings = request.app.state.settings
     sheet = requested_sheet(file, sheet)
-    if file['file_type'] == 'xlsx' and sheet not in (file['metadata'].get('sheets') or [sheet]):
+    if file['file_type'] in WORKBOOKS and sheet not in (file['metadata'].get('sheets') or [sheet]):
         raise HTTPException(422, 'La hoja seleccionada no existe en el original.')
     # DuckDB solo en un proceso hijo acotado y con el cerrojo del motor: un único hijo a la vez.
     async with opened_tables(user.store, settings) as open_table:
@@ -723,13 +729,14 @@ async def get_exploration(project_id: UUID, file_id: UUID, request: Request, use
     await project_for(user, project_id)
     file = await user.store.one('project_files', {'id': str(file_id), 'project_id': str(project_id)})
     if file['file_role'] != 'dataset':
-        raise HTTPException(422, 'La exploración está disponible para datasets CSV, XLSX y JSON tabular.')
+        raise HTTPException(422, 'La exploración solo está disponible para datasets.')
     if status(file, request.app.state.ingestions) not in (None, 'listo'):
         raise HTTPException(409, 'El archivo todavía no está listo para explorarlo.')
+    without_preview(file)
     response.headers['Cache-Control'] = 'no-store'
     file = await with_workbook(file, request, user)
     sheets = sheet_list(file)
-    if file['file_type'] == 'xlsx':
+    if file['file_type'] in WORKBOOKS:
         sheet = sheet or initial_sheet(sheets)
         if sheet is None:
             return {'sheet': None, 'sheets': sheets, 'table': None}

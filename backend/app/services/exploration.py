@@ -18,8 +18,9 @@ from itertools import accumulate
 from pathlib import Path
 
 from app.services.dataset_overview import kind
+from app.services.formats import WORKBOOKS
 
-VERSION = 2
+VERSION = 3
 MAX_BINS = 20
 MAX_CATEGORIES = 10
 CACHE = Path(tempfile.gettempdir()) / "statia-exploraciones"
@@ -84,7 +85,13 @@ def categories(column):
     ordered = sorted(items, key=lambda item: -item["count"])[:MAX_CATEGORIES]
     if not ordered or (ordered[0]["count"] == 1 and column["unique"] > MAX_CATEGORIES):
         return []  # Todos los valores son distintos: no hay categorías frecuentes que mostrar.
-    return [{"value": str(item["value"])[:120], "count": item["count"]} for item in ordered]
+    names = column.get("value_labels") or {}
+    return [{"value": coded(str(item["value"]), names)[:120], "count": item["count"]} for item in ordered]
+
+
+def coded(code, names):
+    """Categoría de SPSS o Stata con su etiqueta y su código: «Hombre (1)»."""
+    return f"{names[code]} ({code})" if code in names else code
 
 
 def explore_column(column, rows, entries):
@@ -100,6 +107,14 @@ def explore_column(column, rows, entries):
         "possible_missing": sum((column.get("ambiguous_missing") or {}).values()),
         "distinct": column["unique"],
     }
+    if column.get("label"):
+        result["label"] = column["label"]
+    declared = column.get("declared_missing") or {}
+    if declared:
+        names = column.get("value_labels") or {}
+        result["declared_missing"] = [{"value": coded(c, names)[:120], "count": n} for c, n in declared.items() if n][
+            :20
+        ]
     identifier = column["possible_identifier"]
     temporal = column["possible_temporal"] and not identifier
     if temporal:
@@ -116,7 +131,7 @@ def explore_column(column, rows, entries):
     values = [
         (python_value(tag, text), count)
         for tag, text, count in zip(*entries)
-        if not (tag in ("s", "d") and text in absent)
+        if text not in declared and not (tag in ("s", "d") and text in absent)
     ]
     merged = {}
     dates = column["physical_type"] != "numeric"
@@ -235,7 +250,7 @@ def sheet_list(file):
     """Hojas del libro con su rol; las auxiliares y las ilegibles se listan como tales."""
     from app.services.sheet_roles import roles_for
 
-    if file["file_type"] != "xlsx":
+    if file["file_type"] not in WORKBOOKS:
         return []
     return [
         {
@@ -258,7 +273,7 @@ def initial_sheet(sheets):
 
 def stored_profile(file, sheet):
     metadata = file["metadata"]
-    if file["file_type"] != "xlsx":
+    if file["file_type"] not in WORKBOOKS:
         return metadata.get("profile")
     return next(
         (e.get("profile") for e in metadata.get("sheet_profiles") or [] if e["sheet"] == sheet),

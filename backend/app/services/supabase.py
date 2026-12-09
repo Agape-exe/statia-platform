@@ -167,6 +167,6 @@ def storage_error(response):
                                  "la instalación que aplique la migración 202612040011_derived_tables.sql.",
                             headers={"X-Statia-Error": "storage_size"})
     if status == "415" or "mime" in text:
-        # Falta aplicar la migración 202612040011_derived_tables.sql.
+        # Falta aplicar 202612040011_derived_tables.sql (Parquet) o 202612080013_file_formats.sql (TSV, XLS, SAV y DTA).
         raise HTTPException(502, "El almacenamiento todavía no admite este tipo de archivo. Avisa a quien administra Statia.",
                             headers={"X-Statia-Error": "storage_mime"})

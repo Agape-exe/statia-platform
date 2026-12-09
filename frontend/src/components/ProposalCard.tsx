@@ -1,3 +1,4 @@
+import { isWorkbook } from '../lib/formats'
 import { methodNames } from '../lib/analysis-methods'
 import type { ProjectFile, Proposal } from '../types/chat'
 import { statisticalTypeLabel, visibleChatText } from '../lib/chat-text'
@@ -63,7 +64,7 @@ export function ProposalCard({
             return (
               <li key={index}>
                 {file?.original_name || 'Archivo no disponible'}
-                {file?.file_type === 'xlsx' && ` / ${variable.sheet}`}:{' '}
+                {isWorkbook(file) && ` / ${variable.sheet}`}:{' '}
                 <strong>{variable.column}</strong>
                 {column && (
                   <span className="muted">

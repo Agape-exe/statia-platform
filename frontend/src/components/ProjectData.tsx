@@ -153,8 +153,8 @@ export function ProjectData({ projectId }: { projectId: string }) {
       {!files.length && !listError && (
         <EmptyState icon={<Database size={28} aria-hidden="true" />}>
           <p className="muted">
-            Aún no hay archivos. Adjunta datasets o instrumentos PDF/DOCX desde
-            el asistente.
+            Aún no hay archivos. Adjunta tus datasets e instrumentos desde el
+            asistente.
           </p>
         </EmptyState>
       )}

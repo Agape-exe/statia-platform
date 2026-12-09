@@ -411,10 +411,54 @@ def test_project_type_and_context_reach_every_conversation(api):
 
 def test_instrument_text_says_when_it_is_missing_or_incomplete():
     def described(**metadata):
-        return files_context([{"file_role": "instrument", "original_name": "i.pdf", "metadata": metadata}], [], [])
+        return files_context(
+            [{"id": "i", "file_role": "instrument", "original_name": "i.pdf", "metadata": metadata}], [], []
+        )
 
     whole = described(fragments=[{"text": "1. Duermo bien"}])
     assert "1. Duermo bien" in whole and "incompleto" not in whole
-    assert "No se pudo leer" in described(fragments=[], pages_without_text=[1])
+    assert "no pudo extraer su texto" in described(fragments=[], pages_without_text=[1])
     assert "texto incompleto" in described(fragments=[{"text": "1. Duermo bien"}], pages_without_text=[2])
-    assert "texto incompleto" in described(fragments=[{"text": "a" * 30_000}])
+    assert "texto incompleto" in described(fragments=[{"text": "a" * 90_000}])
+
+
+def test_original_travels_with_the_copy_and_reading_is_declared(api):
+    client, store, remote, path = api
+    # Como los CSV reales de la tesis: la primera columna es un índice sin encabezado.
+    data = (",KEY,peso\n" + "".join(f"{i},k{i},{'NA' if i == 3 else 60 + i}\n" for i in range(8))).encode()
+    attach(client, path, "hogares.csv", data)
+    # Ni la vista previa ni el chat pueden leer esta celda: se guarda igual y se analiza desde el original.
+    only = attach(client, path, "largo.csv", b"id,nota\n1," + b"x" * 2001 + b"\n2,corta\n")
+    rows = client.get(f"/projects/{store.project_id}/files/{only['id']}/rows")
+    assert rows.status_code == 422 and "desde el original" in rows.json()["detail"]
+
+    remote.script = [{"respuesta": "Hay dos tablas. ¿Qué análisis quieres hacer?"}]
+    assert send(client, path, action="files_ready")[0] == "completed"
+    described = json.dumps(remote.bodies[-1]["input"], ensure_ascii=False)
+    assert "Ajustes de la copia de T1" in described and "«columna_1»" in described
+    assert "T2 = largo.csv: sin copia preparada" in described
+    content = last(client, path)["content"]
+    assert "Cómo preparé «hogares.csv»" in content and "«columna_1»" in content and "«NA»" in content
+    assert "no pude preparar una vista previa de «largo.csv»" in content
+    remote.script = [{"respuesta": "De acuerdo."}]
+    assert send(client, path, "Gracias")[0] == "completed"
+    assert "Cómo preparé" not in last(client, path)["content"]
+
+    code = """
+original, solo = statia.cargar_original("T1"), statia.cargar_original("T2")
+medidas = {"Filas": len(original), "NA": int((original["peso"] == "NA").sum()), "Largas": int(solo["nota"].str.len().max())}
+statia.registrar("exploracion", "Original", original, ["peso"], "conteo", len(original), {"Original": medidas})"""
+    remote.script = ["python", (code, {"respuesta": "Listo."})]
+    status, state = send(client, path, "Comprueba el original")
+    assert status == "completed", state
+    analysis = last(client, path)["analyses"][0]
+    assert measures(analysis, "Original") == {"Filas": 8, "NA": 1, "Largas": 2001}
+    folder = next(iter(remote.containers.values()))
+    uploaded = {f.name.split("-", 1)[1]: f.read_bytes() for f in folder.iterdir() if "original-" in f.name}
+    assert sorted(uploaded) == sorted(
+        f"original-{f['id'][:8]}-{f['original_name']}" for f in store.data["project_files"]
+    )
+    assert data in uploaded.values()
+    index = json.loads(next(f for f in folder.iterdir() if f.name.endswith("indice.json")).read_text("utf-8"))
+    assert [(t["id"], t.get("solo_original", False)) for t in index["tablas"]] == [("T1", False), ("T2", True)]
+    assert {o["archivo"] for o in index["originales"]} == {"hogares.csv", "largo.csv"}

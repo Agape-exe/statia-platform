@@ -43,7 +43,10 @@ export interface CorrectionPending {
 export interface CorrectionJob {
   id: string
   file_name: string
-  file_type: 'csv' | 'xlsx'
+  /** Formato en que se entrega el archivo corregido. */
+  file_type: 'csv' | 'tsv' | 'xlsx'
+  /** Formato original cuando Statia no puede escribirlo y entrega XLSX. */
+  converted_from?: 'xls' | 'json' | 'sav' | 'dta' | null
   status: 'revisando' | 'listo' | 'corrigiendo' | 'corregido' | 'error'
   error: string | null
   retryable: boolean

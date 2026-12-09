@@ -63,6 +63,8 @@ const exploration: Exploration = {
       {
         ...base,
         name: 'sede',
+        label: 'Sede de atención',
+        declared_missing: [{ value: 'No responde (9)', count: 3 }],
         type: 'categórica',
         distinct: 2,
         categories: [
@@ -153,6 +155,8 @@ it('al abrir un dataset muestra la exploración y permite filtrar columnas', asy
   const columns = screen.getByRole('searchbox', { name: 'Buscar columna' })
   await user.type(columns, 'SED')
   expect(within(view).getAllByRole('heading')).toHaveLength(1)
+  expect(within(view).getByText('Sede de atención')).toBeInTheDocument()
+  expect(within(view).getByText('No responde (9): 3')).toBeInTheDocument()
   await user.clear(columns)
   await user.selectOptions(screen.getByRole('combobox'), 'numérica')
   expect(screen.getByText('1 de 32 columnas')).toBeInTheDocument()

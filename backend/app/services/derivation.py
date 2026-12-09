@@ -5,8 +5,6 @@ ancho, longitud de celdas, valores escalares, filas máximas) y sus mensajes. Ca
 (CSV, JSON tabular u hoja examinable de un XLSX) se escribe en su propio Parquet.
 """
 
-import csv
-import json
 from pathlib import PurePath
 
 from fastapi import HTTPException
@@ -39,6 +37,10 @@ class Table:
         self.exec_headers = exec_headers or headers
         self.preview_headers = preview_headers if preview_headers is not None else headers
         self.exec_error = exec_error
+        # Etiquetas y perdidos declarados por columna (SAV y DTA); acaban en el perfil.
+        self.labels, self.labels_shortened = {}, False
+        # Lo interpretado al leer un CSV, TSV o JSON (codificación, filas irregulares, nombres automáticos…).
+        self.layout = None
         self.result = None
 
     def finish(self):
@@ -62,6 +64,8 @@ class Table:
             "headers": self.headers,
             "source": self.source,
             "typed": self.writer.typed,
+            **({"labels": self.labels} if self.labels else {}),
+            **({"empty_unnamed_columns": self.layout.get("empty_unnamed_columns") or []} if self.layout else {}),
             **self.result,
         }
 
@@ -133,7 +137,7 @@ def write_rows(headers, records, settings, workdir, name, *, source, pairs=False
                 clean(value)
                 cells.append(encode(value))
             overlay = None
-            if source == "json":
+            if source in ("json", "csv"):
                 overlay = {i: "n" + v.text for i, v in enumerate(record) if isinstance(v, Literal) and v.differs}
             elif original is not record:
                 overlay = formula_overlay(record, original)
@@ -174,37 +178,108 @@ class Literal:
         self.differs = text != encode(value)[0]
 
 
-def csv_dialect(handle):
-    """Mismo delimitador que el perfil anterior: Sniffer sobre 16 000 caracteres."""
-    prefix = handle.read(16000)
-    try:
-        return csv.Sniffer().sniff(prefix, delimiters=",;\t").delimiter
-    except csv.Error:
-        first = prefix
-        # text.splitlines()[0] del texto completo: leer hasta encontrar el fin de la primera línea.
-        while len(first.splitlines()) < 2:
-            more = handle.read(65536)
-            if not more:
-                break
-            first += more
-        line = first.splitlines()[0]
-        return ";" if line.count(";") > line.count(",") else ","
+def csv_table(path, settings, workdir, delimiter=None):
+    """CSV o TSV con lectura tolerante. Un archivo limpio en UTF-8 se lee exactamente como antes."""
+    from app.services.sheet_layout import read_table
+    from app.services.text_tables import (
+        TextRows,
+        csv_delimiter,
+        csv_reader,
+        date_notes,
+        decimal_value,
+        scan_csv,
+        text_encoding,
+    )
+
+    encoding = text_encoding(path)
+    with open(path, encoding=encoding, newline="") as handle:
+        delimiter = delimiter or csv_delimiter(handle)
+    scan, strict = scan_csv(path, encoding, delimiter)
+    handle, rows = csv_reader(path, encoding, delimiter, strict)
+    with handle:
+        region = read_table(
+            TextRows(rows),
+            settings.max_rows,
+            settings.max_columns,
+            workdir=workdir,
+            text=True,
+            regular=scan.regular and not scan.blank,
+        )
+        layout = region.layout
+        offset = layout["first_column"] - 1
+        headers = profile_headers(region.headers, settings)
+        default = "\t" if path.suffix.lower() == ".tsv" else ","
+        notable = {
+            "encoding": encoding if encoding not in ("utf-8", "utf-8-sig") else None,
+            "delimiter": delimiter if delimiter != default or encoding not in ("utf-8", "utf-8-sig") else None,
+            "loose_quotes": not strict,
+        }
+        if notable["delimiter"] and not notable["encoding"]:
+            notable["encoding"] = encoding
+        layout.update({k: v for k, v in notable.items() if v})
+        if not layout.get("legacy"):
+            layout["short_rows"], layout["long_rows"] = scan.irregular_rows(layout["header_row"] - 1)
+        clear, doubtful = scan.decimal_columns()
+        name = {position: headers[position - offset] for position in range(offset, offset + len(headers))}
+        decimals = {p - offset for p in clear if p in name}
+        if decimals:
+            layout["decimal_comma"] = [name[p + offset] for p in sorted(decimals)]
+        if doubtful := [name[p] for p in doubtful if p in name]:
+            layout["ambiguous_comma"] = doubtful
+        if dates := date_notes(scan, name):
+            layout["dates"] = dates
+
+        def text(value):
+            return "" if value is None else value
+
+        if decimals:
+            records = (
+                [decimal_value(v) if j in decimals and v else text(v) for j, v in enumerate(record)]
+                for record, _ in region.records
+            )
+        else:
+            records = ([text(v) for v in record] for record, _ in region.records)
+        writer = write_rows(headers, records, settings, workdir, "tabla", source="csv", typed=bool(decimals))
+    plain = layout.get("legacy") and not layout.get("renamed_headers")
+    preview = [preview_header(h) for h in region.raw_headers] if plain else headers
+    table = Table("tabla", headers, "csv", writer, preview_headers=preview).finish()
+    table.layout = layout if set(layout) - LEGACY_KEYS or not layout.get("legacy") else None
+    return table
 
 
-def csv_table(path, settings, workdir):
-    with open(path, encoding="utf-8-sig", newline="\n") as handle:
-        delimiter = csv_dialect(handle)
-        handle.seek(0)
-        iterator = csv.reader(handle, delimiter=delimiter, strict=True)
-        raw_headers = next(iterator, [])
-        headers = profile_headers(raw_headers, settings)
-        writer = write_rows(headers, iterator, settings, workdir, "tabla", source="csv")
-    return Table("tabla", headers, "csv", writer, preview_headers=[preview_header(h) for h in raw_headers]).finish()
+# Claves que una lectura limpia siempre tiene: sin nada más, no hay nada que avisar ni guardar.
+LEGACY_KEYS = {
+    "version",
+    "header_row",
+    "legacy",
+    "override",
+    "first_column",
+    "last_column",
+    "skipped_rows_above",
+    "renamed_headers",
+    "trailing_empty_rows",
+    "total_rows",
+    "note_rows",
+    "empty_unnamed_columns",
+}
 
 
-def json_table(path, settings, workdir):
-    from app.services.profiling import invalid as profile_invalid
+def json_rows(path, settings, layout=None):
+    """Nombres de columna y filas de un JSON; los números conservan su literal.
 
+    Admite una lista de objetos, una lista dentro de una clave, objetos anidados (columnas «a.b»), listas de filas
+    y JSON Lines. `layout` recibe lo interpretado.
+    """
+    from app.services.sheet_layout import normalize_headers
+    from app.services.text_tables import (
+        json_document,
+        json_records,
+        json_shape,
+        records_flat,
+        text_encoding,
+    )
+
+    layout = {} if layout is None else layout
     with open(path, "rb") as source:
         data = source.read(settings.max_json_bytes + 1)
     if len(data) > settings.max_json_bytes:
@@ -213,27 +288,38 @@ def json_table(path, settings, workdir):
             f"El archivo JSON es demasiado grande: el máximo es de {mib(settings.max_json_bytes)} MB. "
             "Para tablas grandes usa CSV o XLSX.",
         )
-    try:
-        text = data.decode("utf-8-sig")
-    except UnicodeDecodeError:
-        profile_invalid("No se pudo leer la codificación. Guarda el archivo como UTF-8 o UTF-8 con BOM.")
+    encoding = text_encoding(path)
+    if encoding not in ("utf-8", "utf-8-sig"):
+        layout["encoding"] = encoding
+    text = data.decode(encoding)
     del data
-    records = json.loads(
-        text,
-        parse_constant=lambda x: profile_invalid("El JSON contiene valores no finitos."),
-        parse_int=lambda s: Literal(s, int(s)),
-        parse_float=lambda s: Literal(s, float(s)),
-    )
+    document, lines = json_document(text)
     del text
-    if not isinstance(records, list) or not records or not all(isinstance(r, dict) for r in records):
-        profile_invalid("El JSON debe ser un array no vacío de objetos tabulares.")
+    if lines:
+        layout["json_lines"] = True
+    records = json_shape(json_records(document, layout), layout)
+    if not records:
+        from app.services.profiling import invalid as profile_invalid
+
+        profile_invalid("El JSON no contiene registros.")
     if len(records) > settings.max_rows:
         rows_error(settings.max_rows, "El JSON")
+    records = records_flat(records, layout)
     raw_headers = list(dict.fromkeys(k for record in records for k in record))
-    headers = profile_headers(raw_headers, settings)
-    rows = ([record.get(h) for h in raw_headers] for record in records)
+    names, renamed = normalize_headers(raw_headers, 1)
+    if renamed:
+        layout["renamed_headers"] = renamed
+    return names, ([record.get(k) for k in raw_headers] for record in records)
+
+
+def json_table(path, settings, workdir):
+    layout = {}
+    names, rows = json_rows(path, settings, layout)
+    headers = profile_headers(names, settings)
     writer = write_rows(headers, rows, settings, workdir, "tabla", source="json")
-    return Table("tabla", headers, "json", writer, preview_headers=[preview_header(h) for h in raw_headers]).finish()
+    table = Table("tabla", headers, "json", writer, preview_headers=[preview_header(h) for h in headers]).finish()
+    table.layout = layout or None
+    return table
 
 
 def file_extension(name):

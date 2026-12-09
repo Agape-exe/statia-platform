@@ -25,7 +25,7 @@ async def availability(project_id: UUID, user: CurrentUser, request: Request, re
     return request.app.state.corrections.overview(user.user_id, str(project_id))
 
 
-@router.post("", status_code=202, summary="Subir un CSV o XLSX y empezar su diagnóstico en segundo plano")
+@router.post("", status_code=202, summary="Subir un dataset y empezar su diagnóstico en segundo plano")
 async def start(project_id: UUID, user: CurrentUser, request: Request, file: Annotated[UploadFile, File()]):
     await project_for(user, project_id)
     job = await request.app.state.corrections.start(file, user.user_id, str(project_id))

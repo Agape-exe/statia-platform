@@ -8,6 +8,7 @@ import {
   LoaderCircle,
   Upload,
 } from 'lucide-react'
+import { CONVERTIBLE, DATASET_ACCEPT } from '../lib/formats'
 import { ApiError } from '../lib/api'
 import { percent } from '../lib/ingestion'
 import { correctionService, pendingLabel } from '../services/correction'
@@ -168,7 +169,8 @@ function CorrectionResult({
       )}
       {result.recoded && (
         <p className="muted small-text">
-          El CSV nuevo se guardó en UTF-8 para que se lean bien las tildes.
+          El {job.file_type.toUpperCase()} nuevo se guardó en UTF-8 para que se
+          lean bien las tildes.
         </p>
       )}
       {result.changes.length ? (
@@ -338,10 +340,11 @@ export function DatasetCorrection({ projectId }: { projectId: string }) {
           </p>
           <label className="file-drop">
             <Upload size={30} strokeWidth={1.8} aria-hidden="true" />
-            Elige un archivo CSV o XLSX (hasta 25 MB y 200 000 filas por tabla)
+            Elige un archivo CSV, TSV, Excel, JSON, SPSS (SAV) o Stata (DTA),
+            hasta 25 MB y 200 000 filas por tabla
             <input
               type="file"
-              accept=".csv,.xlsx"
+              accept={`${DATASET_ACCEPT},${CONVERTIBLE}`}
               disabled={!!unavailable || sending}
               onChange={(event) => {
                 const file = event.target.files?.[0]
@@ -370,6 +373,14 @@ export function DatasetCorrection({ projectId }: { projectId: string }) {
               {isBusy(job) ? 'Cancelar' : 'Revisar otro archivo'}
             </button>
           </div>
+          {job.converted_from && (
+            <p className="muted small-text">
+              Statia no puede escribir en {job.converted_from.toUpperCase()}: el
+              archivo corregido se entrega en XLSX.
+              {['sav', 'dta'].includes(job.converted_from) &&
+                ' Conserva los códigos y añade la hoja «Etiquetas» con las etiquetas y los valores perdidos declarados.'}
+            </p>
+          )}
           {isBusy(job) && (
             <div className="correction-wait" role="status">
               <LoaderCircle className="spin" size={34} aria-hidden="true" />

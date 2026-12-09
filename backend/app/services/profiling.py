@@ -7,20 +7,19 @@ import os
 import re
 from collections import Counter
 from datetime import date, datetime
-from pathlib import PurePath
 
 from fastapi import HTTPException
 
 from app.core.config import Settings
 from app.services.columnar import TYPE_NAMES
+from app.services.correction_functions import is_declared
+from app.services.formats import DATASETS, INSTRUMENTS, STATISTICAL, WORKBOOKS, check_format
+from app.services.text_tables import Unreadable
 
 # Aviso de la vista Datos. No se envía al proveedor: los tipos ya se deducen de los valores y
 # repetirlo en cada respuesta hacía que el asistente presentara su análisis como provisional.
 TYPE_DISCLAIMER = 'Los tipos estadísticos y semánticos son hipótesis, no decisiones metodológicas. No se han corregido faltantes ni duplicados.'
 
-MIMES = {'csv': 'text/csv', 'xlsx': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-         'json': 'application/json', 'pdf': 'application/pdf',
-         'docx': 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'}
 SENSITIVE = re.compile(r'(^id$|_id$|^id_|nombre|name|apellido|correo|email|tel[eé]fono|phone|dni|documento|password|contrase[ñn]a|direcci[oó]n)', re.I)
 
 
@@ -42,7 +41,7 @@ def clean(value):
         return None
     if isinstance(value, str):
         if len(value) > 2000:
-            invalid('Una celda supera los 2000 caracteres permitidos para la inspección preliminar.')
+            raise Unreadable('Una celda supera los 2000 caracteres permitidos para la inspección preliminar.')
         return value.strip() or None
     if not isinstance(value, (str, int, float, bool)):
         invalid('El JSON debe contener valores escalares, sin objetos ni arrays anidados.')
@@ -242,25 +241,31 @@ def consecutive_rows(con, path, index, typed, inferred):
     return True
 
 
-def column_profile(con, path, index, name, rows, typed, settings, source, entries=None):
-    """Perfil v2 de una columna (mismo resultado que table_profile) con memoria de una columna."""
+def column_profile(con, path, index, name, rows, typed, settings, source, entries=None, labels=None):
+    """Perfil v2 de una columna (mismo resultado que table_profile) con memoria de una columna.
+
+    `labels`: etiquetas y valores perdidos que declara un archivo de SPSS o Stata.
+    """
+    labels = labels or {}
     tags, texts, counts = entries or column_entries(con, path, index, typed)
     objects = [python_value(t, x) for t, x in zip(tags, texts)] if typed else texts
     present = sum(counts)
     marker_tokens = {v.strip().casefold() for v in settings.missing_value_markers.split(',') if v.strip()}
     explicit_tokens = {v.casefold() for v in settings.missing_value_overrides.get(name, [])}
     tokens = marker_tokens | explicit_tokens
+    # Los perdidos declarados en el archivo no son datos, aunque sean números.
+    declared = {i for i, v in enumerate(objects) if is_declared(v, labels['missing'])} if labels.get('missing') else set()
     candidates = Counter()
-    for value, count in zip(objects, counts):
-        if isinstance(value, str) and value.casefold() in tokens:
+    for i, (value, count) in enumerate(zip(objects, counts)):
+        if i not in declared and isinstance(value, str) and value.casefold() in tokens:
             candidates[value] += count
     numbers_all = [numeric(v) for v in objects]
     # Sin marcadores, range evita listas de índices del tamaño de la columna (mismo recorrido).
-    ordinary = [i for i, v in enumerate(objects) if not (isinstance(v, str) and v in candidates)] if candidates else range(len(objects))
+    ordinary = [i for i, v in enumerate(objects) if i not in declared and not (isinstance(v, str) and v in candidates)] if candidates or declared else range(len(objects))
     numeric_evidence = sum(counts[i] for i in ordinary) >= 2 and all(numbers_all[i] is not None for i in ordinary)
     # Solo inferir ausencia en columnas por lo demás numéricas. En texto, NA se conserva.
     inferred_tokens = {v for v in candidates if numeric_evidence or v.casefold() in explicit_tokens}
-    kept = [i for i, v in enumerate(objects) if v not in inferred_tokens] if inferred_tokens else range(len(objects))
+    kept = [i for i, v in enumerate(objects) if i not in declared and v not in inferred_tokens] if inferred_tokens or declared else range(len(objects))
     ambiguous = {v: count for v, count in candidates.items() if v not in inferred_tokens}
     inferred_missing = sum(candidates[v] for v in inferred_tokens)
     if typed:
@@ -284,19 +289,23 @@ def column_profile(con, path, index, name, rows, typed, settings, source, entrie
     temporal = year or (bool(kept) and all(temporal_value(objects[i]) for i in kept))
 
     def row_index():
-        if not (is_number and rows >= 20 and present == rows and all(v.is_integer() for v in numbers)):
+        if declared or not (is_number and rows >= 20 and present == rows and all(v.is_integer() for v in numbers)):
             return False
         if unique != valued or max(numbers) - min(numbers) != valued - 1:
             return False
         return consecutive_rows(con, path, index, typed, inferred_tokens)
 
-    identifier = bool(kept) and (bool(IDENTIFIER_NAME.search(name)) or
+    # Con todos sus valores etiquetados es una categoría, aunque tenga muchos códigos o se llame «id_region».
+    coded = bool(kept) and all(texts[i] in labels.get('values', ()) for i in kept)
+    identifier = bool(kept) and not coded and (bool(IDENTIFIER_NAME.search(name)) or
         all(UUID.fullmatch(str(objects[i])) for i in kept) or row_index())
     physical = 'empty' if not kept else 'boolean' if all(isinstance(objects[i], bool) for i in kept) else 'numeric' if is_number else 'text'
     mixed = bool(kept) and any(v is not None for v in numbers) and not is_number
     measurement = bool(re.search(r'(_mm|_cm|_kg|_g|length|depth|mass|longitud|masa|peso)(_|$)', name, re.I))
     scale = bool(SCALE_NAME.search(name))
     evidence = numeric_evidence_for(numbers, unique, measurement, scale) if is_number and not identifier and not temporal else None
+    if evidence and coded:
+        evidence = 'categorical_or_ordinal', 'Todos sus valores tienen etiqueta en el archivo: son códigos de categoría o de una escala.'
     statistical = ('identifier' if identifier else 'temporal' if temporal else 'unknown' if not kept else 'mixed' if mixed
                    else evidence[0] if evidence else 'categorical_or_ordinal' if unique <= 12 else 'categorical')
     origins = {ORIGINS[t] for t in tags} if typed else set()
@@ -306,13 +315,24 @@ def column_profile(con, path, index, name, rows, typed, settings, source, entrie
               'semantic_hint': 'Identificador probable; confirmar su significado.' if identifier else 'Significado por confirmar con el usuario.',
               'missing': rows - valued, 'unique': unique, 'possible_identifier': identifier,
               'missing_confirmed': rows - present, 'missing_inferred': inferred_missing,
-              'ambiguous_missing': ambiguous, 'missing_markers': dict(candidates),
+              'ambiguous_missing': ambiguous,
+              'missing_markers': {**candidates, **{texts[i]: counts[i] for i in sorted(declared)}},
               'warnings': ([f'{name}: se interpretaron {inferred_missing} marcadores como ausencia para el perfil, sin modificar el original.'] if inferred_missing else [])
                           + ([f'{name}: {sum(ambiguous.values())} cadenas podrían indicar ausencia o categorías legítimas; se conservan hasta confirmar su significado.'] if ambiguous else [])
                           + ([f'{name}: mezcla números y texto no interpretable como número; no se convirtió ni descartó ese texto.'] if mixed else []),
               'possible_temporal': temporal, 'sensitive': bool(SENSITIVE.search(name)),
               'type_evidence': evidence[1] if evidence else None,
               'distribution': [{'value': value[:120], 'count': count} for value, count in top]}
+    if labels.get('label'):
+        column['label'] = labels['label']
+    if labels.get('values'):
+        column['value_labels'] = labels['values']
+    # También los perdidos declarados con etiqueta que nadie tiene, para no presentarlos como respuestas.
+    seen = set(texts) if labels.get('values') else ()
+    unused = [code for code in labels.get('values', ()) if code not in seen
+              and (is_declared(code, labels.get('missing')) or is_declared(numeric(code), labels.get('missing')))]
+    if declared or unused:
+        column['declared_missing'] = {**{texts[i]: counts[i] for i in sorted(declared)}, **dict.fromkeys(unused, 0)}
     if unique <= 20 and not column['sensitive'] and not identifier:
         column['levels'] = [{'value': value, 'count': count} for value, count in level_items()]
     if is_number:
@@ -355,7 +375,8 @@ def profile_table(con, table, settings, progress=None):
     for index, name in enumerate(headers):
         if step > 1 and index not in prefetched:
             prefetched = batch_entries(con, path, range(index, min(len(headers), index + step)), typed)
-        column, unit = column_profile(con, path, index, name, rows, typed, settings, source, prefetched.get(index))
+        column, unit = column_profile(con, path, index, name, rows, typed, settings, source, prefetched.get(index),
+                                      (table.get('labels') or {}).get(name))
         columns.append(column)
         if unit:
             units.append(unit)
@@ -406,8 +427,8 @@ def inspect_file(name: str, data: bytes, role: str, settings: Settings, sheet: s
     """
     if not data:
         invalid('El archivo está vacío.')
-    extension = PurePath(name).suffix.lower().lstrip('.')
-    if role == 'instrument' or extension in ('pdf', 'docx', 'doc'):
+    extension = check_format(name, INSTRUMENTS if role == 'instrument' else DATASETS)
+    if role == 'instrument':
         if len(data) > instrument_limit(settings):
             raise HTTPException(413, f'El archivo supera el límite de {instrument_limit(settings) // 1048576} MB.')
         return inspect_path(name, None, role, settings, sheet, data=data)[0]
@@ -425,11 +446,7 @@ def inspect_file(name: str, data: bytes, role: str, settings: Settings, sheet: s
 
 def inspect_path(name, path, role, settings, sheet=None, *, workdir=None, progress=None, data=None, header_rows=None):
     """Deriva cada tabla a Parquet en workdir y la perfila; devuelve (metadatos, tablas)."""
-    extension = PurePath(name).suffix.lower().lstrip('.')
-    if extension == 'doc':
-        invalid('El formato Word antiguo .doc no se interpreta. Convierte el documento a .docx o PDF.')
-    if role not in ('instrument', 'dataset') or extension not in MIMES or (role == 'instrument') != (extension in ('pdf', 'docx')):
-        invalid('Usa CSV, XLSX o JSON para datasets, y PDF o DOCX para instrumentos.')
+    extension = check_format(name, INSTRUMENTS if role == 'instrument' else DATASETS)
     if data is None:
         size = os.path.getsize(path)
         if not size:
@@ -439,7 +456,7 @@ def inspect_path(name, path, role, settings, sheet=None, *, workdir=None, progre
 
             raise size_error(settings)
     try:
-        if extension in ('pdf', 'docx'):
+        if role == 'instrument':
             from app.services.instruments import extract_instrument
             return extract_instrument(extension, data, settings), []
         from app.services.columnar import connect
@@ -448,7 +465,7 @@ def inspect_path(name, path, role, settings, sheet=None, *, workdir=None, progre
         def step(start, width):
             return (lambda fraction: progress(start + width * fraction)) if progress else None
 
-        if extension == 'xlsx':
+        if extension in WORKBOOKS:
             from app.services.workbook import workbook_metadata, workbook_tables
 
             names, entries = workbook_tables(path, settings, workdir, None if sheet is None else [sheet],
@@ -465,14 +482,24 @@ def inspect_path(name, path, role, settings, sheet=None, *, workdir=None, progre
                     entry['warnings'] += [warning for c in entry['profile']['columns'] for warning in c['warnings']]
             finally:
                 con.close()
-            return workbook_metadata(names, entries, sheet, header_rows), tables
-        if extension == 'csv':
+            return workbook_metadata(names, entries, sheet, header_rows, extension), tables
+        from app.services.sheet_layout import layout_notes
+
+        notes = []
+        if extension in ('csv', 'tsv'):
             try:
-                table = csv_table(path, settings, workdir).describe()
+                derived = csv_table(path, settings, workdir, '\t' if extension == 'tsv' else None)
             except UnicodeDecodeError:
-                invalid('No se pudo leer la codificación. Guarda el archivo como UTF-8 o UTF-8 con BOM.')
+                raise Unreadable('No se pudo reconocer la codificación del texto.') from None
+        elif extension in STATISTICAL:
+            from app.services.statfiles import LABELS_SHORTENED, stat_table
+
+            derived = stat_table(path, extension, settings, workdir)
+            notes = [LABELS_SHORTENED] if derived.labels_shortened else []
         else:
-            table = json_table(path, settings, workdir).describe()
+            derived = json_table(path, settings, workdir)
+        table, layout = derived.describe(), derived.layout
+        notes = layout_notes(layout) + notes
         if progress:
             progress(0.5)
         con = connect(settings, workdir)
@@ -480,11 +507,22 @@ def inspect_path(name, path, role, settings, sheet=None, *, workdir=None, progre
             profile = profile_table(con, table, settings, step(0.5, 0.5))
         finally:
             con.close()
+        table.pop('labels', None)
+        if declared := sum(sum(c.get('declared_missing', {}).values()) for c in profile['columns']):
+            notes.append(f'{declared} celdas tienen un código declarado como perdido en el archivo: se cuentan como ausentes y el original no cambia.')
         metadata = {'file_type': extension, 'sheets': ['tabla'], 'selected_sheet': 'tabla',
                     'needs_sheet_selection': False, 'profile': profile,
-                    'warnings': [TYPE_DISCLAIMER] + [warning for column in profile['columns'] for warning in column['warnings']]}
+                    'warnings': [TYPE_DISCLAIMER] + notes + [warning for column in profile['columns'] for warning in column['warnings']]}
+        if layout:
+            # Lo interpretado al leer queda junto al perfil: Datos, el chat y Corregir usan los mismos nombres.
+            metadata['layout'] = layout
         return metadata, [table]
     except HTTPException:
         raise
     except Exception:
-        invalid('No se pudo interpretar el archivo. Comprueba su formato, estructura y límites.')
+        # Un libro o un archivo de SPSS/Stata que no se abre está dañado: el entorno del chat usa las mismas
+        # librerías (openpyxl) o no las tiene (xlrd, pyreadstat), así que tampoco podría leer el original.
+        if role == 'instrument' or extension not in ('csv', 'tsv', 'json'):
+            invalid('No se pudo interpretar el archivo. Comprueba su formato, estructura y límites.')
+        # En un texto, un fallo de lectura inesperado no es un riesgo: se guarda y se analiza desde el original.
+        raise Unreadable('Statia no pudo interpretar su estructura como tabla.') from None

@@ -99,8 +99,145 @@ def iniciar(indice, turno):
 def tablas():
     """Todas las tablas disponibles con sus columnas y tipos."""
     for table in STATE["index"]["tablas"]:
-        columns = ", ".join(f"{c['nombre']} ({c['tipo']})" for c in table["columnas"])
+        if table.get("solo_original"):
+            print(
+                f'{table["id"]} · {source_name(table)} · sin copia preparada: statia.cargar_original("{table["id"]}")'
+            )
+            continue
+        columns = ", ".join(column_text(c) for c in table["columnas"])
         print(f"{table['id']} · {source_name(table)} · {table['filas']} filas: {columns}")
+
+
+def originales():
+    """Archivos originales intactos: sirven para verificar dudas y, si no coinciden con la copia, mandan ellos."""
+    for item in STATE["index"].get("originales", []):
+        tables = [t["id"] for t in STATE["index"]["tablas"] if t.get("original") == item["ruta"]]
+        where = f" → {', '.join(tables)}" if tables else ""
+        closed = "" if item["abrible"] else " (este entorno no puede abrir este formato)"
+        print(f"{item['archivo']} · {item['rol']} · {item['formato']}{where}: {item['ruta']}{closed}")
+
+
+def cargar_original(tabla, hoja=None, fila_encabezado=None):
+    """DataFrame leído del archivo original, con sus valores tal cual (texto), sin la preparación de la copia.
+
+    Sirve para comprobar dudas: espacios, marcadores de ausencia, filas o columnas que la copia omitió.
+    `fila_encabezado` (desde 1) cambia la fila que se usa como nombres de columna.
+    """
+    import pandas as pd
+
+    table = find_table(tabla)
+    if not table.get("original"):
+        raise ValueError(f"El original de {tabla} no está disponible; usa statia.cargar.")
+    kind, path = table["formato"], table["original"]
+    if kind == "xls":
+        raise ValueError("Este entorno no tiene xlrd y no puede abrir archivos .xls: usa statia.cargar.")
+    if kind == "sav":
+        raise ValueError("Este entorno no tiene pyreadstat y no puede abrir archivos .sav: usa statia.cargar.")
+    header = (fila_encabezado or table.get("fila_encabezado") or 1) - 1
+    if kind == "dta":
+        frame = pd.read_stata(path, convert_categoricals=False)
+    elif kind == "json":
+        frame = json_frame(path)
+    else:
+        rows = text_rows(path, table) if kind in ("csv", "tsv") else excel_rows(path, hoja or table.get("hoja"))
+        if header >= len(rows):
+            raise ValueError(f"El original tiene {len(rows)} filas: no hay encabezado en la fila {header + 1}.")
+        width = max((len(r) for r in rows), default=0)
+        names = [("" if v is None else str(v)) for v in rows[header]] + [""] * (width - len(rows[header]))
+        frame = pd.DataFrame([list(r) + [None] * (width - len(r)) for r in rows[header + 1 :]], dtype=object)
+        frame.columns = names if frame.shape[1] == len(names) else names[: frame.shape[1]]
+    frame.attrs["statia"] = {
+        "tabla": tabla,
+        "archivo": table["archivo"],
+        "hoja": table["hoja"],
+        "filas": len(frame),
+        "filtradas": len(frame),
+        "etiquetas": {},
+        "filtros": [],
+        "original": True,
+    }
+    return frame
+
+
+def text_rows(path, table):
+    import csv
+    import io
+
+    with open(path, "rb") as handle:
+        raw = handle.read()
+    encoding = table.get("codificacion")
+    if not encoding:
+        encoding = "utf-16" if raw[:2] in (b"\xff\xfe", b"\xfe\xff") else "utf-8-sig"
+    try:
+        text = raw.decode(encoding)
+    except UnicodeDecodeError:
+        text = raw.decode("cp1252", errors="replace")
+    delimiter = table.get("separador") or ("\t" if table["formato"] == "tsv" else ",")
+    return [row for row in csv.reader(io.StringIO(text, newline=""), delimiter=delimiter)]
+
+
+def excel_rows(path, sheet):
+    import openpyxl
+
+    book = openpyxl.load_workbook(path, read_only=True, data_only=True)
+    try:
+        tab = book[sheet] if sheet else book.worksheets[0]
+        return [list(row) for row in tab.iter_rows(min_row=1, values_only=True)]
+    finally:
+        book.close()
+
+
+def json_frame(path):
+    import pandas as pd
+
+    with open(path, "rb") as handle:
+        raw = handle.read()
+    encoding = "utf-16" if raw[:2] in (b"\xff\xfe", b"\xfe\xff") else "utf-8-sig"
+    text = raw.decode(encoding)
+    try:
+        data = json.loads(text)
+    except json.JSONDecodeError:
+        data = [json.loads(line) for line in text.splitlines() if line.strip()]
+    if isinstance(data, dict):
+        lists = [v for v in data.values() if isinstance(v, list) and v]
+        data = max(lists, key=len) if lists else [data]
+    return pd.json_normalize(data) if all(isinstance(r, dict) for r in data) else pd.DataFrame(data)
+
+
+def column_text(column):
+    title = f" «{column['etiqueta']}»" if column.get("etiqueta") else ""
+    values = " | ".join(f"{code}={name}" for code, name in list(column.get("valores", {}).items())[:12])
+    return f"{column['nombre']}{title} ({column['tipo']}{': ' + values if values else ''})"
+
+
+def etiquetas(tabla, columna):
+    """{código: etiqueta} de una columna de SPSS o Stata, con el mismo tipo que sus datos."""
+    for column in find_table(tabla)["columnas"]:
+        if column["nombre"] == columna:
+            convert = float if column["tipo"] == "numero" else str
+            return {convert(code): name for code, name in column.get("valores", {}).items() if usable(code, convert)}
+    raise ValueError(f"No existe la columna {columna} en {tabla}.")
+
+
+def usable(code, convert):
+    try:
+        return convert(code) is not None
+    except ValueError:
+        return False
+
+
+def namer(frame, name):
+    """Función que muestra una categoría por su etiqueta, o por su código si no tiene."""
+    names = frame.attrs["statia"]["etiquetas"].get(name, {})
+    texts = list(names.values())
+    repeated = {v for v in texts if texts.count(v) > 1} if len(set(texts)) < len(texts) else ()
+
+    def shown(value):
+        code = label(value)
+        text = names.get(code, code)
+        return f"{text} ({code})" if text in repeated else text
+
+    return shown
 
 
 def source_name(table):
@@ -119,6 +256,8 @@ def cargar(tabla, columnas=None, filtros=None):
     import pandas as pd
 
     table = find_table(tabla)
+    if table.get("solo_original"):
+        raise ValueError(f'{tabla} no tiene copia preparada: usa statia.cargar_original("{tabla}").')
     known = {c["nombre"]: c for c in table["columnas"]}
     filtros = [tuple(f) for f in filtros or []]
     names = list(known) if columnas is None else list(dict.fromkeys(columnas))
@@ -143,8 +282,9 @@ def cargar(tabla, columnas=None, filtros=None):
         "hoja": table["hoja"],
         "filas": table["filas"],
         "filtradas": len(frame),
-        "filtros": [describe_filter(f) for f in filtros],
+        "etiquetas": {n: known[n]["valores"] for n in needed if known[n].get("valores")},
     }
+    frame.attrs["statia"]["filtros"] = [describe_filter(f, namer(frame, f[0])) for f in filtros]
     return frame
 
 
@@ -211,11 +351,11 @@ def adapted(series, value):
     return value if pd.api.types.is_datetime64_any_dtype(series) else label(value)
 
 
-def describe_filter(condition):
+def describe_filter(condition, show=None):
     name, operator, *value = condition
     words = {"in": "es uno de", "not in": "no es ninguno de", "vacio": "está vacío", "no vacio": "no está vacío"}
     text = words.get(operator, {"==": "=", "!=": "≠", ">=": "≥", "<=": "≤"}.get(operator, operator))
-    shown = [label(v) for v in (value[0] if operator in ("in", "not in") else value)]
+    shown = [(show or label)(v) for v in (value[0] if operator in ("in", "not in") else value)]
     return " ".join([str(name), text, ", ".join(shown)]).strip()
 
 
@@ -309,6 +449,9 @@ def registrar(
         raise ValueError(f"n_usado debe estar entre 0 y {total}.")
     if not tablas or len(tablas) > MAX_TABLES or len(graficos or {}) > MAX_CHARTS:
         raise ValueError(f"Registra entre 1 y {MAX_TABLES} tablas y como máximo {MAX_CHARTS} gráficos.")
+    # Un solo texto es un motivo, no una lista de letras.
+    exclusiones = [exclusiones] if isinstance(exclusiones, str) else exclusiones
+    limitaciones = [limitaciones] if isinstance(limitaciones, str) else limitaciones
     if len(sources) == 1 and (dropped := total - sources[0]["filtradas"]):
         exclusiones = [f"{dropped} fuera de los filtros", *(exclusiones or [])]
     manifest = {
@@ -399,8 +542,8 @@ def numeric_row(values, confidence):
     }
 
 
-def frequency_rows(values, name):
-    counts = values.dropna().map(label).value_counts()
+def frequency_rows(values, name, show):
+    counts = values.dropna().map(show).value_counts()
     valid, shown = int(counts.sum()), counts.iloc[:15]
     rows = [{name: k, "Frecuencia": int(c), "Porcentaje válido": 100 * c / valid} for k, c in shown.items()]
     if len(counts) > 15:
@@ -430,7 +573,7 @@ def descriptivos(
     tables, charts = {}, {}
     if numbers and por:
         tables[f"Resumen por {por}"] = [
-            {"Variable": v, por: label(key), **numeric_row(group[v].astype("float64"), confidence)}
+            {"Variable": v, por: namer(frame, por)(key), **numeric_row(group[v].astype("float64"), confidence)}
             for v in numbers
             for key, group in frame.groupby(por)
         ]
@@ -441,10 +584,10 @@ def descriptivos(
     for name in others:
         if por:
             pairs = frame[[name, por]].dropna()
-            counts = pd.crosstab(pairs[name].map(label), pairs[por].map(label))
+            counts = pd.crosstab(pairs[name].map(namer(frame, name)), pairs[por].map(namer(frame, por)))
             tables[f"{name} por {por} (frecuencias)"] = counts.rename_axis(index=name, columns=None)
         else:
-            tables[f"Frecuencias de {name}"] = frequency_rows(frame[name], name)
+            tables[f"Frecuencias de {name}"] = frequency_rows(frame[name], name, namer(frame, name))
     for name in [v for v in variables if not por and v in (graficos or [])][:4]:
         present = frame[name].dropna()
         if not len(present) or (name in others and present.nunique() > 12):
@@ -454,7 +597,7 @@ def descriptivos(
             axes.hist(present.astype("float64"), bins="sturges", color=FILL, edgecolor=COLOR)
             axes.set(xlabel=name, ylabel="Casos")
         else:
-            counts = present.map(label).value_counts()[::-1]
+            counts = present.map(namer(frame, name)).value_counts()[::-1]
             axes.barh([str(k)[:40] for k in counts.index], counts.to_numpy(), color=FILL, edgecolor=COLOR)
             axes.grid(False, axis="y")
             axes.grid(True, axis="x")
@@ -478,8 +621,9 @@ def comparar_grupos(tabla, respuesta, grupo, grupos=None, filtros=None, confianz
     from scipy import stats
 
     frame = cargar(tabla, [respuesta, grupo], filtros)
-    values, groups = numeric_column(frame, respuesta), frame[grupo].map(label, na_action="ignore")
-    names = [label(g) for g in grupos] if grupos else sorted(groups.dropna().unique())
+    show = namer(frame, grupo)
+    values, groups = numeric_column(frame, respuesta), frame[grupo].map(show, na_action="ignore")
+    names = [show(g) for g in grupos] if grupos else sorted(groups.dropna().unique())
     if len(names) != 2 or len(set(names)) != 2 or not set(names) <= set(groups.dropna()):
         raise ValueError(f"Se necesitan dos grupos existentes; hay: {sorted(groups.dropna().unique())[:20]}")
     a, b = (values[(groups == n)].dropna() for n in names)

@@ -283,6 +283,8 @@ export interface ProjectFile {
       role_reason?: string
     }[]
     layout?: SheetLayout
+    /** Dataset que Statia no pudo interpretar: sin vista previa, el chat usa el original. */
+    original_only?: { reason: string }
     header_overrides?: Record<string, number>
     needs_sheet_selection?: boolean
     ingestion?: Ingestion

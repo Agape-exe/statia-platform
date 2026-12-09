@@ -187,6 +187,13 @@ it('permite reintentar un error y distingue la revisión caducada', async () => 
   expect(screen.getByLabelText(/Elige un archivo/)).toBeEnabled()
 })
 
+it('dice que un SAV se entrega corregido en XLSX con sus etiquetas', async () => {
+  show({ ...ready, file_name: 'encuesta.sav', converted_from: 'sav' })
+  expect(
+    await screen.findByText(/no puede escribir en SAV.*se entrega en XLSX/),
+  ).toHaveTextContent('hoja «Etiquetas»')
+})
+
 it('explica que falta Terra sin simular una revisión', async () => {
   show(null, 'Terra está deshabilitada en el servidor.')
   expect(await screen.findByText(/deshabilitada/)).toBeInTheDocument()

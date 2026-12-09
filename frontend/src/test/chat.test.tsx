@@ -180,6 +180,26 @@ it('identifica la asociación de un CSV sin etiquetarla como evento de un plan o
   expect(screen.queryByText(/Hoja: tabla/)).not.toBeInTheDocument()
 })
 
+it('no deja el aviso de asociación cuando el archivo ya no existe', async () => {
+  detail.conversation.current_stage = 'goal'
+  detail.files = []
+  detail.messages.push({
+    id: 'attachment',
+    role: 'system',
+    position: 2,
+    content: 'Archivo asociado a la conversación.',
+    message_type: 'event',
+    metadata: { file_ids: ['rechazado'] },
+  })
+  chat()
+  expect(
+    await screen.findByText('Hola, puedo ayudarte a entender tus datos.'),
+  ).toBeVisible()
+  expect(
+    screen.queryByText('Archivo asociado a la conversación.'),
+  ).not.toBeInTheDocument()
+})
+
 describe('chat persistente y acciones', () => {
   it('sitúa la propuesta junto al mensaje persistido y conserva propuestas antiguas sin inventar su posición', async () => {
     detail.conversation.current_stage = 'proposal'
@@ -516,6 +536,45 @@ describe('chat persistente y acciones', () => {
     expect(
       vi.mocked(chatService.upload).mock.calls.map((call) => call[3]),
     ).toEqual(['dataset', 'instrument', 'instrument'])
+  })
+
+  it('un Excel es instrumento o dataset según dónde se adjunta', async () => {
+    const roles = () =>
+      vi.mocked(chatService.upload).mock.calls.map((call) => call[3])
+    const form = new File(['x'], 'Encuesta.XLS')
+    detail.conversation.current_stage = 'upload_instrument'
+    const { unmount } = chat()
+    const user = userEvent.setup()
+    const clip = await screen.findByLabelText('Archivos para adjuntar')
+    const accepted = clip.getAttribute('accept')?.split(',')
+    expect(accepted).toEqual(expect.arrayContaining(['.xls', '.xlsx']))
+    await user.upload(clip, form)
+    await waitFor(() => expect(roles()).toEqual(['instrument']))
+    await waitFor(() =>
+      expect(
+        screen.getByRole('button', { name: 'Adjuntar archivos' }),
+      ).toBeEnabled(),
+    )
+    await user.upload(
+      screen.getByLabelText('Archivos para adjuntar'),
+      new File(['x'], 'cuestionario.xlsx'),
+    )
+    await waitFor(() => expect(roles()).toEqual(['instrument', 'instrument']))
+    unmount()
+    detail.conversation.current_stage = 'ready'
+    chat()
+    // Fuera del paso de instrumentos, el clip es la única vía: un Excel es dataset.
+    await screen.findByRole('button', { name: 'Adjuntar archivos' })
+    expect(
+      screen.queryByRole('button', { name: /Excel como instrumento/ }),
+    ).not.toBeInTheDocument()
+    await user.upload(screen.getByLabelText('Archivos para adjuntar'), [
+      form,
+      new File(['x'], 'datos.sav'),
+    ])
+    await waitFor(() =>
+      expect(roles().slice(2)).toEqual(['dataset', 'dataset']),
+    )
   })
 
   it('recupera un turno fallido al abrir el historial e informa sesión vencida', async () => {

@@ -1,3 +1,4 @@
+import { isWorkbook } from '../lib/formats'
 import type { ProjectFile } from '../types/chat'
 import { instrumentReading } from '../lib/instrument'
 import { dataSheets, workbookSummary } from '../lib/workbook'
@@ -69,12 +70,11 @@ export function DatasetCard({
             ? `Instrumento ${file.file_type.toUpperCase()}`
             : ingestion && !isReady(file)
               ? ingestionLabel(ingestion)
-              : file.file_type === 'xlsx' && dataSheets(file).length > 1
+              : isWorkbook(file) && dataSheets(file).length > 1
                 ? workbookSummary(file)
                 : profile
                   ? `${profile.row_count} filas · ${profile.column_count} columnas`
-                  : file.metadata.needs_sheet_selection &&
-                      file.file_type === 'xlsx'
+                  : file.metadata.needs_sheet_selection && isWorkbook(file)
                     ? 'Sin hojas de datos legibles'
                     : 'Perfil no disponible'}
         </span>
@@ -99,13 +99,13 @@ export function DatasetCard({
         )}
         <p className="muted">
           {size(file)}
-          {file.file_type === 'xlsx' && file.metadata.sheets.length
+          {isWorkbook(file) && file.metadata.sheets.length
             ? ` · ${workbookSummary(file)}`
             : file.metadata.pages
               ? ` · ${file.metadata.pages} ${file.metadata.pages === 1 ? 'página' : 'páginas'}`
               : ` · ${file.file_type.toUpperCase()}`}
         </p>
-        {file.file_type === 'xlsx' && file.metadata.sheet_profiles && (
+        {isWorkbook(file) && file.metadata.sheet_profiles && (
           <div
             className="table-scroll"
             tabIndex={0}

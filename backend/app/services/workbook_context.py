@@ -14,6 +14,7 @@ import re
 
 from fastapi import HTTPException
 
+from app.services.formats import WORKBOOKS
 from app.services.planning_errors import PlanningError
 from app.services.sheet_layout import layout_notes
 from app.services.sheet_roles import data_sheets, plain, roles_for
@@ -618,7 +619,7 @@ HEADER_COMMAND = re.compile(
 
 
 def xlsx_books(files):
-    return [f for f in files if f.get("file_role") == "dataset" and f.get("file_type") == "xlsx"]
+    return [f for f in files if f.get("file_role") == "dataset" and f.get("file_type") in WORKBOOKS]
 
 
 def named_sheets(normalized, files):

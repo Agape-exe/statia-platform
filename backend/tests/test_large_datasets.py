@@ -183,7 +183,6 @@ PROFILE_CASES = [
     ("penguins.csv", (FIXTURES / "penguins.csv").read_bytes(), None),
     ("regresion_sesion6.csv", (FIXTURES / "regresion_sesion6.csv").read_bytes(), None),
     ("bordes.csv", edge_csv(), None),
-    ("punto_y_coma.csv", semicolon_csv(), None),
     ("libro.xlsx", edge_workbook(), None),
     ("libro.xlsx", edge_workbook(), "Datos"),
     ("libro.xlsx", edge_workbook(), "Ancha"),
@@ -191,17 +190,23 @@ PROFILE_CASES = [
     ("literales.json", literal_json(), None),
     ("vacio.csv", b"", None),
     ("solo_encabezado.csv", b"a,b\n", None),
-    ("irregular.csv", b"a,b\n1,2\n3\n", None),
-    ("repetidos.csv", b"a,a\n1,2\n", None),
-    ("latin1.csv", "nota,ciudad\n1,Bogot\xe1\n".encode("latin-1"), None),
-    ("roto.xlsx", b"PK\x03\x04no es un libro", None),
-    ("anidado.json", b'[{"a":{"b":1}}]', None),
-    ("objeto.json", b'{"a":1}', None),
     ("no_finito.json", b'[{"a":NaN}]', None),
     ("raro.xlsx", unusual_workbook(), None),
     ("raro.xlsx", unusual_workbook(), "Informe"),
     *((f"{name}.xlsx", data, None) for name, data in WORKBOOKS.items()),
 ]
+# La lectura tolerante cambia a propósito estos casos: antes se rechazaban o la coma decimal quedaba como texto.
+TOLERANT_CASES = {
+    "punto_y_coma.csv": (semicolon_csv(), None),
+    "irregular.csv": (b"a,b\n1,2\n3\n", "Hay filas con un número de celdas diferente al encabezado."),
+    "repetidos.csv": (b"a,a\n1,2\n", "Las columnas deben tener nombres únicos, no vacíos y de hasta 240 caracteres."),
+    "latin1.csv": (
+        "nota,ciudad\n1,Bogot\xe1\n".encode("latin-1"),
+        "No se pudo leer la codificación. Guarda el archivo como UTF-8 o UTF-8 con BOM.",
+    ),
+    "anidado.json": (b'[{"a":{"b":1}}]', "El JSON debe contener valores escalares, sin objetos ni arrays anidados."),
+    "objeto.json": (b'{"a":1}', "El JSON debe ser un array no vacío de objetos tabulares."),
+}
 HEADER_CASES = [
     ("messy.xlsx", WORKBOOKS["messy"], {"Ventas": 1}),
     ("messy.xlsx", WORKBOOKS["messy"], {"Ventas": 2}),
@@ -233,6 +238,34 @@ def test_profiles_and_errors_match_previous_backend(previous_backend):
     for (name, _, variant), old, current in zip(PROFILE_CASES + HEADER_CASES, before, after):
         assert current == old, f"{name} / {variant}"
     assert sum("value" in item for item in after) >= 9
+
+
+def test_tolerant_reading_changes_only_what_was_rejected(previous_backend):
+    """Lo que antes se rechazaba ahora se lee y se declara; lo demás del perfil no cambia."""
+    requests = [
+        {
+            "op": "profile",
+            "name": name,
+            "data": base64.b64encode(data).decode("ascii"),
+            "sheet": None,
+            "limits": {"max_columns": 120, "max_rows": 20000},
+        }
+        for name, (data, _) in TOLERANT_CASES.items()
+    ]
+    before = run_backend(previous_backend, requests)
+    after = run_backend(Path(__file__).resolve().parents[1], requests)
+    for (name, (_, error)), old, current in zip(TOLERANT_CASES.items(), before, after):
+        value = current["value"]
+        assert value["layout"] and len(value["warnings"]) > len((old.get("value") or {}).get("warnings", [1])), name
+        if error:
+            assert old["error"][1] == error, name
+            continue
+        # Coma decimal: «nota» pasa a ser numérica; las demás columnas quedan exactamente igual.
+        columns = {c["name"]: c for c in value["profile"]["columns"]}
+        previous = {c["name"]: c for c in old["value"]["profile"]["columns"]}
+        assert columns["nota"]["physical_type"] == "numeric" and previous["nota"]["physical_type"] == "text"
+        assert {k: v for k, v in columns.items() if k != "nota"} == {k: v for k, v in previous.items() if k != "nota"}
+        assert value["layout"]["decimal_comma"] == ["nota"] and value["layout"]["delimiter"] == ";"
 
 
 def native_job(extension):

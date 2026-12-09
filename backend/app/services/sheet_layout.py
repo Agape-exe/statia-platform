@@ -40,9 +40,14 @@ def present(value):
     return value is not None and not (isinstance(value, str) and not value.strip())
 
 
-def textual(value):
-    # Una fórmula sin calcular no cuenta como texto de encabezado.
-    return isinstance(value, str) and bool(value.strip()) and not value.startswith("=")
+NUMERIC_TEXT = re.compile(r"\s*[+-]?(?:\d+(?:[.,]\d*)?|[.,]\d+)(?:[eE][+-]?\d+)?\s*")
+
+
+def textual(value, text=False):
+    # Una fórmula sin calcular no cuenta como texto de encabezado; en un CSV, tampoco un número.
+    if not isinstance(value, str) or not value.strip() or value.startswith("="):
+        return False
+    return not (text and NUMERIC_TEXT.fullmatch(value))
 
 
 def legacy_header(row, max_columns):
@@ -53,17 +58,21 @@ def legacy_header(row, max_columns):
     return all(names) and all(len(n) <= 240 for n in names) and len(set(names)) == len(names)
 
 
-def choose_header(head, max_columns):
-    """Fila de encabezado (índice 0) en las primeras filas, o None si la hoja está vacía."""
-    if head and legacy_header(head[0], max_columns):
+def choose_header(head, max_columns, text=False, regular=True):
+    """Fila de encabezado (índice 0) en las primeras filas, o None si la hoja está vacía.
+
+    `text`: todas las celdas son texto (CSV), así que los números escritos no cuentan como títulos.
+    """
+    # En un CSV irregular, una primera línea con una sola celda (un título) no es el encabezado.
+    if head and legacy_header(head[0], max_columns) and (regular or not text):
         return 0
     filled = [sum(present(v) for v in row) for row in head]
     for index, row in enumerate(head):
         count = filled[index]
         if count < 2:
             continue
-        texts = sum(textual(v) for v in row)
-        distinct = len({str(v).strip() for v in row if textual(v)})
+        texts = sum(textual(v, text) for v in row)
+        distinct = len({str(v).strip() for v in row if textual(v, text)})
         if texts / count < 0.6 or distinct < 2:
             continue
         following = next((filled[j] for j in range(index + 1, min(len(head), index + 4)) if filled[j]), 0)
@@ -81,8 +90,12 @@ def header_name(value):
 
 
 def normalize_headers(raw, first_column):
-    """Nombres deterministas para vacíos, repetidos o demasiado largos, con su registro."""
+    """Nombres deterministas para vacíos, repetidos o demasiado largos, con su registro.
+
+    Un nombre automático nunca coincide con el título real de otra columna.
+    """
     names, renamed, used = [], [], set()
+    taken = {header_name(value) for value in raw}
     for offset, value in enumerate(raw):
         column = first_column + offset
         original = header_name(value)
@@ -92,7 +105,7 @@ def normalize_headers(raw, first_column):
         elif len(original) > 240:
             name, reason = original[:236].rstrip() + " (…)", "too_long"
         base, copy = name, 2
-        while name in used:
+        while name in used or (reason and name in taken):
             name, reason = f"{base} ({copy})", reason or "duplicate"
             copy += 1
         used.add(name)
@@ -131,9 +144,14 @@ class Region:
     def annotated(self, records, max_rows, cells):
         """Entrega cada par de filas y, al terminar, señala totales, notas al pie y columnas vacías."""
         start = self.layout["header_row"] + 1
-        totals, notes, used = [], [], set()
-        for i, (record, raw) in enumerate(records):
-            if i >= max_rows:
+        totals, notes, used, count = [], [], set(), 0
+        for i, pair in enumerate(records):
+            # None: fila vacía omitida (solo en CSV); cuenta para numerar las filas de la hoja.
+            if pair is None:
+                continue
+            record, raw = pair
+            count += 1
+            if count > max_rows:
                 rows_error(max_rows)
             if cells is not None:
                 cells(record)
@@ -169,24 +187,33 @@ class Region:
 class Spool:
     """Registros en un temporal de disco mientras se averigua el ancho real de la tabla."""
 
-    def __init__(self, records, workdir):
-        self.file = tempfile.TemporaryFile(dir=workdir)
-        self.first, self.last, self.total, self.filled = None, 0, 0, 0
+    def __init__(self, records, workdir, skip_empty=False):
+        self.file, self.skip_empty = tempfile.TemporaryFile(dir=workdir), skip_empty
+        self.first, self.last, self.total, self.filled, self.width, self.empty = None, 0, 0, 0, 0, 0
         batch = []
         for record, raw in records:
             self.total += 1
+            self.width = max(self.width, len(record))
             positions = [i for i, value in enumerate(record) if present(value)]
             if positions:
                 self.first = positions[0] if self.first is None else min(self.first, positions[0])
                 self.last = max(self.last, positions[-1])
             # Una fila final con fórmulas sin valor guardado no está vacía: la ejecución la revisa.
-            if positions or (raw is not record and any(present(v) for v in raw)):
+            filled = bool(positions) or (raw is not record and any(present(v) for v in raw))
+            if filled:
                 self.filled = self.total
-            batch.append((record, None if raw is record else raw))
+            else:
+                self.empty += 1
+            batch.append((record, None if raw is record else raw, filled))
             if len(batch) == 1000:
                 pickle.dump(batch, self.file, pickle.HIGHEST_PROTOCOL)
                 batch = []
         pickle.dump(batch, self.file, pickle.HIGHEST_PROTOCOL)
+
+    @property
+    def inner_empty(self):
+        """Filas completamente vacías entre registros: en un CSV se omiten con aviso; en Excel se conservan."""
+        return self.empty - (self.total - self.filled)
 
     def read(self, cut):
         """Registros sin las filas vacías del final, recortados a las columnas de la tabla."""
@@ -194,20 +221,29 @@ class Spool:
         pending = self.filled
         with self.file:
             while pending:
-                for record, raw in pickle.load(self.file)[:pending]:
+                for record, raw, filled in pickle.load(self.file)[:pending]:
                     pending -= 1
+                    if not filled and self.skip_empty:
+                        yield None
+                        continue
                     record = cut(record)
                     yield record, record if raw is None else cut(raw)
 
 
-def read_table(tab, max_rows, max_columns, *, raw_tab=None, header_row=None, cells=None, workdir=None):
-    """Región tabular de una hoja. `header_row` es la corrección explícita del usuario."""
+def read_table(
+    tab, max_rows, max_columns, *, raw_tab=None, header_row=None, cells=None, workdir=None, text=False, regular=True
+):
+    """Región tabular de una hoja. `header_row` es la corrección explícita del usuario.
+
+    `text`: hoja de texto (CSV). `regular=False`: hay filas de distinto ancho, así que nunca se usa la lectura
+    histórica, que exige el mismo número de celdas en todas.
+    """
     if header_row is not None and not 1 <= header_row <= MAX_HEADER_ROW:
         invalid(f"La fila de encabezado debe estar entre 1 y {MAX_HEADER_ROW}.")
     rows = sheet_rows(tab, raw_tab, max_rows, header_row)
     top = list(itertools.islice(rows, max(HEAD_SCAN_ROWS, header_row or 0)))
     if header_row is None:
-        index = choose_header([row for row, _ in top], max_columns)
+        index = choose_header([row for row, _ in top], max_columns, text, regular)
     else:
         index = header_row - 1 if header_row <= len(top) and any_present(top[header_row - 1 : header_row]) else None
     if index is None:
@@ -218,7 +254,7 @@ def read_table(tab, max_rows, max_columns, *, raw_tab=None, header_row=None, cel
         invalid(f"La fila {header_row} está vacía o fuera de la hoja; elige la fila que contiene los encabezados.")
     head, raw_head = top[index]
     records = itertools.chain(top[index + 1 :], rows)
-    legacy = index == 0 and legacy_header(head, max_columns)
+    legacy = index == 0 and legacy_header(head, max_columns) and regular
     layout = {
         "version": LAYOUT_VERSION,
         "header_row": index + 1,
@@ -234,7 +270,7 @@ def read_table(tab, max_rows, max_columns, *, raw_tab=None, header_row=None, cel
         headers = [str(h).strip() for h in head]
         raw_headers = [str(h).strip() for h in raw_head]
         return Region(headers, raw_headers, records, layout, max_rows=max_rows, cells=cells)
-    spool = Spool(records, workdir)
+    spool = Spool(records, workdir, skip_empty=text)
     used = [i for i, value in enumerate(head) if present(value)]
     first = min(used[0], used[0] if spool.first is None else spool.first) + 1
     last = max(used[-1], spool.last) + 1
@@ -254,6 +290,10 @@ def read_table(tab, max_rows, max_columns, *, raw_tab=None, header_row=None, cel
         trailing_empty_rows=spool.total - spool.filled,
         headers=headers,
     )
+    if text and spool.inner_empty:
+        layout["empty_rows"] = spool.inner_empty
+    if text:
+        layout["edge_columns"] = max(len(head), spool.width) - width
     raw_headers = normalize_headers(cut(raw_head), first)[0]
     return Region(headers, raw_headers, spool.read(cut), layout, max_rows=max_rows, cells=cells)
 
@@ -318,12 +358,14 @@ def merged_summary(ranges, layout):
 
 def layout_notes(layout):
     """Avisos legibles en español, sin valores de celdas."""
+    from app.services.text_tables import text_notes
+
     if not layout:
         return []
-    notes = []
+    notes = text_notes(layout)
     if layout.get("override"):
         notes.append(f"La tabla empieza en la fila {layout['header_row']}, según tu indicación.")
-    elif not layout.get("legacy") and layout["header_row"] > 1:
+    elif not layout.get("legacy") and layout.get("header_row", 1) > 1:
         skipped = layout.get("skipped_rows_above", 0)
         notes.append(
             f"La tabla empieza en la fila {layout['header_row']}"
@@ -366,6 +408,13 @@ def layout_notes(layout):
         notes.append(
             f"Hay {merged['count']} rango(s) de celdas combinadas ({where}; por ejemplo {merged['examples'][0]}). "
             "No se rellenaron valores: solo la primera celda de cada rango conserva el dato."
+        )
+    if layout.get("empty_rows"):
+        count = layout["empty_rows"]
+        notes.append(
+            "Se omitió 1 fila vacía dentro de la tabla."
+            if count == 1
+            else f"Se omitieron {count} filas vacías dentro de la tabla."
         )
     if layout.get("trailing_empty_rows"):
         notes.append(f"Se ignoraron {layout['trailing_empty_rows']} filas vacías al final de la tabla.")

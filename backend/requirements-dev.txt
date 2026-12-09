@@ -4,3 +4,5 @@ httpx>=0.28,<1
 ruff==0.17.5
 # Solo para probar correction_functions.py y chat_functions.py, que en producción corren en el contenedor de OpenAI.
 pandas==2.2.3
+# Solo para crear libros XLS en las pruebas.
+xlwt==1.3.0

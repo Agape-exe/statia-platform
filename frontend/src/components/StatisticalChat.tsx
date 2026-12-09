@@ -10,6 +10,7 @@ import {
 } from 'lucide-react'
 import { chatService } from '../services/chat'
 import { ApiError } from '../lib/api'
+import { isWorkbook, roleFor } from '../lib/formats'
 import { workbookSummary } from '../lib/workbook'
 import {
   distinctQuestions,
@@ -294,7 +295,7 @@ export function StatisticalChat({
     })
   }
 
-  const upload = (files: File[]) =>
+  const upload = (files: File[], askingInstrument: boolean) =>
     perform(async () => {
       const failures: string[] = []
       for (const file of files) {
@@ -304,7 +305,7 @@ export function StatisticalChat({
             project.id,
             selectedRef.current,
             file,
-            /\.(pdf|docx|doc)$/i.test(file.name) ? 'instrument' : 'dataset',
+            roleFor(file.name, askingInstrument),
             (fraction) =>
               setBusyLabel(
                 fraction < 1
@@ -320,7 +321,9 @@ export function StatisticalChat({
       }
       const current = await refresh()
       if (failures.length) throw new Error(failures.join('\n'))
-      if (files.some((file) => !/\.(pdf|docx|doc)$/i.test(file.name)))
+      if (
+        files.some((file) => roleFor(file.name, askingInstrument) === 'dataset')
+      )
         await explore(current)
     })
 
@@ -362,6 +365,10 @@ export function StatisticalChat({
     (message.metadata.file_ids ?? []).flatMap(
       (id) => detail?.files.find((file) => file.id === id) ?? [],
     )
+  // «Archivo asociado a la conversación.» de un archivo que ya no existe: no queda nada que mostrar.
+  const orphan = (message: Message) =>
+    message.role === 'system' && !!message.metadata.file_ids?.length
+
   // Los planes, preparaciones y resultados del motor anterior se consultan, no se ejecutan.
   function renderRunEvent(message: Message) {
     const runId = message.metadata.analysis_run_id
@@ -540,7 +547,8 @@ export function StatisticalChat({
                       </div>
                     ) : (message.role === 'user' &&
                         message.content === FILES_READY) ||
-                      attached(message).length ? null : (
+                      attached(message).length ||
+                      orphan(message) ? null : (
                       <article
                         className={`chat-message ${message.role} ${proposalWarnings(message.message_type, message.metadata.warnings).length ? 'has-warning' : ''}`}
                         aria-label={
@@ -725,10 +733,7 @@ export function StatisticalChat({
                   </div>
                 )}
                 {detail.files
-                  .filter(
-                    (file) =>
-                      file.file_type === 'xlsx' && file.metadata.profile,
-                  )
+                  .filter((file) => isWorkbook(file) && file.metadata.profile)
                   .map((file) => (
                     <p className="muted" key={`xlsx-profile-${file.id}`}>
                       {file.original_name} · {workbookSummary(file)}
@@ -836,7 +841,10 @@ export function StatisticalChat({
                 void send()
               }}
               onFiles={(files) => {
-                void upload(files)
+                void upload(
+                  files,
+                  conversation.current_stage === 'upload_instrument',
+                )
               }}
               onRetry={() => {
                 if (pending)

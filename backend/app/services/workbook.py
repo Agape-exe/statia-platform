@@ -6,6 +6,8 @@ from contextlib import suppress
 
 from fastapi import HTTPException
 
+from app.services.xls import NOT_A_BOOK
+
 # Aviso de la vista Datos; no se envía al proveedor (ver profiling.TYPE_DISCLAIMER).
 WORKBOOK_DISCLAIMER = (
     "Los tipos son tentativos. Las hojas se examinan por separado; solo se combinan con un plan aceptado "
@@ -32,6 +34,8 @@ def load_workbook(*args, **kwargs):
 
 
 def validate_archive(path, settings):
+    if not zipfile.is_zipfile(path):
+        raise HTTPException(422, NOT_A_BOOK)
     with zipfile.ZipFile(path) as archive:
         entries = archive.infolist()
         if len(entries) > 500 or sum(x.file_size for x in entries) > settings.max_xlsx_expanded_bytes:
@@ -104,10 +108,13 @@ def workbook_tables(path, settings, workdir, sheets=None, progress=None, header_
         read_table,
     )
     from app.services.sheet_roles import first_column_terms
+    from app.services.xls import XlsBook, is_xls
+    from app.services.xls import merged_ranges as xls_merged
 
-    formulas = validate_archive(path, settings)
+    old = is_xls(path)
+    formulas = not old and validate_archive(path, settings)
     header_rows = header_rows or {}
-    book = load_workbook(path, read_only=True, data_only=True, keep_links=False)
+    book = XlsBook(path) if old else load_workbook(path, read_only=True, data_only=True, keep_links=False)
     raw_book = load_workbook(path, read_only=True, data_only=False, keep_links=False) if formulas else None
     try:
         names = book.sheetnames
@@ -115,7 +122,7 @@ def workbook_tables(path, settings, workdir, sheets=None, progress=None, header_
             raise HTTPException(422, "El libro supera las 30 hojas permitidas.")
         if sheets is not None and not set(sheets) <= set(names):
             raise HTTPException(422, "La hoja seleccionada no existe en el libro.")
-        merged = merged_ranges(path)
+        merged = xls_merged(path) if old else merged_ranges(path)
         entries = []
         # Presupuesto agregado configurable (MAX_WORKBOOK_CELLS) para la inspección global.
         remaining = min(settings.max_workbook_cells, settings.max_rows * settings.max_columns)
@@ -201,9 +208,10 @@ def workbook_tables(path, settings, workdir, sheets=None, progress=None, header_
             raw_book.close()
 
 
-def workbook_metadata(names, entries, sheet=None, header_rows=None):
+def workbook_metadata(names, entries, sheet=None, header_rows=None, file_type="xlsx"):
     """Roles de cada hoja, hoja interna de compatibilidad y contrato de `sheet_profiles`."""
     from app.services.sheet_roles import classify
+    from app.services.xlsform import is_xlsform
 
     terms = {e["sheet"]: e.pop("terms", None) for e in entries}
     textual = {e["sheet"]: e.pop("textual", False) for e in entries}
@@ -216,7 +224,7 @@ def workbook_metadata(names, entries, sheet=None, header_rows=None):
             entry["warnings"] = []
     selected = sheet if sheet is not None else principal_sheet(profiles) or (names[0] if len(names) == 1 else None)
     metadata = {
-        "file_type": "xlsx",
+        "file_type": file_type,
         "sheets": names,
         "selected_sheet": selected,
         "needs_sheet_selection": selected is None,
@@ -224,6 +232,9 @@ def workbook_metadata(names, entries, sheet=None, header_rows=None):
         "sheet_profiles": profiles,
         "warnings": [WORKBOOK_DISCLAIMER],
     }
+    columns = {e["sheet"]: [c["name"] for c in (e.get("profile") or {}).get("columns", [])] for e in profiles}
+    if is_xlsform(columns):
+        metadata["looks_like_instrument"] = True
     if header_rows:
         metadata["header_overrides"] = {k: v for k, v in header_rows.items() if k in names}
     if selected is not None:

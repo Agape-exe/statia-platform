@@ -20,27 +20,31 @@ from uuid import uuid4
 from fastapi import HTTPException
 
 from app.services.columnar import MIME, SCHEMA_VERSION, new_workdir, remove_tree
+from app.services.formats import STATISTICAL, WORKBOOKS
 from app.services.workbook import header_row_for
 
 CACHE = Path(tempfile.gettempdir()) / "statia-derivados"
 
 
 def derive_original(file_type, path, settings, workdir, sheet, header_row=None, *, preview=False):
-    """Deriva una tabla (CSV/JSON) o una hoja concreta del XLSX desde un original en disco."""
+    """Deriva una tabla o una hoja concreta de un libro desde un original en disco."""
     from app.services.derivation import csv_table, json_table
+    from app.services.statfiles import stat_table
     from app.services.workbook import workbook_tables
 
     try:
-        if file_type == "csv":
+        if file_type in ("csv", "tsv"):
             try:
-                return csv_table(path, settings, workdir).describe()
+                return csv_table(path, settings, workdir, "\t" if file_type == "tsv" else None).describe()
             except UnicodeDecodeError:
                 raise HTTPException(
                     422, "No se pudo leer la codificación. Guarda el archivo como UTF-8 o UTF-8 con BOM."
                 ) from None
         if file_type == "json":
             return json_table(path, settings, workdir).describe()
-        if file_type == "xlsx":
+        if file_type in STATISTICAL:
+            return stat_table(path, file_type, settings, workdir).describe()
+        if file_type in WORKBOOKS:
             entry = workbook_tables(path, settings, workdir, [sheet], header_rows={sheet: header_row})[1][0]
             if entry["table"] is None:
                 prefix = "No se puede leer esta hoja: " if preview else "No se puede perfilar esta hoja: "
@@ -57,7 +61,7 @@ def derive_original(file_type, path, settings, workdir, sheet, header_row=None, 
             if preview
             else "No se pudo interpretar el archivo. Comprueba su formato, estructura y límites.",
         ) from None
-    raise HTTPException(422, "Ver datos está disponible para datasets CSV, XLSX y JSON tabular.")
+    raise HTTPException(422, "Ver datos solo está disponible para datasets.")
 
 
 def ingestion_status(file):
