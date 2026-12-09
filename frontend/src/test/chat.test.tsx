@@ -545,21 +545,29 @@ describe('chat persistente y acciones', () => {
     detail.conversation.current_stage = 'upload_instrument'
     const { unmount } = chat()
     const user = userEvent.setup()
-    await user.upload(
-      await screen.findByLabelText('Archivos para adjuntar'),
-      form,
-    )
+    const clip = await screen.findByLabelText('Archivos para adjuntar')
+    const accepted = clip.getAttribute('accept')?.split(',')
+    expect(accepted).toEqual(expect.arrayContaining(['.xls', '.xlsx']))
+    await user.upload(clip, form)
     await waitFor(() => expect(roles()).toEqual(['instrument']))
+    await waitFor(() =>
+      expect(
+        screen.getByRole('button', { name: 'Adjuntar archivos' }),
+      ).toBeEnabled(),
+    )
+    await user.upload(
+      screen.getByLabelText('Archivos para adjuntar'),
+      new File(['x'], 'cuestionario.xlsx'),
+    )
+    await waitFor(() => expect(roles()).toEqual(['instrument', 'instrument']))
     unmount()
     detail.conversation.current_stage = 'ready'
     chat()
-    const attach = { name: 'Adjuntar un Excel como instrumento' }
-    expect(await screen.findByRole('button', attach)).toBeEnabled()
-    await user.upload(screen.getByLabelText('Excel del instrumento'), form)
-    await waitFor(() => expect(roles()).toEqual(['instrument', 'instrument']))
-    await waitFor(() =>
-      expect(screen.getByRole('button', attach)).toBeEnabled(),
-    )
+    // Fuera del paso de instrumentos, el clip es la única vía: un Excel es dataset.
+    await screen.findByRole('button', { name: 'Adjuntar archivos' })
+    expect(
+      screen.queryByRole('button', { name: /Excel como instrumento/ }),
+    ).not.toBeInTheDocument()
     await user.upload(screen.getByLabelText('Archivos para adjuntar'), [
       form,
       new File(['x'], 'datos.sav'),

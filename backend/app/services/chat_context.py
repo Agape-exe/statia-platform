@@ -146,7 +146,7 @@ LABELED = (
 )
 FORM_NOTICE = (
     "**Aviso:** «{name}» parece un instrumento (un formulario XLSForm de Kobo u ODK), no un dataset. Si querías usarlo "
-    "como instrumento, pulsa «Adjuntar un Excel como instrumento» y elígelo de nuevo."
+    "como instrumento, adjúntalo con el clip cuando el chat pida el instrumento."
 )
 CUT_NOTICE = "**Aviso:** «{name}» es demasiado largo y no pude leerlo entero: solo tengo en cuenta la primera parte."
 # Lugar de una tabla o un gráfico dentro de la respuesta: {{tabla:análisis.posición}}.

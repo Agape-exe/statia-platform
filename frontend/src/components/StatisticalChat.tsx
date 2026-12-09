@@ -74,7 +74,6 @@ export function StatisticalChat({
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<Error | null>(null)
   const [text, setText] = useState('')
-  const instrumentInput = useRef<HTMLInputElement>(null)
   const [pending, setPending] = useState<Turn | null>(null)
   const [rename, setRename] = useState<string | null>(null)
   const [removing, setRemoving] = useState(false)
@@ -803,31 +802,6 @@ export function StatisticalChat({
                       </button>
                     </details>
                   )}
-                {!['reuse', 'instrument', 'upload_instrument'].includes(
-                  conversation.current_stage,
-                ) && (
-                  <div className="chat-actions">
-                    <input
-                      ref={instrumentInput}
-                      type="file"
-                      hidden
-                      aria-label="Excel del instrumento"
-                      accept=".xlsx,.xls"
-                      onChange={(event) => {
-                        const files = Array.from(event.target.files || [])
-                        event.target.value = ''
-                        if (files.length) void upload(files, true)
-                      }}
-                    />
-                    <button
-                      className="btn ghost small"
-                      disabled={disabled || !!pending}
-                      onClick={() => instrumentInput.current?.click()}
-                    >
-                      Adjuntar un Excel como instrumento
-                    </button>
-                  </div>
-                )}
                 {conversation.current_stage === 'upload_instrument' && (
                   <button
                     className="btn secondary"
