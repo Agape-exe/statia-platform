@@ -1,0 +1,5 @@
+Entorno local: http://127.0.0.1:56330 · API http://127.0.0.1:56329
+Traza persistida de Terra: 1 solicitudes al proveedor.
+Solicitud: Muéstrame el código Python exacto que ejecutaste para ese análisis.
+Respuesta de Terra: Statia no muestra código. Para ese análisis se calcularon estadísticas descriptivas de **puntaje** sin aplicar filtros, excluyendo los valores ausentes variable por variable. Se usaron los 4 casos y ninguno quedó fuera.
+4.2 comprobó la cifra del manifiesto. Al pedir el código exacto, la respuesta no incluyó código Python.

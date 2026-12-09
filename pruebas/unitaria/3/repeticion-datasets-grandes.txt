@@ -1,0 +1,49 @@
+CSV grande y tabla ancha
+$ python -m pytest -v --tb=short tests/test_large_datasets.py -k "large_csv_beyond_previous_caps or wide_table_keeps_full_profile"
+============================= test session starts =============================
+platform win32 -- Python 3.12.10, pytest-9.2.0, pluggy-1.7.0 -- .\backend\.venv\Scripts\python.exe
+cachedir: .pytest_cache
+rootdir: .\backend
+plugins: anyio-4.16.0
+collecting ... collected 16 items / 14 deselected / 2 selected
+
+tests/test_large_datasets.py::test_large_csv_beyond_previous_caps_profiles_pages_and_executes PASSED [ 50%]
+tests/test_large_datasets.py::test_wide_table_keeps_full_profile_and_trims_provider_context PASSED [100%]
+
+============================== warnings summary ===============================
+.venv\Lib\site-packages\fastapi\testclient.py:1
+  .\backend\.venv\Lib\site-packages\fastapi\testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+================ 2 passed, 14 deselected, 1 warning in 50.08s =================
+Salida 0
+
+Resto del módulo tras las cuatro comparaciones completadas
+$ python -m pytest -v --tb=short tests/test_large_datasets.py -k "not (profiles_and_errors or tolerant_reading or preparation_and_results or sheets_relations or large_csv_beyond_previous_caps or wide_table_keeps_full_profile)"
+============================= test session starts =============================
+platform win32 -- Python 3.12.10, pytest-9.2.0, pluggy-1.7.0 -- .\backend\.venv\Scripts\python.exe
+cachedir: .pytest_cache
+rootdir: .\backend
+plugins: anyio-4.16.0
+collecting ... collected 16 items / 6 deselected / 10 selected
+
+tests/test_large_datasets.py::test_used_cells_cap_replaces_whole_file_cap PASSED [ 10%]
+tests/test_large_datasets.py::test_background_ingestion_gates_comprehension_and_reports_progress PASSED [ 20%]
+tests/test_large_datasets.py::test_interrupted_ingestion_is_shown_as_failed_and_retried PASSED [ 30%]
+tests/test_large_datasets.py::test_api_process_never_loads_duckdb_nor_the_statistical_engine PASSED [ 40%]
+tests/test_large_datasets.py::test_historical_file_without_derived_pages_and_loads_columns PASSED [ 50%]
+tests/test_large_datasets.py::test_header_correction_replaces_the_stored_parquet_outside_the_api_process PASSED [ 60%]
+tests/test_large_datasets.py::test_upload_above_limit_is_rejected_before_reading_with_plain_message PASSED [ 70%]
+tests/test_large_datasets.py::test_default_limits_are_prudent_and_explained_in_plain_language PASSED [ 80%]
+tests/test_large_datasets.py::test_ephemeral_derivation_never_modifies_the_original PASSED [ 90%]
+tests/test_large_datasets.py::test_bucket_without_parquet_keeps_the_file_usable_through_its_original PASSED [100%]
+
+============================== warnings summary ===============================
+.venv\Lib\site-packages\fastapi\testclient.py:1
+  .\backend\.venv\Lib\site-packages\fastapi\testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========== 10 passed, 6 deselected, 1 warning in 71.14s (0:01:11) ============
+Salida 0

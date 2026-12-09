@@ -1,0 +1,10 @@
+{
+  "estado": "PASE",
+  "detalle": "Creación de proyectos general y de tesis, disponibilidad de Contexto y edición persistente confirmadas.",
+  "evidencia": [
+    "consola.txt",
+    "proyecto-general.png",
+    "proyecto-tesis.png",
+    "proyectos-guardados.png"
+  ]
+}

@@ -1,0 +1,23 @@
+
+> test
+> node --test tests/*.test.mjs
+
+✔ resultados: migración, RLS, integridad, concesiones, transacción e idempotencia (16047.5646ms)
+✔ Análisis del chat: guardado transaccional, gráficos privados y aislamiento entre usuarios (15235.3127ms)
+✔ chat: migraciones, RLS, integridad, idempotencia, planes y reutilización sin copiar objetos (15769.5343ms)
+✔ Derivados: guarda de orden, MIME Parquet, 50 MB e idempotencia (15377.6183ms)
+✔ Derivados: misma RLS que los originales en la carpeta del archivo (5093.9319ms)
+✔ Formatos: guarda de orden, tipos por rol, MIME del bucket, datos previos e idempotencia (14781.275ms)
+✔ DOCX: migración aditiva, roles, bucket privado, reutilización y aislamiento (15559.5233ms)
+✔ 010 exige 008 y retira «experimental» solo de los eventos nuevos de Terra (15074.865ms)
+✔ proveedores: migración aditiva, RLS, procedencia, bloqueo, reintento y compatibilidad (5102.8402ms)
+✔ Contexto exclusivo de tesis: RLS, contrato, revisión y cascada (4597.4238ms)
+✔ migración, CRUD, RLS entre dos usuarios e inmutabilidad (4128.9567ms)
+ℹ tests 11
+ℹ suites 0
+ℹ pass 11
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 21598.1305

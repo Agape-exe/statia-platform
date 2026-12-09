@@ -1,0 +1,8 @@
+{
+  "estado": "PASE",
+  "detalle": "DOCX y CSV asociados con roles distintos. El CSV quedó perfilado con cuatro filas y apareció en Datos.",
+  "evidencia": [
+    "consola.txt",
+    "instrumento-y-dataset.png"
+  ]
+}

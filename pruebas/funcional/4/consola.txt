@@ -1,0 +1,6 @@
+Entorno local: http://127.0.0.1:56330 · API http://127.0.0.1:56329
+El frontend intentó un turno tras adjuntar; interceptado para aislar la ingesta.
+Adjunto taller-instrumento.docx: rol instrument; ingesta sin estado de ingesta.
+Adjunto taller-puntajes.csv: rol dataset; ingesta listo.
+SHA-256 original y descarga: a9325a810441dee9cf37d81b57f0e7fbc108de5ced127cb5d6dec185403714b6.
+Datos mostró la columna puntaje y el valor 40. La descarga original coincidió byte a byte.

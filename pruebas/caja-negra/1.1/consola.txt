@@ -1,0 +1,2 @@
+Entorno local: http://127.0.0.1:5184 · API http://127.0.0.1:8011
+Tres equivalencias se rechazaron localmente y Supabase rechazó una contraseña incorrecta con HTTP 400.

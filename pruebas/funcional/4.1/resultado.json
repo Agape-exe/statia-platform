@@ -1,0 +1,9 @@
+{
+  "estado": "PASE",
+  "detalle": "La corrección explícita unificó la categoría en una copia descargable y el original conservó su hash.",
+  "evidencia": [
+    "consola.txt",
+    "revision-correccion.png",
+    "archivo-corregido.png"
+  ]
+}

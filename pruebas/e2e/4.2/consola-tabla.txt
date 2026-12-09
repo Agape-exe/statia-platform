@@ -1,0 +1,11 @@
+Entorno local: http://127.0.0.1:56330 · API http://127.0.0.1:56329
+Traza persistida de Terra: 2 solicitudes al proveedor.
+Solicitud: Calcula ahora los descriptivos para la columna puntaje sin filtros. Muestra la media en una tabla verificada y deja el resultado guardado. No incluyas código.
+Respuesta de Terra: La media del puntaje es **25.0**. El resumen descriptivo se calculó sin filtros y quedó guardado; incluye los 4 casos y no excluyó ninguno por ausencia de datos.
+
+{{tabla:1.1}}
+
+El intervalo de confianza del 95 % para la media va de 4.46 a 45.54. Es amplio, por lo que la estimación es poco precisa.
+Resultado persistido: descriptivo, 4 observaciones, 1 tablas y 0 gráficos.
+Miembros del ZIP: resumen.md, tablas/01_Resumen_numérico.csv
+Media esperada 25 con 4 observaciones, manifiesto persistido en Supabase y ZIP con CSV y resumen.

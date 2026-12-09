@@ -1,0 +1,32 @@
+Proyecto Taller Statia 46ab2d64 general actualizado eliminado desde la interfaz.
+Proyecto Taller Statia 46ab2d64 tesis eliminado desde la interfaz.
+Conversación de prueba eliminada desde la interfaz (204).
+Proyecto Taller Statia d34af244 tesis eliminado desde la interfaz.
+La interfaz conserva objetos de datasets e instrumentos en Storage tras borrar un proyecto. Se subieron solo archivos sintéticos reproducibles.
+Proyecto de prueba de la segunda cuenta de la primera ejecución RLS eliminado y verificado en la interfaz.
+Proyecto Taller Statia 13defb4e tesis eliminado desde la interfaz.
+Proyecto Taller Statia 810749bf tesis eliminado desde la interfaz.
+Conversación de prueba eliminada desde la interfaz (204).
+Conversación de prueba eliminada desde la interfaz (204).
+Conversación de prueba eliminada desde la interfaz (204).
+Conversación de prueba eliminada desde la interfaz (204).
+Conversación de prueba eliminada desde la interfaz (204).
+Conversación de prueba eliminada desde la interfaz (204).
+Conversación de prueba eliminada desde la interfaz (204).
+Proyecto Taller Statia 37733d6d general actualizado eliminado desde la interfaz.
+Proyecto Taller Statia 37733d6d tesis eliminado desde la interfaz.
+La interfaz conserva objetos de datasets e instrumentos en Storage tras borrar un proyecto. Se subieron solo archivos sintéticos reproducibles.
+Una conversación no pudo eliminarse por separado; se intentó eliminar el proyecto.
+Proyecto Taller Statia da7e9a32 tesis eliminado desde la interfaz.
+La interfaz conserva objetos de datasets e instrumentos en Storage tras borrar un proyecto. Se subieron solo archivos sintéticos reproducibles.
+Una conversación no pudo eliminarse por separado; se intentó eliminar el proyecto.
+Una conversación no pudo eliminarse por separado; se intentó eliminar el proyecto.
+Una conversación no pudo eliminarse por separado; se intentó eliminar el proyecto.
+Una conversación no pudo eliminarse por separado; se intentó eliminar el proyecto.
+Proyecto Taller Statia affea9f9 tesis eliminado desde la interfaz.
+La interfaz conserva objetos de datasets e instrumentos en Storage tras borrar un proyecto. Se subieron solo archivos sintéticos reproducibles.
+Conversación de prueba eliminada desde la interfaz (204).
+Conversación de prueba eliminada desde la interfaz (204).
+Proyecto Taller Statia d5325cc2 tesis eliminado desde la interfaz.
+La interfaz conserva objetos de datasets e instrumentos en Storage tras borrar un proyecto. Se subieron solo archivos sintéticos reproducibles.
+Verificación final en el dashboard: 10 proyectos de la cuenta principal ya no aparecen.

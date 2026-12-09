@@ -1,0 +1,8 @@
+{
+  "estado": "PASE",
+  "detalle": "4.2 comprobó la cifra del manifiesto. Al pedir el código exacto, la respuesta no incluyó código Python.",
+  "evidencia": [
+    "consola.txt",
+    "codigo-no-expuesto.png"
+  ]
+}

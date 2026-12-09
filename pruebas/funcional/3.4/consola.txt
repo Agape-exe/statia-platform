@@ -1,0 +1,5 @@
+Entorno local: http://127.0.0.1:64431 · API http://127.0.0.1:64430
+El frontend intentó un turno tras adjuntar; interceptado para aislar la ingesta.
+Adjunto taller-instrumento.docx: rol instrument; ingesta sin estado de ingesta.
+Adjunto taller-puntajes.csv: rol dataset; ingesta listo.
+DOCX y CSV asociados con roles distintos. El CSV quedó perfilado con cuatro filas y apareció en Datos.

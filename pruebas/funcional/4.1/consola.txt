@@ -1,0 +1,3 @@
+Entorno local: http://127.0.0.1:5184 · API http://127.0.0.1:8011
+SHA-256 original a7ae778db5540e5ec6b748dfd6264446958824e8ea5b3a5c43e51bd45c0ab749; copia a3b09fbc8c095575b938720a999ee71039ffc9f4778173a70768185a34ff2d1c.
+La corrección explícita unificó la categoría en una copia descargable y el original conservó su hash.

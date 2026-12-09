@@ -1,0 +1,2 @@
+Entorno local: http://127.0.0.1:5184 · API http://127.0.0.1:8011
+Se reutilizó el turno de 4.2: OpenAI ejecutó el cálculo y FastAPI permitió recuperar el manifiesto persistido.

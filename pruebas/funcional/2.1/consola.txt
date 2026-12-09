@@ -1,0 +1,2 @@
+Entorno local: http://127.0.0.1:61980 · API http://127.0.0.1:61979
+Creación de proyectos general y de tesis, disponibilidad de Contexto y edición persistente confirmadas.

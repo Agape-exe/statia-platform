@@ -1,0 +1,7 @@
+{
+  "estado": "PASE",
+  "detalle": "Comprobación de bordes local sin red. ================= 1 passed, 9 deselected, 1 warning in 6.43s ==================",
+  "evidencia": [
+    "consola.txt"
+  ]
+}

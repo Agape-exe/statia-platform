@@ -1,0 +1,4 @@
+Entorno local: http://127.0.0.1:61980 · API http://127.0.0.1:61979
+REST propio/ajeno: 200/200. FastAPI propio: [200, 200, 200]; cuenta ajena: [404, 404, 404].
+REST propio/ajeno: 200/200. FastAPI propio: [200, 200, 200]; cuenta ajena: [404, 404, 404].
+En ambos sentidos, REST mostró una fila a la propietaria y cero a la otra cuenta. Archivos, contexto y resultados: 200/404.

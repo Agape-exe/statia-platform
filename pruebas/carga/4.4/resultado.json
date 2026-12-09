@@ -1,0 +1,7 @@
+{
+  "estado": "PASE",
+  "detalle": "15 HTTP 200 y 15 HTTP 401; mediana 16.8 ms, p95 395.1 ms, RSS muestreado 89.4 MiB.",
+  "evidencia": [
+    "consola.txt"
+  ]
+}

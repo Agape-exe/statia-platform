@@ -1,0 +1,8 @@
+{
+  "estado": "PASE",
+  "detalle": "Terra declaró decimales, NA y columna vacía sin nombre. El original descargado seguía intacto.",
+  "evidencia": [
+    "consola.txt",
+    "ajustes-de-lectura.png"
+  ]
+}

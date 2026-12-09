@@ -1,0 +1,10 @@
+{
+  "estado": "OBSERVADO",
+  "detalle": "Terra respondió automáticamente al adjuntar antes de una solicitud escrita. La descripción automática y la solicitada dejaron cero análisis guardados.",
+  "evidencia": [
+    "consola.txt",
+    "bienvenida-sin-analisis.png",
+    "descripcion-sin-calculo.png",
+    "observacion.png"
+  ]
+}
