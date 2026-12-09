@@ -366,6 +366,10 @@ export function StatisticalChat({
     (message.metadata.file_ids ?? []).flatMap(
       (id) => detail?.files.find((file) => file.id === id) ?? [],
     )
+  // «Archivo asociado a la conversación.» de un archivo que ya no existe: no queda nada que mostrar.
+  const orphan = (message: Message) =>
+    message.role === 'system' && !!message.metadata.file_ids?.length
+
   // Los planes, preparaciones y resultados del motor anterior se consultan, no se ejecutan.
   function renderRunEvent(message: Message) {
     const runId = message.metadata.analysis_run_id
@@ -544,7 +548,8 @@ export function StatisticalChat({
                       </div>
                     ) : (message.role === 'user' &&
                         message.content === FILES_READY) ||
-                      attached(message).length ? null : (
+                      attached(message).length ||
+                      orphan(message) ? null : (
                       <article
                         className={`chat-message ${message.role} ${proposalWarnings(message.message_type, message.metadata.warnings).length ? 'has-warning' : ''}`}
                         aria-label={

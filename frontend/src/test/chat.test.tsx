@@ -180,6 +180,26 @@ it('identifica la asociación de un CSV sin etiquetarla como evento de un plan o
   expect(screen.queryByText(/Hoja: tabla/)).not.toBeInTheDocument()
 })
 
+it('no deja el aviso de asociación cuando el archivo ya no existe', async () => {
+  detail.conversation.current_stage = 'goal'
+  detail.files = []
+  detail.messages.push({
+    id: 'attachment',
+    role: 'system',
+    position: 2,
+    content: 'Archivo asociado a la conversación.',
+    message_type: 'event',
+    metadata: { file_ids: ['rechazado'] },
+  })
+  chat()
+  expect(
+    await screen.findByText('Hola, puedo ayudarte a entender tus datos.'),
+  ).toBeVisible()
+  expect(
+    screen.queryByText('Archivo asociado a la conversación.'),
+  ).not.toBeInTheDocument()
+})
+
 describe('chat persistente y acciones', () => {
   it('sitúa la propuesta junto al mensaje persistido y conserva propuestas antiguas sin inventar su posición', async () => {
     detail.conversation.current_stage = 'proposal'
