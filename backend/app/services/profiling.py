@@ -14,6 +14,7 @@ from app.core.config import Settings
 from app.services.columnar import TYPE_NAMES
 from app.services.correction_functions import is_declared
 from app.services.formats import DATASETS, INSTRUMENTS, STATISTICAL, WORKBOOKS, check_format
+from app.services.text_tables import Unreadable
 
 # Aviso de la vista Datos. No se envía al proveedor: los tipos ya se deducen de los valores y
 # repetirlo en cada respuesta hacía que el asistente presentara su análisis como provisional.
@@ -40,7 +41,7 @@ def clean(value):
         return None
     if isinstance(value, str):
         if len(value) > 2000:
-            invalid('Una celda supera los 2000 caracteres permitidos para la inspección preliminar.')
+            raise Unreadable('Una celda supera los 2000 caracteres permitidos para la inspección preliminar.')
         return value.strip() or None
     if not isinstance(value, (str, int, float, bool)):
         invalid('El JSON debe contener valores escalares, sin objetos ni arrays anidados.')
@@ -482,19 +483,23 @@ def inspect_path(name, path, role, settings, sheet=None, *, workdir=None, progre
             finally:
                 con.close()
             return workbook_metadata(names, entries, sheet, header_rows, extension), tables
+        from app.services.sheet_layout import layout_notes
+
         notes = []
         if extension in ('csv', 'tsv'):
             try:
-                table = csv_table(path, settings, workdir, '\t' if extension == 'tsv' else None).describe()
+                derived = csv_table(path, settings, workdir, '\t' if extension == 'tsv' else None)
             except UnicodeDecodeError:
-                invalid('No se pudo leer la codificación. Guarda el archivo como UTF-8 o UTF-8 con BOM.')
+                raise Unreadable('No se pudo reconocer la codificación del texto.') from None
         elif extension in STATISTICAL:
             from app.services.statfiles import LABELS_SHORTENED, stat_table
 
             derived = stat_table(path, extension, settings, workdir)
-            table, notes = derived.describe(), [LABELS_SHORTENED] if derived.labels_shortened else []
+            notes = [LABELS_SHORTENED] if derived.labels_shortened else []
         else:
-            table = json_table(path, settings, workdir).describe()
+            derived = json_table(path, settings, workdir)
+        table, layout = derived.describe(), derived.layout
+        notes = layout_notes(layout) + notes
         if progress:
             progress(0.5)
         con = connect(settings, workdir)
@@ -508,8 +513,16 @@ def inspect_path(name, path, role, settings, sheet=None, *, workdir=None, progre
         metadata = {'file_type': extension, 'sheets': ['tabla'], 'selected_sheet': 'tabla',
                     'needs_sheet_selection': False, 'profile': profile,
                     'warnings': [TYPE_DISCLAIMER] + notes + [warning for column in profile['columns'] for warning in column['warnings']]}
+        if layout:
+            # Lo interpretado al leer queda junto al perfil: Datos, el chat y Corregir usan los mismos nombres.
+            metadata['layout'] = layout
         return metadata, [table]
     except HTTPException:
         raise
     except Exception:
-        invalid('No se pudo interpretar el archivo. Comprueba su formato, estructura y límites.')
+        # Un libro o un archivo de SPSS/Stata que no se abre está dañado: el entorno del chat usa las mismas
+        # librerías (openpyxl) o no las tiene (xlrd, pyreadstat), así que tampoco podría leer el original.
+        if role == 'instrument' or extension not in ('csv', 'tsv', 'json'):
+            invalid('No se pudo interpretar el archivo. Comprueba su formato, estructura y límites.')
+        # En un texto, un fallo de lectura inesperado no es un riesgo: se guarda y se analiza desde el original.
+        raise Unreadable('Statia no pudo interpretar su estructura como tabla.') from None

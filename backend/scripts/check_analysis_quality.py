@@ -88,6 +88,7 @@ TARGETS = [
     "scripts",
     "app/services/sheet_tables.py",
     "app/services/sheet_layout.py",
+    "app/services/text_tables.py",
     "app/services/sheet_roles.py",
     "app/services/workbook_relations.py",
     "app/services/table_views.py",
