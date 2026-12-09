@@ -176,8 +176,16 @@ class Ingestion:
                 uploaded.append(path)
                 tables.append(table_entry(table, path))
             state = self.metadata["ingestion"]
+            only = output["metadata"].get("original_only")
             warning = " ".join(
-                filter(None, [FORM if output["metadata"].get("looks_like_instrument") else None, skipped])
+                filter(
+                    None,
+                    [
+                        FORM if output["metadata"].get("looks_like_instrument") else None,
+                        skipped,
+                        output["metadata"]["warnings"][0] if only else None,
+                    ],
+                )
             )
             self.metadata = {
                 **output["metadata"],

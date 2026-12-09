@@ -15,6 +15,7 @@ from fastapi import HTTPException
 
 ROOT = Path(__file__).resolve().parents[2]
 FAILED = "No se pudo procesar el archivo dentro de los límites permitidos."
+ORIGINAL_ONLY = "No hay vista previa; Statia lo analiza desde el original."
 SETTING_NAMES = [
     "max_file_bytes",
     "max_rows",
@@ -81,9 +82,24 @@ def read_progress(workdir):
         return None
 
 
+def original_only(name, reason):
+    """Metadatos de un dataset sin vista previa, que el chat analiza directamente desde el original."""
+    from app.services.derivation import file_extension
+
+    return {
+        "file_type": file_extension(name),
+        "sheets": [],
+        "selected_sheet": None,
+        "needs_sheet_selection": False,
+        "original_only": {"reason": reason[:300]},
+        "warnings": [f"{ORIGINAL_ONLY} Motivo: {reason[:300]}"],
+    }
+
+
 def main():
     from app.core.config import Settings
     from app.services.profiling import inspect_path
+    from app.services.text_tables import Unreadable
 
     try:
         job = json.loads(sys.stdin.buffer.read(1024 * 1024))
@@ -100,6 +116,9 @@ def main():
             header_rows=job.get("header_rows"),
         )
         response = {"metadata": metadata, "tables": tables}
+    except Unreadable as exc:
+        # Se guarda igual: el chat analiza el original. Los límites y riesgos nunca llegan aquí como Unreadable.
+        response = {"metadata": original_only(job["name"], str(exc.detail)), "tables": []}
     except HTTPException as exc:
         response = {"error": str(exc.detail), "status": exc.status_code}
     except Exception:

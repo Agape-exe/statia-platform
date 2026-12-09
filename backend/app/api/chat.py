@@ -649,6 +649,8 @@ async def with_workbook(file, request, user):
     from app.services.workbook import WORKBOOK_PROFILE_VERSION
     if file['file_type'] not in WORKBOOKS or (file['metadata'].get('workbook_profile_version') or 0) >= WORKBOOK_PROFILE_VERSION:
         return file
+    if file['metadata'].get('original_only'):
+        return file
     async with request.app.state.profile_lock, reinspected(file, request, user, file['metadata'].get('header_overrides')) as output:
         inspected = output['metadata']
     return {**file, 'metadata': {**file['metadata'], **{k: inspected[k] for k in ('sheets', 'sheet_profiles', 'workbook_profile_version')}}}
@@ -675,6 +677,13 @@ async def get_profile(project_id: UUID, file_id: UUID, user: CurrentUser, reques
     return metadata
 
 
+def without_preview(file):
+    """Un dataset que Statia no pudo interpretar se guarda sin vista previa: el chat usa su original."""
+    if (file['metadata'] or {}).get('original_only'):
+        from app.services.ingestion_worker import ORIGINAL_ONLY
+        raise HTTPException(422, ORIGINAL_ONLY)
+
+
 @router.get('/files/{file_id}/rows', response_model=FileRows, summary='Consultar una página de registros del derivado, sin enviar datos a IA')
 async def get_rows(project_id: UUID, file_id: UUID, request: Request, user: CurrentUser, response: Response,
                    offset: int = Query(default=0, ge=0, le=20_000_000), limit: int = Query(default=50, ge=1, le=100),
@@ -690,6 +699,7 @@ async def get_rows(project_id: UUID, file_id: UUID, request: Request, user: Curr
         raise HTTPException(422, 'Los instrumentos se consultan desde sus metadatos.')
     if status(file, request.app.state.ingestions) not in (None, 'listo'):
         raise HTTPException(409, 'El archivo todavía no está listo para consultar sus registros.')
+    without_preview(file)
     settings = request.app.state.settings
     sheet = requested_sheet(file, sheet)
     if file['file_type'] in WORKBOOKS and sheet not in (file['metadata'].get('sheets') or [sheet]):
@@ -722,6 +732,7 @@ async def get_exploration(project_id: UUID, file_id: UUID, request: Request, use
         raise HTTPException(422, 'La exploración solo está disponible para datasets.')
     if status(file, request.app.state.ingestions) not in (None, 'listo'):
         raise HTTPException(409, 'El archivo todavía no está listo para explorarlo.')
+    without_preview(file)
     response.headers['Cache-Control'] = 'no-store'
     file = await with_workbook(file, request, user)
     sheets = sheet_list(file)

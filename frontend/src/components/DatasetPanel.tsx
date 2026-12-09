@@ -14,7 +14,7 @@ import {
 import { DatasetRows } from './DatasetRows'
 import { ExplorationView } from './ExplorationView'
 import { FileRow } from './FileRow'
-import { Alert, Loading, RetryButton } from './ui'
+import { Alert, Loading, Notice, RetryButton } from './ui'
 
 const message = (error: unknown, fallback: string) =>
   error instanceof Error ? error.message : fallback
@@ -78,6 +78,8 @@ export function DatasetPanel({
   const processing = isProcessing(current)
   const failed = hasFailed(current)
   const ready = !processing && !failed
+  // Statia no pudo interpretarlo como tabla: se guarda igual y el chat lo analiza desde el original.
+  const onlyOriginal = Boolean(file.metadata.original_only)
 
   useEffect(() => {
     if (!processing) return
@@ -106,7 +108,7 @@ export function DatasetPanel({
   }, [processing, projectId, file.id, onReady])
 
   useEffect(() => {
-    if (!ready || !requested) return
+    if (!ready || !requested || onlyOriginal) return
     let active = true
     const load = async () => {
       if (!active) return
@@ -127,7 +129,7 @@ export function DatasetPanel({
     return () => {
       active = false
     }
-  }, [ready, requested, projectId, file.id, sheet, attempt])
+  }, [ready, requested, onlyOriginal, projectId, file.id, sheet, attempt])
 
   function reload(next = sheet) {
     setLoading(true)
@@ -168,18 +170,20 @@ export function DatasetPanel({
           setRequested(true)
         }}
       >
-        <button
-          className="btn secondary small"
-          disabled={!ready}
-          aria-expanded={open && showRows}
-          onClick={() => {
-            setShowRows(!(open && showRows))
-            setOpen(true)
-            setRequested(true)
-          }}
-        >
-          {open && showRows ? 'Ocultar datos' : 'Ver datos'}
-        </button>
+        {!onlyOriginal && (
+          <button
+            className="btn secondary small"
+            disabled={!ready}
+            aria-expanded={open && showRows}
+            onClick={() => {
+              setShowRows(!(open && showRows))
+              setOpen(true)
+              setRequested(true)
+            }}
+          >
+            {open && showRows ? 'Ocultar datos' : 'Ver datos'}
+          </button>
+        )}
         <button
           className="btn ghost small"
           disabled={busy}
@@ -231,7 +235,15 @@ export function DatasetPanel({
                 {ingestion.error || ingestionLabel(ingestion)}
               </Alert>
             )}
-            {ingestion?.warning && <p className="muted">{ingestion.warning}</p>}
+            {ready && onlyOriginal ? (
+              <Notice role="note" tone="info">
+                No hay vista previa; Statia lo analiza desde el original.
+                {file.metadata.original_only?.reason &&
+                  ` Motivo: ${file.metadata.original_only.reason}`}
+              </Notice>
+            ) : (
+              ingestion?.warning && <p className="muted">{ingestion.warning}</p>
+            )}
             {sheets.length > 0 && (
               <label className="exploration-sheet">
                 Hoja visible de {file.original_name}
@@ -263,6 +275,7 @@ export function DatasetPanel({
               />
             )}
             {ready &&
+              !onlyOriginal &&
               (loading ? (
                 <Loading />
               ) : error ? (

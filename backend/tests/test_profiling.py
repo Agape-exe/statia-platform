@@ -65,9 +65,8 @@ def test_json_sparse_tabular_and_sample():
 
 
 @pytest.mark.parametrize('name,data,role', [
-    ('datos.csv', b'a,a\n1,2', 'dataset'), ('datos.csv', b'a,b\n1,2,3', 'dataset'),
-    ('datos.csv', b'a\n\xff', 'dataset'), ('datos.json', b'{"id":1}', 'dataset'),
-    ('datos.json', b'[{"obj":{"a":1}}]', 'dataset'), ('datos.json', b'[{"a":NaN}]', 'dataset'),
+    ('datos.json', b'[{"a":NaN}]', 'dataset'), ('datos.json', b'[{"a":1},]', 'dataset'),
+    ('datos.json', b'[]', 'dataset'), ('datos.csv', b'id,valor\n1,\x00\x01', 'dataset'),
     ('datos.xlsx', b'invalido', 'dataset'), ('instrumento.pdf', b'invalido', 'instrument'),
     ('datos.exe', b'invalido', 'dataset'), ('datos.csv', b'', 'dataset'),
     ('datos.pdf', b'%PDF-', 'dataset'), ('datos.csv', b'a\n1', 'instrument'),
@@ -78,6 +77,40 @@ def test_invalid_files(name, data, role):
     assert caught.value.status_code == 422
 
 
+@pytest.mark.parametrize('name,data,columns,rows,note', [
+    # Antes se rechazaban: ahora se leen sin perder datos y se avisa de lo interpretado.
+    ('datos.csv', b'a,a\n1,2', ['a', 'a (2)'], 1, 'estaba repetido'),
+    ('datos.csv', b',a\n0,1\n1,2', ['columna_1', 'a'], 2, 'no tenía encabezado'),
+    ('datos.csv', b'a,b\n1,2,3\n4,5', ['a', 'b', 'columna_3'], 2, 'más celdas'),
+    ('datos.csv', b'a\n\xff', ['a'], 1, 'Windows-1252'),
+    ('datos.csv', 'a;b\r\n1;2\r\n'.encode('utf-16'), ['a', 'b'], 1, 'UTF-16'),
+    ('datos.csv', b'Encuesta 2024\n\nid|peso\n1|60,5\n2|61', ['id', 'peso'], 2, 'fila 3'),
+    ('datos.json', b'{"id":1}', ['id'], 1, 'un solo objeto'),
+    ('datos.json', b'[{"obj":{"a":1}, "l":[1,2]}]', ['obj.a', 'l'], 1, 'anidados'),
+    ('datos.json', b'{"meta":1,"filas":[{"x":1},{"x":2}]}', ['x'], 2, '«filas»'),
+])
+def test_tolerant_text_files(name, data, columns, rows, note):
+    metadata = inspect_file(name, data, 'dataset', Settings())
+    assert [c['name'] for c in metadata['profile']['columns']] == columns
+    assert metadata['profile']['row_count'] == rows
+    assert any(note in warning for warning in metadata['warnings']), metadata['warnings']
+
+
+def test_decimal_comma_is_numeric_and_declared():
+    metadata = inspect_file('datos.csv', b'id;peso;ingreso\n1;60,5;1,234\n2;61,25;2,500', 'dataset', Settings())
+    columns = {c['name']: c for c in metadata['profile']['columns']}
+    assert columns['peso']['physical_type'] == 'numeric' and columns['peso']['max'] == 61.25
+    # «1,234» puede ser decimal o de miles: se deja como texto y se dice.
+    assert columns['ingreso']['physical_type'] == 'text'
+    assert metadata['layout']['decimal_comma'] == ['peso'] and metadata['layout']['ambiguous_comma'] == ['ingreso']
+
+
+def test_unreadable_structure_is_kept_as_original_only():
+    metadata = inspect_file('datos.csv', b'a\n' + b'x' * 2001, 'dataset', Settings())
+    assert metadata['original_only']['reason'].startswith('Una celda supera')
+    assert 'profile' not in metadata and metadata['warnings'][0].startswith('No hay vista previa')
+
+
 def test_limits_file_rows_columns_cell_expanded():
     with pytest.raises(HTTPException) as caught:
         inspect_file('datos.csv', b'x' * 1025, 'dataset', Settings(max_file_bytes=1024))
@@ -86,8 +119,6 @@ def test_limits_file_rows_columns_cell_expanded():
         inspect_file('datos.csv', b'a\n1\n2', 'dataset', Settings(max_rows=1))
     with pytest.raises(HTTPException):
         inspect_file('datos.csv', b'a,b\n1,2', 'dataset', Settings(max_columns=1))
-    with pytest.raises(HTTPException):
-        inspect_file('datos.csv', b'a\n' + b'x' * 2001, 'dataset', Settings())
     out = io.BytesIO()
     with zipfile.ZipFile(out, 'w', zipfile.ZIP_DEFLATED) as archive:
         archive.writestr('grande.xml', b'x' * 4000)
