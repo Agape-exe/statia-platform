@@ -52,6 +52,7 @@ def generar():
             "from ejecutar import main\n\n"
             f'if __name__ == "__main__":\n    main(["{caso}"])\n',
             encoding="utf-8",
+            newline="\n",
         )
         resultado = leer(caso)
         enlaces = [f"[{nombre}]({nombre})" for nombre in resultado.get("evidencia", [])]

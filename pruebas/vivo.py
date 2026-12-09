@@ -628,7 +628,7 @@ class Taller:
         self.habilitada()
         self.preparar_chat()
         self.turno("Calcula ahora los descriptivos para la columna puntaje sin filtros. En el mismo análisis, "
-                   "muestra la media en una tabla verificada y solicita un histograma PNG de puntaje. "
+                   "muestra la media en una tabla verificada y genera un histograma PNG de puntaje. "
                    "Deja el resultado guardado y no incluyas código.")
         analisis = [a for a in self.resultados() if a["conversation_id"] == self.conversacion]
         assert analisis, "No se guardó ningún resultado asociado a la conversación."

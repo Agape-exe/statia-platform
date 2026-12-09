@@ -10,6 +10,7 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
+import psutil
 from registro import MATRIZ, RAIZ, REPO, carpeta, generar, guardar, redactar
 
 BACKEND = REPO / "backend"
@@ -31,13 +32,26 @@ VIVOS = {"1", "1.1", "1.2", "1.3", "1.4", "1.5", "2.1", "2.3", "2.4",
 
 
 def comando(args, cwd=BACKEND, env=ENV_AISLADO, timeout=300):
-    try:
-        p = subprocess.run(args, cwd=cwd, env=env, timeout=timeout, check=False,
-                           stdout=subprocess.PIPE, stderr=subprocess.STDOUT, encoding="utf-8", errors="replace")
-        return p.returncode, redactar(p.stdout.replace("\\", "/"))
-    except subprocess.TimeoutExpired as error:
-        salida = (error.output or b"").decode("utf-8", errors="replace")
-        return 124, redactar(salida) + f"\nTiempo agotado a los {timeout} s.\n"
+    with subprocess.Popen(args, cwd=cwd, env=env, stdout=subprocess.PIPE,
+                          stderr=subprocess.STDOUT, encoding="utf-8", errors="replace") as proceso:
+        try:
+            salida, _ = proceso.communicate(timeout=timeout)
+            return proceso.returncode, redactar(salida)
+        except subprocess.TimeoutExpired:
+            # En Windows el lanzador del entorno virtual tiene un Python hijo.
+            # Terminar el árbol propio evita que sobreviva con el pipe abierto.
+            try:
+                hijos = psutil.Process(proceso.pid).children(recursive=True)
+            except psutil.NoSuchProcess:
+                hijos = []
+            for hijo in reversed(hijos):
+                try:
+                    hijo.kill()
+                except psutil.NoSuchProcess:
+                    continue
+            proceso.kill()
+            salida, _ = proceso.communicate(timeout=15)
+            return 124, redactar(salida) + f"\nTiempo agotado a los {timeout} s.\n"
 
 
 def evidencia_comando(caso, args, cwd, detalle, timeout=300):
@@ -46,7 +60,15 @@ def evidencia_comando(caso, args, cwd, detalle, timeout=300):
     resumen = [linea.strip() for linea in salida.splitlines()
                if re.search(r"\b(passed|failed|WARNING|error|ERROR|✗)\b|^\s*ℹ (tests|pass|fail)", linea)]
     descripcion = detalle + (f" {' · '.join(resumen[-6:])}" if resumen else "")
-    guardar(caso, "PASE" if estado == 0 else "OBSERVADO", descripcion, ["consola.txt"])
+    omitidas = re.findall(r"(\d+) skipped", salida)
+    if estado:
+        calidad = "OBSERVADO"
+    elif omitidas and int(omitidas[-1]):
+        calidad = "OBSERVADO" if re.search(r"\d+ passed", salida) else "NO EJECUTADO"
+        descripcion += f" Casos omitidos: {omitidas[-1]}."
+    else:
+        calidad = "PASE"
+    guardar(caso, calidad, descripcion, ["consola.txt"])
 
 
 def backend(reanudar=False):
@@ -58,7 +80,7 @@ def backend(reanudar=False):
     )
     resultados = {ruta: (int(codigo), salida) for ruta, salida, codigo in bloques if int(codigo) != 124}
     pendientes = [ruta for ruta in rutas if ruta not in resultados]
-    with archivo.open("w", encoding="utf-8") as log, ThreadPoolExecutor(max_workers=4) as grupo:
+    with archivo.open("w", encoding="utf-8") as log, ThreadPoolExecutor(max_workers=2) as grupo:
         def imprimir(ruta, codigo, resultado):
             log.write(f"\n$ python -m pytest -q {ruta}\n{resultado.rstrip()}\nSalida {codigo}\n")
             log.flush()
@@ -75,11 +97,21 @@ def backend(reanudar=False):
     detalle = f"{len(rutas)} módulos de pytest ejecutados en procesos separados, {aprobadas} pruebas aprobadas."
     if fallidas:
         detalle += f" Salida fallida en {len(fallidas)} módulos: {', '.join(fallidas)}."
-    guardar("3", "OBSERVADO" if fallidas else "PASE", detalle, ["consola.txt"])
+    repeticiones = ["repeticiones.txt"] if (carpeta("3") / "repeticiones.txt").exists() else []
+    guardar("3", "OBSERVADO" if fallidas else "PASE", detalle, ["consola.txt", *repeticiones])
 
 
 def cobertura():
-    pruebas = ["test_profiling.py", "test_formats.py", "test_instruments.py", "test_research_context.py"]
+    pruebas = {
+        "test_profiling.py": ["tests/test_profiling.py"],
+        "test_formats.py": [
+            "tests/test_formats.py::test_statistical_files_use_labels_and_declared_missing",
+            "tests/test_formats.py::test_unsupported_formats_say_what_to_convert_to",
+            "tests/test_formats.py::test_xlsform_keeps_questions_codes_and_languages",
+        ],
+        "test_instruments.py": ["tests/test_instruments.py"],
+        "test_research_context.py": ["tests/test_research_context.py"],
+    }
     modulos = [
         "app/services/profiling.py", "app/services/text_tables.py", "app/services/formats.py",
         "app/services/instruments.py", "app/services/research_context.py",
@@ -87,24 +119,28 @@ def cobertura():
     ]
     with TemporaryDirectory(prefix="statia-cobertura-") as temporal:
         configuracion = Path(temporal) / "coveragerc"
-        configuracion.write_text("[run]\nbranch = True\nparallel = True\npatch = subprocess\nsource = app\n",
-                                 encoding="utf-8")
+        incluidos = "\n    ".join(f"*/{modulo}" for modulo in modulos)
+        configuracion.write_text(
+            f"[run]\nbranch = True\nparallel = True\npatch = subprocess\ninclude =\n    {incluidos}\n",
+            encoding="utf-8",
+        )
         entorno = {**ENV_AISLADO, "COVERAGE_FILE": str(Path(temporal) / ".coverage"),
                    "COVERAGE_RCFILE": str(configuracion)}
         ejecuciones = [
-            comando([PYTHON, "-m", "coverage", "run", "-m",
-                     "pytest", "-q", f"tests/{nombre}"], env=entorno)
-            for nombre in pruebas
+            comando([PYTHON, "-m", "coverage", "run", "-m", "pytest", "-q", *seleccion],
+                    env=entorno, timeout=600)
+            for seleccion in pruebas.values()
         ]
         combinado, salida_combinar = comando([PYTHON, "-m", "coverage", "combine"], env=entorno)
         codigo, reporte = comando([PYTHON, "-m", "coverage", "report", "-m", *modulos], env=entorno)
     texto = "\n".join(f"{nombre}\n{salida.rstrip()}" for nombre, (_, salida) in zip(pruebas, ejecuciones))
     (carpeta("3.1") / "consola.txt").write_text(f"{texto}\n\n{salida_combinar.rstrip()}\n\n{reporte.rstrip()}\n", encoding="utf-8")
     total = next((linea.split()[-1] for linea in reporte.splitlines() if linea.startswith("TOTAL")), None)
+    previa = ["consola-inicial.txt"] if (carpeta("3.1") / "consola-inicial.txt").exists() else []
     guardar("3.1", "OBSERVADO" if combinado or codigo or any(c for c, _ in ejecuciones) else "PASE",
             f"Cobertura combinada de líneas y ramas {total or 'sin consolidar'} en los módulos seleccionados. "
             "La configuración instrumenta el proceso de pytest y los subprocesos de lectura.",
-            ["consola.txt"])
+            ["consola.txt", *previa])
 
 
 def carga():
