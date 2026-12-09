@@ -30,6 +30,7 @@ from app.services.chat_context import (
     files_context,
     history,
     instructions,
+    notices,
     plain_description,
     results_context,
 )
@@ -110,9 +111,12 @@ async def setup_result(store, conversation, turn, action, files, settings):
     if action in expected and stage != expected[action]:
         raise HTTPException(409, "Esa pregunta ya fue respondida. Recarga la conversación.")
     if action == "instrument_yes":
-        stage, text = "upload_instrument", "Adjunta el documento del instrumento, en PDF o DOCX. Después, tu dataset."
+        stage, text = "upload_instrument", "Adjunta tu instrumento en PDF, DOCX o Excel. Después, tu dataset."
     elif action in ("instrument_no", "instruments_done"):
-        stage, text = "upload_dataset", "Adjunta tu dataset en CSV, Excel o JSON. Puedes adjuntar varios archivos."
+        stage, text = (
+            "upload_dataset",
+            "Adjunta tu dataset en CSV, TSV, Excel, JSON, SPSS (SAV) o Stata (DTA). Puedes adjuntar varios archivos.",
+        )
     elif action == "new_files":
         stage = "instrument"
         text = "¿Usaste algún instrumento, como un cuestionario o una encuesta, para recoger tus datos?"
@@ -288,7 +292,9 @@ class Chat:
         reply, found = await self.answer(job, tables, messages, workdir)
         sources = [described, job.turn.content, *(item["content"] for item in past)]
         reply, found = await self.checked(job, tables, messages, reply, found, saved, sources, workdir)
-        return await self.result(job, conversation, tables, reply, found, uploaded)
+        said = "\n".join(row["content"] for row in rows)
+        pending = [notice for notice in notices(files) if notice not in said][:3]
+        return await self.result(job, conversation, tables, reply, found, uploaded, pending)
 
     async def answer(self, job, tables, messages, workdir):
         environment = self.environments.get(job.conversation_id)
@@ -334,9 +340,10 @@ class Chat:
             job.stage = "Preparando tus datos…"
             for table, output in zip(pending, await self.export(job, pending, workdir)):
                 parts = [await self.interpreter.upload(environment.container, Path(p).name, p) for p in output["parts"]]
+                labels = {c["name"]: labels_for(c) for c in table["profile"]["columns"]}
                 environment.tables[table["key"]] = {
                     "filas": output["rows"],
-                    "columnas": output["columns"],
+                    "columnas": [{**column, **labels[column["nombre"]]} for column in output["columns"]],
                     "partes": parts,
                 }
         listed = [
@@ -462,7 +469,7 @@ class Chat:
         described = plain_description(tables) if job.action == "files_ready" and tables else FIXED
         return {"respuesta": described}, found
 
-    async def result(self, job, conversation, tables, reply, found, uploaded):
+    async def result(self, job, conversation, tables, reply, found, uploaded, pending):
         job.stage = "Guardando los resultados…"
         analyses = []
         for item in found:
@@ -480,6 +487,7 @@ class Chat:
                     "code": item["code"],
                 }
             )
+        content = placed(reply["respuesta"][:17000], found, everything=reply.get("todo", False))
         data = {**conversation.get("stage_data", {}), "goal_change": None, "awaiting_reuse_update": False}
         title, renamed = reply.get("titulo"), {}
         if usable_title(title) and not conversation.get("title_manual"):
@@ -487,7 +495,7 @@ class Chat:
                 renamed, data["title_provisional"] = {"title": compact_title(title)}, False
         return {
             "stage": "ready" if tables else conversation["current_stage"],
-            "content": placed(reply["respuesta"][:17000], found, everything=reply.get("todo", False))[:19500],
+            "content": "\n\n".join([content[:18000], *pending]),
             "message_type": "text",
             "stage_data": data,
             **renamed,
@@ -500,6 +508,13 @@ class Chat:
                 "inline_results": True,
             },
         }
+
+
+def labels_for(column):
+    """Etiquetas de SPSS o Stata para el módulo verificado; los perdidos declarados ya llegan vacíos."""
+    declared = column.get("declared_missing") or {}
+    values = {code: name for code, name in (column.get("value_labels") or {}).items() if code not in declared}
+    return {**({"etiqueta": column["label"]} if column.get("label") else {}), **({"valores": values} if values else {})}
 
 
 def placed(text, found, *, everything=False):

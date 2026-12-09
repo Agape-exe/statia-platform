@@ -99,8 +99,44 @@ def iniciar(indice, turno):
 def tablas():
     """Todas las tablas disponibles con sus columnas y tipos."""
     for table in STATE["index"]["tablas"]:
-        columns = ", ".join(f"{c['nombre']} ({c['tipo']})" for c in table["columnas"])
+        columns = ", ".join(column_text(c) for c in table["columnas"])
         print(f"{table['id']} · {source_name(table)} · {table['filas']} filas: {columns}")
+
+
+def column_text(column):
+    title = f" «{column['etiqueta']}»" if column.get("etiqueta") else ""
+    values = " | ".join(f"{code}={name}" for code, name in list(column.get("valores", {}).items())[:12])
+    return f"{column['nombre']}{title} ({column['tipo']}{': ' + values if values else ''})"
+
+
+def etiquetas(tabla, columna):
+    """{código: etiqueta} de una columna de SPSS o Stata, con el mismo tipo que sus datos."""
+    for column in find_table(tabla)["columnas"]:
+        if column["nombre"] == columna:
+            convert = float if column["tipo"] == "numero" else str
+            return {convert(code): name for code, name in column.get("valores", {}).items() if usable(code, convert)}
+    raise ValueError(f"No existe la columna {columna} en {tabla}.")
+
+
+def usable(code, convert):
+    try:
+        return convert(code) is not None
+    except ValueError:
+        return False
+
+
+def namer(frame, name):
+    """Función que muestra una categoría por su etiqueta, o por su código si no tiene."""
+    names = frame.attrs["statia"]["etiquetas"].get(name, {})
+    texts = list(names.values())
+    repeated = {v for v in texts if texts.count(v) > 1} if len(set(texts)) < len(texts) else ()
+
+    def shown(value):
+        code = label(value)
+        text = names.get(code, code)
+        return f"{text} ({code})" if text in repeated else text
+
+    return shown
 
 
 def source_name(table):
@@ -143,8 +179,9 @@ def cargar(tabla, columnas=None, filtros=None):
         "hoja": table["hoja"],
         "filas": table["filas"],
         "filtradas": len(frame),
-        "filtros": [describe_filter(f) for f in filtros],
+        "etiquetas": {n: known[n]["valores"] for n in needed if known[n].get("valores")},
     }
+    frame.attrs["statia"]["filtros"] = [describe_filter(f, namer(frame, f[0])) for f in filtros]
     return frame
 
 
@@ -211,11 +248,11 @@ def adapted(series, value):
     return value if pd.api.types.is_datetime64_any_dtype(series) else label(value)
 
 
-def describe_filter(condition):
+def describe_filter(condition, show=None):
     name, operator, *value = condition
     words = {"in": "es uno de", "not in": "no es ninguno de", "vacio": "está vacío", "no vacio": "no está vacío"}
     text = words.get(operator, {"==": "=", "!=": "≠", ">=": "≥", "<=": "≤"}.get(operator, operator))
-    shown = [label(v) for v in (value[0] if operator in ("in", "not in") else value)]
+    shown = [(show or label)(v) for v in (value[0] if operator in ("in", "not in") else value)]
     return " ".join([str(name), text, ", ".join(shown)]).strip()
 
 
@@ -399,8 +436,8 @@ def numeric_row(values, confidence):
     }
 
 
-def frequency_rows(values, name):
-    counts = values.dropna().map(label).value_counts()
+def frequency_rows(values, name, show):
+    counts = values.dropna().map(show).value_counts()
     valid, shown = int(counts.sum()), counts.iloc[:15]
     rows = [{name: k, "Frecuencia": int(c), "Porcentaje válido": 100 * c / valid} for k, c in shown.items()]
     if len(counts) > 15:
@@ -430,7 +467,7 @@ def descriptivos(
     tables, charts = {}, {}
     if numbers and por:
         tables[f"Resumen por {por}"] = [
-            {"Variable": v, por: label(key), **numeric_row(group[v].astype("float64"), confidence)}
+            {"Variable": v, por: namer(frame, por)(key), **numeric_row(group[v].astype("float64"), confidence)}
             for v in numbers
             for key, group in frame.groupby(por)
         ]
@@ -441,10 +478,10 @@ def descriptivos(
     for name in others:
         if por:
             pairs = frame[[name, por]].dropna()
-            counts = pd.crosstab(pairs[name].map(label), pairs[por].map(label))
+            counts = pd.crosstab(pairs[name].map(namer(frame, name)), pairs[por].map(namer(frame, por)))
             tables[f"{name} por {por} (frecuencias)"] = counts.rename_axis(index=name, columns=None)
         else:
-            tables[f"Frecuencias de {name}"] = frequency_rows(frame[name], name)
+            tables[f"Frecuencias de {name}"] = frequency_rows(frame[name], name, namer(frame, name))
     for name in [v for v in variables if not por and v in (graficos or [])][:4]:
         present = frame[name].dropna()
         if not len(present) or (name in others and present.nunique() > 12):
@@ -454,7 +491,7 @@ def descriptivos(
             axes.hist(present.astype("float64"), bins="sturges", color=FILL, edgecolor=COLOR)
             axes.set(xlabel=name, ylabel="Casos")
         else:
-            counts = present.map(label).value_counts()[::-1]
+            counts = present.map(namer(frame, name)).value_counts()[::-1]
             axes.barh([str(k)[:40] for k in counts.index], counts.to_numpy(), color=FILL, edgecolor=COLOR)
             axes.grid(False, axis="y")
             axes.grid(True, axis="x")
@@ -478,8 +515,9 @@ def comparar_grupos(tabla, respuesta, grupo, grupos=None, filtros=None, confianz
     from scipy import stats
 
     frame = cargar(tabla, [respuesta, grupo], filtros)
-    values, groups = numeric_column(frame, respuesta), frame[grupo].map(label, na_action="ignore")
-    names = [label(g) for g in grupos] if grupos else sorted(groups.dropna().unique())
+    show = namer(frame, grupo)
+    values, groups = numeric_column(frame, respuesta), frame[grupo].map(show, na_action="ignore")
+    names = [show(g) for g in grupos] if grupos else sorted(groups.dropna().unique())
     if len(names) != 2 or len(set(names)) != 2 or not set(names) <= set(groups.dropna()):
         raise ValueError(f"Se necesitan dos grupos existentes; hay: {sorted(groups.dropna().unique())[:20]}")
     a, b = (values[(groups == n)].dropna() for n in names)

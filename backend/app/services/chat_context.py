@@ -5,9 +5,11 @@ import re
 
 from app.services.conversation_text import ACTION_LABELS
 from app.services.correction import TEXT, schema
+from app.services.formats import WORKBOOKS
+from app.services.instruments import TRUNCATED
 from app.services.workbook import header_row_for
 
-HISTORY_CHARS, RESULTS_CHARS, COLUMNS_CHARS, INSTRUMENT_CHARS = 24_000, 40_000, 16_000, 24_000
+HISTORY_CHARS, RESULTS_CHARS, COLUMNS_CHARS, INSTRUMENT_CHARS = 24_000, 40_000, 16_000, 80_000
 
 REPLY = schema(
     "respuesta",
@@ -92,6 +94,8 @@ Después usa el módulo statia, ya verificado (no lo leas ni lo modifiques):
   no abras archivos ni uses internet. Pide solo las columnas necesarias si la tabla es grande.
 - filtros: lista de condiciones que se cumplen a la vez, [("edad", ">", 25), ("sexo", "in", ["F", "M"])]. Operadores:
   == != > >= < <= in "not in" vacio "no vacio". Filtra siempre así, nunca sobre un resultado anterior.
+- statia.etiquetas("T1", "sexo"): {{código: etiqueta}} en archivos de SPSS o Stata. Las funciones siguientes ya muestran
+  las etiquetas; en tus propias tablas y gráficos, sustituye tú los códigos.
 Funciones que calculan y registran solas; prefiérelas cuando sirvan:
 - statia.descriptivos("T1", ["edad", "sexo"], filtros=None, por=None, categoricas=["sexo"], graficos=["edad"])
   categoricas: columnas numéricas que en realidad son códigos. graficos: variables que dibujar; ninguna por defecto
@@ -127,6 +131,15 @@ lo que no tiene. Si hay un instrumento, di además en una o dos frases si corres
 (nombra lo que falta de cada lado) o nada (pregúntame si adjunté el archivo correcto). Si no se puede leer, dilo. Si el
 contexto de la tesis contradice los datos, señálalo en una frase. Termina preguntándome qué análisis quiero
 hacer o si prefiero que me recomiendes alguno."""
+LABELED = (
+    "Etiquetas: lo que va entre «» tras una columna es su etiqueta y «1=Hombre» es código=etiqueta. Nombra las variables "
+    "y categorías por su etiqueta, no por su código. Los perdidos declarados ya cuentan como ausentes."
+)
+FORM_NOTICE = (
+    "**Aviso:** «{name}» parece un instrumento (un formulario XLSForm de Kobo u ODK), no un dataset. Si querías usarlo "
+    "como instrumento, pulsa «Adjuntar un Excel como instrumento» y elígelo de nuevo."
+)
+CUT_NOTICE = "**Aviso:** «{name}» es demasiado largo y no pude leerlo entero: solo tengo en cuenta la primera parte."
 # Lugar de una tabla o un gráfico dentro de la respuesta: {{tabla:análisis.posición}}.
 MARKER = re.compile(r"\{\{([^{}]*)\}\}")
 RESTARTED = "El entorno de Python se reinició: no queda nada de ejecuciones anteriores. Vuelve a cargar los datos."
@@ -142,7 +155,7 @@ def data_tables(files):
     tables, unreadable = [], []
     for file in sorted((f for f in files if f["file_role"] == "dataset"), key=lambda f: (f["created_at"], f["id"])):
         metadata = file["metadata"]
-        entries = metadata.get("sheet_profiles") if file["file_type"] == "xlsx" else None
+        entries = metadata.get("sheet_profiles") if file["file_type"] in WORKBOOKS else None
         if not entries:
             sheet = metadata.get("selected_sheet")
             entries = [{"sheet": sheet, "status": "available", "profile": metadata.get("profile")}]
@@ -157,7 +170,7 @@ def data_tables(files):
                     "id": f"T{len(tables) + 1}",
                     "file": file,
                     "sheet": sheet,
-                    "shown_sheet": sheet if file["file_type"] == "xlsx" else None,
+                    "shown_sheet": sheet if file["file_type"] in WORKBOOKS else None,
                     "role": entry.get("role"),
                     "profile": entry["profile"],
                     "key": (file["id"], sheet, metadata.get("content_sha256"), header_row_for(metadata, sheet)),
@@ -174,10 +187,25 @@ def column_note(column):
         note = "fecha"
     if column["missing"]:
         note += f", {column['missing']} ausentes"
+    names, declared = column.get("value_labels") or {}, column.get("declared_missing") or {}
     levels = [str(level["value"])[:30] for level in column.get("levels") or []]
-    if 0 < len(levels) <= 8:
-        note += ", valores: " + " | ".join(levels)
-    return f"{column['name']} ({note})"
+    # Con etiquetas se muestran todos los códigos del archivo, también los que nadie respondió.
+    levels = [code for code in names if code not in declared] or levels
+    if 0 < len(levels) <= (12 if names else 8):
+        note += ", valores: " + " | ".join(coded(code, names) for code in levels)
+    if declared:
+        note += ", perdidos declarados: " + " | ".join(
+            f"{coded(c, names)} ({n})" for c, n in list(declared.items())[:8]
+        )
+    return f"{titled(column)} ({note})"
+
+
+def coded(code, names):
+    return f"{code}={names[code][:60]}" if code in names else code
+
+
+def titled(column):
+    return column["name"] + (f" «{column['label'][:120]}»" if column.get("label") else "")
 
 
 def table_size(profile):
@@ -201,23 +229,72 @@ def files_context(files, tables, unreadable):
         extra = " (hoja auxiliar)" if table["role"] == "auxiliar" else ""
         columns = "; ".join(column_note(c) for c in profile["columns"])
         if len(columns) > budget:
-            names = "; ".join(c["name"] for c in profile["columns"])
+            names = "; ".join(titled(c) for c in profile["columns"])
+            if len(names) > budget:
+                names = "; ".join(c["name"] for c in profile["columns"])
             columns = names[:budget] + "… (lista completa en statia.tablas())"
         lines.append(f"{table['id']} = {where}{extra}, {table_size(profile)}: {columns}")
+    if any(c.get("value_labels") or c.get("label") for t in tables for c in t["profile"]["columns"]):
+        lines.append(LABELED)
+    for file in forms(files):
+        lines.append(
+            f"«{file['original_name']}» está adjunto como dataset, pero es un formulario XLSForm: un instrumento."
+        )
     if unreadable:
         lines.append("Hojas sin tabla legible: " + "; ".join(unreadable)[:3000])
     instruments = [f for f in files if f["file_role"] == "instrument"]
-    for file in instruments:
-        metadata = file["metadata"]
-        text = "\n".join(f["text"] for f in metadata.get("fragments") or []) or metadata.get("text_excerpt") or ""
-        limit = INSTRUMENT_CHARS // len(instruments)
-        cut = len(text) > limit or metadata.get("pages_without_text") or metadata.get("pages_failed")
-        note = " (texto incompleto: faltan partes que no se pudieron leer o no caben)" if text and cut else ""
+    for file, text, limit in shared_instruments(instruments):
+        metadata, note = file["metadata"], ""
+        if text and is_cut(file, text, limit):
+            note = " (texto incompleto: no cabe entero. Statia ya avisa de ello a la persona)"
+        elif text and (metadata.get("pages_without_text") or metadata.get("pages_failed")):
+            note = " (texto incompleto: hay páginas que no se pudieron leer)"
         missing = "No se pudo leer: no contiene texto, quizá porque es un documento escaneado."
         lines.append(f"Instrumento «{file['original_name']}»{note}:\n{text[:limit] or missing}")
     if not tables:
         lines.append("Todavía no hay ningún dataset adjunto: pídelo cuando haga falta.")
     return "\n\n".join(lines)
+
+
+def instrument_text(metadata):
+    """Texto seguido: los fragmentos de un mismo párrafo o página se solapan y aquí no se repiten."""
+    text, previous = "", None
+    for item in metadata.get("fragments") or []:
+        place, start = item.get("location"), item.get("offset") or 0
+        if previous and start and previous[0] == place and previous[1] < start <= previous[2]:
+            text += item["text"][previous[2] - start :]
+        else:
+            text += "\n" + item["text"]
+        previous = place, start, start + len(item["text"])
+    return text.strip() or metadata.get("text_excerpt") or ""
+
+
+def shared_instruments(instruments):
+    """Reparte INSTRUMENT_CHARS: lo que no usa un instrumento corto queda para los largos."""
+    texts = [(file, instrument_text(file["metadata"])) for file in instruments]
+    limits, left = {}, INSTRUMENT_CHARS
+    for done, (file, text) in enumerate(sorted(texts, key=lambda item: len(item[1]))):
+        limits[file["id"]] = min(len(text), left // (len(texts) - done))
+        left -= limits[file["id"]]
+    return [(file, text, limits[file["id"]]) for file, text in texts]
+
+
+def is_cut(file, text, limit):
+    return len(text) > limit or TRUNCATED in (file["metadata"].get("warnings") or [])
+
+
+def forms(files):
+    return [f for f in files if f["file_role"] == "dataset" and f["metadata"].get("looks_like_instrument")]
+
+
+def notices(files):
+    """Avisos que no dependen del modelo; se añaden una vez por conversación."""
+    found = [FORM_NOTICE.format(name=f["original_name"]) for f in forms(files)]
+    instruments = [f for f in files if f["file_role"] == "instrument"]
+    found += [
+        CUT_NOTICE.format(name=f["original_name"]) for f, *rest in shared_instruments(instruments) if is_cut(f, *rest)
+    ]
+    return found
 
 
 def plain_description(tables):
