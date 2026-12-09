@@ -6,6 +6,12 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 TARGETS = [
+    "app/services/formats.py",
+    "app/services/xls.py",
+    "app/services/xlsform.py",
+    "app/services/statfiles.py",
+    "app/services/correction_convert.py",
+    "tests/test_formats.py",
     "app/services/instruments.py",
     "app/services/instrument_worker.py",
     "app/services/instrument_context.py",

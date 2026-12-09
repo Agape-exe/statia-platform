@@ -284,7 +284,7 @@ def test_errors_memory_retry_and_expired_container(api, monkeypatch):
 
 def test_rejected_files_and_disabled_terra(api):
     client, _, remote, app, base = api
-    assert client.post(base, files={"file": ("datos.json", b"[]")}).status_code == 422
+    assert client.post(base, files={"file": ("datos.ods", b"x")}).status_code == 422
     assert client.post(base, files={"file": ("datos.csv", b"")}).status_code == 422
     job = wait(client, start(client, base, b"no es un libro", "datos.xlsx"))
     assert job["status"] == "error" and "XLSX válido" in job["error"] and not job["retryable"]

@@ -411,10 +411,12 @@ def test_project_type_and_context_reach_every_conversation(api):
 
 def test_instrument_text_says_when_it_is_missing_or_incomplete():
     def described(**metadata):
-        return files_context([{"file_role": "instrument", "original_name": "i.pdf", "metadata": metadata}], [], [])
+        return files_context(
+            [{"id": "i", "file_role": "instrument", "original_name": "i.pdf", "metadata": metadata}], [], []
+        )
 
     whole = described(fragments=[{"text": "1. Duermo bien"}])
     assert "1. Duermo bien" in whole and "incompleto" not in whole
     assert "No se pudo leer" in described(fragments=[], pages_without_text=[1])
     assert "texto incompleto" in described(fragments=[{"text": "1. Duermo bien"}], pages_without_text=[2])
-    assert "texto incompleto" in described(fragments=[{"text": "a" * 30_000}])
+    assert "texto incompleto" in described(fragments=[{"text": "a" * 90_000}])
