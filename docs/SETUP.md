@@ -91,4 +91,5 @@ Conviene fijar un límite mensual en la cuenta de OpenAI.
 - **Error de conexión con la API**: comprobar `/health`, `VITE_API_URL` y que `ALLOWED_ORIGINS` contenga el origen exacto.
 - **Falta una migración**: el mensaje indica el archivo; aplicarlo en el mismo proyecto de la URL.
 - **Terra deshabilitada o sin clave**: revisar `OPENAI_TERRA_ENABLED` y `OPENAI_API_KEY`, y reiniciar la API.
+- **Un dataset aparece «sin vista previa»**: Statia no supo interpretar ese CSV, TSV o JSON como tabla (el motivo aparece en Datos); el chat lo analiza desde el original. Exportarlo de nuevo como CSV UTF-8 o XLSX devuelve la vista previa.
 - **Objetos huérfanos en Storage**: borrar un proyecto no borra sus archivos del bucket. Eliminarlos desde Storage, nunca desde `storage.objects`.

@@ -19,11 +19,11 @@ Plataforma para analizar datos de tesis e investigaciones conversando en españo
 | Datasets | CSV, TSV, XLSX, XLS, JSON, SAV (SPSS) y DTA (Stata) |
 | Instrumentos | PDF, DOCX, XLS y XLSX, incluidos los formularios XLSForm de Kobo u ODK |
 
-De SAV y DTA se usan las etiquetas y los valores perdidos declarados. Un Excel es instrumento si se adjunta cuando el chat pide el instrumento o con «Adjuntar un Excel como instrumento»; en los demás casos es un dataset.
+CSV y TSV se leen en UTF-8 (con o sin BOM), UTF-16 o Windows-1252/Latin-1, separados por comas, punto y coma, tabuladores o barras verticales, con títulos antes del encabezado, filas irregulares, filas o columnas vacías y coma decimal. Las columnas sin nombre, repetidas o demasiado largas reciben un nombre automático (`columna_1`, `edad (2)`…) en todos los formatos. Todo lo interpretado se avisa en Datos y en la primera descripción del chat; el original nunca cambia. Si Statia no sabe interpretar un CSV, TSV o JSON pero es seguro, lo guarda sin vista previa y el chat lo analiza desde el original. De SAV y DTA se usan las etiquetas y los valores perdidos declarados. Un Excel es instrumento si se adjunta cuando el chat pide el instrumento o con «Adjuntar un Excel como instrumento»; en los demás casos es un dataset.
 
 ## Privacidad
 
-**Los datos se envían a OpenAI.** El chat envía las tablas completas de los archivos de la conversación cuando necesita calcular, además de los mensajes, el texto de los instrumentos y el contexto de la tesis. «Corregir dataset» envía el archivo original. No subas datos que no puedas compartir con ese servicio. Los archivos y resultados guardados en Supabase son privados por usuario (RLS).
+**Los datos se envían a OpenAI.** Cuando necesita calcular, el chat envía cada archivo original de la conversación (datasets e instrumentos) junto con una copia preparada de cada dataset, además de los mensajes, el texto de los instrumentos y el contexto de la tesis. «Corregir dataset» envía el archivo original. No subas datos que no puedas compartir con ese servicio. Los archivos y resultados guardados en Supabase son privados por usuario (RLS).
 
 ## Tecnologías
 

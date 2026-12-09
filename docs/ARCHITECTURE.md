@@ -26,8 +26,27 @@ resultados guardados (`store: false`); nunca con referencias a contenedores. Cua
 máximo por turno: decidir, ejecutar, repetir por contenedor y corregir cifras.
 
 **Datos.** `chat_export_worker.py` exporta en un proceso hijo cada hoja a CSV comprimido desde el mismo
-Parquet que la vista Datos: mismos encabezados, nombres y ausencias, y Excel no se abre en el
-contenedor. `statia.cargar` aplica siempre los filtros sobre la tabla completa.
+Parquet que la vista Datos: mismos encabezados, nombres y ausencias. Es la copia preparada y el camino
+principal: `statia.cargar` aplica siempre los filtros sobre la tabla completa. Junto a ella se sube una
+vez cada original intacto (datasets e instrumentos, con los límites de subida); `indice.json` lista
+sus rutas en `originales` y, por tabla, `original`, `formato`, `fila_encabezado`, `separador` y
+`codificacion`. `statia.cargar_original` lo lee tal cual para verificar dudas; si no coincide con la
+copia, manda el original. Una llamada real al contenedor (8-12-2026) confirmó pandas 2.2, openpyxl,
+python-docx, pypdf, pdfplumber, PyMuPDF y Tesseract, sin xlrd ni pyreadstat: abre CSV, TSV, JSON, XLSX,
+DTA, PDF y DOCX, pero no XLS ni SAV, y así se dice en las instrucciones (`chat_context.OPENABLE`).
+
+**Ajustes declarados.** `chat_context.adjustments` describe lo que la copia interpreta respecto del
+original: notas de lectura (`layout`), marcadores convertidos en vacíos con su recuento, columnas vacías
+sin nombre omitidas e identificadores leídos como texto. Terra los recibe en la descripción de cada tabla y
+el servidor añade una nota fija «Cómo preparé…» a la primera descripción, una vez por archivo.
+
+**Sin vista previa.** Si un CSV, TSV o JSON no se puede interpretar como tabla por un motivo de formato
+(`text_tables.Unreadable`: separación imposible, celda de más de 2000 caracteres, estructura desconocida),
+la ingesta lo deja `listo` con `metadata.original_only.reason` y sin derivado. Datos lo muestra como «No
+hay vista previa; Statia lo analiza desde el original» (las rutas de registros y exploración responden
+422) y el chat lo lista como tabla `solo_original`, que se abre con `statia.cargar_original`. Los límites,
+los riesgos (ZIP, macros, contraseñas, expansión) y los archivos dañados o binarios se siguen rechazando.
+No hay migración: `metadata` es JSONB.
 
 **Resultados.** `chat_functions.py` (solo corre en el contenedor; pandas no es dependencia de
 producción) trae descriptivos, Welch, t pareada y alfa; lo demás lo programa Terra. Cada análisis se
@@ -66,7 +85,12 @@ anterior como «Análisis anteriores» y no aparece si no hay ninguno.
 Cada tabla (CSV, TSV, JSON, SAV o DTA) y cada hoja de Excel se deriva a un **Parquet privado** que se guarda en el
 bucket `project-files` junto al original (`…/{file}/statia-derivado-{n}.parquet`),
 bajo las mismas políticas RLS por propietario. El original no se modifica ni se reescribe;
-el derivado es reproducible desde él. Esquema v2 (`services/columnar.py`): `c{i}` conserva el
+el derivado es reproducible desde él. CSV, TSV y JSON pasan por la lectura tolerante
+(`services/text_tables.py` + `sheet_layout.read_table`, la misma de Excel): codificación (BOM, UTF-16,
+UTF-8, Windows-1252/Latin-1), separador por el ancho más frecuente (`,;\t|`), fila de encabezado, filas
+cortas o largas, filas y columnas vacías, coma decimal (Literal numérico con el texto original como
+overlay) y JSON anidado o con la tabla dentro de una clave. Un CSV limpio en UTF-8 se lee exactamente
+como antes y no guarda `layout`. Esquema v2 (`services/columnar.py`): `c{i}` conserva el
 texto crudo de la celda, `t{i}` la etiqueta de tipo (JSON/XLSX), `o{i}` las fórmulas XLSX y
 literales JSON; el metadato `statia` guarda encabezados, hoja y origen. Así el perfil y la
 ejecución reproducen exactamente las lecturas anteriores (`str.strip()`, «007», `NA`).
