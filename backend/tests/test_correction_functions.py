@@ -94,6 +94,21 @@ def test_csv_known_problems_and_exact_corrections(tmp_path):
     }
 
 
+def test_reads_and_names_columns_like_the_data_view(tmp_path):
+    """UTF-16, barras verticales, un título antes del encabezado y columnas sin nombre o repetidas."""
+    from app.core.config import Settings
+    from app.services.profiling import inspect_file
+
+    data = "Encuesta 2024\n\n|edad|edad|x\n0|20|21|a\n1|22|23|b\n".encode("utf-16")
+    path = tmp_path / "datos.csv"
+    path.write_bytes(data)
+    assert functions.csv_format(str(path))["delimiter"] == "|"
+    source = functions.Source(str(path), LIMITS)
+    sheet = functions.Sheet(0, "tabla", *source.grid("tabla"), True)
+    expected = [c["name"] for c in inspect_file("datos.csv", data, "dataset", Settings())["profile"]["columns"]]
+    assert list(sheet.labels.values()) == expected == ["columna_1", "edad", "edad (2)", "x"]
+
+
 @pytest.mark.parametrize(
     "forms, expected",
     [

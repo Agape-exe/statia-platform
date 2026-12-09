@@ -40,6 +40,7 @@ YEAR_LAST = re.compile(r"(\d{1,2})([-/.])(\d{1,2})\2(\d{4})")
 ACRONYM = re.compile(r"^[^aeiouy]+$|[^aeiouy]{4}|[bcdfgjmpqv][bcdfgjkmpqv]$", re.I)
 MAJORITY = 0.8
 HEAD_ROWS = 30
+NUMERIC_TEXT = re.compile(r"\s*[+-]?(?:\d+(?:[.,]\d*)?|[.,]\d+)(?:[eE][+-]?\d+)?\s*")
 CELL_KINDS = ("marcadores", "espacios", "numero_texto", "coma_decimal", "fechas", "fechas_dia_mes", "categorias")
 ERROR_CODES = ("#NULL!", "#DIV/0!", "#VALUE!", "#REF!", "#NAME?", "#NUM!", "#N/A")
 
@@ -59,9 +60,20 @@ def csv_format(path):
     """Codificación, separador y fin de línea de un CSV o TSV."""
     with open(path, "rb") as source:
         raw = source.read()
-    if b"\0" in raw:
+    # Misma detección que el módulo Datos: UTF-16 con o sin BOM, UTF-8 y Windows-1252/Latin-1.
+    head = raw[:4096]
+    even, odd = head[0::2].count(0), head[1::2].count(0)
+    if raw.startswith((b"\xff\xfe", b"\xfe\xff")):
+        encoding = "utf-16"
+    elif len(head) >= 4 and odd > len(head) // 4 and not even:
+        encoding = "utf-16-le"
+    elif len(head) >= 4 and even > len(head) // 4 and not odd:
+        encoding = "utf-16-be"
+    elif b"\0" in raw:
         raise Problem("No se pudo leer la codificación del CSV. Guárdalo como UTF-8 y vuelve a subirlo.")
-    encoding, text = "utf-8-sig" if raw.startswith(b"\xef\xbb\xbf") else "utf-8", ""
+    else:
+        encoding = "utf-8-sig" if raw.startswith(b"\xef\xbb\xbf") else "utf-8"
+    text = ""
     for candidate in (encoding, "cp1252", "latin-1"):
         try:
             text, encoding = raw.decode(candidate), candidate
@@ -70,12 +82,13 @@ def csv_format(path):
             continue
     tabbed = path.lower().endswith(".tsv")
     sample, best = text[:16000], (0, 0, "\t" if tabbed else ",")
-    for delimiter in "\t" if tabbed else ",;\t":
+    for delimiter in "\t" if tabbed else ",;\t|":
         rows = [row for row in csv.reader(io.StringIO(sample, newline=""), delimiter=delimiter) if row]
         rows = rows[:-1] if len(text) > len(sample) and len(rows) > 1 else rows
-        width = len(rows[0]) if rows else 0
+        # Como el módulo Datos: el ancho más frecuente, no el de la primera fila, que puede ser un título.
+        width, count = Counter(len(row) for row in rows).most_common(1)[0] if rows else (0, 0)
         if width > 1:
-            best = max(best, (sum(len(row) == width for row in rows) / len(rows), width, delimiter))
+            best = max(best, (round(count / len(rows), 2), width, delimiter))
     return {"encoding": encoding, "delimiter": best[2], "newline": "\r\n" if "\r\n" in sample else "\n"}
 
 
@@ -172,8 +185,11 @@ def as_objects(values, table):
     return pd.Series(values, index=table.index, dtype=object)
 
 
-def find_header(grid):
-    """Misma regla que el módulo Datos: fila 1 si es válida; si no, la primera que parece un encabezado."""
+def find_header(grid, text=False):
+    """Misma regla que el módulo Datos: fila 1 si es válida; si no, la primera que parece un encabezado.
+
+    En un CSV (`text`) todo es texto, así que un número escrito no cuenta como título.
+    """
     head = list(grid.head(HEAD_ROWS + 4).itertuples(index=False, name=None))
     filled = [sum(not blank(v) for v in row) for row in head]
     if head:
@@ -181,7 +197,9 @@ def find_header(grid):
         if len(names) == len(head[0]) == len(set(names)):
             return 0
     for index, row in enumerate(head[:HEAD_ROWS]):
-        texts = [v.strip() for v in row if isinstance(v, str) and v.strip()]
+        texts = [
+            v.strip() for v in row if isinstance(v, str) and v.strip() and not (text and NUMERIC_TEXT.fullmatch(v))
+        ]
         if filled[index] < 2 or len(texts) / filled[index] < 0.6 or len(set(texts)) < 2:
             continue
         following = next((n for n in filled[index + 1 : index + 4] if n), 0)
@@ -452,7 +470,7 @@ class Sheet:
 
     def __init__(self, index, name, grid, errors, is_csv, declared=None, context=False):
         self.index, self.name, self.grid = index, name, grid
-        self.header = find_header(grid)
+        self.header = find_header(grid, is_csv)
         self.tabular = self.header is not None and len(grid) > self.header + 1 and (is_csv or grid.shape[1] > 1)
         self.tabular = self.tabular and not context
         self.columns, self.renamed, self.removable, self.notes = {}, [], {}, []
@@ -482,7 +500,8 @@ class Sheet:
     def name_columns(self, titles, empty):
         self.labels, used, taken = {}, set(), set(titles.values())
         for column, title in titles.items():
-            base = label = title or f"columna_{column + 1}"
+            # Mismos nombres automáticos que el módulo Datos, también para los títulos de más de 240 caracteres.
+            base = label = (title[:236].rstrip() + " (…)" if len(title) > 240 else title) or f"columna_{column + 1}"
             copy = 2
             while label in used or (label != title and label in taken):
                 label, copy = f"{base} ({copy})", copy + 1
