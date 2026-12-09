@@ -57,7 +57,7 @@ Abre `http://localhost:5173`. La API responde en `http://localhost:8000/health`.
 ## Comprobaciones
 
 ```powershell
-cd frontend; npm test; npm run typecheck; npm run lint; npm run format:check; npm run build
+cd frontend; npm test; npm run test:deployment; npm run typecheck; npm run lint; npm run format:check; npm run build
 cd backend; ./.venv/Scripts/python scripts/check_analysis_quality.py; ./.venv/Scripts/python -m pytest -q
 cd supabase; npm ci; npm test
 ```
@@ -65,6 +65,8 @@ cd supabase; npm ci; npm test
 ## Documentación
 
 Vigente: [configuración, límites y costos](docs/SETUP.md), [despliegue](docs/DEPLOYMENT.md) y [arquitectura](docs/ARCHITECTURE.md).
+
+El [despliegue de `statia.me`](docs/DEPLOYMENT.md) usa GitHub Pages para `app.statia.me` y Heroku para `api.statia.me`. Pages publica al actualizar `develop`. El backend se publica desde esa rama mediante un flujo manual.
 
 **Los demás informes de `docs/` son históricos**: describen sesiones anteriores (Gemini, planes y motor estadístico propio) y pueden no coincidir con el producto actual.
 
