@@ -19,6 +19,15 @@ from pydantic import ValidationError
 from app.models.correction import Changes, Diagnosis
 from app.services.code_interpreter import DATA, error_category
 from app.services.columnar import new_workdir, remove_tree
+from app.services.correction_convert import LABELS_SHEET
+from app.services.formats import (
+    DATASET_NAMES,
+    DATASETS,
+    STATISTICAL,
+    check_format,
+    extension_of,
+)
+from app.services.ingestion_worker import limits
 
 TTL_SECONDS = 20 * 60
 RUN_SECONDS = 15 * 60
@@ -327,9 +336,14 @@ def unchanged_list(changes):
 class Job:
     def __init__(self, user_id, project_id, name):
         self.id, self.user_id, self.project_id = str(uuid4()), user_id, project_id
-        self.name, self.extension = name, PurePath(name).suffix.lower()
+        self.name, self.kind = name, extension_of(name)
+        # CSV, TSV y XLSX se corrigen en su formato; los demás, en una copia XLSX que se entrega corregida.
+        self.converted = self.kind not in ("csv", "tsv", "xlsx")
+        self.extension = ".xlsx" if self.converted else f".{self.kind}"
         self.workdir = new_workdir("statia-correccion-")
-        self.source = self.workdir / f"datos{self.extension}"
+        self.original = self.workdir / f"original.{self.kind}"
+        self.source = self.workdir / f"datos{self.extension}" if self.converted else self.original
+        self.declared = {}
         self.corrected, self.corrected_name = None, f"{PurePath(name).stem}-corregido{self.extension}"
         self.status, self.error, self.retryable = "revisando", None, False
         self.checked, self.attempt = False, 0
@@ -348,6 +362,7 @@ class Job:
             "id": self.id,
             "file_name": self.name,
             "file_type": self.extension.lstrip("."),
+            "converted_from": self.kind if self.converted else None,
             "status": self.status,
             "error": self.error,
             "retryable": self.retryable,
@@ -395,8 +410,7 @@ class Corrections:
 
         self.check_available()
         name = (upload.filename or "archivo").replace("\\", "/").split("/")[-1][-200:]
-        if PurePath(name).suffix.lower() not in (".csv", ".xlsx"):
-            raise HTTPException(422, "Sube un archivo CSV o XLSX.")
+        check_format(name, DATASETS, f"Sube un dataset en {DATASET_NAMES}.")
         # Una revisión por usuario: la nueva sustituye a la anterior.
         for old in [j for j in self.jobs.values() if j.user_id == user_id]:
             await self.close(old)
@@ -405,7 +419,7 @@ class Corrections:
         job = Job(user_id, project_id, name)
         self.jobs[job.id] = job
         try:
-            size, _ = await receive(upload, job.source, self.settings.max_file_bytes, self.settings)
+            size, _ = await receive(upload, job.original, self.settings.max_file_bytes, self.settings)
             if not size:
                 raise HTTPException(422, "El archivo está vacío.")
         except BaseException:
@@ -502,6 +516,8 @@ class Corrections:
                 name = f"resultado-{job.attempt}.json"
                 order = {
                     **order,
+                    "declared": job.declared,
+                    "labels_sheet": LABELS_SHEET if job.kind in STATISTICAL else None,
                     "source": job.paths["source"],
                     "result": DATA + name,
                     "output": f"{DATA}corregido-{job.attempt}{job.extension}",
@@ -556,8 +572,9 @@ class Corrections:
 
     async def run_diagnosis(self, job):
         if not job.checked:
-            limits = {"max_xlsx_expanded_bytes": self.settings.max_xlsx_expanded_bytes}
-            await self.child(action="revisar", source=str(job.source), limits=limits)
+            original = {"original": str(job.original), "kind": job.kind} if job.converted else {}
+            task = {"action": "revisar", "source": str(job.source), "limits": limits(self.settings), **original}
+            job.declared = (await self.child(**task)).get("declared") or {}
             job.checked = True
 
         def prompt(setup, path):
@@ -586,7 +603,7 @@ class Corrections:
                 columns=json.dumps(columns, ensure_ascii=False)[:12000],
                 setup=setup,
                 order=path,
-                csv=" y todos los demás valores son texto" if job.extension == ".csv" else "",
+                csv=" y todos los demás valores son texto" if job.extension in (".csv", ".tsv") else "",
             )
 
         order = {"action": "corregir", "selected": selected, "merges": job.merges}

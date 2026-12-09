@@ -189,12 +189,18 @@ def main():
     failed = {"error": "No se pudo leer el archivo. Comprueba que se abre bien y vuelve a subirlo.", "status": 422}
     try:
         job = json.loads(sys.stdin.buffer.read())
+        declared = {}
         if job["action"] == "revisar":
-            precheck(job["source"], Settings(_env_file=None, **job["limits"]))
+            settings = Settings(_env_file=None, **job["limits"])
+            if job.get("original"):
+                from app.services.correction_convert import convert
+
+                declared = convert(job["original"], job["kind"], job["source"], settings)
+            precheck(job["source"], settings)
         else:
             with open(job["changes"], encoding="utf-8") as handle:
                 verify(job["source"], job["corrected"], json.load(handle), job["selected"], job["adjusted"])
-        response = {"ok": True}
+        response = {"ok": True, "declared": declared}
     except Problem as exc:
         response = {"error": str(exc), "status": 422}
     except HTTPException as exc:
