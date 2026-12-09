@@ -10,6 +10,7 @@ import {
 } from 'lucide-react'
 import { chatService } from '../services/chat'
 import { ApiError } from '../lib/api'
+import { isWorkbook, roleFor } from '../lib/formats'
 import { workbookSummary } from '../lib/workbook'
 import {
   distinctQuestions,
@@ -73,6 +74,7 @@ export function StatisticalChat({
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<Error | null>(null)
   const [text, setText] = useState('')
+  const instrumentInput = useRef<HTMLInputElement>(null)
   const [pending, setPending] = useState<Turn | null>(null)
   const [rename, setRename] = useState<string | null>(null)
   const [removing, setRemoving] = useState(false)
@@ -294,7 +296,7 @@ export function StatisticalChat({
     })
   }
 
-  const upload = (files: File[]) =>
+  const upload = (files: File[], askingInstrument: boolean) =>
     perform(async () => {
       const failures: string[] = []
       for (const file of files) {
@@ -304,7 +306,7 @@ export function StatisticalChat({
             project.id,
             selectedRef.current,
             file,
-            /\.(pdf|docx|doc)$/i.test(file.name) ? 'instrument' : 'dataset',
+            roleFor(file.name, askingInstrument),
             (fraction) =>
               setBusyLabel(
                 fraction < 1
@@ -320,7 +322,9 @@ export function StatisticalChat({
       }
       const current = await refresh()
       if (failures.length) throw new Error(failures.join('\n'))
-      if (files.some((file) => !/\.(pdf|docx|doc)$/i.test(file.name)))
+      if (
+        files.some((file) => roleFor(file.name, askingInstrument) === 'dataset')
+      )
         await explore(current)
     })
 
@@ -725,10 +729,7 @@ export function StatisticalChat({
                   </div>
                 )}
                 {detail.files
-                  .filter(
-                    (file) =>
-                      file.file_type === 'xlsx' && file.metadata.profile,
-                  )
+                  .filter((file) => isWorkbook(file) && file.metadata.profile)
                   .map((file) => (
                     <p className="muted" key={`xlsx-profile-${file.id}`}>
                       {file.original_name} · {workbookSummary(file)}
@@ -797,6 +798,31 @@ export function StatisticalChat({
                       </button>
                     </details>
                   )}
+                {!['reuse', 'instrument', 'upload_instrument'].includes(
+                  conversation.current_stage,
+                ) && (
+                  <div className="chat-actions">
+                    <input
+                      ref={instrumentInput}
+                      type="file"
+                      hidden
+                      aria-label="Excel del instrumento"
+                      accept=".xlsx,.xls"
+                      onChange={(event) => {
+                        const files = Array.from(event.target.files || [])
+                        event.target.value = ''
+                        if (files.length) void upload(files, true)
+                      }}
+                    />
+                    <button
+                      className="btn ghost small"
+                      disabled={disabled || !!pending}
+                      onClick={() => instrumentInput.current?.click()}
+                    >
+                      Adjuntar un Excel como instrumento
+                    </button>
+                  </div>
+                )}
                 {conversation.current_stage === 'upload_instrument' && (
                   <button
                     className="btn secondary"
@@ -836,7 +862,10 @@ export function StatisticalChat({
                 void send()
               }}
               onFiles={(files) => {
-                void upload(files)
+                void upload(
+                  files,
+                  conversation.current_stage === 'upload_instrument',
+                )
               }}
               onRetry={() => {
                 if (pending)

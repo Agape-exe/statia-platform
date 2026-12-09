@@ -518,6 +518,37 @@ describe('chat persistente y acciones', () => {
     ).toEqual(['dataset', 'instrument', 'instrument'])
   })
 
+  it('un Excel es instrumento o dataset según dónde se adjunta', async () => {
+    const roles = () =>
+      vi.mocked(chatService.upload).mock.calls.map((call) => call[3])
+    const form = new File(['x'], 'Encuesta.XLS')
+    detail.conversation.current_stage = 'upload_instrument'
+    const { unmount } = chat()
+    const user = userEvent.setup()
+    await user.upload(
+      await screen.findByLabelText('Archivos para adjuntar'),
+      form,
+    )
+    await waitFor(() => expect(roles()).toEqual(['instrument']))
+    unmount()
+    detail.conversation.current_stage = 'ready'
+    chat()
+    const attach = { name: 'Adjuntar un Excel como instrumento' }
+    expect(await screen.findByRole('button', attach)).toBeEnabled()
+    await user.upload(screen.getByLabelText('Excel del instrumento'), form)
+    await waitFor(() => expect(roles()).toEqual(['instrument', 'instrument']))
+    await waitFor(() =>
+      expect(screen.getByRole('button', attach)).toBeEnabled(),
+    )
+    await user.upload(screen.getByLabelText('Archivos para adjuntar'), [
+      form,
+      new File(['x'], 'datos.sav'),
+    ])
+    await waitFor(() =>
+      expect(roles().slice(2)).toEqual(['dataset', 'dataset']),
+    )
+  })
+
   it('recupera un turno fallido al abrir el historial e informa sesión vencida', async () => {
     detail.retry_turn = {
       request_id: 'request-previo',

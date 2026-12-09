@@ -107,6 +107,13 @@ function ColumnCard({
   ]
   if (column.possible_missing)
     facts.push(['Posibles nulos', formatNumber(column.possible_missing)])
+  if (column.declared_missing?.length)
+    facts.push([
+      'Perdidos declarados',
+      column.declared_missing
+        .map((item) => `${item.value}: ${formatNumber(item.count)}`)
+        .join('; '),
+    ])
   if (numeric)
     facts.push(
       ['Mínimo', formatNumber(numeric.min)],
@@ -129,6 +136,7 @@ function ColumnCard({
           <h3>{column.name}</h3>
           <span className="muted">{column.type}</span>
         </div>
+        {column.label && <p className="muted small-text">{column.label}</p>}
         <Facts items={facts} />
       </div>
       {column.categories?.length ? (
@@ -158,7 +166,9 @@ export function ExplorationView({
   const found = table.variables.filter(
     (column) =>
       (!type || column.type === type) &&
-      column.name.toLocaleLowerCase('es').includes(query),
+      `${column.name} ${column.label ?? ''}`
+        .toLocaleLowerCase('es')
+        .includes(query),
   )
   const names = (items: string[]) =>
     items.length

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { isWorkbook } from '../lib/formats'
 import { analysisService } from '../services/analysis'
 import type { ProjectFile, Proposal } from '../types/chat'
 import type {
@@ -454,9 +455,8 @@ export function ExecutionReview({
                 <fieldset key={variableKey(decision.variable)} disabled={busy}>
                   <legend>
                     {file?.original_name || 'Archivo no disponible'}
-                    {file?.file_type === 'xlsx' &&
-                      ` / ${decision.variable.sheet}`}{' '}
-                    / {decision.variable.column}
+                    {isWorkbook(file) && ` / ${decision.variable.sheet}`} /{' '}
+                    {decision.variable.column}
                   </legend>
                   <p className="muted">
                     Perfil tentativo:{' '}

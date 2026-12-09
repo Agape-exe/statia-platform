@@ -1,5 +1,6 @@
 import { useEffect, useId, useState } from 'react'
 import { Download } from 'lucide-react'
+import { isWorkbook } from '../lib/formats'
 import { chatService } from '../services/chat'
 import type { Ingestion, ProjectFile } from '../types/chat'
 import type { Exploration, ExploredSheet } from '../types/exploration'
@@ -147,7 +148,7 @@ export function DatasetPanel({
     }
   }
   const visible = sheet ?? result?.sheet ?? undefined
-  const excel = file.file_type === 'xlsx'
+  const excel = isWorkbook(file)
   const size = ready ? sizeSummary(file) : ''
   return (
     <article className="project-file" hidden={hidden}>

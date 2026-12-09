@@ -8,6 +8,7 @@ import {
   TriangleAlert,
 } from 'lucide-react'
 import type { Turn } from '../types/chat'
+import { CONVERTIBLE, DATASET_ACCEPT } from '../lib/formats'
 import { UPLOAD_LIMITS_TITLE } from '../lib/ingestion'
 
 export function ChatComposer({
@@ -135,7 +136,7 @@ export function ChatComposer({
           multiple
           hidden
           aria-label="Archivos para adjuntar"
-          accept=".csv,.xlsx,.json,.pdf,.docx,.doc"
+          accept={`${DATASET_ACCEPT},.pdf,.docx,${CONVERTIBLE}`}
           onChange={(event) => {
             const files = Array.from(event.target.files || [])
             event.target.value = ''

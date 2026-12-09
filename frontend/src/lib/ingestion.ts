@@ -2,10 +2,10 @@ import type { Ingestion, ProjectFile } from '../types/chat'
 
 /** Límites predeterminados de la instalación; el servidor valida y explica los reales. */
 export const UPLOAD_LIMITS_TEXT =
-  'Datos: CSV, XLSX o JSON · hasta 25 MB y 200 000 filas por tabla (JSON hasta 10 MB) · Instrumentos: PDF o DOCX hasta 10 MB'
+  'Datos: CSV, TSV, Excel (XLSX o XLS), JSON, SPSS (SAV) o Stata (DTA) · hasta 25 MB y 200 000 filas por tabla (JSON hasta 10 MB) · Instrumentos: PDF, DOCX o Excel hasta 10 MB'
 
 export const UPLOAD_LIMITS_TITLE =
-  'Adjuntar CSV, XLSX o JSON (datos, hasta 25 MB; JSON 10 MB) y PDF o DOCX (instrumentos, hasta 10 MB)'
+  'Adjuntar CSV, TSV, Excel, JSON, SAV o DTA (datos, hasta 25 MB; JSON 10 MB) y PDF o DOCX (instrumentos, hasta 10 MB)'
 
 export function ingestionOf(file: ProjectFile): Ingestion | undefined {
   return file.file_role === 'dataset' ? file.metadata.ingestion : undefined

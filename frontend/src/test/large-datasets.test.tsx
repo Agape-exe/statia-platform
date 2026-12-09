@@ -145,7 +145,9 @@ describe('procesamiento de datasets grandes', () => {
     expect(UPLOAD_LIMITS_TEXT).toContain(
       'hasta 25 MB y 200 000 filas por tabla',
     )
-    expect(UPLOAD_LIMITS_TEXT).toContain('Instrumentos: PDF o DOCX hasta 10 MB')
+    expect(UPLOAD_LIMITS_TEXT).toContain(
+      'Instrumentos: PDF, DOCX o Excel hasta 10 MB',
+    )
   })
 })
 
