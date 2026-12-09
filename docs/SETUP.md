@@ -20,8 +20,9 @@ En **SQL Editor**, ejecutar completos y **en este orden** los archivos de `supab
 | 010 | `202612040010_terra_provider_message.sql` | Texto del aviso de Terra |
 | 011 | `202612040011_derived_tables.sql` | Archivos de más de 10 MB y tablas derivadas |
 | 012 | `202612070012_chat_analyses.sql` | Análisis del chat y sus gráficos |
+| 013 | `202612080013_file_formats.sql` | Datasets TSV, XLS, SAV y DTA, e instrumentos en Excel |
 
-Sin la 011, Storage rechaza archivos de más de 10 MB. Sin la 012, el chat no responde y Resultados avisa de que falta. `supabase/checks/deployment.sql` permite revisar tablas, políticas y buckets sin cambiar nada.
+Sin la 011, Storage rechaza archivos de más de 10 MB y las tablas derivadas (aviso `storage_mime` en los registros). Sin la 013, rechaza los formatos nuevos. Sin la 012, el chat no responde y Resultados avisa de que falta. `supabase/checks/deployment.sql` permite revisar tablas, políticas y buckets sin cambiar nada.
 
 Los dos buckets deben seguir siendo privados y RLS activo: no desactivarlos para resolver errores.
 
@@ -61,7 +62,8 @@ Comandos en el [README](../README.md#empezar-powershell). **Un solo worker**: lo
 | Archivo de datos | 25 MB (JSON: 10 MB) |
 | Tabla u hoja | 200 000 filas y 1000 columnas |
 | Libro de Excel | 30 hojas |
-| Instrumento PDF o DOCX | 10 MB, sin OCR |
+| Instrumento PDF, DOCX o Excel | 10 MB, sin OCR |
+| Texto de instrumentos que recibe el modelo | 80 000 caracteres por conversación; si no cabe, el chat lo avisa |
 | Archivos por conversación | 12 |
 | Respuesta del chat | 15 minutos y hasta 12 análisis |
 | Tabla de resultados | 200 filas y 30 columnas |

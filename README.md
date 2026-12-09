@@ -9,8 +9,17 @@ Plataforma para analizar datos de tesis e investigaciones conversando en españo
 | **Asistente** | Chat para adjuntar datos e instrumentos, pedir análisis y ver tablas y gráficos en la respuesta. |
 | **Contexto** | Solo en proyectos de tesis: metodología confirmada que orienta al asistente. |
 | **Datos** | Archivos del proyecto, con exploración por columna y vista de registros. No usa IA. |
-| **Corregir dataset** | Revisa un CSV o XLSX y entrega una copia con las correcciones elegidas. No guarda nada en el proyecto ni cambia el original. |
+| **Corregir dataset** | Revisa un dataset y entrega una copia con las correcciones elegidas (en XLSX si el original es XLS, JSON, SAV o DTA). No guarda nada en el proyecto ni cambia el original. |
 | **Resultados** | Análisis del chat agrupados por tipo, con filtros y descargas en CSV, PNG y ZIP. Los del motor anterior aparecen como «Análisis anteriores». |
+
+## Formatos
+
+| Uso | Formatos |
+| --- | --- |
+| Datasets | CSV, TSV, XLSX, XLS, JSON, SAV (SPSS) y DTA (Stata) |
+| Instrumentos | PDF, DOCX, XLS y XLSX, incluidos los formularios XLSForm de Kobo u ODK |
+
+De SAV y DTA se usan las etiquetas y los valores perdidos declarados. Un Excel es instrumento si se adjunta cuando el chat pide el instrumento o con «Adjuntar un Excel como instrumento»; en los demás casos es un dataset.
 
 ## Privacidad
 
@@ -24,7 +33,7 @@ Plataforma para analizar datos de tesis e investigaciones conversando en españo
 
 ## Empezar (PowerShell)
 
-Requisitos: Node.js 24, Python 3.12, un proyecto de Supabase con las [12 migraciones](docs/SETUP.md#1-supabase) y una clave de OpenAI con saldo.
+Requisitos: Node.js 24, Python 3.12, un proyecto de Supabase con las [13 migraciones](docs/SETUP.md#1-supabase) y una clave de OpenAI con saldo.
 
 ```powershell
 cd backend
