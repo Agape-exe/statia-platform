@@ -80,7 +80,7 @@ def backend(reanudar=False):
     )
     resultados = {ruta: (int(codigo), salida) for ruta, salida, codigo in bloques if int(codigo) != 124}
     pendientes = [ruta for ruta in rutas if ruta not in resultados]
-    with archivo.open("w", encoding="utf-8") as log, ThreadPoolExecutor(max_workers=2) as grupo:
+    with archivo.open("w", encoding="utf-8") as log, ThreadPoolExecutor(max_workers=3) as grupo:
         def imprimir(ruta, codigo, resultado):
             log.write(f"\n$ python -m pytest -q {ruta}\n{resultado.rstrip()}\nSalida {codigo}\n")
             log.flush()
@@ -136,11 +136,16 @@ def cobertura():
     texto = "\n".join(f"{nombre}\n{salida.rstrip()}" for nombre, (_, salida) in zip(pruebas, ejecuciones))
     (carpeta("3.1") / "consola.txt").write_text(f"{texto}\n\n{salida_combinar.rstrip()}\n\n{reporte.rstrip()}\n", encoding="utf-8")
     total = next((linea.split()[-1] for linea in reporte.splitlines() if linea.startswith("TOTAL")), None)
+    lector = carpeta("3.1") / "lectores.py"
+    codigo_lector, reporte_lector = comando([PYTHON, str(lector)], timeout=200)
+    (carpeta("3.1") / "cobertura-lectores.txt").write_text(reporte_lector.rstrip() + "\n", encoding="utf-8")
+    total_lector = next((linea.split()[-1] for linea in reporte_lector.splitlines() if linea.startswith("TOTAL")), None)
     previa = ["consola-inicial.txt"] if (carpeta("3.1") / "consola-inicial.txt").exists() else []
-    guardar("3.1", "OBSERVADO" if combinado or codigo or any(c for c, _ in ejecuciones) else "PASE",
-            f"Cobertura combinada de líneas y ramas {total or 'sin consolidar'} en los módulos seleccionados. "
-            "La configuración instrumenta el proceso de pytest y los subprocesos de lectura.",
-            ["consola.txt", *previa])
+    estado = "OBSERVADO" if combinado or codigo or codigo_lector or any(c for c, _ in ejecuciones) else "PASE"
+    guardar("3.1", estado,
+            f"Cobertura de líneas y ramas {total or 'sin consolidar'} con la selección de pytest. "
+            f"Medición directa del proceso de ingesta: {total_lector or 'sin consolidar'} en perfilado y lectura.",
+            ["consola.txt", "cobertura-lectores.txt", *previa])
 
 
 def carga():

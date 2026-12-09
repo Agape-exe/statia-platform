@@ -3,6 +3,7 @@
 import hashlib
 import io
 import json
+import msvcrt
 import os
 import re
 import socket
@@ -62,6 +63,22 @@ def esperar(url, proceso):
         except (OSError, urllib.error.URLError):
             time.sleep(0.25)
     raise Bloqueo(f"El proceso local no respondió en {url}.")
+
+
+@contextmanager
+def reservar_navegador():
+    """Evita interferencias entre sesiones de la misma cuenta y en el contador de Terra."""
+    with (BACKEND / ".venv" / "taller-navegador.lock").open("a+b") as archivo:
+        archivo.seek(0)
+        try:
+            msvcrt.locking(archivo.fileno(), msvcrt.LK_NBLCK, 1)
+        except OSError as error:
+            raise Bloqueo("Ya hay una ejecución del taller en el navegador.") from error
+        try:
+            yield
+        finally:
+            archivo.seek(0)
+            msvcrt.locking(archivo.fileno(), msvcrt.LK_UNLCK, 1)
 
 
 @contextmanager
@@ -854,7 +871,7 @@ def ejecutar_vivo(elegidos):
     with TemporaryDirectory(prefix="statia-taller-vivo-", ignore_cleanup_errors=True) as directorio:
         temporal = Path(directorio)
         try:
-            with servidores(config, temporal) as (api, web, pid), sync_playwright() as playwright:
+            with reservar_navegador(), servidores(config, temporal) as (api, web, pid), sync_playwright() as playwright:
                 browser = playwright.chromium.launch(executable_path=str(EDGE), headless=True,
                                                      args=["--disable-features=msEdgeSidebarV2"])
                 try:

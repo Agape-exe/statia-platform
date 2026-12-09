@@ -59,7 +59,7 @@ def generar():
         enlace = " · ".join(enlaces) if enlaces else "Sin archivo de evidencia."
         (destino / "README.md").write_text(
             f"# {caso} {titulo}\n\n"
-            f"**Tipo** · {tipo}  \n**Área** · {modulo}  \n**Severidad** · {severidad}\n\n"
+            f"- **Tipo** · {tipo}\n- **Área** · {modulo}\n- **Severidad** · {severidad}\n\n"
             f"## Escenario, datos de entrada y entorno\n\n{escenario}\n\n"
             f"## Salida esperada\n\n{esperado}\n\n"
             f"## Resultado y estado final\n\n**{resultado['estado']}** · {resultado['detalle']}\n\n"
@@ -77,9 +77,9 @@ def generar():
               for estado in ("PASE", "OBSERVADO", "NO EJECUTADO")}
     (RAIZ / "README.md").write_text(
         "# Matriz de pruebas de Statia Platform\n\n"
-        f"**Plan** · Taller integrador, sprint de validación  \n**Fecha** · {FECHA}  \n"
-        "**Autoría del repositorio** · Melissa Yengle (Agape-exe)  \n"
-        "**Base** · `55bc612` de `develop`  \n**Rama** · `test/taller-integrador`\n\n"
+        f"- **Plan** · Taller integrador, sprint de validación\n- **Fecha** · {FECHA}\n"
+        "- **Autoría del repositorio** · Melissa Yengle (Agape-exe)\n"
+        "- **Base** · `55bc612` de `develop`\n- **Rama** · `test/taller-integrador`\n\n"
         f"**{len(MATRIZ)} casos** · {conteo['PASE']} PASE, {conteo['OBSERVADO']} OBSERVADO, "
         f"{conteo['NO EJECUTADO']} NO EJECUTADO.\n\n"
         "Los identificadores siguen los cinco bloques de seis filas de la plantilla. "
