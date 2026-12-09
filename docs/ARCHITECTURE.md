@@ -41,6 +41,12 @@ guardado. Cada respuesta es un único mensaje: el modelo coloca marcadores `{{ta
 `ChatAnswer.tsx` pinta ahí la tabla o el PNG guardados. `metadata.inline_results` distingue estas respuestas
 de las anteriores, que muestran sus resultados tras el texto. El código se guarda, pero la API no lo devuelve.
 
+**Modo e instrumento.** `chat_context.instructions` cambia las reglas según `project_type`. En tesis, el modelo
+usa el contexto (opcional y releído en cada turno de todas las conversaciones), puede hacer hasta tres preguntas
+breves, señala contradicciones con los datos y sugiere una vez guardar en Contexto lo que falte; nunca lo escribe.
+En ambos modos relaciona el instrumento con las columnas y avisa si no corresponde, corresponde en parte o no se
+puede leer, sin bloquear el chat.
+
 **Cifras.** `chat_figures.py` comprueba que cada cifra del texto conste en los manifiestos, los
 archivos, el contexto o los mensajes. Si no, pide una corrección; si vuelve a fallar, se muestran las
 tablas con una explicación fija. Comprueba que la cifra exista, no que se atribuya a la variable correcta.
