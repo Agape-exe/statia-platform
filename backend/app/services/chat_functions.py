@@ -99,8 +99,109 @@ def iniciar(indice, turno):
 def tablas():
     """Todas las tablas disponibles con sus columnas y tipos."""
     for table in STATE["index"]["tablas"]:
+        if table.get("solo_original"):
+            print(
+                f'{table["id"]} · {source_name(table)} · sin copia preparada: statia.cargar_original("{table["id"]}")'
+            )
+            continue
         columns = ", ".join(column_text(c) for c in table["columnas"])
         print(f"{table['id']} · {source_name(table)} · {table['filas']} filas: {columns}")
+
+
+def originales():
+    """Archivos originales intactos: sirven para verificar dudas y, si no coinciden con la copia, mandan ellos."""
+    for item in STATE["index"].get("originales", []):
+        tables = [t["id"] for t in STATE["index"]["tablas"] if t.get("original") == item["ruta"]]
+        where = f" → {', '.join(tables)}" if tables else ""
+        closed = "" if item["abrible"] else " (este entorno no puede abrir este formato)"
+        print(f"{item['archivo']} · {item['rol']} · {item['formato']}{where}: {item['ruta']}{closed}")
+
+
+def cargar_original(tabla, hoja=None, fila_encabezado=None):
+    """DataFrame leído del archivo original, con sus valores tal cual (texto), sin la preparación de la copia.
+
+    Sirve para comprobar dudas: espacios, marcadores de ausencia, filas o columnas que la copia omitió.
+    `fila_encabezado` (desde 1) cambia la fila que se usa como nombres de columna.
+    """
+    import pandas as pd
+
+    table = find_table(tabla)
+    if not table.get("original"):
+        raise ValueError(f"El original de {tabla} no está disponible; usa statia.cargar.")
+    kind, path = table["formato"], table["original"]
+    if kind == "xls":
+        raise ValueError("Este entorno no tiene xlrd y no puede abrir archivos .xls: usa statia.cargar.")
+    if kind == "sav":
+        raise ValueError("Este entorno no tiene pyreadstat y no puede abrir archivos .sav: usa statia.cargar.")
+    header = (fila_encabezado or table.get("fila_encabezado") or 1) - 1
+    if kind == "dta":
+        frame = pd.read_stata(path, convert_categoricals=False)
+    elif kind == "json":
+        frame = json_frame(path)
+    else:
+        rows = text_rows(path, table) if kind in ("csv", "tsv") else excel_rows(path, hoja or table.get("hoja"))
+        if header >= len(rows):
+            raise ValueError(f"El original tiene {len(rows)} filas: no hay encabezado en la fila {header + 1}.")
+        width = max((len(r) for r in rows), default=0)
+        names = [("" if v is None else str(v)) for v in rows[header]] + [""] * (width - len(rows[header]))
+        frame = pd.DataFrame([list(r) + [None] * (width - len(r)) for r in rows[header + 1 :]], dtype=object)
+        frame.columns = names if frame.shape[1] == len(names) else names[: frame.shape[1]]
+    frame.attrs["statia"] = {
+        "tabla": tabla,
+        "archivo": table["archivo"],
+        "hoja": table["hoja"],
+        "filas": len(frame),
+        "filtradas": len(frame),
+        "etiquetas": {},
+        "filtros": [],
+        "original": True,
+    }
+    return frame
+
+
+def text_rows(path, table):
+    import csv
+    import io
+
+    with open(path, "rb") as handle:
+        raw = handle.read()
+    encoding = table.get("codificacion")
+    if not encoding:
+        encoding = "utf-16" if raw[:2] in (b"\xff\xfe", b"\xfe\xff") else "utf-8-sig"
+    try:
+        text = raw.decode(encoding)
+    except UnicodeDecodeError:
+        text = raw.decode("cp1252", errors="replace")
+    delimiter = table.get("separador") or ("\t" if table["formato"] == "tsv" else ",")
+    return [row for row in csv.reader(io.StringIO(text, newline=""), delimiter=delimiter)]
+
+
+def excel_rows(path, sheet):
+    import openpyxl
+
+    book = openpyxl.load_workbook(path, read_only=True, data_only=True)
+    try:
+        tab = book[sheet] if sheet else book.worksheets[0]
+        return [list(row) for row in tab.iter_rows(min_row=1, values_only=True)]
+    finally:
+        book.close()
+
+
+def json_frame(path):
+    import pandas as pd
+
+    with open(path, "rb") as handle:
+        raw = handle.read()
+    encoding = "utf-16" if raw[:2] in (b"\xff\xfe", b"\xfe\xff") else "utf-8-sig"
+    text = raw.decode(encoding)
+    try:
+        data = json.loads(text)
+    except json.JSONDecodeError:
+        data = [json.loads(line) for line in text.splitlines() if line.strip()]
+    if isinstance(data, dict):
+        lists = [v for v in data.values() if isinstance(v, list) and v]
+        data = max(lists, key=len) if lists else [data]
+    return pd.json_normalize(data) if all(isinstance(r, dict) for r in data) else pd.DataFrame(data)
 
 
 def column_text(column):
@@ -155,6 +256,8 @@ def cargar(tabla, columnas=None, filtros=None):
     import pandas as pd
 
     table = find_table(tabla)
+    if table.get("solo_original"):
+        raise ValueError(f'{tabla} no tiene copia preparada: usa statia.cargar_original("{tabla}").')
     known = {c["nombre"]: c for c in table["columnas"]}
     filtros = [tuple(f) for f in filtros or []]
     names = list(known) if columnas is None else list(dict.fromkeys(columnas))
@@ -346,6 +449,9 @@ def registrar(
         raise ValueError(f"n_usado debe estar entre 0 y {total}.")
     if not tablas or len(tablas) > MAX_TABLES or len(graficos or {}) > MAX_CHARTS:
         raise ValueError(f"Registra entre 1 y {MAX_TABLES} tablas y como máximo {MAX_CHARTS} gráficos.")
+    # Un solo texto es un motivo, no una lista de letras.
+    exclusiones = [exclusiones] if isinstance(exclusiones, str) else exclusiones
+    limitaciones = [limitaciones] if isinstance(limitaciones, str) else limitaciones
     if len(sources) == 1 and (dropped := total - sources[0]["filtradas"]):
         exclusiones = [f"{dropped} fuera de los filtros", *(exclusiones or [])]
     manifest = {

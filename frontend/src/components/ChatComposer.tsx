@@ -203,12 +203,13 @@ export function ChatComposer({
           <ChevronUp size={13} aria-hidden="true" />
         </summary>
         <p>
-          Para responder y calcular, Statia envía a OpenAI tus mensajes, el
-          contenido completo de los datasets de esta conversación (todas sus
-          filas, columnas y hojas), el texto del instrumento, el contexto de tu
-          tesis y los resultados guardados. Los cálculos se hacen en un entorno
-          temporal de OpenAI que se descarta tras 20 minutos sin uso. Tus
-          originales siguen en el almacenamiento privado y nunca se modifican.{' '}
+          Para responder y calcular, Statia envía a OpenAI tus mensajes, cada
+          archivo original de esta conversación (datasets e instrumentos) junto
+          con una copia preparada de cada dataset (todas sus filas, columnas y
+          hojas), el texto del instrumento, el contexto de tu tesis y los
+          resultados guardados. Los cálculos se hacen en un entorno temporal de
+          OpenAI que se descarta tras 20 minutos sin uso. Tus originales siguen
+          en el almacenamiento privado y nunca se modifican.{' '}
           <strong>
             Quita nombres, documentos de identidad y otros datos personales
             antes de adjuntar un archivo.

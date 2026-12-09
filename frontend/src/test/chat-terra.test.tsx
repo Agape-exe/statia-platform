@@ -310,7 +310,7 @@ it('conserva los planes anteriores en solo lectura y avisa de lo que recibe Open
   ).not.toBeInTheDocument()
   expect(screen.queryByText(/Gemini/)).not.toBeInTheDocument()
   expect(
-    screen.getByText(/contenido completo de los datasets/),
+    screen.getByText(/cada\s+archivo original de esta conversación/),
   ).toBeInTheDocument()
 })
 

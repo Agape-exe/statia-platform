@@ -90,8 +90,15 @@ use y ser independiente:
 
 Después usa el módulo statia, ya verificado (no lo leas ni lo modifiques):
 - statia.tablas(): lista todas las tablas con sus columnas.
-- statia.cargar("T1", columnas=None, filtros=None): DataFrame con los nombres exactos. Es la única forma de leer datos;
-  no abras archivos ni uses internet. Pide solo las columnas necesarias si la tabla es grande.
+- statia.cargar("T1", columnas=None, filtros=None): DataFrame de la copia preparada, con los nombres exactos. Es el
+  camino principal. Pide solo las columnas necesarias si la tabla es grande. No uses internet.
+- La copia preparada recorta espacios al inicio y al final, deja vacías las celdas que marcan ausencia y aplica los
+  «Ajustes de la copia» de la descripción. El archivo original intacto está al lado: statia.originales() lista los
+  originales y statia.cargar_original("T1", hoja=None, fila_encabezado=None) lo lee tal cual, como texto. Úsalo solo
+  para verificar una duda (un valor raro, un marcador, filas o columnas omitidas) y, si no coincide con la copia, manda
+  el original: dilo. Este entorno abre CSV, TSV, JSON, XLSX y DTA con pandas y openpyxl, y los instrumentos PDF y DOCX
+  con pypdf, pdfplumber o python-docx (hay Tesseract para un PDF escaneado). No abre XLS ni SAV: falta xlrd y
+  pyreadstat. No abras otros archivos.
 - filtros: lista de condiciones que se cumplen a la vez, [("edad", ">", 25), ("sexo", "in", ["F", "M"])]. Operadores:
   == != > >= < <= in "not in" vacio "no vacio". Filtra siempre así, nunca sobre un resultado anterior.
 - statia.etiquetas("T1", "sexo"): {{código: etiqueta}} en archivos de SPSS o Stata. Las funciones siguientes ya muestran
@@ -128,7 +135,9 @@ DESCRIBE = """Acabo de adjuntar archivos. Todavía no ejecutes ni recomiendes ni
 contienen, usando solo la descripción de los archivos: todas las hojas con sus filas, las variables principales, las
 ausencias y las categorías. Si hay varias hojas, usa una viñeta breve para cada una y no menciones
 lo que no tiene. Si hay un instrumento, di además en una o dos frases si corresponde al dataset: del todo, solo en parte
-(nombra lo que falta de cada lado) o nada (pregúntame si adjunté el archivo correcto). Si no se puede leer, dilo. Si el
+(nombra lo que falta de cada lado) o nada (pregúntame si adjunté el archivo correcto). Si no se puede leer, dilo.
+No repitas los ajustes de lectura ni los archivos sin vista previa: Statia ya me los cuenta aparte. De un archivo
+sin vista previa no tienes descripción: no digas que te falta, solo que lo revisarás desde el original al analizarlo. Si el
 contexto de la tesis contradice los datos, señálalo en una frase. Termina preguntándome qué análisis quiero
 hacer o si prefiero que me recomiendes alguno."""
 LABELED = (
@@ -142,6 +151,18 @@ FORM_NOTICE = (
 CUT_NOTICE = "**Aviso:** «{name}» es demasiado largo y no pude leerlo entero: solo tengo en cuenta la primera parte."
 # Lugar de una tabla o un gráfico dentro de la respuesta: {{tabla:análisis.posición}}.
 MARKER = re.compile(r"\{\{([^{}]*)\}\}")
+ONLY_NOTICE = (
+    "**Aviso:** no pude preparar una vista previa de «{name}» ({reason}). Lo analizo directamente desde el archivo "
+    "original, sin modificarlo."
+)
+ONLY_CLOSED_NOTICE = (
+    "**Aviso:** no pude preparar una vista previa de «{name}» ({reason}) y su formato no se puede abrir en el entorno "
+    "de análisis. Si lo exportas como CSV o XLSX y lo adjuntas, podré usarlo."
+)
+READ_NOTICE = "**Cómo preparé «{name}» para analizarlo:** {items} El archivo original no cambia."
+# Formatos que el entorno de Code Interpreter sabe abrir, comprobado con una llamada real el 8 de diciembre de 2026:
+# pandas 2.2, openpyxl, python-docx, pypdf, pdfplumber, PyMuPDF y Tesseract. No tiene xlrd (XLS) ni pyreadstat (SAV).
+OPENABLE = {"csv", "tsv", "json", "xlsx", "dta", "pdf", "docx"}
 RESTARTED = "El entorno de Python se reinició: no queda nada de ejecuciones anteriores. Vuelve a cargar los datos."
 
 
@@ -161,6 +182,8 @@ def data_tables(files):
             entries = [{"sheet": sheet, "status": "available", "profile": metadata.get("profile")}]
         for entry in entries:
             sheet = entry["sheet"]
+            if metadata.get("original_only"):
+                break
             if entry["status"] != "available" or not entry.get("profile"):
                 reason = " ".join(entry.get("warnings") or ["no contiene una tabla"])
                 unreadable.append(f"{file['original_name']} / {sheet}: {reason}"[:300])
@@ -221,7 +244,75 @@ def table_size(profile):
     return ", ".join(parts)
 
 
-def files_context(files, tables, unreadable):
+def original_tables(files, tables):
+    """Datasets que Statia no pudo interpretar: solo están como original, con su propio identificador."""
+    only = [f for f in files if f["file_role"] == "dataset" and f["metadata"].get("original_only")]
+    only.sort(key=lambda f: (f["created_at"], f["id"]))
+    return [
+        {
+            "id": f"T{len(tables) + position}",
+            "file": file,
+            "sheet": None,
+            "reason": file["metadata"]["original_only"].get("reason") or "formato no reconocido",
+            "openable": file["file_type"] in OPENABLE,
+            "key": (file["id"], None, file["metadata"].get("content_sha256"), None),
+        }
+        for position, file in enumerate(only, 1)
+    ]
+
+
+def table_layout(table):
+    """Lectura guardada de una tabla: la de su hoja en un libro, o la del archivo."""
+    metadata = table["file"]["metadata"]
+    entry = next((e for e in metadata.get("sheet_profiles") or [] if e["sheet"] == table["sheet"]), None)
+    if entry is None and table["sheet"] == metadata.get("selected_sheet"):
+        entry = metadata
+    return (entry or {}).get("layout") or {}
+
+
+def adjustments(table):
+    """Lo que la copia del chat interpreta o cambia respecto del original, en frases cortas y sin valores."""
+    from app.services.chat_export_worker import missing_tokens
+    from app.services.sheet_layout import layout_notes
+
+    layout = table_layout(table)
+    items = layout_notes({k: v for k, v in layout.items() if k != "empty_unnamed_columns"})
+    if omitted := layout.get("empty_unnamed_columns"):
+        items.append("Se omitieron las columnas vacías y sin encabezado " + ", ".join(f"«{n}»" for n in omitted) + ".")
+    markers = []
+    for column in table["profile"]["columns"]:
+        tokens = missing_tokens(column)
+        if tokens and not column.get("declared_missing"):
+            count = sum((column.get("missing_markers") or {}).get(t, 0) for t in tokens)
+            shown = ", ".join(f"«{t}»" for t in tokens[:3])
+            markers.append(f"«{column['name']}» ({count} con {shown})")
+    if markers:
+        items.append("Se tratan como vacías las celdas que marcan ausencia en " + "; ".join(markers[:6]) + ".")
+    codes = [c["name"] for c in table["profile"]["columns"] if c.get("possible_identifier")]
+    if codes:
+        items.append("Se leen como texto, por ser identificadores: " + ", ".join(f"«{n}»" for n in codes[:6]) + ".")
+    return items
+
+
+def reading_notices(tables):
+    """Un aviso por archivo con lo que interpretó la lectura (sin los identificadores, que no cambian nada visible)."""
+    found, files = [], {}
+    for table in tables:
+        files.setdefault(table["file"]["id"], []).append(table)
+    for group in files.values():
+        items = []
+        for table in group:
+            notes = [n for n in adjustments(table) if not n.startswith("Se leen como texto")]
+            if notes and len(group) > 1:
+                notes = [f"en la hoja «{table['sheet']}», {notes[0][0].lower()}{notes[0][1:]}", *notes[1:]]
+            items += notes
+        if items:
+            shown = " ".join(items[:4]) + (" Hay más detalles en la sección Datos." if len(items) > 4 else "")
+            found.append(READ_NOTICE.format(name=group[0]["file"]["original_name"], items=shown))
+    return found
+
+
+def files_context(files, tables, unreadable, only=()):
     lines, budget = [], COLUMNS_CHARS // max(1, len(tables))
     for table in tables:
         profile = table["profile"]
@@ -234,6 +325,22 @@ def files_context(files, tables, unreadable):
                 names = "; ".join(c["name"] for c in profile["columns"])
             columns = names[:budget] + "… (lista completa en statia.tablas())"
         lines.append(f"{table['id']} = {where}{extra}, {table_size(profile)}: {columns}")
+        if notes := adjustments(table):
+            lines.append(
+                f"Ajustes de la copia de {table['id']} (Statia ya se los contó a la persona): " + " ".join(notes)
+            )
+    for table in only:
+        name, reason = table["file"]["original_name"], table["reason"]
+        if table["openable"]:
+            lines.append(
+                f"{table['id']} = {name}: sin copia preparada ({reason}). Solo está el original: ábrelo con "
+                f'statia.cargar_original("{table["id"]}") si hace falta. Statia ya avisó a la persona.'
+            )
+        else:
+            lines.append(
+                f"{name}: sin copia preparada ({reason}) y su formato no se puede abrir en Python. No lo uses; "
+                "Statia ya pidió a la persona que lo exporte como CSV o XLSX."
+            )
     if any(c.get("value_labels") or c.get("label") for t in tables for c in t["profile"]["columns"]):
         lines.append(LABELED)
     for file in forms(files):
@@ -249,9 +356,12 @@ def files_context(files, tables, unreadable):
             note = " (texto incompleto: no cabe entero. Statia ya avisa de ello a la persona)"
         elif text and (metadata.get("pages_without_text") or metadata.get("pages_failed")):
             note = " (texto incompleto: hay páginas que no se pudieron leer)"
-        missing = "No se pudo leer: no contiene texto, quizá porque es un documento escaneado."
+        missing = (
+            "Statia no pudo extraer su texto, quizá porque es un documento escaneado. Si hay datos, su original está en "
+            "statia.originales(): un PDF escaneado se puede leer con Tesseract."
+        )
         lines.append(f"Instrumento «{file['original_name']}»{note}:\n{text[:limit] or missing}")
-    if not tables:
+    if not tables and not only:
         lines.append("Todavía no hay ningún dataset adjunto: pídelo cuando haga falta.")
     return "\n\n".join(lines)
 
@@ -287,9 +397,13 @@ def forms(files):
     return [f for f in files if f["file_role"] == "dataset" and f["metadata"].get("looks_like_instrument")]
 
 
-def notices(files):
+def notices(files, tables=(), only=()):
     """Avisos que no dependen del modelo; se añaden una vez por conversación."""
     found = [FORM_NOTICE.format(name=f["original_name"]) for f in forms(files)]
+    for table in only:
+        notice = ONLY_NOTICE if table["openable"] else ONLY_CLOSED_NOTICE
+        found.append(notice.format(name=table["file"]["original_name"], reason=table["reason"].rstrip(".")))
+    found += reading_notices(tables)
     instruments = [f for f in files if f["file_role"] == "instrument"]
     found += [
         CUT_NOTICE.format(name=f["original_name"]) for f, *rest in shared_instruments(instruments) if is_cut(f, *rest)
