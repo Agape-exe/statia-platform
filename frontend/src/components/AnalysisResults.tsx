@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
+import { RotateCcw } from 'lucide-react'
 import { analysisService } from '../services/analysis'
 import { chatService } from '../services/chat'
 import type { AnalysisRun } from '../types/analysis'
-import { runStatus } from '../types/analysis'
 import { methodNames } from '../lib/analysis-methods'
 import type { Conversation } from '../types/chat'
+import { RunStatus } from './ResultParts'
 import { AnalysisResultCard } from './AnalysisResultCard'
 import { Alert, Loading } from './ui'
 
@@ -87,55 +88,53 @@ export function AnalysisResults({ projectId }: { projectId: string }) {
     ])
   return (
     <section className="results-module" aria-label="Análisis anteriores">
-      <h2>Análisis anteriores</h2>
+      <div className="page-heading">
+        <h2>Análisis anteriores</h2>
+        <button
+          className="btn ghost small"
+          onClick={() => setAttempt((n) => n + 1)}
+        >
+          <RotateCcw size={16} aria-hidden="true" />
+          Actualizar resultados
+        </button>
+      </div>
       {error && <Alert>{error}</Alert>}
-      <button
-        className="btn secondary"
-        onClick={() => setAttempt((n) => n + 1)}
-      >
-        Actualizar resultados
-      </button>
       {selected && (
-        <div>
-          <button className="btn secondary" onClick={() => selectRun()}>
-            Cerrar detalle
-          </button>
-          <AnalysisResultCard
-            key={selected}
-            projectId={projectId}
-            runId={selected}
-            inResults
-          />
-        </div>
+        <AnalysisResultCard
+          key={selected}
+          projectId={projectId}
+          runId={selected}
+          onClose={() => selectRun()}
+        />
       )}
       {Array.from(groups)
         .filter(([, items]) => items.some((item) => item.id !== selected))
         .map(([id, items]) => (
           <section key={id} className="results-conversation">
-            <h2>
+            <h3>
               {conversations.find((c) => c.id === id)?.title || 'Conversación'}
-            </h2>
+            </h3>
             {items
               .filter((item) => item.id !== selected)
               .map((item) => (
                 <article className="result-row" key={item.id}>
                   <div>
-                    <h3>{item.title}</h3>
-                    <p>
+                    <h4>{item.title}</h4>
+                    <p className="muted">
                       {item.methods
                         .map((method) => methodNames[method] || method)
                         .join(' · ')}
                     </p>
                     <p className="muted">
                       {new Date(item.created_at).toLocaleString('es-PE')} ·{' '}
-                      {runStatus[item.status]} · {item.artifact_count}{' '}
+                      <RunStatus status={item.status} /> · {item.artifact_count}{' '}
                       {item.artifact_count === 1 ? 'recurso' : 'recursos'}
                     </p>
                     {item.error && <p>{item.error}</p>}
                   </div>
                   {selected !== item.id && (
                     <button
-                      className="btn secondary"
+                      className="btn secondary small"
                       onClick={() => selectRun(item.id)}
                     >
                       Consultar y descargar
@@ -147,7 +146,7 @@ export function AnalysisResults({ projectId }: { projectId: string }) {
         ))}
       {more && (
         <button
-          className="btn secondary"
+          className="btn secondary load-more"
           disabled={paging}
           onClick={() => void next()}
         >

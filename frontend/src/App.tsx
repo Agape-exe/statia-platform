@@ -62,8 +62,9 @@ export default function App() {
               path="*"
               element={
                 <main className="setup-page">
+                  <Brand />
                   <h1>Página no encontrada</h1>
-                  <Link to="/dashboard">Ir al dashboard</Link>
+                  <Link to="/dashboard">Ir a Mis proyectos</Link>
                 </main>
               }
             />

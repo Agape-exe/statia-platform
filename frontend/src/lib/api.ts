@@ -54,7 +54,7 @@ function sendWithProgress<T>(
     request.onerror = () =>
       reject(
         new ApiError(
-          'La conexión con la API se interrumpió durante la subida. Comprueba la conexión y vuelve a intentarlo.',
+          'La conexión se interrumpió durante la subida. Comprueba tu internet y vuelve a intentarlo.',
           0,
         ),
       )
@@ -152,7 +152,7 @@ export async function api<T>(
     throw new ApiError(
       controller.signal.aborted
         ? 'El navegador agotó el tiempo de espera. Consulta el estado guardado antes de reintentar.'
-        : 'La conexión con la API se interrumpió o la respuesta no llegó completa. Comprueba la conexión y recupera la solicitud.',
+        : 'No se pudo conectar con Statia o la respuesta no llegó completa. Comprueba tu internet y reintenta.',
       0,
     )
   } finally {

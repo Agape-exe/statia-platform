@@ -1,10 +1,11 @@
 import { Fragment, useEffect, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import {
-  MessageSquarePlus,
-  PanelLeftClose,
-  PanelLeftOpen,
+  ChartNoAxesCombined,
+  FileSpreadsheet,
+  FileText,
   Pencil,
+  Plus,
   Trash2,
 } from 'lucide-react'
 import { chatService } from '../services/chat'
@@ -18,7 +19,6 @@ import {
 import { messageProvenance } from '../lib/assistant-provider'
 import type { Project } from '../types/project'
 import {
-  stageLabel,
   type Conversation,
   type ConversationDetail,
   type Message,
@@ -27,7 +27,9 @@ import {
   type Turn,
   type TurnAction,
 } from '../types/chat'
-import { Alert, Loading } from './ui'
+import { ProjectShell, type SidebarState } from '../layouts/ProjectShell'
+import { useCompact } from '../hooks/use-compact'
+import { Alert, Loading, RetryButton } from './ui'
 import { Modal } from './Modal'
 import { DatasetCard } from './DatasetCard'
 import { ComponentStates } from './ComponentStates'
@@ -37,8 +39,7 @@ import { NarratedResult } from './NarratedResult'
 import { ChatAnswer } from './ChatAnswer'
 import { ChatComposer } from './ChatComposer'
 import { IngestionStatusCard } from './IngestionStatus'
-import { isProcessing, percent } from '../lib/ingestion'
-import { ConversationHistory } from './ConversationHistory'
+import { isProcessing, percent, UPLOAD_LIMITS_TEXT } from '../lib/ingestion'
 import { useChatScroll } from '../hooks/use-chat-scroll'
 
 const POLL_MS = 1500
@@ -47,7 +48,20 @@ const FILES_READY = 'Comprender los archivos adjuntos'
 // Consultas fallidas seguidas antes de rendirse: un corte breve no pierde la respuesta.
 const MAX_POLL_FAILURES = 20
 
-export function StatisticalChat({ project }: { project: Project }) {
+const fileIcon = (file: ProjectFile) =>
+  file.file_role === 'instrument' ? (
+    <FileText size={16} aria-hidden="true" />
+  ) : (
+    <FileSpreadsheet size={16} aria-hidden="true" />
+  )
+
+export function StatisticalChat({
+  project,
+  sidebar,
+}: {
+  project: Project
+  sidebar?: SidebarState
+}) {
   // Resultados enlaza a la conversación de origen; sin enlace se abre la más reciente.
   const linked = useSearchParams()[0].get('conversacion')
   const [conversations, setConversations] = useState<Conversation[]>([])
@@ -63,20 +77,8 @@ export function StatisticalChat({ project }: { project: Project }) {
   const [rename, setRename] = useState<string | null>(null)
   const [removing, setRemoving] = useState(false)
   const [reuseIds, setReuseIds] = useState<string[]>([])
-  const [compact, setCompact] = useState(
-    () => window.matchMedia('(max-width: 1100px)').matches,
-  )
-  const [historyOpen, setHistoryOpen] = useState(
-    () => !window.matchMedia('(max-width: 1100px)').matches,
-  )
+  const compact = useCompact()
   const [busyLabel, setBusyLabel] = useState('Procesando la solicitud…')
-  const historyButton = useRef<HTMLButtonElement>(null)
-  const temporaryHistory = useRef(false)
-  useEffect(() => {
-    if (temporaryHistory.current && !historyOpen)
-      historyButton.current?.focus({ preventScroll: true })
-    temporaryHistory.current = historyOpen && compact
-  }, [historyOpen, compact])
   const { transcript, onScroll, capturePrepend, end, unread, requestFollow } =
     useChatScroll(
       opening ? undefined : detail?.conversation.id,
@@ -148,16 +150,6 @@ export function StatisticalChat({ project }: { project: Project }) {
     // Solo se carga al cambiar de proyecto; `resume` no forma parte de esa decisión.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [project.id])
-
-  useEffect(() => {
-    const query = window.matchMedia('(max-width: 1100px)')
-    const change = () => {
-      setCompact(query.matches)
-      setHistoryOpen(!query.matches)
-    }
-    query.addEventListener('change', change)
-    return () => query.removeEventListener('change', change)
-  }, [])
 
   async function perform(work: () => Promise<unknown>) {
     if (mutation.current) return
@@ -366,6 +358,10 @@ export function StatisticalChat({ project }: { project: Project }) {
   const unlinked = projectFiles.filter(
     (file) => !detail?.files.some((linked) => linked.id === file.id),
   )
+  const attached = (message: Message) =>
+    (message.metadata.file_ids ?? []).flatMap(
+      (id) => detail?.files.find((file) => file.id === id) ?? [],
+    )
   // Los planes, preparaciones y resultados del motor anterior se consultan, no se ejecutan.
   function renderRunEvent(message: Message) {
     const runId = message.metadata.analysis_run_id
@@ -399,123 +395,101 @@ export function StatisticalChat({ project }: { project: Project }) {
     )
   }
 
-  if (loading) return <Loading />
+  // Los formatos y límites acompañan al mensaje que pide los archivos.
+  const uploadMessage = conversation?.current_stage.startsWith('upload_')
+    ? detail?.messages.findLast((message) => message.role === 'assistant')?.id
+    : undefined
+  // En pantallas angostas la barra superior ya tiene el título principal.
+  const EmptyHeading = compact ? 'h2' : 'h1'
+
   return (
-    <div
-      className={`chat-layout ${historyOpen && !compact ? '' : 'history-collapsed'}`}
+    <ProjectShell
+      project={project}
+      sidebar={sidebar}
+      title={conversation && visible(conversation.title)}
+      actions={
+        conversation && (
+          <>
+            <button
+              className="icon-btn"
+              aria-label="Renombrar conversación"
+              title="Renombrar conversación"
+              disabled={disabled}
+              onClick={() => setRename(visible(conversation.title))}
+            >
+              <Pencil size={16} aria-hidden="true" />
+            </button>
+            <button
+              className="icon-btn"
+              aria-label="Eliminar conversación"
+              title="Eliminar conversación"
+              disabled={disabled}
+              onClick={() => setRemoving(true)}
+            >
+              <Trash2 size={16} aria-hidden="true" />
+            </button>
+          </>
+        )
+      }
+      chat={{
+        conversations,
+        selected,
+        loading,
+        busy: disabled || loading,
+        titleFor: visible,
+        onSelect: (id) => void open(id),
+        onCreate: () => void create(),
+      }}
     >
-      {historyOpen && (
-        <ConversationHistory
-          conversations={conversations}
-          selected={selected}
-          busy={disabled}
-          temporary={compact}
-          titleFor={visible}
-          onClose={() => setHistoryOpen(false)}
-          onCreate={() => {
-            if (compact) setHistoryOpen(false)
-            void create()
-          }}
-          onSelect={(id) => {
-            if (compact) setHistoryOpen(false)
-            void open(id)
-          }}
-        />
-      )}
       <section className="chat-panel" aria-label="Chat estadístico">
-        <div className="chat-toolbar">
-          <button
-            className="icon-btn"
-            ref={historyButton}
-            aria-label={historyOpen ? 'Ocultar historial' : 'Mostrar historial'}
-            title={historyOpen ? 'Ocultar historial' : 'Mostrar historial'}
-            aria-expanded={historyOpen}
-            aria-controls="conversation-history"
-            onClick={() => setHistoryOpen((value) => !value)}
-          >
-            {historyOpen ? (
-              <PanelLeftClose size={21} />
-            ) : (
-              <PanelLeftOpen size={21} />
-            )}
-          </button>
-          <span>Asistente estadístico</span>
-          {conversation && (
-            <>
-              <button
-                className="icon-btn"
-                aria-label="Renombrar"
-                title="Renombrar conversación"
-                disabled={disabled}
-                onClick={() => setRename(visible(conversation.title))}
-              >
-                <Pencil size={16} aria-hidden="true" />
-              </button>
-              <button
-                className="icon-btn danger-text"
-                aria-label="Eliminar"
-                title="Eliminar conversación"
-                disabled={disabled}
-                onClick={() => setRemoving(true)}
-              >
-                <Trash2 size={16} aria-hidden="true" />
-              </button>
-            </>
-          )}
-          <button
-            className="btn secondary"
-            disabled={disabled}
-            onClick={create}
-          >
-            <MessageSquarePlus size={17} />
-            Nuevo chat
-          </button>
-        </div>
         {error && (
-          <Alert>
+          <Alert
+            action={
+              <RetryButton
+                disabled={disabled}
+                onClick={() =>
+                  perform(async () => {
+                    await refresh()
+                    setLoading(false)
+                  })
+                }
+              >
+                Recargar
+              </RetryButton>
+            }
+          >
             {error.message}
             {error instanceof ApiError && error.status === 401 && (
-              <Link to="/login"> Recuperar acceso</Link>
+              <>
+                {' '}
+                <Link to="/login">Recuperar acceso</Link>
+              </>
             )}
-            <button
-              disabled={busy || opening}
-              onClick={() =>
-                perform(async () => {
-                  await refresh()
-                  setLoading(false)
-                })
-              }
-            >
-              Recargar
-            </button>
           </Alert>
         )}
-        {opening ? (
+        {loading || opening ? (
           <Loading />
         ) : !detail || !conversation ? (
           <div className="chat-empty">
-            <MessageSquarePlus size={36} />
-            <h2>Comienza con una pregunta</h2>
-            <p>
+            <span className="brand-icon">
+              <ChartNoAxesCombined size={28} aria-hidden="true" />
+            </span>
+            <EmptyHeading>Comienza con una pregunta</EmptyHeading>
+            <p className="muted">
               Adjunta tus datos y pide lo que necesites: Statia te cuenta qué
               contienen, ejecuta los análisis y te explica los resultados.
             </p>
             <button
-              className="btn primary"
+              className="btn primary large"
               disabled={disabled}
               onClick={create}
             >
+              <Plus size={16} aria-hidden="true" />
               Crear conversación
             </button>
           </div>
         ) : (
           <>
-            <header className="chat-heading">
-              <div>
-                <h2>{visible(conversation.title)}</h2>
-                <small>{stageLabel[conversation.current_stage]}</small>
-              </div>
-            </header>
             <div
               className="transcript"
               ref={transcript}
@@ -554,12 +528,6 @@ export function StatisticalChat({ project }: { project: Project }) {
                     Cargar mensajes anteriores
                   </button>
                 )}
-                {conversation.primary_goal && (
-                  <p className="goal-note">
-                    <strong>Finalidad:</strong>{' '}
-                    {visible(conversation.primary_goal)}
-                  </p>
-                )}
                 {detail.messages.map((message) => (
                   <Fragment key={message.id}>
                     {message.metadata.analysis_run_id ? (
@@ -570,24 +538,31 @@ export function StatisticalChat({ project }: { project: Project }) {
                       >
                         {renderRunEvent(message)}
                       </div>
-                    ) : message.role === 'user' &&
-                      message.content === FILES_READY ? null : (
+                    ) : (message.role === 'user' &&
+                        message.content === FILES_READY) ||
+                      attached(message).length ? null : (
                       <article
-                        key={message.id}
-                        className={`chat-message ${message.role} ${message.metadata.source === 'deterministic' || message.metadata.generation?.source === 'deterministic' || message.message_type === 'event' ? 'system-message' : ''} ${proposalWarnings(message.message_type, message.metadata.warnings).length ? 'has-warning' : ''}`}
+                        className={`chat-message ${message.role} ${proposalWarnings(message.message_type, message.metadata.warnings).length ? 'has-warning' : ''}`}
+                        aria-label={
+                          message.role === 'user'
+                            ? 'Tu mensaje'
+                            : 'Mensaje de Statia'
+                        }
                       >
-                        <strong>
-                          {message.role === 'user'
-                            ? 'Tú'
-                            : message.role === 'assistant'
-                              ? 'Statia'
-                              : message.metadata.file_ids?.length
-                                ? 'Archivos asociados'
-                                : message.metadata.proposal_id &&
-                                    message.metadata.status
-                                  ? 'Estado del plan'
-                                  : 'Statia'}
-                        </strong>
+                        {message.role !== 'user' && (
+                          <strong className="message-author">
+                            <span className="brand-icon">
+                              <ChartNoAxesCombined
+                                size={14}
+                                aria-hidden="true"
+                              />
+                            </span>
+                            {message.metadata.proposal_id &&
+                            message.metadata.status
+                              ? 'Estado del plan'
+                              : 'Statia'}
+                          </strong>
+                        )}
                         {message.role === 'assistant' &&
                           message.metadata.interaction_mode ===
                             'methodology' && (
@@ -602,20 +577,18 @@ export function StatisticalChat({ project }: { project: Project }) {
                               Aclaración para preparar el plan
                             </small>
                           )}
-                        {!message.metadata.file_ids?.length &&
-                          messageProvenance(message) &&
-                          messageProvenance(message) !== 'Statia' && (
-                            <small
-                              className="message-provenance"
-                              title={
-                                message.metadata.generation?.model ||
-                                message.generation?.model ||
-                                undefined
-                              }
-                            >
-                              {messageProvenance(message)}
-                            </small>
-                          )}
+                        {messageProvenance(message) === 'Gemini' && (
+                          <small
+                            className="message-provenance"
+                            title={
+                              message.metadata.generation?.model ||
+                              message.generation?.model ||
+                              undefined
+                            }
+                          >
+                            Gemini
+                          </small>
+                        )}
                         {message.role === 'assistant' ? (
                           <ChatAnswer
                             projectId={project.id}
@@ -660,6 +633,9 @@ export function StatisticalChat({ project }: { project: Project }) {
                             ))}
                           </ul>
                         )}
+                        {message.id === uploadMessage && (
+                          <p className="upload-limits">{UPLOAD_LIMITS_TEXT}</p>
+                        )}
                       </article>
                     )}
                     {detail.proposals
@@ -693,22 +669,23 @@ export function StatisticalChat({ project }: { project: Project }) {
                         />
                       </details>
                     )}
-                    {message.metadata.file_ids?.map((id) => {
-                      const file = detail.files.find((f) => f.id === id)
-                      return file ? (
-                        <p key={id} className="notice">
-                          Archivo: {file.original_name}
-                        </p>
-                      ) : null
-                    })}
+                    {attached(message).map((file) => (
+                      <p key={file.id} className="file-chip">
+                        {fileIcon(file)}
+                        <span>Archivo: {file.original_name}</span>
+                      </p>
+                    ))}
                   </Fragment>
                 ))}
                 {conversation.current_stage === 'reuse' && (
-                  <div className="flow-card reuse-card">
-                    <h3>Archivos de tu conversación anterior</h3>
+                  <div className="reuse-card">
+                    <h2>Archivos de tu conversación anterior</h2>
                     <ul>
                       {candidates.map((file) => (
-                        <li key={file.id}>{file.original_name}</li>
+                        <li key={file.id}>
+                          {fileIcon(file)}
+                          {file.original_name}
+                        </li>
                       ))}
                     </ul>
                     <div className="chat-actions">
@@ -792,7 +769,7 @@ export function StatisticalChat({ project }: { project: Project }) {
                 {conversation.current_stage !== 'instrument' &&
                   conversation.current_stage !== 'reuse' &&
                   unlinked.length > 0 && (
-                    <details className="flow-card">
+                    <details className="reuse-files">
                       <summary>Reutilizar otros archivos del proyecto</summary>
                       {unlinked.map((file) => (
                         <label className="checkbox-label" key={file.id}>
@@ -896,9 +873,11 @@ export function StatisticalChat({ project }: { project: Project }) {
                 required
               />
             </label>
-            <button className="btn primary" disabled={busy || !rename.trim()}>
-              Guardar título
-            </button>
+            <div className="form-actions">
+              <button className="btn primary" disabled={busy || !rename.trim()}>
+                Guardar título
+              </button>
+            </div>
           </form>
         </Modal>
       )}
@@ -912,22 +891,25 @@ export function StatisticalChat({ project }: { project: Project }) {
             Se eliminarán «{visible(conversation?.title || '')}», sus mensajes y
             resultados. Los archivos seguirán disponibles en el proyecto.
           </p>
-          <button
-            className="btn danger"
-            disabled={busy}
-            onClick={() =>
-              perform(async () => {
-                await chatService.remove(project.id, selected)
-                setRemoving(false)
-                setPending(null)
-                await refresh('')
-              })
-            }
-          >
-            Confirmar eliminación
-          </button>
+          <div className="form-actions">
+            <button
+              className="btn danger"
+              disabled={busy}
+              onClick={() =>
+                perform(async () => {
+                  await chatService.remove(project.id, selected)
+                  setRemoving(false)
+                  setPending(null)
+                  await refresh('')
+                })
+              }
+            >
+              <Trash2 size={16} aria-hidden="true" />
+              Confirmar eliminación
+            </button>
+          </div>
         </Modal>
       )}
-    </div>
+    </ProjectShell>
   )
 }

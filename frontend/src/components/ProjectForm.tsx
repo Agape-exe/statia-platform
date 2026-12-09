@@ -1,5 +1,4 @@
 import { useState, type FormEvent } from 'react'
-import { GraduationCap, Database } from 'lucide-react'
 import type { Project, ProjectInput, ProjectType } from '../types/project'
 import { validateProject } from '../lib/validation'
 import { Alert } from './ui'
@@ -62,15 +61,12 @@ export function ProjectForm({
                 disabled={!!project}
                 onChange={() => setType(value)}
               />
-              {value === 'thesis' ? (
-                <GraduationCap size={23} />
-              ) : (
-                <Database size={23} />
-              )}
               <span>
-                {value === 'thesis'
-                  ? 'Análisis para tesis'
-                  : 'Datasets generales'}
+                <strong>
+                  {value === 'thesis'
+                    ? 'Análisis para tesis'
+                    : 'Datasets generales'}
+                </strong>
                 <small>
                   {value === 'thesis'
                     ? 'Investigación con contexto metodológico'
@@ -81,9 +77,9 @@ export function ProjectForm({
           ))}
         </fieldset>
         <label>
-          Descripción <span className="muted">(opcional)</span>
+          Descripción (opcional)
           <textarea
-            rows={4}
+            rows={3}
             maxLength={2000}
             value={description}
             onChange={(e) => setDescription(e.target.value)}

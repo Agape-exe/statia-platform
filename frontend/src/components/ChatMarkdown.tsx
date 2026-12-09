@@ -17,7 +17,7 @@ export function ChatMarkdown({ children }: { children: string }) {
               role="region"
               aria-label="Tabla del mensaje"
             >
-              <table>{children}</table>
+              <table className="apa-table">{children}</table>
             </div>
           ),
           a: ({ href, children }) =>

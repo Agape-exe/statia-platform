@@ -54,7 +54,8 @@ STALE_SECONDS = 90
 CONTAINER_SECONDS = 19 * 60
 MAX_ANALYSES = 12
 SETUP = ("instrument_yes", "instrument_no", "instruments_done", "new_files", "reuse")
-MIGRATION = "El chat no puede guardar análisis: falta aplicar en Supabase la migración 202612070012_chat_analyses.sql."
+# Falta aplicar la migración 202612070012_chat_analyses.sql.
+MIGRATION = "El chat no puede guardar análisis porque falta actualizar Statia. Avisa a quien administra Statia."
 INTERRUPTED = "La respuesta se interrumpió, quizá por un reinicio del servidor. Tu mensaje se conservó; reinténtalo."
 FAILED = "No se pudo completar la respuesta. Tu mensaje se conservó; puedes reintentarlo."
 MESSAGES = {

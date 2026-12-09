@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { ChartNoAxesCombined } from 'lucide-react'
 import { analysisService } from '../services/analysis'
 import {
   runStatus,
@@ -9,7 +10,7 @@ import {
 } from '../types/analysis'
 import { providerName } from '../lib/assistant-provider'
 import { shownMarkers } from '../lib/narration'
-import { Alert, Loading } from './ui'
+import { Alert, Loading, RetryButton } from './ui'
 import { NarrationMarkdown } from './ChatMarkdown'
 import { ComponentStates } from './ComponentStates'
 import { PendingComponentsReview } from './PendingComponentsReview'
@@ -156,7 +157,12 @@ export function NarratedResult({
       className="chat-message assistant narrated-result"
       aria-label={`Explicación de resultados: ${run?.title || 'resultado guardado'}`}
     >
-      <strong>Statia</strong>
+      <strong className="message-author">
+        <span className="brand-icon">
+          <ChartNoAxesCombined size={14} aria-hidden="true" />
+        </span>
+        Statia
+      </strong>
       <small
         className="message-provenance"
         title={narration.parts.map((p) => p.model).join(', ')}
@@ -165,11 +171,14 @@ export function NarratedResult({
         tablas y gráficos calculados por Python
       </small>
       {error && (
-        <Alert>
-          {error}{' '}
-          <button onClick={() => setAttempt((n) => n + 1)}>
-            Volver a consultar
-          </button>
+        <Alert
+          action={
+            <RetryButton onClick={() => setAttempt((n) => n + 1)}>
+              Volver a consultar
+            </RetryButton>
+          }
+        >
+          {error}
         </Alert>
       )}
       {run && (

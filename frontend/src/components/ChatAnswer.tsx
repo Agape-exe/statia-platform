@@ -11,6 +11,7 @@ import {
   splitResults,
 } from '../lib/chat-analysis'
 import { ChatMarkdown } from './ChatMarkdown'
+import { DataTable } from './DataTable'
 import { Alert } from './ui'
 
 const ROWS = 15
@@ -23,61 +24,38 @@ export function ResultTable({ table }: { table: ChatTable }) {
   const rows = all ? short.filas : short.filas.slice(0, ROWS)
   return (
     <div className="chat-result">
-      <div
-        className="statistical-table"
-        tabIndex={0}
-        role="region"
-        aria-label={table.titulo}
-      >
-        <table>
-          <caption>{table.titulo}</caption>
-          <thead>
-            <tr>
-              {short.columnas.map((column) => (
-                <th scope="col" key={column}>
-                  {column}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((row, index) => (
-              <tr key={index}>
-                {row.map((value, position) => (
-                  <td key={position}>
-                    {formatCell(
-                      value,
-                      row[0] === 'p' ? 'p' : short.columnas[position],
-                    )}
-                  </td>
-                ))}
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-      {rows.length < short.filas.length && (
+      <DataTable
+        title={table.titulo}
+        columns={short.columnas}
+        rows={rows}
+        format={(value, row, column) =>
+          formatCell(value, row[0] === 'p' ? 'p' : column)
+        }
+      />
+      <div className="result-actions">
+        {rows.length < short.filas.length && (
+          <button
+            type="button"
+            className="text-button"
+            onClick={() => setAll(true)}
+          >
+            Ver las {short.filas.length} filas
+          </button>
+        )}
         <button
           type="button"
-          className="text-button result-download"
-          onClick={() => setAll(true)}
+          className="text-button"
+          aria-label={`Descargar CSV de ${table.titulo}`}
+          onClick={() =>
+            saveBlob(
+              new Blob([csvText(table)], { type: 'text/csv;charset=utf-8' }),
+              fileName(table.titulo, 'csv'),
+            )
+          }
         >
-          Ver las {short.filas.length} filas
+          <Download size={13} aria-hidden="true" /> CSV
         </button>
-      )}
-      <button
-        type="button"
-        className="text-button result-download"
-        aria-label={`Descargar CSV de ${table.titulo}`}
-        onClick={() =>
-          saveBlob(
-            new Blob([csvText(table)], { type: 'text/csv;charset=utf-8' }),
-            fileName(table.titulo, 'csv'),
-          )
-        }
-      >
-        <Download size={12} aria-hidden="true" /> CSV
-      </button>
+      </div>
     </div>
   )
 }
@@ -115,23 +93,32 @@ export function ResultChart({
   }, [])
   return (
     <figure className="statistical-chart">
+      <figcaption>{title}</figcaption>
       {error ? (
         <Alert>{error}</Alert>
       ) : image ? (
-        <img src={image.url} alt={`Gráfico: ${title}`} />
+        <div
+          className="chart-scroll"
+          tabIndex={0}
+          role="region"
+          aria-label={`Gráfico desplazable: ${title}`}
+        >
+          <img src={image.url} alt={`Gráfico: ${title}`} />
+        </div>
       ) : (
         <p role="status">Cargando gráfico…</p>
       )}
-      <figcaption>{title}</figcaption>
       {image && (
-        <button
-          type="button"
-          className="text-button result-download"
-          aria-label={`Descargar PNG de ${title}`}
-          onClick={() => saveBlob(image.blob, fileName(title, 'png'))}
-        >
-          <Download size={12} aria-hidden="true" /> PNG
-        </button>
+        <div className="result-actions">
+          <button
+            type="button"
+            className="text-button"
+            aria-label={`Descargar PNG de ${title}`}
+            onClick={() => saveBlob(image.blob, fileName(title, 'png'))}
+          >
+            <Download size={13} aria-hidden="true" /> PNG
+          </button>
+        </div>
       )}
     </figure>
   )

@@ -3,6 +3,7 @@ import { instrumentReading } from '../lib/instrument'
 import { dataSheets, workbookSummary } from '../lib/workbook'
 import { statisticalTypeLabel } from '../lib/chat-text'
 import { ingestionLabel, ingestionOf, isReady } from '../lib/ingestion'
+import { Notice } from './ui'
 
 const physical: Record<string, string> = {
   empty: 'Vacía',
@@ -34,7 +35,8 @@ export function DatasetCard({
   busy: boolean
   expanded?: boolean
   instrumentAuthorized?: boolean
-  onDownload: () => void
+  /** Sin valor cuando la descarga ya está a la vista fuera de la tarjeta. */
+  onDownload?: () => void
   /** Tarjeta del chat: solo nombre, tipo, tamaño y descarga; el detalle vive en Datos. */
   compact?: boolean
 }) {
@@ -49,13 +51,17 @@ export function DatasetCard({
             {file.file_type.toUpperCase()} · {size(file)}
           </span>
         </p>
-        <button className="btn secondary" disabled={busy} onClick={onDownload}>
+        <button
+          className="btn secondary small"
+          disabled={busy}
+          onClick={onDownload}
+        >
           Descargar original
         </button>
       </div>
     )
   return (
-    <details className="dataset-card" open={expanded || undefined}>
+    <details className="dataset-details" open={expanded || undefined}>
       <summary>
         {file.original_name}{' '}
         <span className="muted">
@@ -82,9 +88,15 @@ export function DatasetCard({
       </summary>
       <div className="dataset-body">
         {ingestion?.warning && <p className="muted">{ingestion.warning}</p>}
-        <button className="btn secondary" disabled={busy} onClick={onDownload}>
-          Descargar original
-        </button>
+        {onDownload && (
+          <button
+            className="btn secondary small"
+            disabled={busy}
+            onClick={onDownload}
+          >
+            Descargar original
+          </button>
+        )}
         <p className="muted">
           {size(file)}
           {file.file_type === 'xlsx' && file.metadata.sheets.length
@@ -94,8 +106,13 @@ export function DatasetCard({
               : ` · ${file.file_type.toUpperCase()}`}
         </p>
         {file.file_type === 'xlsx' && file.metadata.sheet_profiles && (
-          <div className="table-scroll">
-            <table>
+          <div
+            className="table-scroll"
+            tabIndex={0}
+            role="region"
+            aria-label="Tabla desplazable"
+          >
+            <table className="apa-table">
               <caption>
                 Hojas del libro (el asistente puede usarlas todas)
               </caption>
@@ -128,7 +145,7 @@ export function DatasetCard({
           </div>
         )}
         {file.file_role === 'instrument' && (
-          <p className="notice">
+          <Notice role="note" tone="info">
             Lectura:{' '}
             {file.metadata.extraction_status === 'extracted'
               ? 'texto recuperado; no garantiza reproducir el diseño visual'
@@ -138,7 +155,7 @@ export function DatasetCard({
                   ? 'sin texto accesible; OCR no disponible'
                   : 'extracto histórico parcial; se revisará el original al autorizar una consulta'}
             . Archivo asociado no significa documento leído por el proveedor.
-          </p>
+          </Notice>
         )}
         {file.file_role === 'instrument' && file.metadata.text_excerpt && (
           <details>
@@ -154,10 +171,10 @@ export function DatasetCard({
         {profile && (
           <>
             {profile.profile_version !== 2 && (
-              <p className="notice">
+              <Notice role="note" tone="info">
                 Este perfil se creó antes de la corrección de tipos y ausencias.
                 Para usar el perfil actualizado, vuelve a cargar el original.
-              </p>
+              </Notice>
             )}
             <p>
               {profile.missing_count} celdas ausentes · {profile.duplicate_rows}{' '}
@@ -181,14 +198,19 @@ export function DatasetCard({
                 c.statistical_type === 'categorical_or_ordinal' &&
                 !c.possible_identifier,
             ) && (
-              <p className="notice">
+              <Notice role="note" tone="info">
                 Para una medida numérica ambigua, confirma su significado en el
                 chat escribiendo: «Confirmo que `nombre_columna` es cuantitativa
                 discreta» o «continua». Se conserva el perfil original.
-              </p>
+              </Notice>
             )}
-            <div className="table-scroll">
-              <table>
+            <div
+              className="table-scroll"
+              tabIndex={0}
+              role="region"
+              aria-label="Tabla desplazable"
+            >
+              <table className="apa-table">
                 <caption>Perfil de columnas de {file.original_name}</caption>
                 <thead>
                   <tr>

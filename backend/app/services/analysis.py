@@ -223,7 +223,7 @@ async def execute(store, identity, project, conversation, proposal, body, settin
             ) from None
         if isinstance(exc, httpx.HTTPError):
             raise HTTPException(
-                502, "Supabase no pudo completar la ejecución. Consulta el estado y reintenta con la misma solicitud."
+                502, "No se pudo completar el análisis. Comprueba si ya aparece guardado antes de reintentar."
             ) from None
         raise
     return await public_run(

@@ -5,7 +5,7 @@ export const UPLOAD_LIMITS_TEXT =
   'Datos: CSV, XLSX o JSON · hasta 25 MB y 200 000 filas por tabla (JSON hasta 10 MB) · Instrumentos: PDF o DOCX hasta 10 MB'
 
 export const UPLOAD_LIMITS_TITLE =
-  'Adjuntar CSV, XLSX, JSON, PDF o DOCX. Datasets hasta 25 MB por archivo y 200 000 filas por tabla u hoja (JSON hasta 10 MB) e instrumentos hasta 10 MB, con la configuración predeterminada'
+  'Adjuntar CSV, XLSX o JSON (datos, hasta 25 MB; JSON 10 MB) y PDF o DOCX (instrumentos, hasta 10 MB)'
 
 export function ingestionOf(file: ProjectFile): Ingestion | undefined {
   return file.file_role === 'dataset' ? file.metadata.ingestion : undefined

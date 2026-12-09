@@ -14,6 +14,8 @@ export const supabase =
     : null
 export function getSupabase() {
   if (!supabase)
-    throw new Error('Configura frontend/.env.local para conectar Supabase.')
+    throw new Error(
+      'Statia no está disponible por un problema de configuración. Avisa a quien administra Statia.',
+    )
   return supabase
 }

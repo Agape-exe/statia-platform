@@ -15,7 +15,13 @@ import { errorMessage } from '../lib/errors'
 import type { Project, ProjectInput } from '../types/project'
 import { typeLabel } from '../types/project'
 import { AppHeader } from '../layouts/AppHeader'
-import { Alert, Loading } from '../components/ui'
+import {
+  Alert,
+  EmptyState,
+  Loading,
+  Notice,
+  RetryButton,
+} from '../components/ui'
 import { Modal } from '../components/Modal'
 import { ProjectForm } from '../components/ProjectForm'
 
@@ -113,122 +119,102 @@ export function Dashboard() {
     <>
       <AppHeader />
       <main className="dashboard">
-        <div className="page-intro">
-          <div>
-            <span className="eyebrow">TU ESPACIO DE INVESTIGACIÓN</span>
-            <h1>Cada proyecto, un descubrimiento.</h1>
-            <p className="muted">
-              Organiza tus ideas y construye el camino hacia tus resultados.
-            </p>
-          </div>
-          <button
-            className="btn primary"
-            onClick={() => open({ mode: 'create' })}
-          >
-            <Plus size={19} />
-            Nuevo proyecto
-          </button>
-        </div>
-        <div className="section-heading">
-          <h2>
-            Mis proyectos <span className="count">{projects.length}</span>
-          </h2>
-          <span className="muted">Tu investigación empieza aquí</span>
-        </div>
-        {message && (
-          <div className="notice" role="status">
-            {message}
-          </div>
-        )}
-        {loading ? (
-          <Loading />
-        ) : error ? (
-          <Alert>
-            {error} <button onClick={retryLoad}>Reintentar</button>
-          </Alert>
-        ) : projects.length === 0 ? (
-          <div className="empty-state">
-            <span className="empty-icon">
-              <FolderOpen size={34} />
-            </span>
-            <h2>Un nuevo espacio para tus ideas</h2>
-            <p className="muted">
-              Crea tu primer proyecto de tesis o de análisis de datos.
-              <br />
-              Todo tu trabajo estará organizado en un solo lugar.
-            </p>
+        <div className="page-heading">
+          <h1>
+            Mis proyectos{' '}
+            {!loading && !error && (
+              <span className="count">{projects.length}</span>
+            )}
+          </h1>
+          {projects.length > 0 && (
             <button
               className="btn primary"
               onClick={() => open({ mode: 'create' })}
             >
-              <Plus size={18} />
+              <Plus size={16} aria-hidden="true" />
+              Nuevo proyecto
+            </button>
+          )}
+        </div>
+        {message && <Notice tone="success">{message}</Notice>}
+        {loading ? (
+          <Loading />
+        ) : error ? (
+          <Alert action={<RetryButton onClick={retryLoad} />}>{error}</Alert>
+        ) : projects.length === 0 ? (
+          <EmptyState
+            icon={<FolderOpen size={28} aria-hidden="true" />}
+            title="Un nuevo espacio para tus ideas"
+          >
+            <p className="muted">
+              Crea tu primer proyecto de tesis o de análisis de datos. Todo tu
+              trabajo estará organizado en un solo lugar.
+            </p>
+            <button
+              className="btn primary large"
+              onClick={() => open({ mode: 'create' })}
+            >
+              <Plus size={16} aria-hidden="true" />
               Crear mi primer proyecto
             </button>
-          </div>
+          </EmptyState>
         ) : (
           <div className="project-grid">
             {projects.map((project) => (
               <article className="project-card" key={project.id}>
-                <div className="card-top">
-                  <span className={`project-symbol ${project.project_type}`}>
-                    {project.project_type === 'thesis' ? (
-                      <GraduationCap />
-                    ) : (
-                      <Database />
-                    )}
-                  </span>
-                  <span className={`badge ${project.project_type}`}>
-                    {typeLabel(project.project_type)}
-                  </span>
+                <div className="project-type">
+                  {project.project_type === 'thesis' ? (
+                    <GraduationCap size={18} aria-hidden="true" />
+                  ) : (
+                    <Database size={18} aria-hidden="true" />
+                  )}
+                  {typeLabel(project.project_type)}
                 </div>
-                <Link
-                  className="project-link"
-                  to={`/proyectos/${project.id}/asistente`}
-                >
-                  <h3>{project.name}</h3>
-                  <p className="muted">
-                    {project.description ||
-                      'Sin descripción. Tu próximo descubrimiento comienza aquí.'}
-                  </p>
-                </Link>
-                <div className="card-bottom">
-                  <span className="muted">
-                    Actualizado el{' '}
-                    {new Intl.DateTimeFormat('es-PE', {
-                      dateStyle: 'medium',
-                    }).format(new Date(project.updated_at))}
-                  </span>
-                  <div>
-                    <button
-                      className="icon-btn"
-                      aria-label={`Editar ${project.name}`}
-                      onClick={() => open({ mode: 'edit', project })}
-                    >
-                      <Pencil size={16} />
-                    </button>
-                    <button
-                      className="icon-btn danger-text"
-                      aria-label={`Eliminar ${project.name}`}
-                      onClick={() => open({ mode: 'delete', project })}
-                    >
-                      <Trash2 size={16} />
-                    </button>
-                    <Link
-                      className="icon-btn"
-                      aria-label={`Abrir ${project.name}`}
-                      to={`/proyectos/${project.id}/asistente`}
-                    >
-                      <ArrowUpRight size={19} />
-                    </Link>
-                  </div>
+                <h2>
+                  <Link to={`/proyectos/${project.id}/asistente`}>
+                    {project.name}
+                  </Link>
+                </h2>
+                <p className="muted">
+                  {project.description ||
+                    'Sin descripción. Tu próximo descubrimiento comienza aquí.'}
+                </p>
+                <small className="muted">
+                  Actualizado el{' '}
+                  {new Intl.DateTimeFormat('es-PE', {
+                    dateStyle: 'medium',
+                  }).format(new Date(project.updated_at))}
+                </small>
+                <div className="card-actions">
+                  <button
+                    className="icon-btn"
+                    aria-label={`Editar ${project.name}`}
+                    title={`Editar ${project.name}`}
+                    onClick={() => open({ mode: 'edit', project })}
+                  >
+                    <Pencil size={16} aria-hidden="true" />
+                  </button>
+                  <button
+                    className="icon-btn"
+                    aria-label={`Eliminar ${project.name}`}
+                    title={`Eliminar ${project.name}`}
+                    onClick={() => open({ mode: 'delete', project })}
+                  >
+                    <Trash2 size={16} aria-hidden="true" />
+                  </button>
+                  <Link
+                    className="btn outline small"
+                    aria-label={`Abrir ${project.name}`}
+                    to={`/proyectos/${project.id}/asistente`}
+                  >
+                    <ArrowUpRight size={16} aria-hidden="true" />
+                    Abrir
+                  </Link>
                 </div>
               </article>
             ))}
           </div>
         )}
-        <footer className="dashboard-footer">
-          STATIA PLATFORM <span>De las preguntas a las perspectivas.</span>
-        </footer>
       </main>
       {modal && (
         <Modal
@@ -239,6 +225,7 @@ export function Dashboard() {
                 ? 'Editar proyecto'
                 : 'Eliminar proyecto'
           }
+          className={modal.mode === 'delete' ? '' : 'project-modal'}
           busy={busy}
           onClose={() => setModal(null)}
         >
@@ -262,6 +249,7 @@ export function Dashboard() {
                   disabled={busy}
                   onClick={() => void remove()}
                 >
+                  <Trash2 size={16} aria-hidden="true" />
                   {busy ? 'Eliminando…' : 'Eliminar proyecto'}
                 </button>
               </div>

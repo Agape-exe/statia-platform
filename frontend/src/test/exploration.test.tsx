@@ -136,13 +136,13 @@ it('al abrir un dataset muestra la exploración y permite filtrar columnas', asy
   const view = await screen.findByRole('region', {
     name: 'Exploración de datos.csv',
   })
-  expect(within(view).getByText('4 (0,3 %)')).toBeInTheDocument()
+  expect(within(view).getByText('4 (0.3 %)')).toBeInTheDocument()
   expect(
     within(view).getByText('Se omitió 1 columna vacía sin título.'),
   ).toBeInTheDocument()
   const age = within(view).getByRole('heading', { name: 'edad' }).closest('li')!
   expect(within(age).getByText('4 (10 %)')).toBeInTheDocument()
-  expect(within(age).getByText('33,46')).toBeInTheDocument()
+  expect(within(age).getByText('33.46')).toBeInTheDocument()
   expect(
     within(age).getByRole('img', { name: /18 a 44, 30; 44 a 70, 6/ }),
   ).toBeInTheDocument()
@@ -200,7 +200,7 @@ it('un procesamiento fallido se reintenta y después se explora', async () => {
 })
 
 it('conserva cifras pequeñas sin mostrarlas como cero', () => {
-  expect(formatNumber(0.000123)).toBe('0,000123')
-  expect(formatPercent(1, 100000)).toBe('<0,1 %')
+  expect(formatNumber(0.000123)).toBe('0.000123')
+  expect(formatPercent(1, 100000)).toBe('<0.1 %')
   expect(formatPercent(0, 0)).toBe('0 %')
 })

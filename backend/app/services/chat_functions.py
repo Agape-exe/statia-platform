@@ -29,7 +29,44 @@ TYPES = (
     "otro",
 )
 MAX_ROWS, MAX_COLUMNS, MAX_TABLES, MAX_CHARTS = 200, 30, 12, 6
-COLOR = "#4f46e5"
+COLOR, FILL, DEEP = "#7e2e66", "#ebd3e2", "#3f1233"
+# Estilo común: iniciar() lo aplica en cada ejecución, también a los gráficos que escribe el modelo.
+STYLE = {
+    "axes.prop_cycle": "cycler('color', ['7e2e66', 'c77d1e', '2a78d6', 'd1578f', '6f8f00', '6a5acd', 'd9663f', '1793a5'])",
+    "image.cmap": "PuRd",
+    "text.color": "#2b1a26",
+    "axes.labelcolor": "#6e5a68",
+    "axes.edgecolor": "#947d8c",
+    "axes.spines.top": False,
+    "axes.spines.right": False,
+    "axes.spines.left": False,
+    "axes.grid": True,
+    "axes.grid.axis": "y",
+    "axes.axisbelow": True,
+    "grid.color": "#f0e8ed",
+    "grid.linewidth": 1,
+    "xtick.color": "#947d8c",
+    "ytick.color": "#947d8c",
+    "xtick.labelcolor": "#2b1a26",
+    "ytick.labelcolor": "#6e5a68",
+    "xtick.major.size": 0,
+    "ytick.major.size": 0,
+    "legend.edgecolor": "white",
+    "patch.facecolor": FILL,
+    "patch.edgecolor": "white",
+    "patch.force_edgecolor": True,
+    "boxplot.patchartist": True,
+    "boxplot.boxprops.color": COLOR,
+    "boxplot.boxprops.linewidth": 1.5,
+    "boxplot.whiskerprops.color": COLOR,
+    "boxplot.whiskerprops.linewidth": 1.5,
+    "boxplot.capprops.color": COLOR,
+    "boxplot.capprops.linewidth": 1.5,
+    "boxplot.medianprops.color": DEEP,
+    "boxplot.medianprops.linewidth": 3,
+    "boxplot.flierprops.markerfacecolor": "white",
+    "boxplot.flierprops.markeredgecolor": COLOR,
+}
 STATE = {"index": None, "turn": None}
 
 
@@ -48,6 +85,7 @@ def iniciar(indice, turno):
     import matplotlib.pyplot as plt
 
     plt.close("all")
+    matplotlib.rcParams.update(STYLE)
     if "get_ipython" in space:
 
         def show(shell, kind, error, trace, tb_offset=None):
@@ -230,6 +268,10 @@ def as_table(title, content):
 
 def as_png(figure):
     figure = getattr(figure, "figure", figure)
+    for axes in figure.axes:
+        # En los mapas de calor la cuadrícula taparía las celdas.
+        if axes.images or any(type(c).__name__ == "QuadMesh" for c in axes.collections):
+            axes.grid(False)
     for dpi in (130, 90, 60):
         buffer = io.BytesIO()
         figure.savefig(buffer, format="png", dpi=dpi, bbox_inches="tight", facecolor="white")
@@ -315,9 +357,7 @@ def summary(manifest):
 def new_figure(width=6.4, height=3.8):
     import matplotlib.pyplot as plt
 
-    figure, axes = plt.subplots(figsize=(width, height))
-    axes.spines[["top", "right"]].set_visible(False)
-    return figure, axes
+    return plt.subplots(figsize=(width, height))
 
 
 def numeric_column(frame, name):
@@ -411,11 +451,13 @@ def descriptivos(
             continue
         figure, axes = new_figure()
         if name in numbers:
-            axes.hist(present.astype("float64"), bins="sturges", color=COLOR, edgecolor="white")
+            axes.hist(present.astype("float64"), bins="sturges", color=FILL, edgecolor=COLOR)
             axes.set(xlabel=name, ylabel="Casos")
         else:
             counts = present.map(label).value_counts()[::-1]
-            axes.barh([str(k)[:40] for k in counts.index], counts.to_numpy(), color=COLOR)
+            axes.barh([str(k)[:40] for k in counts.index], counts.to_numpy(), color=FILL, edgecolor=COLOR)
+            axes.grid(False, axis="y")
+            axes.grid(True, axis="x")
             axes.set(xlabel="Casos", ylabel=name)
         charts[f"Distribución de {name}"] = figure
     registrar(
@@ -453,9 +495,7 @@ def comparar_grupos(tabla, respuesta, grupo, grupos=None, filtros=None, confianz
     charts = {}
     if grafico:
         figure, axes = new_figure()
-        boxes = axes.boxplot([a, b], tick_labels=names, patch_artist=True, medianprops={"color": "black"})
-        for box in boxes["boxes"]:
-            box.set(facecolor=COLOR, alpha=0.45)
+        axes.boxplot([a, b], tick_labels=names, widths=0.4)
         axes.set(xlabel=grupo, ylabel=respuesta)
         charts[f"{respuesta} según {grupo}"] = figure
     limits = []
@@ -505,8 +545,8 @@ def comparar_pareadas(tabla, antes, despues, filtros=None, confianza=0.95, grafi
     charts = {}
     if grafico:
         figure, axes = new_figure()
-        axes.hist(changes, bins="sturges", color=COLOR, edgecolor="white")
-        axes.axvline(0, color="black", linewidth=1)
+        axes.hist(changes, bins="sturges", color=FILL, edgecolor=COLOR)
+        axes.axvline(0, color=DEEP, linewidth=2)
         axes.set(xlabel=f"{despues} − {antes}", ylabel="Casos")
         charts["Distribución de los cambios"] = figure
     registrar(

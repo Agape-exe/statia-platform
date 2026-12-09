@@ -2,6 +2,7 @@ import { methodNames } from '../lib/analysis-methods'
 import type { ProjectFile, Proposal } from '../types/chat'
 import { statisticalTypeLabel, visibleChatText } from '../lib/chat-text'
 import { describeDataSource } from '../lib/workbook'
+import { Notice } from './ui'
 
 export function ProposalCard({
   proposal,
@@ -37,11 +38,11 @@ export function ProposalCard({
       <h3>{visible(proposal.title)}</h3>
       <p>{visible(proposal.objective)}</p>
       {plan.data_source && (
-        <p className="notice">
+        <Notice role="note" tone="info">
           <strong>Fuente de datos:</strong>{' '}
           {describeDataSource(plan.data_source)} Nada se combina hasta que
           aceptes el plan; Python revalidará la unión antes de ejecutar.
-        </p>
+        </Notice>
       )}
       <p>
         <strong>Procedimiento:</strong>{' '}
@@ -130,7 +131,7 @@ export function ProposalCard({
         </details>
       )}
       {!!plan.type_confirmations?.length && (
-        <div className="notice">
+        <Notice role="note" tone="info">
           <strong>Confirmación del investigador</strong>
           {plan.type_confirmations.map((decision) => (
             <p key={`${decision.variable.file_id}:${decision.variable.column}`}>
@@ -141,7 +142,7 @@ export function ProposalCard({
               . El perfil original se conserva.
             </p>
           ))}
-        </div>
+        </Notice>
       )}
       {comparison && (
         <details>

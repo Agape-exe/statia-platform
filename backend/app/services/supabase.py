@@ -1,4 +1,5 @@
 import hashlib
+import logging
 import os
 from contextlib import contextmanager
 from urllib.parse import quote
@@ -8,16 +9,18 @@ from fastapi import HTTPException
 
 from app.core.config import Settings
 
+logger = logging.getLogger(__name__)
+
 
 @contextmanager
 def transport_errors(path):
-    service = "Storage" if path.startswith("/storage/") else "Supabase"
+    service = "el almacenamiento de archivos" if path.startswith("/storage/") else "el servicio de datos"
     try:
         yield
     except httpx.TimeoutException:
-        raise HTTPException(504, f"{service} agotó el tiempo de espera. Consulta el estado guardado y reintenta la misma solicitud.") from None
+        raise HTTPException(504, f"{service.capitalize()} tardó demasiado en responder. Recarga la página y, si falta algo, inténtalo de nuevo.") from None
     except httpx.TransportError:
-        raise HTTPException(502, f"Se interrumpió la conexión con {service}. Recupera el estado y reintenta la misma solicitud.") from None
+        raise HTTPException(502, f"Se interrumpió la conexión con {service}. Recarga la página y, si falta algo, inténtalo de nuevo.") from None
 
 
 class SupabaseStore:
@@ -54,7 +57,8 @@ class SupabaseStore:
             code = response.json().get("code", "") if "application/json" in response.headers.get("content-type", "") else ""
             if code in ("23505", "23503", "23514", "P0001"):
                 raise HTTPException(409, "La operación entró en conflicto. Recarga la conversación y vuelve a intentarlo.")
-            raise HTTPException(502, "Supabase no pudo completar la operación. Revisa la configuración y las migraciones.")
+            logger.warning("Supabase respondió %s (código %s) en %s.", response.status_code, code or "sin código", path)
+            raise HTTPException(502, "No se pudo completar la operación. Inténtalo de nuevo; si continúa, avisa a quien administra Statia.")
         return response
 
     async def user(self):
@@ -163,6 +167,6 @@ def storage_error(response):
                                  "la instalación que aplique la migración 202612040011_derived_tables.sql.",
                             headers={"X-Statia-Error": "storage_size"})
     if status == "415" or "mime" in text:
-        raise HTTPException(502, "Supabase Storage no admite el tipo del archivo derivado. Aplica la migración "
-                                 "202612040011_derived_tables.sql antes de subir datasets.",
+        # Falta aplicar la migración 202612040011_derived_tables.sql.
+        raise HTTPException(502, "El almacenamiento todavía no admite este tipo de archivo. Avisa a quien administra Statia.",
                             headers={"X-Statia-Error": "storage_mime"})

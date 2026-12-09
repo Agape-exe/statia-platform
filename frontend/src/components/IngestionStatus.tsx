@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { FileSpreadsheet } from 'lucide-react'
 import { chatService } from '../services/chat'
 import type { IngestionView, ProjectFile } from '../types/chat'
 import {
@@ -7,6 +8,7 @@ import {
   isProcessing,
   percent,
 } from '../lib/ingestion'
+import { Alert, RetryButton } from './ui'
 
 /** Estado de los datasets en procesamiento o fallidos, con sondeo mientras haya alguno activo. */
 export function IngestionStatusCard({
@@ -74,15 +76,17 @@ export function IngestionStatusCard({
   if (!processing.length && !failed.length) return null
   return (
     <section
-      className="flow-card ingestion-status"
+      className="ingestion-status"
       aria-label="Procesamiento de datasets"
     >
       {processing.map((file) => {
         const state = live[file.id] ?? file.metadata.ingestion!
         return (
-          <div key={file.id} role="status">
+          <div key={file.id} className="ingestion-row" role="status">
             <p>
-              <strong>{file.original_name}</strong> · {ingestionLabel(state)}
+              <FileSpreadsheet size={16} aria-hidden="true" />
+              <strong>{file.original_name}</strong>
+              <span className="muted">· {ingestionLabel(state)}</span>
             </p>
             <progress
               max={1}
@@ -103,26 +107,20 @@ export function IngestionStatusCard({
       {failed.map((file) => {
         const state = file.metadata.ingestion!
         return (
-          <div key={file.id} role="alert">
-            <p>
-              <strong>{file.original_name}</strong> · {ingestionLabel(state)}
-            </p>
+          <Alert key={file.id}>
+            <strong>{file.original_name}</strong> · {ingestionLabel(state)}
             {state.error && <p>{state.error}</p>}
             {state.retryable ? (
-              <button
-                className="btn secondary"
-                disabled={busy}
-                onClick={() => onRetry(file)}
-              >
+              <RetryButton disabled={busy} onClick={() => onRetry(file)}>
                 Reintentar procesamiento
-              </button>
+              </RetryButton>
             ) : (
               <p className="muted">
                 Corrige el archivo y súbelo de nuevo. No participa en los
                 análisis.
               </p>
             )}
-          </div>
+          </Alert>
         )
       })}
       {pollError && <p className="muted">{pollError}</p>}

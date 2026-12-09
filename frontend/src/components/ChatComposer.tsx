@@ -1,7 +1,14 @@
 import { useEffect, useLayoutEffect, useRef } from 'react'
-import { LoaderCircle, Paperclip, Send } from 'lucide-react'
+import {
+  ArrowUp,
+  ChevronUp,
+  LoaderCircle,
+  Paperclip,
+  RotateCcw,
+  TriangleAlert,
+} from 'lucide-react'
 import type { Turn } from '../types/chat'
-import { UPLOAD_LIMITS_TEXT, UPLOAD_LIMITS_TITLE } from '../lib/ingestion'
+import { UPLOAD_LIMITS_TITLE } from '../lib/ingestion'
 
 export function ChatComposer({
   text,
@@ -87,20 +94,26 @@ export function ChatComposer({
     >
       {pending && !busy && (
         <div className="retry-turn" role="status">
-          Tu mensaje se conservó. Al reintentar, Statia comprobará primero si ya
-          se guardó la respuesta.
+          <p>
+            <TriangleAlert size={16} aria-hidden="true" />
+            <span>
+              Tu mensaje se conservó. Al reintentar, Statia comprobará primero
+              si ya se guardó la respuesta.
+            </span>
+          </p>
           <div className="chat-actions">
             <button
               type="button"
-              className="btn secondary"
+              className="btn secondary small"
               disabled={disabled}
               onClick={onRetry}
             >
+              <RotateCcw size={15} aria-hidden="true" />
               Reintentar solicitud
             </button>
             <button
               type="button"
-              className="btn secondary"
+              className="btn secondary small"
               disabled={disabled}
               onClick={onDiscard}
             >
@@ -131,7 +144,7 @@ export function ChatComposer({
         />
         <button
           type="button"
-          className="icon-btn attachment-button"
+          className="icon-btn round"
           aria-label="Adjuntar archivos"
           title={UPLOAD_LIMITS_TITLE}
           disabled={disabled || !!pending}
@@ -171,37 +184,36 @@ export function ChatComposer({
           />
         </label>
         <button
-          className="btn primary send-button"
+          className="icon-btn round send-button"
           type="submit"
           disabled={!canSend}
           aria-label="Enviar"
-          title="Enviar mensaje"
+          title="Enviar (Enter). Shift + Enter añade una línea"
         >
-          <Send size={19} aria-hidden="true" />
-          <span>Enviar</span>
+          <ArrowUp size={19} aria-hidden="true" />
         </button>
       </div>
-      <div className="composer-footer">
-        <details className="privacy-options">
-          <summary>Información compartida con OpenAI</summary>
-          <div className="privacy-content">
-            <p>
-              Para responder y calcular, Statia envía a OpenAI tus mensajes, el
-              contenido completo de los datasets de esta conversación (todas sus
-              filas, columnas y hojas), el texto del instrumento, el contexto de
-              tu tesis y los resultados guardados. Los cálculos se hacen en un
-              entorno temporal de OpenAI que se descarta tras 20 minutos sin
-              uso. Tus originales siguen en el almacenamiento privado y nunca se
-              modifican. Quita nombres, documentos de identidad y otros datos
-              personales antes de adjuntar un archivo.
-            </p>
-          </div>
-        </details>
-        <span id="composer-hint">
-          Enter envía · Shift + Enter añade una línea
-        </span>
-      </div>
-      <span className="attachment-hint">{UPLOAD_LIMITS_TEXT}</span>
+      <span id="composer-hint" className="sr-only">
+        Enter envía · Shift + Enter añade una línea
+      </span>
+      <details className="privacy-options">
+        <summary>
+          Información compartida con OpenAI
+          <ChevronUp size={13} aria-hidden="true" />
+        </summary>
+        <p>
+          Para responder y calcular, Statia envía a OpenAI tus mensajes, el
+          contenido completo de los datasets de esta conversación (todas sus
+          filas, columnas y hojas), el texto del instrumento, el contexto de tu
+          tesis y los resultados guardados. Los cálculos se hacen en un entorno
+          temporal de OpenAI que se descarta tras 20 minutos sin uso. Tus
+          originales siguen en el almacenamiento privado y nunca se modifican.{' '}
+          <strong>
+            Quita nombres, documentos de identidad y otros datos personales
+            antes de adjuntar un archivo.
+          </strong>
+        </p>
+      </details>
     </form>
   )
 }

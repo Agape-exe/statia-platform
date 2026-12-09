@@ -6,7 +6,7 @@ Plataforma para analizar datos de tesis e investigaciones conversando en españo
 
 | Sección | Qué hace |
 | --- | --- |
-| **Asistente Estadístico** | Chat para adjuntar datos e instrumentos, pedir análisis y ver tablas y gráficos en la respuesta. |
+| **Asistente** | Chat para adjuntar datos e instrumentos, pedir análisis y ver tablas y gráficos en la respuesta. |
 | **Contexto** | Solo en proyectos de tesis: metodología confirmada que orienta al asistente. |
 | **Datos** | Archivos del proyecto, con exploración por columna y vista de registros. No usa IA. |
 | **Corregir dataset** | Revisa un CSV o XLSX y entrega una copia con las correcciones elegidas. No guarda nada en el proyecto ni cambia el original. |

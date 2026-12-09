@@ -3,7 +3,7 @@ import type { DataSource, ProjectFile } from '../types/chat'
 
 const percent = (value?: number | null) =>
   typeof value === 'number'
-    ? `${value.toLocaleString('es', { maximumFractionDigits: 1 })} %`
+    ? `${value.toLocaleString('es-PE', { maximumFractionDigits: 1 })} %`
     : null
 
 /** Frase en lenguaje claro de la fuente de datos de un plan. */

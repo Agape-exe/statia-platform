@@ -1,10 +1,10 @@
 import { useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
-import { ArrowRight, ShieldCheck, Sparkles } from 'lucide-react'
+import { ArrowUpRight } from 'lucide-react'
 import { getSupabase } from '../lib/supabase'
 import { errorMessage } from '../lib/errors'
 import { minimumPasswordLength, validateAuth } from '../lib/validation'
-import { Alert, Brand } from '../components/ui'
+import { Alert, Brand, Notice } from '../components/ui'
 
 export function AuthPage({ register = false }: { register?: boolean }) {
   const [email, setEmail] = useState('')
@@ -57,103 +57,78 @@ export function AuthPage({ register = false }: { register?: boolean }) {
   }
   return (
     <main className="auth-shell">
-      <section className="auth-story">
-        <Brand />
-        <div>
-          <span className="eyebrow light">
-            <Sparkles size={16} /> INVESTIGA CON CLARIDAD
-          </span>
-          <h1>
-            Tus datos.
-            <br />
-            Nuevas
-            <br />
-            <span>perspectivas.</span>
-          </h1>
-          <p>
-            Un espacio para organizar tu investigación y dar el siguiente paso
-            en tu análisis estadístico.
-          </p>
-        </div>
-        <div className="story-footer">
-          <ShieldCheck size={18} /> Tu investigación, en tu propio espacio.
-        </div>
-      </section>
-      <section className="auth-form-side">
-        <div className="auth-form">
-          <span className="eyebrow">BIENVENIDO A STATIA</span>
-          <h2>{register ? 'Crea tu cuenta' : 'Continúa tu investigación'}</h2>
-          <p className="muted">
-            {register
-              ? 'Empieza a organizar tus proyectos en un solo lugar.'
-              : 'Ingresa a tu espacio de trabajo.'}
-          </p>
-          <form onSubmit={submit} noValidate>
-            {error && <Alert>{error}</Alert>}
-            {message && (
-              <div className="notice" role="status">
-                {message}
-              </div>
+      <Brand large />
+      <section className="auth-card">
+        <h1>{register ? 'Crea tu cuenta' : 'Continúa tu investigación'}</h1>
+        <p className="muted">
+          {register
+            ? 'Empieza a organizar tus proyectos en un solo lugar.'
+            : 'Ingresa a tu espacio de trabajo.'}
+        </p>
+        <form onSubmit={submit} noValidate>
+          {error && <Alert>{error}</Alert>}
+          {message && <Notice>{message}</Notice>}
+          <label>
+            Correo electrónico
+            <input
+              type="email"
+              autoComplete="email"
+              required
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder="tu@universidad.edu"
+            />
+          </label>
+          <div className="field">
+            <label htmlFor="password">Contraseña</label>
+            {register && (
+              <small id="password-hint" className="muted">
+                Mínimo {minimumPasswordLength} caracteres. Utiliza una
+                contraseña segura.
+              </small>
             )}
+            <input
+              id="password"
+              type="password"
+              autoComplete={register ? 'new-password' : 'current-password'}
+              aria-describedby={register ? 'password-hint' : undefined}
+              required
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+            />
+          </div>
+          {register && (
             <label>
-              Correo electrónico
-              <input
-                type="email"
-                autoComplete="email"
-                required
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="tu@universidad.edu"
-              />
-            </label>
-            <label>
-              Contraseña
+              Confirmar contraseña
               <input
                 type="password"
-                autoComplete={register ? 'new-password' : 'current-password'}
+                autoComplete="new-password"
                 required
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
+                aria-invalid={
+                  error !== null && confirmation !== password ? true : undefined
+                }
+                value={confirmation}
+                onChange={(e) => setConfirmation(e.target.value)}
               />
             </label>
-            {register && (
-              <>
-                <small className="muted">
-                  Mínimo {minimumPasswordLength} caracteres. Utiliza una
-                  contraseña segura.
-                </small>
-                <label>
-                  Confirmar contraseña
-                  <input
-                    type="password"
-                    autoComplete="new-password"
-                    required
-                    value={confirmation}
-                    onChange={(e) => setConfirmation(e.target.value)}
-                  />
-                </label>
-              </>
-            )}
-            <button className="btn primary w-full" disabled={busy}>
-              {busy
-                ? 'Procesando…'
-                : register
-                  ? 'Crear cuenta'
-                  : 'Iniciar sesión'}
-              <ArrowRight size={18} />
-            </button>
-          </form>
-          <p className="auth-switch">
-            {register ? '¿Ya tienes una cuenta?' : '¿Es tu primera vez aquí?'}{' '}
-            <Link to={register ? '/login' : '/registro'}>
-              {register ? 'Inicia sesión' : 'Crea una cuenta'}
-            </Link>
-          </p>
-        </div>
-        <small className="muted">
-          STATIA PLATFORM · UN ESPACIO PARA DESCUBRIR
-        </small>
+          )}
+          <button className="btn primary large" disabled={busy}>
+            {busy
+              ? 'Procesando…'
+              : register
+                ? 'Crear cuenta'
+                : 'Iniciar sesión'}
+            <ArrowUpRight size={16} aria-hidden="true" />
+          </button>
+        </form>
+        <p className="auth-switch">
+          {register ? '¿Ya tienes una cuenta?' : '¿Es tu primera vez aquí?'}{' '}
+          <Link to={register ? '/login' : '/registro'}>
+            {register ? 'Inicia sesión' : 'Crea una cuenta'}
+          </Link>
+        </p>
       </section>
+      <small className="muted">Tu investigación, en tu propio espacio.</small>
     </main>
   )
 }

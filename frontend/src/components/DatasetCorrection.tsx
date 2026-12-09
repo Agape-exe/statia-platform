@@ -1,5 +1,13 @@
 import { useEffect, useState } from 'react'
-import { LoaderCircle } from 'lucide-react'
+import {
+  Check,
+  CircleCheck,
+  Download,
+  FileSpreadsheet,
+  Info,
+  LoaderCircle,
+  Upload,
+} from 'lucide-react'
 import { ApiError } from '../lib/api'
 import { percent } from '../lib/ingestion'
 import { correctionService, pendingLabel } from '../services/correction'
@@ -8,10 +16,11 @@ import type {
   CorrectionJob,
   CorrectionSheet,
 } from '../types/correction'
-import { Alert, Loading } from './ui'
+import { DataTable } from './DataTable'
+import { Alert, Loading, Notice, RetryButton } from './ui'
 
 const LISTED = 15
-const number = (value: number) => value.toLocaleString('es')
+const number = (value: number) => value.toLocaleString('es-PE')
 const message = (error: unknown) =>
   error instanceof Error ? error.message : 'No se pudo completar la solicitud.'
 const isBusy = (job: CorrectionJob | null) =>
@@ -41,9 +50,10 @@ function CorrectionOption({
       <label className="correction-option">
         <input type="checkbox" checked={checked} onChange={onChange} />
         <span>
-          {item.title} · {amount(item.count, item.unit)}
-          {item.recommended && <em> · Recomendada</em>}
-          <small>{item.reason}</small>
+          <strong>{item.title}</strong>{' '}
+          <span className="muted">· {amount(item.count, item.unit)}</span>{' '}
+          {item.recommended && <em className="pill">Recomendada</em>}
+          <small className="reason">{item.reason}</small>
           {example && (
             <small>
               {`En tus datos: ${shown(example[0])} → ${shown(example[1])}`}
@@ -52,7 +62,7 @@ function CorrectionOption({
         </span>
       </label>
       {item.columns.length > 0 && (
-        <details>
+        <details className="correction-columns">
           <summary>Ver columnas</summary>
           <ul>
             {item.columns.slice(0, LISTED).map((column) => (
@@ -79,7 +89,10 @@ function CorrectionOption({
 function SheetNotes({ sheet }: { sheet: CorrectionSheet }) {
   if (!sheet.notes.length && !sheet.missing.length) return null
   return (
-    <details open={sheet.notes.length > 0 && sheet.notes.length <= 5}>
+    <details
+      className="correction-notes"
+      open={sheet.notes.length > 0 && sheet.notes.length <= 5}
+    >
       <summary>Para revisar tú (no se cambia)</summary>
       <ul>
         {sheet.notes.slice(0, LISTED).map((note) => (
@@ -121,8 +134,11 @@ function CorrectionResult({
   onBack: () => void
 }) {
   return (
-    <section className="flow-card" aria-label="Resultado">
-      <h2>Tu dataset corregido está listo</h2>
+    <section className="correction-result" aria-label="Resultado">
+      <h2 className="correction-done">
+        <CircleCheck size={22} aria-hidden="true" />
+        Tu dataset corregido está listo
+      </h2>
       {result.note && (
         <p className={result.note_ok ? undefined : 'danger-text'}>
           {result.note}
@@ -130,80 +146,60 @@ function CorrectionResult({
       )}
       <div className="chat-actions">
         <button className="btn primary" onClick={onDownload}>
+          <Download size={16} aria-hidden="true" />
           Descargar archivo corregido
         </button>
         <button
           className="btn secondary"
           onClick={() => correctionService.downloadChanges(job)}
         >
+          <Download size={16} aria-hidden="true" />
           Descargar lista de cambios
         </button>
-        <button className="btn secondary" onClick={onBack}>
+        <button className="btn ghost" onClick={onBack}>
           Elegir otras correcciones
         </button>
       </div>
       {job.file_type === 'xlsx' && (
-        <p className="muted">
+        <p className="muted small-text">
           El Excel nuevo guarda solo valores: no conserva fórmulas, formato,
           gráficos ni celdas con error.
         </p>
       )}
       {result.recoded && (
-        <p className="muted">
+        <p className="muted small-text">
           El CSV nuevo se guardó en UTF-8 para que se lean bien las tildes.
         </p>
       )}
       {result.changes.length ? (
-        <div className="table-scroll correction-changes">
-          <table>
-            <caption>Lista de cambios</caption>
-            <thead>
-              <tr>
-                <th>Hoja</th>
-                <th>Columna</th>
-                <th>Acción</th>
-                <th>Cantidad</th>
-              </tr>
-            </thead>
-            <tbody>
-              {result.changes.map((change, index) => (
-                <tr key={index}>
-                  <td>{change.sheet}</td>
-                  <td>{change.column ?? '—'}</td>
-                  <td>{change.action}</td>
-                  <td>{`${number(change.count)} ${change.unit}`}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        <DataTable
+          title="Lista de cambios"
+          columns={['Hoja', 'Columna', 'Acción', 'Cantidad']}
+          right={['Cantidad']}
+          rows={result.changes.map((change) => [
+            change.sheet,
+            change.column ?? '—',
+            change.action,
+            `${number(change.count)} ${change.unit}`,
+          ])}
+          format={(value) => value}
+        />
       ) : (
         <p>No hubo cambios.</p>
       )}
       {result.unchanged.length > 0 && (
-        <div className="table-scroll correction-changes">
-          <table>
-            <caption>Lo que quedó sin cambiar o por revisar</caption>
-            <thead>
-              <tr>
-                <th>Hoja</th>
-                <th>Columna</th>
-                <th>Qué queda</th>
-                <th>Cantidad</th>
-              </tr>
-            </thead>
-            <tbody>
-              {result.unchanged.map((item, index) => (
-                <tr key={index}>
-                  <td>{item.sheet}</td>
-                  <td>{item.column ?? '—'}</td>
-                  <td>{pendingLabel(item)}</td>
-                  <td>{amount(item.count, item.unit)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        <DataTable
+          title="Lo que quedó sin cambiar o por revisar"
+          columns={['Hoja', 'Columna', 'Qué queda', 'Cantidad']}
+          right={['Cantidad']}
+          rows={result.unchanged.map((item) => [
+            item.sheet,
+            item.column ?? '—',
+            pendingLabel(item),
+            amount(item.count, item.unit),
+          ])}
+          format={(value) => value}
+        />
       )}
     </section>
   )
@@ -319,26 +315,29 @@ export function DatasetCorrection({ projectId }: { projectId: string }) {
     <section aria-label="Corregir dataset" className="dataset-correction">
       {unavailable && <Alert>{unavailable}</Alert>}
       {error && (
-        <Alert>
-          {error}{' '}
-          {!job && (
-            <button onClick={() => setReload((n) => n + 1)}>Reintentar</button>
-          )}
+        <Alert
+          action={
+            !job && <RetryButton onClick={() => setReload((n) => n + 1)} />
+          }
+        >
+          {error}
         </Alert>
       )}
       {expired && (
-        <div className="notice" role="status">
+        <Notice tone="warning">
           La revisión caducó y sus archivos temporales se borraron. Sube el
           archivo de nuevo.
-        </div>
+        </Notice>
       )}
       {!job && upload === null && (
-        <div className="flow-card">
-          <p className="notice">
+        <>
+          <p className="correction-info">
+            <Info size={17} aria-hidden="true" />
             Para revisarlo, tu archivo se envía a OpenAI. Statia no lo guarda y
             tu original no cambia.
           </p>
-          <label>
+          <label className="file-drop">
+            <Upload size={30} strokeWidth={1.8} aria-hidden="true" />
             Elige un archivo CSV o XLSX (hasta 25 MB y 200 000 filas por tabla)
             <input
               type="file"
@@ -351,10 +350,10 @@ export function DatasetCorrection({ projectId }: { projectId: string }) {
               }}
             />
           </label>
-        </div>
+        </>
       )}
       {upload !== null && (
-        <div className="flow-card" role="status">
+        <div className="upload-progress" role="status">
           <p>Subiendo el archivo · {percent(upload)}</p>
           <progress max={1} value={upload} aria-label="Progreso de la subida" />
         </div>
@@ -362,37 +361,45 @@ export function DatasetCorrection({ projectId }: { projectId: string }) {
       {job && upload === null && (
         <>
           <div className="correction-file">
+            <FileSpreadsheet size={18} aria-hidden="true" />
             <strong>{job.file_name}</strong>
-            <button className="btn secondary" onClick={() => discard(job.id)}>
+            <button
+              className="btn secondary small"
+              onClick={() => discard(job.id)}
+            >
               {isBusy(job) ? 'Cancelar' : 'Revisar otro archivo'}
             </button>
           </div>
           {isBusy(job) && (
-            <div className="flow-card" role="status">
-              <p>
-                <LoaderCircle className="spin" size={18} />{' '}
+            <div className="correction-wait" role="status">
+              <LoaderCircle className="spin" size={34} aria-hidden="true" />
+              <strong>
                 {job.status === 'revisando'
                   ? 'Revisando tu dataset…'
                   : 'Corrigiendo y comprobando el archivo…'}
-              </p>
+              </strong>
               <p className="muted">
                 Suele tardar menos de un minuto; con archivos grandes, varios.
               </p>
             </div>
           )}
           {job.status === 'error' && (
-            <Alert>
-              {job.error}{' '}
-              {!job.diagnosis && job.retryable && (
-                <button
-                  disabled={sending}
-                  onClick={() =>
-                    void send(() => correctionService.retry(projectId, job.id))
-                  }
-                >
-                  Reintentar
-                </button>
-              )}
+            <Alert
+              action={
+                !job.diagnosis &&
+                job.retryable && (
+                  <RetryButton
+                    disabled={sending}
+                    onClick={() =>
+                      void send(() =>
+                        correctionService.retry(projectId, job.id),
+                      )
+                    }
+                  />
+                )
+              }
+            >
+              {job.error}
             </Alert>
           )}
           {result && (
@@ -408,7 +415,7 @@ export function DatasetCorrection({ projectId }: { projectId: string }) {
           )}
           {job.diagnosis && !isBusy(job) && !result && (
             <form
-              className="flow-card"
+              className="correction-form"
               onSubmit={(event) => {
                 event.preventDefault()
                 void send(() =>
@@ -430,13 +437,14 @@ export function DatasetCorrection({ projectId }: { projectId: string }) {
               {safe.length > 1 && (
                 <button
                   type="button"
-                  className="btn secondary"
+                  className="btn secondary small"
                   onClick={() =>
                     setSelected((ids) => [
                       ...new Set([...ids, ...safe.map((item) => item.id)]),
                     ])
                   }
                 >
+                  <Check size={16} aria-hidden="true" />
                   Marcar las recomendadas que no eliminan nada
                 </button>
               )}
@@ -473,16 +481,20 @@ export function DatasetCorrection({ projectId }: { projectId: string }) {
                   onChange={(event) => setInstruction(event.target.value)}
                 />
               </label>
-              <p className="muted">
-                Solo se aplica lo que marques o escribas. Los vacíos no se
-                rellenan salvo que lo pidas e indiques el método.
-              </p>
-              <button
-                className="btn primary"
-                disabled={sending || (!selected.length && !instruction.trim())}
-              >
-                Corregir
-              </button>
+              <div className="correction-submit">
+                <p className="muted small-text">
+                  Solo se aplica lo que marques o escribas. Los vacíos no se
+                  rellenan salvo que lo pidas e indiques el método.
+                </p>
+                <button
+                  className="btn primary large"
+                  disabled={
+                    sending || (!selected.length && !instruction.trim())
+                  }
+                >
+                  Corregir
+                </button>
+              </div>
             </form>
           )}
         </>

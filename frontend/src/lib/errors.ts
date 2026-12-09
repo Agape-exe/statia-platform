@@ -8,14 +8,15 @@ export function errorMessage(error: unknown): string {
     email_not_confirmed: 'Confirma tu correo electrónico antes de ingresar.',
     user_already_exists: 'Ya existe una cuenta con este correo.',
     weak_password:
-      'La contraseña no cumple los requisitos de seguridad configurados en Supabase.',
+      'La contraseña es muy fácil de adivinar. Usa una más larga, con letras y números.',
     over_email_send_rate_limit:
       'Se enviaron demasiados correos. Espera unos minutos e inténtalo de nuevo.',
     over_request_rate_limit: 'Demasiados intentos. Espera unos minutos.',
-    signup_disabled: 'El registro está deshabilitado en Supabase.',
-    '42P01': 'No se encontró la tabla de proyectos. Ejecuta la migración SQL.',
+    signup_disabled: 'Por ahora no se pueden crear cuentas nuevas.',
+    '42P01':
+      'Tus proyectos no están disponibles por un problema de configuración. Avisa a quien administra Statia.',
     '42501': 'No tienes permiso para realizar esta operación.',
   }
   if (messages[code]) return messages[code]
-  return 'No se pudo completar la operación. Comprueba tu conexión y la configuración de Supabase e inténtalo de nuevo.'
+  return 'No se pudo completar la operación. Comprueba tu internet e inténtalo de nuevo.'
 }

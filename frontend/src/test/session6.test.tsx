@@ -101,8 +101,6 @@ it('Datos informa fallo y vacío, y permite recuperar la carga', async () => {
     .mockResolvedValueOnce([])
   render(<ProjectData projectId="privado" />)
   expect(await screen.findByRole('alert')).toHaveTextContent('Sesión vencida')
-  await userEvent.click(
-    screen.getByRole('button', { name: 'Actualizar archivos' }),
-  )
+  await userEvent.click(screen.getByRole('button', { name: 'Reintentar' }))
   expect(await screen.findByText(/Aún no hay archivos/)).toBeInTheDocument()
 })

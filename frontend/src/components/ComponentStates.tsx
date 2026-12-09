@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom'
 import { componentStatus, type ComponentPreparation } from '../types/analysis'
 import { methodNames } from '../lib/analysis-methods'
+import { Notice } from './ui'
 
 export function ComponentStates({
   components,
@@ -28,9 +29,9 @@ export function ComponentStates({
               </p>
             ))}
             {component.warnings.filter(Boolean).map((warning, i) => (
-              <p className="notice" key={i}>
+              <Notice role="note" tone="info" key={i}>
                 {warning}
-              </p>
+              </Notice>
             ))}
             {component.completed_run_id && projectId && (
               <Link

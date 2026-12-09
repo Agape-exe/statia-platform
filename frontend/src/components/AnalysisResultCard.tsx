@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { Download, X } from 'lucide-react'
 import { analysisService } from '../services/analysis'
 import {
   runStatus,
@@ -6,12 +7,13 @@ import {
   type AnalysisRun,
   type ExecutionPreparation,
 } from '../types/analysis'
-import { Alert, Loading } from './ui'
+import { Alert, Loading, RetryButton } from './ui'
 import { ComponentStates } from './ComponentStates'
 import { PendingComponentsReview } from './PendingComponentsReview'
 import {
   AssumptionList,
   PrivateChart,
+  RunStatus,
   SampleList,
   StatisticalTable,
   Traceability,
@@ -21,7 +23,7 @@ export function AnalysisResultCard({
   projectId,
   runId,
   initialRun,
-  inResults = false,
+  onClose,
   onPrepare,
   onAnswer,
   preparation,
@@ -31,7 +33,8 @@ export function AnalysisResultCard({
   projectId: string
   runId: string
   initialRun?: AnalysisRun
-  inResults?: boolean
+  /** Detalle de Resultados: añade la descarga ZIP y el cierre. */
+  onClose?: () => void
   onPrepare?: (proposalId: string) => void
   onAnswer?: (
     proposalId: string,
@@ -105,23 +108,45 @@ export function AnalysisResultCard({
       className="analysis-card"
       aria-label={`Resultado: ${run?.title || 'No disponible'}`}
     >
+      <div className="analysis-card-heading">
+        {run && (
+          <div>
+            <h3>{run.title}</h3>
+            <RunStatus status={run.status} />
+          </div>
+        )}
+        {onClose && (
+          <div className="file-actions">
+            {!!run?.result && (
+              <button
+                className="btn secondary small"
+                disabled={downloading}
+                onClick={() => void download()}
+              >
+                <Download size={16} aria-hidden="true" />
+                {downloading ? 'Descargando…' : 'Descargar ZIP'}
+              </button>
+            )}
+            <button className="btn ghost small" onClick={onClose}>
+              <X size={16} aria-hidden="true" />
+              Cerrar detalle
+            </button>
+          </div>
+        )}
+      </div>
       {error && (
-        <Alert>
-          {error}{' '}
-          <button onClick={() => setAttempt((n) => n + 1)}>
-            Volver a consultar
-          </button>
+        <Alert
+          action={
+            <RetryButton onClick={() => setAttempt((n) => n + 1)}>
+              Volver a consultar
+            </RetryButton>
+          }
+        >
+          {error}
         </Alert>
       )}
       {run && (
         <>
-          <div className="analysis-card-heading">
-            <span className="eyebrow">RESULTADO ESTADÍSTICO</span>
-            <span className={`badge analysis-${run.status}`}>
-              {runStatus[run.status]}
-            </span>
-          </div>
-          <h3>{run.title}</h3>
           <p role="status" className="sr-only">
             {run.status === 'partial'
               ? 'Análisis ejecutado parcialmente'
@@ -159,15 +184,6 @@ export function AnalysisResultCard({
                 onClick={() => setPendingOpen((value) => !value)}
               >
                 Revisar componentes pendientes
-              </button>
-            )}
-            {inResults && !!run.result && (
-              <button
-                className="btn primary"
-                disabled={downloading}
-                onClick={() => void download()}
-              >
-                {downloading ? 'Descargando…' : 'Descargar ZIP'}
               </button>
             )}
             {run.status === 'running' && (

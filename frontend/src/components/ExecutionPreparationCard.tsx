@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react'
 import type { ExecuteRequest, ExecutionPreparation } from '../types/analysis'
 import type { Proposal } from '../types/chat'
-import { Alert } from './ui'
+import { Alert, Notice } from './ui'
 import { ComponentStates } from './ComponentStates'
 
 export function ExecutionPreparationCard({
@@ -163,11 +163,11 @@ export function ExecutionPreparationCard({
       {spec && ['READY', 'PARTIALLY_READY'].includes(preparation.status) && (
         <>
           {spec.components.some((c) => c.design === 'exploratory') && (
-            <p className="notice">
+            <Notice role="note" tone="info">
               Pearson será exploratorio. Las medidas están juntas en cada fila.
               Para informar el valor p y el intervalo falta justificar la
               independencia entre filas.
-            </p>
+            </Notice>
           )}
           {spec.components.every(
             (c) =>
@@ -279,7 +279,9 @@ export function ExecutionPreparationCard({
         )}
       {preparation.status !== 'NEEDS_CLARIFICATION' &&
         !!preparation.warnings.length && (
-          <p className="notice">{preparation.warnings.at(-1)}</p>
+          <Notice role="note" tone="info">
+            {preparation.warnings.at(-1)}
+          </Notice>
         )}
       <details>
         <summary>Ver detalles</summary>
