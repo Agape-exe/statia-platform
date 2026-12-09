@@ -194,7 +194,6 @@ PROFILE_CASES = [
     ("irregular.csv", b"a,b\n1,2\n3\n", None),
     ("repetidos.csv", b"a,a\n1,2\n", None),
     ("latin1.csv", "nota,ciudad\n1,Bogot\xe1\n".encode("latin-1"), None),
-    ("roto.xlsx", b"PK\x03\x04no es un libro", None),
     ("anidado.json", b'[{"a":{"b":1}}]', None),
     ("objeto.json", b'{"a":1}', None),
     ("no_finito.json", b'[{"a":NaN}]', None),

@@ -272,7 +272,7 @@ def test_unknown_and_damaged_files_are_rejected(ready):
     client, _, _, path, _ = ready
     response = client.post(path + "/files", files={"file": ("a.xyz", b"x")}, data={"file_role": "dataset"})
     assert response.json()["detail"] == ACCEPTED
-    for kind in ("xls", "sav", "dta"):
+    for kind in ("xlsx", "xls", "sav", "dta"):
         file = {"file": (f"roto.{kind}", b"no es un archivo valido" * 50)}
         response = client.post(path + "/files", files=file, data={"file_role": "dataset"})
         assert response.status_code == 422 and "uárdalo" in response.json()["detail"], kind
