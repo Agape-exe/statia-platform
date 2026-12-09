@@ -447,6 +447,8 @@ async def follow(request, user, record, source, workdir, *, compensate_on_failur
     """Procesa en segundo plano y espera un tiempo acotado: los archivos pequeños vuelven listos."""
     settings = request.app.state.settings
     job, task = start(request.app, user.store.fork(), user.user_id, record, source, workdir)
+    if not settings.ingest_wait_seconds:
+        return visible(record, request.app.state.ingestions)
     done, _ = await asyncio.wait({task}, timeout=settings.ingest_wait_seconds)
     if done and job.failure is not None and compensate_on_failure and not job.metadata['ingestion'].get('retryable'):
         # Igual que antes: un archivo inválido detectado durante la subida no queda registrado.

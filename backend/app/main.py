@@ -13,6 +13,7 @@ from app.api.correction import router as correction_router
 from app.api.health import router
 from app.api.research_context import router as context_router
 from app.core.config import Settings
+from app.core.http import ResponseDeadline
 from app.services.chat import Chat
 from app.services.code_interpreter import CodeInterpreter
 from app.services.correction import Corrections
@@ -22,7 +23,11 @@ from app.services.openai_provider import OpenAIProvider
 
 def create_app(settings: Settings | None = None) -> FastAPI:
     settings = settings or Settings()
-    app = FastAPI(title="Statia Platform API", version="0.3.0")
+    app = FastAPI(
+        title="Statia Platform API",
+        version="0.3.0",
+        openapi_url="/openapi.json" if settings.api_docs_enabled else None,
+    )
     app.state.settings = settings
     app.state.provider = GeminiProvider(settings)
     app.state.openai_provider = OpenAIProvider(settings)
@@ -56,7 +61,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 return JSONResponse(status_code=413, content={"detail": size_error(settings).detail})
         return await call_next(request)
 
-    # CORS se añade después para quedar por fuera: también los 413/411 llevan sus cabeceras.
+    if settings.http_response_timeout_seconds:
+        app.add_middleware(ResponseDeadline, seconds=settings.http_response_timeout_seconds)
+    # CORS queda por fuera para añadir sus cabeceras también en respuestas de error.
     app.add_middleware(
         CORSMiddleware,
         allow_origins=settings.origins,

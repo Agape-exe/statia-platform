@@ -153,6 +153,9 @@ class Ingestion:
             tables, skipped = [], None
             for index, table in enumerate(output["tables"]):
                 path = f"{base}/statia-derivado-{index}.parquet"
+                if self.metadata["ingestion"].get("attempts", 1) > 1:
+                    # Un reinicio puede dejar este objeto antes de publicar sus metadatos.
+                    await store.remove_object(path)
                 try:
                     await store.upload_file(path, table["path"], MIME)
                 except HTTPException as exc:

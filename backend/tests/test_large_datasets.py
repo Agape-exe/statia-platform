@@ -551,7 +551,7 @@ def test_background_ingestion_gates_comprehension_and_reports_progress():
         assert turn(client, path, action="files_ready").status_code == 200
 
 
-def test_interrupted_ingestion_is_shown_as_failed_and_retried(large_api):
+def test_interrupted_ingestion_is_shown_as_failed_and_retried(large_api, monkeypatch):
     client, store, _, _ = large_api
     path = new(client, store)
     assert turn(client, path, action="instrument_no").status_code == 200
@@ -559,7 +559,8 @@ def test_interrupted_ingestion_is_shown_as_failed_and_retried(large_api):
     base = f"/projects/{store.project_id}/files/{file['id']}"
     record = store.data["project_files"][0]
     for table in record["metadata"]["derived"]["tables"]:
-        store.objects.pop(table["path"])
+        store.objects[table["path"]] = b"derivado de un intento interrumpido"
+    original = store.objects[record["storage_path"]]
     record["metadata"] = {
         "file_type": "csv",
         "content_sha256": record["metadata"]["content_sha256"],
@@ -572,10 +573,21 @@ def test_interrupted_ingestion_is_shown_as_failed_and_retried(large_api):
     state = client.get(base + "/ingestion").json()
     assert state["status"] == "fallido" and state["retryable"] and "Reintentar" in state["error"]
     assert turn(client, path, action="files_ready").status_code != 409  # Interrumpido no bloquea para siempre.
+    upload_file = store.upload_file
+
+    async def reject_duplicate(path, source, mime, **kwargs):
+        if path in store.objects:
+            raise HTTPException(409, "Ya existe este objeto en Storage.")
+        await upload_file(path, source, mime, **kwargs)
+
+    monkeypatch.setattr(store, "upload_file", reject_duplicate)
     retried = client.post(base + "/ingestion")
     assert retried.status_code == 200, retried.text
     assert retried.json()["metadata"]["ingestion"]["status"] == "listo"
     assert retried.json()["metadata"]["ingestion"]["attempts"] == 2
+    derived = retried.json()["metadata"]["derived"]["tables"][0]["path"]
+    assert store.objects[derived].startswith(b"PAR1")
+    assert store.objects[record["storage_path"]] == original
     assert client.post(base + "/ingestion").status_code == 409
 
 

@@ -1,7 +1,7 @@
 """Mediciones reproducibles de la capa columnar con datasets sintéticos generados en el momento.
 
 Mide, para cada tamaño, la ingesta (derivar a Parquet + perfil v2) en el proceso hijo real,
-«Ver datos» sobre el derivado y una ejecución del motor que carga solo las columnas usadas.
+«Ver datos» y la exploración sobre el derivado y una ejecución del motor anterior.
 Informa tiempo, RSS máximo del hijo y RSS combinado (API + hijo). No usa credenciales,
 servicios remotos ni datos de usuarios; los archivos temporales se eliminan al terminar.
 
@@ -16,6 +16,7 @@ import os
 import random
 import sys
 import time
+from argparse import ArgumentParser
 from pathlib import Path
 from uuid import uuid4
 
@@ -30,17 +31,21 @@ from app.services.execution_preparation import LIMIT_NAMES  # noqa: E402
 from app.services.ingestion_worker import limits  # noqa: E402
 
 SCENARIOS = {
+    "tesis-1700": {"rows": 1_700, "wide": 0},
+    "tesis-6300": {"rows": 6_300, "wide": 0},
     "100k": {"rows": 100_000, "wide": 0},
     # 4 columnas usadas: 150 000 filas = 600 000 celdas, el tope de ejecución; 200 000 filas, el
     # máximo por tabla, son 800 000 celdas (por encima del tope; se mide para conocer el margen).
     "150k": {"rows": 150_000, "wide": 0},
     "200k": {"rows": 200_000, "wide": 0},
+    "25m": {"rows": 200_000, "wide": 0, "max_size": True},
     "wide": {"rows": 5_000, "wide": 600},
+    "1000col": {"rows": 5_000, "wide": 998},
 }
 ENV = {"OPENBLAS_NUM_THREADS": "1", "OMP_NUM_THREADS": "1", "MKL_NUM_THREADS": "1", "MPLBACKEND": "Agg"}
 
 
-def generate(path, rows, wide):
+def generate(path, rows, wide, target_bytes=None):
     """CSV sintético determinista; con «wide» genera tantas columnas de medidas enteras."""
     rng = random.Random(20261204)
     with open(path, "w", encoding="utf-8", newline="\n") as output:
@@ -50,14 +55,23 @@ def generate(path, rows, wide):
                 values = [str(rng.randint(1, 5)) for _ in range(wide)]
                 output.write(",".join([f"P{i:07d}", "AB"[i % 2], *values]) + "\n")
             return
-        output.write("participante,grupo,medida,peso,edad,nota,codigo\n")
+        header = "participante,grupo,medida,peso,edad,nota,codigo"
+        if target_bytes:
+            header += ",detalle"
+            width, extra = divmod(target_bytes - len(header) - 1, rows)
+        output.write(header + "\n")
         for i in range(rows):
             group = "AB"[i % 2]
             medida = "NA" if i % 1009 == 0 else f"{rng.gauss(50 if group == 'A' else 50.3, 9):.3f}"
-            output.write(
+            line = (
                 f"P{i:07d},{group},{medida},{rng.gauss(70, 12):.2f},{rng.randint(18, 80)},{rng.randint(1, 7)},"
-                f"{'007' if i % 5 == 0 else '012'}\n"
+                f"{'007' if i % 5 == 0 else '012'}"
             )
+            if target_bytes:
+                padding = width + (i < extra) - len(line) - 2
+                detail = f"registro sintetico {i:07d} "
+                line += "," + (detail * (1 + padding // len(detail)))[:padding]
+            output.write(line + "\n")
 
 
 async def run_child(module, job, timeout):
@@ -154,76 +168,120 @@ def execution_job(fid, table, rows, columns, wide):
     }
 
 
-async def measure(name, rows, wide):
+async def measure(name, rows=0, wide=0, max_size=False, csv=None):
     settings = Settings(_env_file=None)
     workdir = new_workdir("statia-medicion-")
     try:
-        source = workdir / "sintetico.csv"
+        source = csv or (workdir / "sintetico.csv")
         started = time.perf_counter()
-        generate(source, rows, wide)
+        if csv is None:
+            generate(source, rows, wide, settings.max_file_bytes if max_size else None)
         size = source.stat().st_size
+        if max_size:
+            assert size == settings.max_file_bytes
+        if size > settings.max_file_bytes:
+            return {"escenario": name, "error": "excede el límite de bytes"}
         generation = time.perf_counter() - started
         ingestion, seconds, child, combined = await run_child(
             "app.services.ingestion_worker",
             {"name": "sintetico.csv", "path": str(source), "workdir": str(workdir), "limits": limits(settings)},
             settings.ingest_timeout_seconds,
         )
+        ingestion_metrics = {
+            "escenario": name,
+            "plataforma": sys.platform,
+            "csv_mib": mib(size),
+            "generar_s": round(generation, 1),
+            "ingesta_s": round(seconds, 1),
+            "ingesta_pico_hijo_mib": mib(child),
+            "ingesta_pico_total_mib": mib(combined),
+        }
         if "error" in ingestion:
-            return {"escenario": name, "error": ingestion["error"]}
+            return {**ingestion_metrics, "error": ingestion["error"] if csv is None else "falló la ingesta"}
+        if not ingestion["tables"]:
+            reason = ingestion["metadata"].get("original_only", {}).get("reason") if csv is None else None
+            return {**ingestion_metrics, "error": reason or "no hay tabla para medir"}
         table = ingestion["tables"][0]
         profile = ingestion["metadata"]["profile"]
+        rows = profile["row_count"]
+        sheet = ingestion["metadata"]["selected_sheet"]
         # «Ver datos» corre en un proceso hijo, como en la API: el tiempo incluye su arranque.
         page, preview, preview_peak, _ = await run_child(
             "app.services.table_worker",
             {
                 "table": {"path": table["path"]},
                 "file_type": "csv",
-                "sheet": "tabla",
+                "sheet": sheet,
                 "offset": max(0, rows - 50),
                 "limit": 50,
+                "omit": [],
                 "limits": limits(settings),
             },
             settings.ingest_timeout_seconds,
         )
-        fid = str(uuid4())
-        job = execution_job(
-            fid,
-            {"path": table["path"], "sha256": file_sha256(source), "bytes": size},
-            rows,
-            profile["column_count"],
-            wide,
+        exploration, explore_seconds, explore_child, explore_combined = await run_child(
+            "app.services.exploration_worker",
+            {
+                "table": {"path": table["path"]},
+                "file_type": "csv",
+                "sheet": sheet,
+                "profile": profile,
+                "omit": [],
+                "limits": limits(settings),
+            },
+            settings.ingest_timeout_seconds,
         )
-        result, run_seconds, run_child_peak, run_combined = await run_child("app.services.statistics.worker", job, 600)
-        status = result.get("result", {}).get("status", result.get("error"))
-        return {
-            "escenario": name,
-            "plataforma": sys.platform,
+        metrics = {
+            **ingestion_metrics,
             "filas": rows,
             "columnas": profile["column_count"],
-            "csv_mib": mib(size),
             "parquet_mib": mib(table["bytes"]),
-            "generar_s": round(generation, 1),
-            "ingesta_s": round(seconds, 1),
-            "ingesta_pico_hijo_mib": mib(child),
-            "ingesta_pico_total_mib": mib(combined),
             "perfil_json_kib": round(len(json.dumps(ingestion["metadata"], ensure_ascii=False)) / 1024, 1),
             "ver_datos_ultima_pagina_s": round(preview, 3),
-            "ver_datos_filas": len(page["rows"]),
+            "ver_datos_filas": len(page["rows"]) if "rows" in page else None,
             "ver_datos_pico_hijo_mib": mib(preview_peak),
-            "ejecucion": status,
-            "ejecucion_s": round(run_seconds, 1),
-            "ejecucion_pico_hijo_mib": mib(run_child_peak),
-            "ejecucion_pico_total_mib": mib(run_combined),
+            "exploracion_ok": "error" not in exploration,
+            "exploracion_s": round(explore_seconds, 3),
+            "exploracion_pico_hijo_mib": mib(explore_child),
+            "exploracion_pico_total_mib": mib(explore_combined),
         }
+        if csv is None:
+            job = execution_job(
+                str(uuid4()),
+                {"path": table["path"], "sha256": file_sha256(source), "bytes": size},
+                rows,
+                profile["column_count"],
+                wide,
+            )
+            result, run_seconds, run_child_peak, run_combined = await run_child(
+                "app.services.statistics.worker", job, 600
+            )
+            metrics.update(
+                ejecucion=result.get("result", {}).get("status", result.get("error")),
+                ejecucion_s=round(run_seconds, 1),
+                ejecucion_pico_hijo_mib=mib(run_child_peak),
+                ejecucion_pico_total_mib=mib(run_combined),
+            )
+        return metrics
     finally:
         remove_tree(workdir)
 
 
-async def main(names):
+async def main(names, files):
     for name in names:
         print(json.dumps(await measure(name, **SCENARIOS[name]), ensure_ascii=False), flush=True)
+    for index, path in enumerate(files, 1):
+        print(json.dumps(await measure(f"csv-local-{index}", csv=path.resolve()), ensure_ascii=False), flush=True)
 
 
 if __name__ == "__main__":
-    selected = [arg for arg in sys.argv[1:] if arg in SCENARIOS] or list(SCENARIOS)
-    asyncio.run(main(selected))
+    parser = ArgumentParser(description=__doc__)
+    parser.add_argument("scenarios", nargs="*", metavar="ESCENARIO", help=", ".join(SCENARIOS))
+    parser.add_argument(
+        "--csv", action="append", type=Path, default=[], help="CSV local para medir sin imprimir registros"
+    )
+    args = parser.parse_args()
+    for name in args.scenarios:
+        if name not in SCENARIOS:
+            parser.error(f"escenario desconocido: {name}")
+    asyncio.run(main(args.scenarios or ([] if args.csv else list(SCENARIOS)), args.csv))
