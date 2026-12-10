@@ -22,7 +22,13 @@ from app.core.auth import Identity, authenticated
 from app.core.config import Settings
 from app.main import create_app
 from app.services.chat import FIXED, FIXED_WITH_RESULTS
-from app.services.chat_context import GENERAL, THESIS, files_context
+from app.services.chat_context import (
+    GENERAL,
+    OPEN_PYTHON,
+    THESIS,
+    files_context,
+    instructions,
+)
 from app.services.chat_figures import unsupported
 
 F, M = [60.5, 61, 62, 64, 65, 58], [70, 72.5, 69, 75, 71]
@@ -407,6 +413,15 @@ def test_project_type_and_context_reach_every_conversation(api):
     assert send(client, path, "Compara")[0] == "completed"
     assert THESIS in remote.bodies[-1]["instructions"]
     assert "Comparar el peso por sexo" in remote.bodies[-1]["input"][0]["content"]
+
+
+@pytest.mark.parametrize("project_type", ["general", "thesis"])
+def test_ambiguous_comparisons_require_clarification_before_python(project_type):
+    prompt = instructions({"project_type": project_type})
+    assert "no ejecutes código ni guardes resultados, ni siquiera descriptivos" in prompt
+    assert "opciones concretas basadas en las columnas del dataset" in prompt
+    assert "aclaración antes de usar Python" in prompt
+    assert "pregunta primero sin llamar" in OPEN_PYTHON["description"]
 
 
 def test_instrument_text_says_when_it_is_missing_or_incomplete():

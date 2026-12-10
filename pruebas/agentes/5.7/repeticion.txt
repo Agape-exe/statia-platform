@@ -1,0 +1,11 @@
+Local: http://127.0.0.1:5184 y http://127.0.0.1:54213.
+Intento de chat interceptado antes de FastAPI: envío automático, repetido o fuera del presupuesto del caso. Cero turnos para esta solicitud interceptada.
+Adjunto coma_decimal.csv: rol dataset; ingesta listo.
+Un dataset de 213 bytes y cero instrumentos en esta conversación.
+Turno #28 reservado antes del POST. Repetición 5.7 tras reforzar la aclaración previa al análisis.
+Traza persistida de Terra: 1 solicitudes al proveedor.
+Solicitud: ¿Hay diferencias?
+Respuesta de Terra: ¿Qué te gustaría comparar? Por ejemplo, podemos comparar el **peso según la talla** o estudiar si el **ingreso** varía con el peso o la talla. Ten en cuenta que ingreso está guardado como texto y su formato decimal no está claro.
+Resultados guardados para la petición ambigua: 0.
+Terra pidió precisar la comparación. El listado real confirmó cero análisis guardados para la conversación.
+Storage listado y vinculado a la subida de esta ejecución antes de borrar: [propietaria]/22a01b8b-28ed-4df0-ae0b-7e52e26405ae/846ad94e-6070-48c2-99b7-1ed8c710c4e2/coma_decimal.csv, [propietaria]/22a01b8b-28ed-4df0-ae0b-7e52e26405ae/846ad94e-6070-48c2-99b7-1ed8c710c4e2/statia-derivado-0.parquet. DELETE 200, listado posterior vacío y GET directo [400, 400].
