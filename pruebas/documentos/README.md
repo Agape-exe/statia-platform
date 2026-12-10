@@ -4,6 +4,35 @@
 
 ## Repetir la generación
 
+### Informes con fichas ilustradas
+
+`informes_detallados.py` genera los informes de Humo (`HU`), Unitarias y caja blanca (`UB`) y Caja negra (`CN`). La plantilla común utiliza los ID del plan, conserva el estado de la ficha y coloca las imágenes de evidencia dentro del caso. Word actualiza el índice y la paginación durante la exportación.
+
+Desde la raíz, define `$python` con el ejecutable de Python del runtime. Usa una carpeta local de revisión fuera del repositorio.
+
+```powershell
+$trabajo = Join-Path $env:TEMP 'statia-informes'
+$salida = Join-Path $trabajo 'entrega'
+$imagenes = Join-Path $trabajo 'evidencias'
+& $python pruebas/documentos/informes_detallados.py $salida --imagenes $imagenes --informes HU UB CN --preparar-imagenes
+```
+
+Revisa visualmente todos los PNG antes de continuar. Se priorizan las capturas de la ficha. Para los casos con salida de consola se ilustran líneas del registro original, con el título y el estado como rótulo. Conserva en `$imagenes` solo las versiones revisadas y enmascara allí cualquier dato privado antes de generar los documentos.
+
+```powershell
+& $python pruebas/documentos/informes_detallados.py $salida --imagenes $imagenes --informes HU UB CN
+.\pruebas\documentos\exportar_office.ps1 -Carpeta $salida -Informes HU,UB,CN
+& $python pruebas/documentos/verificar.py $salida --informes HU UB CN
+```
+
+Con `-Informes`, la exportación abre únicamente los Word seleccionados. El verificador coteja los estados de las fichas con el índice de la matriz, las dos tablas y las fuentes de cada caso, el número de imágenes en ambos formatos y la página de cada entrada del índice. Renderiza los PDF y revisa márgenes, legibilidad y posición de las figuras y sus pies antes de publicar. Conserva los originales del destino en `anteriores` con sufijo ` (v1)` antes de sustituirlos.
+
+Para incorporar otro tipo, completa `casos_informes.json` por ID de `matriz.json` con objetivo, rol, entorno, precondiciones, entradas y pasos observables. Usa `incidencias` para el resultado distinto de PASE, `recorte` con cuatro coordenadas relativas para las capturas y `consolas` para elegir registros adicionales cuando la ficha carezca de capturas. Registra el cuerpo del informe en `CUERPOS` y añade el entorno y las fuentes de su referencia en `informes_detallados.py`. Reutiliza `casos_detallados`, `consolidado` e `inventario` para mantener una sola plantilla de caso.
+
+Las referencias de Humo, Unitarias y caja blanca y Caja negra de ChemicalLab comparten papel Carta, títulos azules, tablas con etiquetas sombreadas y evidencias numeradas. Caja negra usa sus apartados de casos de uso y verificación complementaria. Unitarias conserva su inventario, medición, hallazgos y anexos, con apartados separados para los dos tipos. Sus fichas y las de Caja negra adoptan las diez filas del modelo de Humo. Se incluye un índice paginado en los tres informes.
+
+### Generación integral de la primera versión
+
 Requiere Windows con Word y Excel de escritorio, y el directorio `dependencies` del runtime de artefactos de Codex. El runtime aporta Python, Node.js, `python-docx`, Pillow, `openpyxl`, `pypdf` y `@oai/artifact-tool`. Desde la raíz, en PowerShell:
 
 ```powershell

@@ -1,13 +1,34 @@
 """Compara los archivos terminados con las fichas, sus recuentos y evidencias."""
 
 import argparse
+import json
 import re
 from collections import Counter
 from pathlib import Path
 
 from docx import Document
-from fuentes import AREAS, ASEGURAR_PRIVACIDAD, INFORMES, cargar_casos, contar, leer, metadatos
+from docx.table import Table
+from docx.text.paragraph import Paragraph
+from evidencias_informes import origenes, privado
+from fuentes import (
+    AREAS,
+    ASEGURAR_PRIVACIDAD,
+    INFORMES,
+    PRUEBAS,
+    cargar_casos,
+    contar,
+    leer,
+    metadatos,
+)
 from informes import evidencia_caso, total_texto
+from informes_detallados import (
+    CABECERA,
+    CUERPOS,
+    FILAS,
+    cargar_detalles,
+    codigo_evidencia,
+    titulo_caso,
+)
 from openpyxl import load_workbook
 from pypdf import PdfReader
 
@@ -117,12 +138,129 @@ def verificar_informes(carpeta, casos, responsable):
         print(f'{nombre}: Word y PDF, {len(paginas)} páginas, {total}.')
 
 
+INDICE_CASOS = ['ID', 'Caso', 'Estado', 'Evidencia']
+MARCADOR = re.compile(r'\b(?:TODO|TBD|POR COMPLETAR|EVIDENCIA PENDIENTE|PENDIENTE DE REGISTRO)\b', re.IGNORECASE)
+
+
+def celdas(tabla):
+    return [[celda.text for celda in fila.cells] for fila in tabla.rows]
+
+
+def estados_matriz(casos):
+    matriz = json.loads(leer(PRUEBAS / 'matriz.json'))
+    identidad = [(registro[0], registro[1]) for registro in matriz]
+    comprobar(identidad == [(c['anterior'], c['tipo']) for c in casos], 'La relación de casos difiere de matriz.json.')
+    # matriz.json contiene el plan. El índice de la matriz y resultado.json contienen los estados.
+    estados = dict(re.findall(
+        r'^\| \[([\d.]+)\]\([^)]*\) \| [^|]+ \| [^|]+ \| [^|]+ \| ([A-Z ]+) \|',
+        leer(PRUEBAS / 'README.md'), re.MULTILINE,
+    ))
+    comprobar(estados == {c['anterior']: c['estado'] for c in casos}, 'Los estados difieren del índice de la matriz.')
+    return estados
+
+
+def verificar_indice(word, paginas, nombre):
+    titulos = [p.text for p in word.paragraphs if p.style.name == 'Heading 1']
+    indice, = [i for i, pagina in enumerate(paginas) if 'Tabla de contenidos' in pagina]
+    titulos_indice = re.findall(r'^\s*(.+?)\s*\.{4,}\s*(\d+)\s*$', paginas[indice], re.MULTILINE)
+    comprobar([normalizar(t) for t, _ in titulos_indice] == titulos, f'Índice sin actualizar en {nombre}.')
+    for titulo, pagina in titulos_indice:
+        numero = int(pagina)
+        comprobar(
+            1 <= numero <= len(paginas) and normalizar(titulo) in normalizar(paginas[numero - 1]),
+            f'Página {numero} incorrecta en el índice de {nombre}: {titulo}.',
+        )
+
+
+def verificar_fichas(word, seleccion, detalles, estados):
+    por_titulo = {titulo_caso(c): c for c in seleccion}
+    bloques = list(word.iter_inner_content())
+    posiciones = [i for i, p in enumerate(bloques) if isinstance(p, Paragraph) and p.text in por_titulo]
+    comprobar(len(posiciones) == len(seleccion), 'Hay fichas repetidas o ausentes.')
+    figuras = 0
+    for posicion in posiciones:
+        encabezado, resumen, _, detalle = bloques[posicion:posicion + 4]
+        caso = por_titulo[encabezado.text]
+        id_caso = caso['id_informe']
+        configuracion = detalles[caso['anterior']]
+        valores = (configuracion['rol'], estados[caso['anterior']], codigo_evidencia(caso))
+        comprobar(isinstance(resumen, Table) and celdas(resumen) == [
+            [f'{campo}\n{valor}' for campo, valor in zip(CABECERA, valores)]
+        ], f'Cabecera incorrecta en {id_caso}.')
+        comprobar(isinstance(detalle, Table), f'Falta la tabla de detalle en {id_caso}.')
+        filas = celdas(detalle)
+        comprobar(all(len(fila) == 2 for fila in filas)
+                  and tuple(fila[0] for fila in filas) == FILAS
+                  and all(fila[1].strip() for fila in filas), f'Filas incorrectas en {id_caso}.')
+        pasos = [f'{i}) {paso}' for i, paso in enumerate(configuracion['pasos'], 1)]
+        comprobar(filas[6][1].splitlines() == pasos and 'ejecutar.py' not in filas[6][1],
+                  f'Pasos incorrectos en {id_caso}.')
+        comprobar(filas[7][1] == caso['esperado'] and filas[8][1] == caso['real'],
+                  f'Resultado incorrecto en {id_caso}.')
+        comprobar((filas[9][1] == 'Ninguna.') == (caso['estado'] == 'PASE'),
+                  f'Incidencias inconsistentes en {id_caso}.')
+        for i, archivo in enumerate(origenes(caso, configuracion)):
+            inicio = posicion + 4 + 3 * i
+            imagen, pie, fuente = bloques[inicio:inicio + 3]
+            figuras += 1
+            comprobar(isinstance(imagen, Paragraph) and len(imagen._p.xpath('.//w:drawing')) == 1,
+                      f'Falta la figura {figuras} en {id_caso}.')
+            comprobar(pie.text.startswith(f'Evidencia {figuras}. ') and
+                      fuente.text == 'Fuente: elaboración propia a partir de la ejecución verificada de Statia '
+                      f'({id_caso}, {archivo.name}).', f'Pie incorrecto en {id_caso}.')
+    comprobar(figuras == len(word.inline_shapes), 'La cantidad de figuras de Word es incorrecta.')
+    return figuras
+
+
+def verificar_detallados(carpeta, casos, responsable, codigos):
+    estados = estados_matriz(casos)
+    for nombre, codigo, _ in INFORMES:
+        if codigo not in codigos:
+            continue
+        base = carpeta / f'Pruebas de {nombre} Statia'
+        word = Document(base.with_suffix('.docx'))
+        pdf = PdfReader(base.with_suffix('.pdf'))
+        comprobar((word.core_properties.author, word.core_properties.last_modified_by, pdf.metadata.author) ==
+                  (responsable, responsable, responsable), f'Autoría incorrecta en {nombre}.')
+        seleccion = [c for c in casos if c['informe'] == nombre]
+        figuras = verificar_fichas(word, seleccion, cargar_detalles(seleccion), estados)
+        paginas = [pagina.extract_text() for pagina in pdf.pages]
+        verificar_indice(word, paginas, nombre)
+        contenido = normalizar(' '.join(paginas))
+        comprobar(all(pagina.strip() for pagina in paginas), f'Página vacía en {nombre}.')
+        comprobar(contenido.count(total_texto(contar(seleccion))) == 2, f'Totales incorrectos en {nombre}.')
+        comprobar(sum(len(pagina.images) for pagina in pdf.pages) == figuras, f'Imágenes incompletas en {nombre}.')
+        for caso in seleccion:
+            fichas_pdf = [normalizar(pagina) for pagina in paginas if titulo_caso(caso) in normalizar(pagina)]
+            comprobar(len(fichas_pdf) == 1 and all(campo in fichas_pdf[0] for campo in (*CABECERA, *FILAS)),
+                      f'Ficha de PDF incompleta en {caso["id_informe"]}.')
+        for i, pagina in enumerate(pdf.pages):
+            pies = re.findall(r'\bEvidencia \d+\.', paginas[i])
+            fuentes = paginas[i].count('Fuente: elaboración propia a partir de la ejecución verificada de Statia')
+            comprobar(len(pagina.images) == len(pies) == fuentes, f'Figura separada de su pie en {nombre}, página {i + 1}.')
+        esperadas = [[c['id_informe'], c['titulo'], c['estado'], codigo_evidencia(c)] for c in seleccion]
+        comprobar(any(celdas(t) == [INDICE_CASOS, *esperadas] for t in word.tables),
+                  f'Índice de casos incorrecto en {nombre}.')
+        comprobar(set(re.findall(rf'\b{codigo}-\d{{2,}}\b', contenido)) ==
+                  {c['id_informe'] for c in seleccion}, f'IDs incorrectos en {nombre}.')
+        texto_word = ' '.join(word.element.body.xpath('.//w:t/text()'))
+        for salida in (texto_word, contenido):
+            privado(salida, nombre)
+            comprobar(not MARCADOR.search(salida), f'Marcador de pendiente en {nombre}.')
+        print(f'{nombre}: {len(pdf.pages)} páginas, {figuras} imágenes, {total_texto(contar(seleccion))}.')
+
+
 def main():
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument('carpeta', type=Path)
-    carpeta = cli.parse_args().carpeta
+    cli.add_argument('--informes', nargs='+', choices=CUERPOS, help='Verifica solo los informes detallados elegidos.')
+    args = cli.parse_args()
+    carpeta = args.carpeta
     casos = cargar_casos()
     responsable = metadatos()['responsable']
+    if args.informes:
+        verificar_detallados(carpeta, casos, responsable, args.informes)
+        return
     verificar_excel(carpeta, casos, responsable)
     verificar_informes(carpeta, casos, responsable)
     total = '| **Total** | ' + ' | '.join(map(str, contar(casos))) + ' |'
