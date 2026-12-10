@@ -134,7 +134,9 @@ def metadatos():
     return {
         "plan": campos["Plan"], "fecha": campos["Fecha"],
         "responsable": campos["Autoría del repositorio"].split(" (")[0],
-        "base": texto(campos["Base"]), "rama": texto(campos["Rama"]),
+        "base": texto(campos["Base"]),
+        "rama": texto(campos.get("Rama del taller") or campos["Rama"]),
+        "fecha_repeticion": campos.get("Repetición", campos["Fecha"]).split(",", 1)[0],
     }
 
 

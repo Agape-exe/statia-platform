@@ -1,0 +1,617 @@
+{
+  "1": {
+    "rol": "Sistema / API y visitante sin sesión",
+    "entorno": "FastAPI y navegador Edge en local.",
+    "precondiciones": "API y frontend locales disponibles. Abrir el navegador sin sesión.",
+    "pasos": [
+      "Consultar GET /health y comprobar el estado de salud.",
+      "Solicitar la ruta privada de archivos sin credenciales y revisar la respuesta.",
+      "Abrir la ruta privada en Edge y comprobar el redireccionamiento a /login y la pantalla de acceso."
+    ],
+    "recorte": [
+      0.32,
+      0.19,
+      0.68,
+      0.78
+    ],
+    "objetivo": "Verificar que la API y la pantalla de acceso estén disponibles y que las rutas privadas exijan sesión.",
+    "datos": "GET /health en http://127.0.0.1:8011 y pantalla de acceso en http://127.0.0.1:5184, con una ruta privada sin credenciales.",
+    "altura_imagen": 2.85
+  },
+  "2": {
+    "rol": "Sistema / frontend",
+    "entorno": "Vitest y jsdom en el frontend.",
+    "precondiciones": "Instalar las dependencias de frontend y usar los dobles de la suite.",
+    "pasos": [
+      "Ejecutar la suite completa de frontend con Vitest.",
+      "Revisar los resultados de archivos y aserciones al concluir el proceso."
+    ],
+    "objetivo": "Verificar las unidades y componentes del frontend con sus dobles de servicio.",
+    "datos": "Selecciones de acceso, proyectos, contexto, instrumentos, datos, corrección y resultados de la suite."
+  },
+  "3": {
+    "rol": "Sistema / backend",
+    "entorno": "Windows, pytest y motor histórico habilitado por la configuración de pruebas.",
+    "precondiciones": "Retirar los procesos de pytest competidores y usar el límite de ejecución y el margen de cancelación registrados.",
+    "pasos": [
+      "Ejecutar toda la suite del backend en una sola invocación de pytest.",
+      "Registrar aprobaciones, fallos, errores y omisiones de esa invocación.",
+      "Consultar las selecciones de diagnóstico por separado y mantener el resultado de la ejecución completa."
+    ],
+    "consolas": [
+      "suite-completa.txt",
+      "diagnostico-repeticion.txt"
+    ],
+    "objetivo": "Comprobar el resultado global de las unidades de backend en el entorno registrado.",
+    "datos": "Suite completa con motor histórico habilitado. Límite de 90 minutos para la ejecución y margen de un segundo en la prueba de cancelación HTTP.",
+    "incidencias": "Límites de memoria del ejecutor estadístico (HTTP 413). El registro no distingue el tope alcanzado. El estado de gráficos compartido (boxplot.patchartist) produjo PathPatch donde se esperaba una línea. Los backends archivados rechazaron los límites de filas y columnas configurados. Las esperas de variantes de Gemini superaron lo previsto. Las selecciones de diagnóstico mantienen el estado OBSERVADO de la ejecución completa."
+  },
+  "1.6": {
+    "rol": "Sistema / API",
+    "entorno": "Uvicorn y Vite en puertos locales efímeros.",
+    "precondiciones": "Configurar el origen local de Vite en CORS.",
+    "pasos": [
+      "Levantar la API y el frontend en loopback.",
+      "Consultar GET /health y comprobar la identidad del servicio.",
+      "Enviar OPTIONS desde el origen de Vite y desde el origen ajeno registrado y comparar el permiso de origen."
+    ],
+    "objetivo": "Comprobar el arranque y la política CORS de la API.",
+    "datos": "GET de salud y solicitudes OPTIONS desde el origen de Vite y desde el origen ajeno registrado."
+  },
+  "1.7": {
+    "rol": "Visitante sin sesión",
+    "entorno": "Edge con la aplicación local.",
+    "precondiciones": "Abrir un contexto de navegador sin sesión y usar el identificador sintético del escenario.",
+    "pasos": [
+      "Abrir directamente la URL de Datos del proyecto de prueba.",
+      "Comprobar el cambio a /login.",
+      "Revisar el título, los campos, el botón de ingreso y el enlace de registro."
+    ],
+    "recorte": [
+      0.32,
+      0.19,
+      0.68,
+      0.78
+    ],
+    "objetivo": "Verificar la protección de una URL profunda de Datos.",
+    "datos": "Ruta de Datos con un identificador sintético."
+  },
+  "1.8": {
+    "rol": "Sistema / API",
+    "entorno": "Supabase Auth del entorno de pruebas.",
+    "precondiciones": "Disponer de la clave publicable del entorno para consultar la configuración de Auth.",
+    "pasos": [
+      "Consultar el endpoint de ajustes públicos de Supabase Auth.",
+      "Comprobar el código HTTP y revisar si se declara habilitado el proveedor de correo."
+    ],
+    "objetivo": "Confirmar la disponibilidad del servicio de autenticación por correo.",
+    "datos": "Consulta de ajustes públicos de Supabase Auth con la clave publicable del entorno."
+  },
+  "1.9": {
+    "rol": "Usuaria autenticada",
+    "entorno": "Supabase Auth, REST y Storage del entorno de pruebas.",
+    "precondiciones": "Disponer de la cuenta autorizada y acceso al bucket privado.",
+    "pasos": [
+      "Autenticarse con la cuenta de pruebas.",
+      "Consultar el listado de proyectos propios y el listado del bucket privado con el límite de la ficha.",
+      "Comprobar el código HTTP y la estructura de lista en ambas respuestas."
+    ],
+    "objetivo": "Comprobar la lectura mínima de proyectos y objetos privados con una sesión válida.",
+    "datos": "Listados de proyectos propios y Storage con el límite de un elemento por consulta."
+  },
+  "1.10": {
+    "rol": "Usuaria autenticada",
+    "entorno": "Edge, aplicación local y Supabase Auth y REST.",
+    "precondiciones": "Abrir el acceso local y disponer de la cuenta autorizada.",
+    "pasos": [
+      "Ingresar las credenciales de la cuenta de pruebas en la pantalla de acceso.",
+      "Verificar la apertura del panel y observar la respuesta del GET de proyectos.",
+      "Comprobar que aparece el control de sesión."
+    ],
+    "recorte": [
+      0,
+      0,
+      1,
+      0.63
+    ],
+    "objetivo": "Comprobar el primer listado de proyectos tras iniciar sesión.",
+    "datos": "Credenciales de la cuenta de pruebas y solicitud GET de proyectos iniciada por el panel."
+  },
+  "1.11": {
+    "rol": "Sistema / configuración",
+    "entorno": "Configuración local del backend.",
+    "precondiciones": "Cargar la configuración del entorno local de prueba.",
+    "pasos": [
+      "Consultar si la variable de OpenAI tiene un valor configurado.",
+      "Registrar solo la presencia del valor y el recuento de solicitudes de la comprobación."
+    ],
+    "objetivo": "Verificar la presencia de la clave configurada sin consumir el servicio.",
+    "datos": "Variable local de configuración de OpenAI."
+  },
+  "1.12": {
+    "rol": "Sistema / cliente HTTP",
+    "entorno": "Servicios públicos de Statia.",
+    "precondiciones": "Usar un cliente HTTP que omita credenciales y no siga redirecciones.",
+    "pasos": [
+      "Consultar https://api.statia.me/health y revisar el código y el estado.",
+      "Consultar https://app.statia.me y comprobar el código y el tipo de contenido."
+    ],
+    "objetivo": "Comprobar la disponibilidad de la API y la interfaz publicadas.",
+    "datos": "GET a https://api.statia.me/health y https://app.statia.me, sin credenciales ni redirecciones."
+  },
+  "1.1": {
+    "rol": "Visitante sin sesión",
+    "entorno": "Navegador local y Supabase Auth.",
+    "precondiciones": "Abrir el acceso sin sesión y disponer de la cuenta de prueba autorizada.",
+    "pasos": [
+      "Enviar el formulario con correo vacío, con correo inválido y con contraseña vacía, según la combinación de la ficha.",
+      "Leer los avisos en español y comprobar si salen solicitudes de autenticación.",
+      "Probar la cuenta autorizada con una contraseña incorrecta y comprobar el rechazo de Supabase y la ausencia de sesión."
+    ],
+    "recorte": [
+      0.32,
+      0.16,
+      0.68,
+      0.81
+    ],
+    "objetivo": "Verificar el tratamiento de entradas inválidas y credenciales rechazadas en el inicio de sesión.",
+    "datos": "Correo vacío o inválido, contraseña vacía y contraseña incorrecta para la cuenta autorizada."
+  },
+  "1.2": {
+    "rol": "Visitante sin sesión",
+    "entorno": "Navegador local con interceptación del alta.",
+    "precondiciones": "Abrir el registro sin sesión e interceptar el envío antes de que llegue a Supabase.",
+    "pasos": [
+      "Probar la longitud de contraseña inferior al mínimo y revisar la validación.",
+      "Probar la longitud mínima con confirmación coincidente y comprobar la solicitud interceptada.",
+      "Cambiar la confirmación y verificar que el formulario la rechaza."
+    ],
+    "recorte": [
+      0.32,
+      0.12,
+      0.68,
+      0.87
+    ],
+    "objetivo": "Comprobar el límite inferior de contraseña y la coincidencia de la confirmación.",
+    "datos": "Longitud inferior al mínimo, longitud mínima y confirmación diferente."
+  },
+  "1.13": {
+    "rol": "Visitante sin sesión",
+    "entorno": "Formulario de ingreso de la aplicación local.",
+    "precondiciones": "Abrir el acceso sin sesión y observar las solicitudes de autenticación.",
+    "pasos": [
+      "Probar el correo con arroba doble, dominio sin punto y espacio interno.",
+      "Probar el correo sintácticamente válido de la ficha con la contraseña vacía.",
+      "Revisar los mensajes locales y el registro de solicitudes."
+    ],
+    "recorte": [
+      0.32,
+      0.16,
+      0.68,
+      0.81
+    ],
+    "objetivo": "Confirmar que el formulario rechaza sintaxis de correo inválida y contraseña vacía.",
+    "datos": "Correo con arroba doble, dominio sin punto o espacio interno, y correo válido con etiqueta sin contraseña."
+  },
+  "2.2": {
+    "rol": "Sistema / API",
+    "entorno": "FastAPI en ASGI con almacenamiento de prueba.",
+    "precondiciones": "Preparar un proyecto de tesis y un almacenamiento sustituido por un doble.",
+    "pasos": [
+      "Enviar el contexto confirmado con los valores permitidos y registrar la escritura.",
+      "Probar los valores inmediatamente superiores, el documento que excede el total y la confirmación omitida o falsa.",
+      "Comparar las respuestas y comprobar que los rechazos no cambian la revisión guardada."
+    ],
+    "objetivo": "Verificar los límites por campo y por documento y la confirmación de guardado del contexto.",
+    "datos": "PUT con 2000/2001 caracteres, 20/21 ítems, documento de más de 16000 caracteres y confirmación omitida o falsa."
+  },
+  "2.8": {
+    "rol": "Usuaria autenticada",
+    "entorno": "Edge y formulario local de proyectos.",
+    "precondiciones": "Ingresar con la cuenta de pruebas y abrir Nuevo proyecto para un proyecto general.",
+    "pasos": [
+      "Intentar crear el proyecto con el nombre vacío.",
+      "Repetir con el nombre formado solo por espacios.",
+      "Comprobar la validación visible y el registro de solicitudes de alta."
+    ],
+    "recorte": [
+      0.29,
+      0.06,
+      0.71,
+      0.68
+    ],
+    "objetivo": "Verificar que los nombres sin caracteres útiles no lleguen al alta.",
+    "datos": "Nombre vacío y nombre formado solo por espacios."
+  },
+  "2.9": {
+    "rol": "Usuaria autenticada",
+    "entorno": "Edge y formulario local de proyectos con captura del alta.",
+    "precondiciones": "Abrir Nuevo proyecto con sesión de pruebas e interceptar la solicitud de alta.",
+    "pasos": [
+      "Teclear un nombre hasta el valor anterior al límite y luego alcanzar el límite.",
+      "Intentar introducir el carácter adicional.",
+      "Confirmar el formulario y medir la longitud que lleva la solicitud interceptada."
+    ],
+    "recorte": [
+      0.29,
+      0.06,
+      0.71,
+      0.68
+    ],
+    "objetivo": "Comprobar el máximo de caracteres en el nombre de proyecto.",
+    "datos": "Nombre de 119, 120 y 121 caracteres ingresados por teclado."
+  },
+  "2.10": {
+    "rol": "Usuaria autenticada",
+    "entorno": "Edge y formulario local de proyectos con captura del alta.",
+    "precondiciones": "Abrir Nuevo proyecto con sesión de pruebas, usar un nombre válido e interceptar el alta.",
+    "pasos": [
+      "Teclear la descripción hasta el valor anterior al límite y luego alcanzar el límite.",
+      "Intentar introducir el carácter adicional.",
+      "Confirmar el formulario y medir la longitud de la descripción enviada al interceptor."
+    ],
+    "recorte": [
+      0.29,
+      0.06,
+      0.71,
+      0.62
+    ],
+    "objetivo": "Comprobar el máximo de caracteres en la descripción de proyecto.",
+    "datos": "Descripción de 1.999, 2.000 y 2.001 caracteres ingresados por teclado."
+  },
+  "2.11": {
+    "rol": "Sistema / API",
+    "entorno": "FastAPI en ASGI con almacenamiento doble.",
+    "precondiciones": "Preparar dos contextos sintéticos con campos dentro de sus límites individuales.",
+    "pasos": [
+      "Enviar el JSON canónico que alcanza el límite total del contrato.",
+      "Enviar el JSON que lo supera por un carácter.",
+      "Comparar los códigos de respuesta y contar las escrituras del doble de almacenamiento."
+    ],
+    "objetivo": "Comprobar el límite agregado del JSON de contexto de tesis.",
+    "datos": "Documentos sintéticos de 16.000 y 16.001 caracteres en JSON canónico."
+  },
+  "3.2": {
+    "rol": "Sistema / ingesta",
+    "entorno": "Subproceso local real de ingesta.",
+    "precondiciones": "Disponer de las variantes de texto y encabezado documentadas en la ficha.",
+    "pasos": [
+      "Entregar las variantes CSV al lector de ingesta.",
+      "Revisar los separadores, la conservación del identificador y los nombres de las columnas resultantes.",
+      "Comprobar que los ajustes de lectura se declaran y que se omite la columna vacía sin nombre."
+    ],
+    "objetivo": "Verificar que el lector conserva los datos al reconocer variantes de CSV.",
+    "datos": "UTF-8, UTF-16 y Windows-1252, separadores coma, punto y coma y tabulador, encabezados vacíos e ID 007."
+  },
+  "3.3": {
+    "rol": "Sistema / ingesta",
+    "entorno": "Proceso aislado local de ingesta.",
+    "precondiciones": "Tener acceso local a los archivos de prueba de formatos mencionados en la ficha.",
+    "pasos": [
+      "Procesar los archivos SAV, DTA, TSV y XLS y comprobar que cada uno devuelve una tabla.",
+      "Procesar el archivo ODS y revisar el diagnóstico de formato no admitido."
+    ],
+    "objetivo": "Distinguir formatos admitidos y rechazados por la ingesta.",
+    "datos": "Archivos de prueba SAV, DTA, TSV, XLS y ODS de DatasetPrueba/Formatos."
+  },
+  "3.5": {
+    "rol": "Sistema / API",
+    "entorno": "Lector multipart real, en el entorno local de pruebas.",
+    "precondiciones": "Configurar max_file_bytes para la comprobación aislada.",
+    "pasos": [
+      "Enviar un cuerpo multipart cuyo archivo tenga el tamaño límite.",
+      "Repetir con un byte sobre el límite.",
+      "Comparar el resultado y comprobar el estado de persistencia del exceso."
+    ],
+    "objetivo": "Verificar el rechazo de una carga que excede el tamaño configurado.",
+    "datos": "Carga multipart de tamaño exacto y carga de un byte adicional."
+  },
+  "3.13": {
+    "rol": "Sistema / ingesta",
+    "entorno": "Subproceso real de ingesta con archivo temporal.",
+    "precondiciones": "Crear un CSV temporal vacío.",
+    "pasos": [
+      "Entregar el archivo vacío al subproceso.",
+      "Comprobar el código y el mensaje devueltos y cotejar los bytes de la entrada."
+    ],
+    "objetivo": "Comprobar el tratamiento de un CSV sin contenido.",
+    "datos": "CSV temporal de cero bytes."
+  },
+  "3.14": {
+    "rol": "Sistema / ingesta",
+    "entorno": "Subproceso real de ingesta con archivo temporal.",
+    "precondiciones": "Preparar un CSV con encabezados y sin registros.",
+    "pasos": [
+      "Enviar el CSV al lector de ingesta.",
+      "Verificar el diagnóstico y confirmar que no se genera un perfil para registros inexistentes."
+    ],
+    "objetivo": "Verificar que el lector detecta la ausencia de filas.",
+    "datos": "CSV con dos encabezados y sin filas de datos."
+  },
+  "3.15": {
+    "rol": "Sistema / ingesta",
+    "entorno": "Subproceso real de ingesta con archivo temporal.",
+    "precondiciones": "Preparar la entrada binaria de la ficha con nombre terminado en CSV.",
+    "pasos": [
+      "Cargar los bytes binarios a través del lector.",
+      "Revisar el rechazo y comparar la entrada con los bytes originales."
+    ],
+    "objetivo": "Comprobar que el lector detecta contenido binario aunque la extensión sea CSV.",
+    "datos": "Bytes binarios con cabecera PDF y extensión CSV."
+  },
+  "3.16": {
+    "rol": "Sistema / ingesta",
+    "entorno": "Subproceso local real de ingesta.",
+    "precondiciones": "Preparar el CSV sintético con encabezados repetidos y datos distintos.",
+    "pasos": [
+      "Procesar el CSV en la ingesta.",
+      "Comparar los nombres y las filas recuperadas con la entrada y revisar el aviso de encabezado repetido."
+    ],
+    "objetivo": "Verificar la distinción de columnas con nombres repetidos.",
+    "datos": "CSV sintético con tres encabezados iguales y dos filas con valores distintos."
+  },
+  "3.17": {
+    "rol": "Sistema / ingesta",
+    "entorno": "Subproceso local real de ingesta.",
+    "precondiciones": "Preparar la tabla con tildes y barras verticales en las dos codificaciones de la ficha.",
+    "pasos": [
+      "Procesar ambas variantes por separado.",
+      "Comparar columnas y tildes con la tabla original y leer el separador detectado de cada variante."
+    ],
+    "objetivo": "Evaluar la detección del separador y la conservación de tildes en dos codificaciones.",
+    "datos": "Tabla de dos filas delimitada por barras verticales, en UTF-8 con BOM y UTF-16 BE sin BOM."
+  },
+  "3.18": {
+    "rol": "Sistema / ingesta",
+    "entorno": "Subproceso local real de ingesta.",
+    "precondiciones": "Preparar la muestra mínima con contenido y extensión ARFF.",
+    "pasos": [
+      "Entregar la muestra al proceso de ingesta.",
+      "Comprobar el código de rechazo y la lista de formatos del mensaje."
+    ],
+    "objetivo": "Comprobar que la ingesta informa que ARFF no es un formato admitido.",
+    "datos": "Muestra mínima con extensión ARFF."
+  },
+  "3.19": {
+    "rol": "Sistema / ingesta",
+    "entorno": "Lector local de CSV con límite configurable.",
+    "precondiciones": "Configurar el máximo de filas de la ficha y preparar ambas entradas.",
+    "pasos": [
+      "Procesar la tabla con el número máximo de filas y revisar el perfil.",
+      "Procesar la variante con una fila adicional y registrar la respuesta del lector."
+    ],
+    "objetivo": "Verificar el límite de filas durante la ingesta.",
+    "datos": "CSV con dos y tres filas y máximo configurado de dos filas por tabla."
+  },
+  "4.5": {
+    "rol": "Sistema / API",
+    "entorno": "pytest con FastAPI y proveedores de prueba.",
+    "precondiciones": "Preparar el artefacto y el resultado sintéticos de la prueba de exportación.",
+    "pasos": [
+      "Listar los resultados y comprobar el filtrado registrado.",
+      "Recuperar los artefactos y abrir el ZIP devuelto para revisar la presencia del resumen y la exclusión del código."
+    ],
+    "objetivo": "Verificar el contrato de listado, filtrado y exportación de resultados.",
+    "datos": "Artefactos y resultados del caso de prueba con proveedores sustituidos."
+  },
+  "1.14": {
+    "rol": "Sistema / API",
+    "entorno": "pytest, FastAPI y TestClient en ASGI.",
+    "precondiciones": "Seleccionar las pruebas locales de salud y despliegue; usar el cliente de pruebas sin servicios remotos.",
+    "pasos": [
+      "Solicitar salud mediante TestClient y comprobar la respuesta.",
+      "Ejecutar las verificaciones de despliegue de la selección y leer el recuento de pytest."
+    ],
+    "objetivo": "Validar las respuestas de salud y despliegue de FastAPI.",
+    "datos": "Solicitudes de la selección de rutas desde TestClient."
+  },
+  "1.15": {
+    "rol": "Sistema / backend",
+    "entorno": "pytest y doble del proveedor de sesión.",
+    "precondiciones": "Preparar la configuración y el cliente de Auth de prueba.",
+    "pasos": [
+      "Validar las configuraciones y recorrer la dependencia de autenticación.",
+      "Comprobar el cierre del cliente tras el uso y revisar el resumen de pytest."
+    ],
+    "objetivo": "Comprobar la configuración y el ciclo de vida del cliente de autenticación.",
+    "datos": "Configuraciones y respuestas del proveedor de sesión sustituido por un doble."
+  },
+  "2.6": {
+    "rol": "Sistema / backend",
+    "entorno": "pytest y los modelos Pydantic de contexto de tesis.",
+    "precondiciones": "Disponer del documento confirmado y de las versiones con tipo incorrecto.",
+    "pasos": [
+      "Validar el documento confirmado con el modelo.",
+      "Probar los tipos rechazados y comprobar el recuento de aserciones."
+    ],
+    "objetivo": "Verificar que los modelos de contexto admiten el esquema correcto y rechazan tipos incompatibles.",
+    "datos": "Esquema confirmado de tesis y versiones con tipo incorrecto."
+  },
+  "2.7": {
+    "rol": "Sistema / frontend",
+    "entorno": "Vitest, jsdom y dobles de servicios.",
+    "precondiciones": "Seleccionar las pruebas de componentes de resultados y selección de hoja.",
+    "pasos": [
+      "Montar los componentes con las respuestas controladas por las pruebas.",
+      "Comprobar los estados, las interacciones y la navegación de hojas y leer el resumen de Vitest."
+    ],
+    "objetivo": "Validar los estados e interacciones de los componentes React de resultados.",
+    "datos": "Respuestas y hojas de prueba para los componentes montados con jsdom."
+  },
+  "2.12": {
+    "rol": "Sistema / frontend",
+    "entorno": "Vitest, jsdom y dobles de persistencia.",
+    "precondiciones": "Seleccionar los grupos de acceso, proyectos y espacio de trabajo en flows.test.tsx.",
+    "pasos": [
+      "Ejecutar las unidades de formularios y panel con los dobles de la suite.",
+      "Comprobar el comportamiento del espacio de trabajo y el recuento de los grupos."
+    ],
+    "objetivo": "Comprobar las unidades de acceso, panel y espacio de trabajo de proyectos.",
+    "datos": "Entradas de formulario y dobles de persistencia de flows.test.tsx."
+  },
+  "2.13": {
+    "rol": "Sistema / frontend",
+    "entorno": "Vitest y servicio frontend de corrección.",
+    "precondiciones": "Preparar las entradas sintéticas de la prueba de changesCsv.",
+    "pasos": [
+      "Convertir las entradas con changesCsv.",
+      "Comprobar el escape de comillas y que las fórmulas no queden activas en el CSV."
+    ],
+    "objetivo": "Verificar el escape de valores al producir el CSV de cambios.",
+    "datos": "Entradas sintéticas con comillas y valores interpretables como fórmulas."
+  },
+  "2.14": {
+    "rol": "Sistema / frontend",
+    "entorno": "Vitest con doble de transporte HTTP.",
+    "precondiciones": "Preparar las respuestas del doble y las entradas de procedencia usadas por la selección.",
+    "pasos": [
+      "Ejecutar las unidades del cliente autenticado con el transporte doble.",
+      "Recorrer los casos de procedencia y revisar el recuento de Vitest."
+    ],
+    "objetivo": "Verificar la biblioteca de transporte autenticado y la utilidad de procedencia.",
+    "datos": "Respuestas del transporte doble y entradas de procedencia de la selección."
+  },
+  "3.6": {
+    "rol": "Sistema / backend",
+    "entorno": "pytest y servicios de perfilado y tipos.",
+    "precondiciones": "Preparar las entradas de perfilado indicadas en la ficha.",
+    "pasos": [
+      "Perfilar JSON disperso, ausentes y categorías con la selección registrada.",
+      "Comprobar los identificadores y conversiones numéricas locales y revisar el resultado de pytest."
+    ],
+    "objetivo": "Comprobar las salidas del perfilado para columnas y tipos heterogéneos.",
+    "datos": "JSON disperso, marcadores, categorías y conversiones locales de números."
+  },
+  "3.7": {
+    "rol": "Sistema / backend",
+    "entorno": "pytest y servicios de extracción de instrumentos.",
+    "precondiciones": "Disponer de los materiales sintéticos DOCX y PDF de la suite.",
+    "pasos": [
+      "Extraer el texto de los instrumentos de prueba.",
+      "Consultar el contenido extraído y registrar el recuento de la selección."
+    ],
+    "objetivo": "Comprobar la extracción y consulta de texto de instrumentos.",
+    "datos": "Materiales sintéticos DOCX y PDF de la suite."
+  },
+  "3.1": {
+    "rol": "Sistema / backend",
+    "entorno": "pytest y Coverage.py con seguimiento de subprocesos.",
+    "precondiciones": "Preparar las suites de perfilado, formatos, instrumentos y contexto y las entradas de lectura registradas.",
+    "pasos": [
+      "Ejecutar las selecciones con medición de líneas y ramas y combinar los registros.",
+      "Obtener el reporte por módulo.",
+      "Medir por separado el proceso lector y registrar su cobertura."
+    ],
+    "consolas": [
+      "consola.txt",
+      "cobertura-lectores.txt"
+    ],
+    "objetivo": "Medir líneas y ramas de lectura, perfilado, instrumentos y contexto.",
+    "datos": "Selecciones de pytest y archivos CSV, TSV y JSON de la medición directa del lector."
+  },
+  "1.16": {
+    "rol": "Sistema / backend",
+    "entorno": "Coverage.py, pytest y doble de autenticación.",
+    "precondiciones": "Instrumentar app/core/auth.py y preparar la selección inicial.",
+    "pasos": [
+      "Medir las líneas y ramas de la selección base.",
+      "Añadir los escenarios de configuración ausente, red y cierre; repetir la medición y comparar."
+    ],
+    "objetivo": "Medir el efecto de añadir salidas de validación de sesión a la cobertura.",
+    "datos": "Configuración ausente, fallo de red y cierre de sesión con un doble."
+  },
+  "1.17": {
+    "rol": "Sistema / backend",
+    "entorno": "Coverage.py y pytest en configuración local.",
+    "precondiciones": "Instrumentar app/core/config.py y disponer de la selección base.",
+    "pasos": [
+      "Medir la cobertura inicial.",
+      "Añadir variantes de orígenes y variables de proceso de la ficha.",
+      "Consultar las líneas y ramas de la medición ampliada."
+    ],
+    "objetivo": "Medir las ramas de validación de la configuración.",
+    "datos": "Orígenes con consulta, fragmento o credenciales y variables del proceso."
+  },
+  "2.15": {
+    "rol": "Sistema / API y backend",
+    "entorno": "Coverage.py sobre rutas, modelo y servicio de contexto.",
+    "precondiciones": "Instrumentar los archivos de contexto y preparar los proyectos y revisiones registrados.",
+    "pasos": [
+      "Recorrer un proyecto general y un proyecto sin contexto.",
+      "Probar las revisiones válida y rechazada.",
+      "Comparar líneas y ramas de los módulos con la selección base."
+    ],
+    "objetivo": "Medir las ramas de la API, el modelo y el servicio de contexto.",
+    "datos": "Proyecto general, proyecto sin contexto, revisión válida y revisión rechazada."
+  },
+  "3.8": {
+    "rol": "Sistema / ingesta",
+    "entorno": "Coverage.py y lector real, con seguimiento del subproceso.",
+    "precondiciones": "Instrumentar text_tables.py y preparar la selección base.",
+    "pasos": [
+      "Medir las rutas del lector con las entradas de base.",
+      "Añadir las variantes de codificación y muestra parcial y obtener la cobertura ampliada."
+    ],
+    "objetivo": "Medir las ramas del lector de texto con variantes adicionales.",
+    "datos": "UTF-16 sin BOM, Latin-1 y muestra parcial."
+  },
+  "3.9": {
+    "rol": "Sistema / backend",
+    "entorno": "Coverage.py, pytest y archivos SAV/DTA de prueba.",
+    "precondiciones": "Instrumentar formats.py y statfiles.py y disponer de los archivos de prueba.",
+    "pasos": [
+      "Medir la selección base.",
+      "Ejercitar la selección por extensión, el rechazo de variantes y la conversión.",
+      "Revisar la cobertura de cada archivo y el resultado de las pruebas adicionales."
+    ],
+    "objetivo": "Medir líneas y ramas de selección y lectura de formatos estadísticos.",
+    "datos": "SAV y DTA de prueba, variantes de extensión y valores para convertir."
+  },
+  "3.10": {
+    "rol": "Sistema / ingesta",
+    "entorno": "Coverage.py en el proceso de ingesta y su hijo.",
+    "precondiciones": "Instrumentar los módulos de ingesta y seguimiento y preparar la selección base.",
+    "pasos": [
+      "Obtener la medición inicial.",
+      "Ejercitar tarea interrumpida, ausencia de estado y entradas de progreso inválidas.",
+      "Comparar líneas y ramas en el proceso principal y el hijo."
+    ],
+    "objetivo": "Medir rutas de ingesta y seguimiento en proceso principal e hijo.",
+    "datos": "Tarea interrumpida, estado ausente y lecturas de progreso inválidas."
+  },
+  "3.11": {
+    "rol": "Sistema / ingesta",
+    "entorno": "Coverage.py sobre el perfilado en el proceso hijo.",
+    "precondiciones": "Instrumentar profiling.py y disponer de las tablas de prueba.",
+    "pasos": [
+      "Medir el perfilado de la selección base.",
+      "Añadir números no finitos, texto y columna vacía y obtener el reporte ampliado."
+    ],
+    "objetivo": "Medir las ramas del perfilado de columnas en el proceso hijo.",
+    "datos": "Tablas de prueba con números no finitos, texto y una columna vacía."
+  },
+  "3.12": {
+    "rol": "Sistema / backend",
+    "entorno": "Coverage.py y pytest sobre el servicio de instrumentos.",
+    "precondiciones": "Preparar los instrumentos de la suite y el libro sintético de etiquetas.",
+    "pasos": [
+      "Medir la extracción en la selección base.",
+      "Forzar el error del extractor PDF y observar la respuesta.",
+      "Leer las etiquetas del libro y comparar la cobertura del servicio."
+    ],
+    "objetivo": "Medir las ramas de extracción y clasificación de instrumentos.",
+    "datos": "Word y PDF de la suite, error forzado de PDF y libro sintético con etiquetas."
+  },
+  "4.6": {
+    "rol": "Sistema / API y backend",
+    "entorno": "Coverage.py con rutas de exportación y motor histórico aislado.",
+    "precondiciones": "Preparar resultados sintéticos y el resultado histórico registrado en la ficha.",
+    "pasos": [
+      "Medir las rutas de exportación y abrir los ZIP devueltos.",
+      "Comprobar las entradas con nulos, Markdown escapado y valores p pequeños.",
+      "Comparar los hashes del resultado histórico y registrar líneas y ramas."
+    ],
+    "objetivo": "Medir las ramas de exportación y comprobar el contenido del ZIP.",
+    "datos": "Resultados sintéticos con valores p pequeños, nulos y Markdown escapado y un resultado histórico para cotejar hashes."
+  }
+}
