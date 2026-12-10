@@ -95,7 +95,7 @@ def generar(actualizar=(), ejecutor="ejecutar"):
     (RAIZ / "README.md").write_text(
         "# Matriz de pruebas de Statia Platform\n\n"
         f"- **Plan** · Taller integrador, sprint de validación\n- **Fecha** · {FECHA}\n"
-        "- **Autoría del repositorio** · Melissa Yengle (Agape-exe)\n"
+        "- **Autoría del repositorio** · Diego Valverde (devdeox)\n"
         "- **Base** · `55bc612` de `develop`\n- **Rama** · `test/taller-integrador`\n\n"
         f"**{len(MATRIZ)} casos** · {totales}.\n\n"
         + "\n".join(resumen) + "\n\n"

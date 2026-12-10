@@ -21,7 +21,7 @@ El script construye los archivos en una carpeta temporal, abre los editables con
 3. Actualizar `CUENTAS` o `SIN_SESION` en `fuentes.py` cuando un caso nuevo use cuenta de pruebas o navegación anónima. Los demás casos se presentan sin login aplicable.
 4. Ejecutar el generador, comprobar la nueva distribución y revisar los perfiles de alcance de `informes.py` si cambió el método de un tipo.
 
-El número `CP-x.y` sigue el orden de la matriz dentro de cada área. El ID de la ficha queda en el comentario y en la nota de Excel y en el anexo de trazabilidad de Word y PDF. El estado oficial se conserva en la fuente y el Excel aplica el vocabulario del modelo como equivalencia de presentación. El resumen lee la cantidad real de turnos del registro y muestra el tope acumulado de 27.
+El número `CP-x.y` sigue el orden de la matriz dentro de cada área. Los comentarios de ambas hojas incluyen el tipo, un resultado breve y la ruta de las evidencias. Las notas de Excel enlazan la ficha por su ruta. Word y PDF conservan su anexo de trazabilidad. El estado oficial se conserva en la fuente y el Excel aplica el vocabulario del modelo como equivalencia de presentación. El resumen lee la cantidad real de turnos del registro y muestra el tope acumulado de 27.
 
 ## Generar los manuales
 

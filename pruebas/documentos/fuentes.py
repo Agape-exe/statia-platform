@@ -50,6 +50,70 @@ CUENTAS = {
 SIN_SESION = {"1", "1.2", "1.6", "1.7", "1.8", "1.12", "1.13", "1.19", "4.4"}
 ASEGURAR_PRIVACIDAD = re.compile(r"[\w.+-]+@[\w.-]+\.[a-z]{2,}|\b(?:eyJ[A-Za-z0-9_-]{15,}\.|sk-(?:proj-)?[\w-]{15,})", re.IGNORECASE)
 
+# Síntesis del resultado registrado cuando la primera frase omite el hallazgo
+# o el resultado original es una salida de consola o una medición extensa.
+RESUMENES_EXCEL = {
+    "1.2": "Se verificaron las longitudes de 7 y 8 caracteres y el rechazo de una confirmación distinta",
+    "1.4": "El enlace recibido por correo confirmó el registro y abrió el panel con la sesión iniciada",
+    "1.6": "La salud devolvió HTTP 200 y CORS admitió el origen de Vite y rechazó el ajeno",
+    "1.10": "El inicio de sesión abrió el panel y el listado de proyectos devolvió HTTP 200",
+    "1.12": "La API pública y la aplicación web devolvieron HTTP 200",
+    "1.16": "La selección cubrió las 28 líneas y las 4 ramas de auth.py",
+    "1.17": "La selección cubrió las 50 líneas y las 4 ramas de config.py",
+    "1.18": "La ruta exigió iniciar sesión y luego recuperó la conversación con su título",
+    "1.20": "El token inválido recibió HTTP 403 en lugar de 401 y la sesión válida recibió 200",
+    "2": "Vitest aprobó las 131 pruebas de los 18 archivos ejecutados",
+    "2.2": "La comprobación local de bordes aprobó el caso seleccionado",
+    "2.3": "El navegador admitió 100.000 bytes, rechazó 100.001 y recuperó el contexto guardado al recargar",
+    "2.5": "PGlite aprobó las 11 comprobaciones de la suite local",
+    "2.11": "El contexto de 16.000 caracteres obtuvo HTTP 200 y el de 16.001 obtuvo 422",
+    "2.13": "Vitest aprobó la prueba seleccionada",
+    "2.15": "Se midió la cobertura de líneas y ramas de la API, el modelo y el servicio de contexto",
+    "2.16": "La descripción editada persistió al recargar y cancelar no envió un PATCH",
+    "2.17": "Cancelar conservó el proyecto y confirmar lo eliminó sin afectar al proyecto testigo",
+    "2.18": "El tipo quedó bloqueado en la interfaz y el proyecto conservó el modo general",
+    "2.20": "El chat recuperó el contexto de tesis y el manifiesto confirmó 58 observaciones y 2 perdidos",
+    "2.22": "Aplicaron las 13 migraciones y reaplicar la última conservó las restricciones y la privacidad",
+    "3": "La suite registró 1.023 aprobaciones iniciales, con tres fallos resueltos por separado y un tiempo de espera agotado en datasets grandes",
+    "3.1": "El lector registró 39 % de cobertura en la selección y 64 % en la medición directa de perfilado y lectura",
+    "3.2": "Pasaron las tres comprobaciones locales de bordes seleccionadas",
+    "3.3": "Pasaron las cinco comprobaciones locales de bordes seleccionadas",
+    "3.4": "Se asociaron el DOCX y el CSV con roles distintos y el CSV mostró cuatro filas en Datos",
+    "3.5": "Pasó la comprobación local de bordes seleccionada",
+    "3.8": "El lector de texto cubrió 160 de 292 líneas y 54 de 132 ramas",
+    "3.9": "Se midió la cobertura del lector de formatos estadísticos y de su detección de formatos",
+    "3.10": "Se midió la cobertura de líneas y ramas de la ingesta y su proceso de trabajo",
+    "3.11": "El perfilado cubrió 265 de 356 líneas y 78 de 130 ramas",
+    "3.12": "El servicio de instrumentos cubrió 199 de 217 líneas y 88 de 106 ramas",
+    "3.13": "El archivo vacío recibió HTTP 422 con el mensaje correspondiente",
+    "3.14": "El CSV con encabezados y sin registros recibió HTTP 422",
+    "3.15": "El contenido binario con extensión CSV se rechazó con HTTP 422",
+    "3.16": "Se recuperaron dos filas y tres nombres distintos, con aviso de encabezado repetido",
+    "3.17": "Las dos codificaciones conservaron las tildes y las columnas y reconocieron el separador vertical",
+    "3.18": "El archivo ARFF recibió HTTP 422 con la lista de formatos admitidos",
+    "3.19": "La lectura perfiló dos filas y rechazó la tercera con HTTP 422",
+    "3.21": "Storage devolvió el original a la propietaria y rechazó tanto la cuenta ajena como la lectura pública",
+    "4": "Datos mostró el puntaje y la descarga coincidió con el original byte a byte",
+    "4.3": "Tres tamaños permitieron explorar la última página y el caso de 1.000 columnas no se leyó como tabla",
+    "4.4": "La carga concurrente registró 15 respuestas HTTP 200 y 15 respuestas HTTP 401",
+    "4.5": "Pasó la comprobación aislada del contrato de resultados",
+    "4.6": "Se midió la cobertura de líneas y ramas de las exportaciones de chat y análisis",
+    "4.8": "La interfaz mostró el error inyectado y el reintento recuperó el estado vacío con HTTP 200",
+    "4.12": "El filtro aisló el resultado de la conversación, lo recuperó tras recargar y abrió su conversación de origen",
+    "4.13": "El XLSX conservó las 60 filas y cambió solo 23 celdas de distrito, con el SAV original intacto",
+    "4.14": "La hoja Mediciones conservó sus registros tras recargar y la descarga XLS conservó los bytes",
+    "4.15": "La ingesta completó los tres tamaños y registró tiempo y memoria en CSV, TSV y XLS",
+    "4.17": "Las cuatro consultas devolvieron el mismo perfil con HTTP 200",
+    "4.18": "Los recuentos de las dos hojas permanecieron estables durante tres rondas",
+    "5": "Se reutilizó el cálculo registrado y FastAPI devolvió el manifiesto persistido",
+    "5.1": "Terra describió el dataset al adjuntarlo y ambas descripciones dejaron cero análisis guardados",
+    "5.2": "La cifra coincidió con el manifiesto y la respuesta omitió el código Python solicitado",
+    "5.6": "Las dos variantes registradas coincidieron en media, tamaño muestral, marcadores y contenido del ZIP",
+    "5.7": "Terra guardó un descriptivo de diez casos antes de pedir que se precisara la comparación",
+    "5.8": "La tesis usó un dataset sin instrumento y confirmó tres observaciones con media 61,5",
+    "5.9": "El histograma se vio en Chat y Resultados y se abrió desde el ZIP descargado",
+}
+
 
 def leer(ruta):
     return ruta.read_text(encoding="utf-8-sig")
@@ -69,7 +133,7 @@ def metadatos():
     campos = dict(re.findall(r"^- \*\*(.+?)\*\* · (.+)$", indice, re.MULTILINE))
     return {
         "plan": campos["Plan"], "fecha": campos["Fecha"],
-        "autora": campos["Autoría del repositorio"].split(" (")[0],
+        "responsable": campos["Autoría del repositorio"].split(" (")[0],
         "base": texto(campos["Base"]), "rama": texto(campos["Rama"]),
     }
 
@@ -115,19 +179,27 @@ def cargar_casos():
         informe, prefijo = por_tipo[tipo]
         por_area[area] += 1
         por_informe[prefijo] += 1
+        resultado = texto(real)
+        ruta = carpeta.relative_to(PRUEBAS.parent).as_posix()
+        frase = RESUMENES_EXCEL.get(anterior, re.split(r"\. (?=[A-ZÁÉÍÓÚÑ])", resultado, maxsplit=1)[0])
+        salidas = sorted(archivo.name for archivo in carpeta.iterdir() if archivo.is_file()
+                         and archivo.suffix.lower() in (".json", ".txt", ".png", ".jpg", ".jpeg"))
+        archivos_excel = dict.fromkeys(["README.md", "resultado.json", *evidencias, *salidas])
+        comentario_excel = f"{TIPOS[tipo]} — {frase.rstrip('.')}. Evidencia: {ruta}/ ({', '.join(archivos_excel)})"
         casos.append({
             "anterior": anterior, "cp": f"CP-{AREAS.index(area) + 1}.{por_area[area]}",
             "id_informe": f"{prefijo}-{por_informe[prefijo]:02}", "informe": informe,
             "tipo": tipo, "clase": TIPOS[tipo], "area": area, "titulo": texto(titulo),
             "severidad": severidad, "estado": estado, "estado_excel": ESTADOS[estado],
             "datos": texto(secciones["Escenario, datos de entrada y entorno"]),
-            "esperado": texto(secciones["Salida esperada"]), "real": texto(real),
+            "esperado": texto(secciones["Salida esperada"]), "real": resultado,
+            "comentario_excel": comentario_excel,
             "pasos": pasos, "notas": notas, "evidencias": evidencias,
             "rol": CUENTAS.get(anterior, "Visitante" if anterior in SIN_SESION else "No aplica"),
             "login": "cuenta de pruebas" if anterior in CUENTAS else (
                 "Sin sesión" if anterior in SIN_SESION else "No aplica"
             ),
-            "ruta": carpeta.relative_to(PRUEBAS.parent).as_posix(),
+            "ruta": ruta,
         })
     return casos
 

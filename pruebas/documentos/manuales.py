@@ -10,8 +10,8 @@ from docx.enum.text import WD_ALIGN_PARAGRAPH, WD_TAB_ALIGNMENT, WD_TAB_LEADER
 from docx.oxml import OxmlElement
 from docx.oxml.ns import qn
 from docx.shared import Inches, Pt, RGBColor
+from fuentes import PRUEBAS, metadatos
 
-PRUEBAS = Path(__file__).resolve().parents[1]
 CIRUELA = RGBColor.from_string("543653")
 TINTA = RGBColor.from_string("26232A")
 GRIS = RGBColor.from_string("605768")
@@ -50,7 +50,7 @@ def tabla(doc, encabezados, anchos, filas):
                 celda._tc.get_or_add_tcPr().append(fondo)
 
 
-def inicio(titulo, subtitulo, codigo, secciones):
+def inicio(titulo, subtitulo, codigo, secciones, responsable):
     doc = Document()
     s = doc.sections[0]
     s.page_width, s.page_height = Inches(8.5), Inches(11)
@@ -60,7 +60,8 @@ def inicio(titulo, subtitulo, codigo, secciones):
     s.different_first_page_header_footer = True
     doc.core_properties.title = titulo
     doc.core_properties.subject = subtitulo
-    doc.core_properties.author = "Statia Platform"
+    doc.core_properties.author = responsable
+    doc.core_properties.last_modified_by = responsable
     normal = estilo(doc, "Normal", 11)
     normal.line_spacing = 1.13
     normal.space_after = Pt(8)
@@ -101,7 +102,7 @@ def inicio(titulo, subtitulo, codigo, secciones):
     marca.font.color.rgb = CIRUELA
     doc.add_paragraph(titulo, "Title")
     doc.add_paragraph(subtitulo, "Subtitle")
-    p = doc.add_paragraph("Taller integrador\nEdición 1.0 • Diciembre de 2026")
+    p = doc.add_paragraph(f"Taller integrador\nEdición 1.0 • Diciembre de 2026\nResponsable del taller: {responsable}")
     p.paragraph_format.space_before = Pt(28)
 
     doc.add_page_break()
@@ -110,6 +111,7 @@ def inicio(titulo, subtitulo, codigo, secciones):
         ("Código", codigo), ("Versión", "1.0"),
         ("Fecha", "10 de diciembre de 2026"), ("Producto", "Statia Platform"),
         ("Referencia", "Taller integrador · base 55bc612"),
+        ("Responsable del taller", responsable),
     ))
     doc.add_heading("Historial de cambios", 2)
     tabla(doc, ("Versión", "Fecha", "Cambio"), (0.8, 1.2, 4.5), (
@@ -150,8 +152,8 @@ def figura(doc, numero, pie, nueva, evidencia, capturas, alto=4.12):
     doc.add_paragraph(f"Figura {numero}. {pie}.{fuente}", "Caption").alignment = WD_ALIGN_PARAGRAPH.CENTER
 
 
-def construir(titulo, subtitulo, codigo, secciones, capturas):
-    doc = inicio(titulo, subtitulo, codigo, secciones)
+def construir(titulo, subtitulo, codigo, secciones, capturas, responsable):
+    doc = inicio(titulo, subtitulo, codigo, secciones, responsable)
     for numero, (nombre, bloques) in enumerate(secciones, 1):
         doc.add_page_break()
         doc.add_heading(f"{numero}  {nombre}", 1)
@@ -185,11 +187,12 @@ def main():
     parser.add_argument("--capturas", type=Path, default=Path("."))
     args = parser.parse_args()
     args.salida.mkdir(exist_ok=True, parents=True)
+    responsable = metadatos()["responsable"]
     for titulo, subtitulo, codigo, secciones in (
         ("Manual de usuario de Statia", "Guía para trabajar con proyectos y analizar datos", "STA-MU-01", USUARIO),
         ("Manual de instalación y despliegue de Statia", "Entorno local y operación de Statia en producción", "STA-MD-01", DESPLIEGUE),
     ):
-        doc = construir(titulo, subtitulo, codigo, secciones, args.capturas)
+        doc = construir(titulo, subtitulo, codigo, secciones, args.capturas, responsable)
         doc.save(args.salida / f"{titulo}.docx")
 
 
