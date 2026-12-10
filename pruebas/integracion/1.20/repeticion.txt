@@ -1,0 +1,5 @@
+Local: http://127.0.0.1:5184 · http://127.0.0.1:62698.
+Bearer válido → HTTP 200.
+Bearer inválido → HTTP 401.
+Tu sesión venció. Vuelve a iniciar sesión.
+En la misma ruta, el token inválido fue rechazado con 401 y el de la propietaria obtuvo 200.

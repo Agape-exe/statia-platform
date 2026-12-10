@@ -1,7 +1,12 @@
 {
-  "estado": "OBSERVADO",
-  "detalle": "tesis-1700: 2.7 s y 130.2 MiB de RSS combinado; última página 50 filas, exploración correcta. tesis-6300: 3.7 s y 136.8 MiB de RSS combinado; última página 50 filas, exploración correcta. 25m: 28.7 s y 232.6 MiB de RSS combinado; última página 50 filas, exploración correcta. 1000col: Statia no pudo interpretar su estructura como tabla..",
+  "estado": "PASE",
+  "detalle": "Los cinco CSV de hasta 500 columnas generaron perfil, registros y exploración. Las tablas de 300 y 500 columnas se procesaron en 7,2 y 17,6 s. La tabla de 1000 conservó el original en 7,7 s. Datos mostró el aviso y descargó 10.044.001 bytes idénticos. La limpieza se confirmó con una consulta sin caché.",
   "evidencia": [
+    "medicion-repetida.txt",
+    "aviso-y-descarga.txt",
+    "tabla-ancha-en-datos.png",
+    "limpieza-verificada.txt",
+    "diagnostico.txt",
     "consola.txt"
   ]
 }

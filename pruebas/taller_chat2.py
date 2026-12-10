@@ -277,7 +277,9 @@ class Recorridos(Taller):
         assert invalido.status_code == 401, (
             f"El token inválido fue rechazado con HTTP {invalido.status_code} y se esperaba 401. "
             "La sesión válida obtuvo 200 en la misma ruta.")
-        assert "sesión" in invalido.json()["detail"].casefold()
+        mensaje = invalido.json()["detail"]
+        assert mensaje == "Tu sesión venció. Vuelve a iniciar sesión."
+        self.evento(mensaje)
         return "En la misma ruta, el token inválido fue rechazado con 401 y el de la propietaria obtuvo 200."
 
     def vacios(self):
@@ -663,7 +665,9 @@ class Recorridos(Taller):
             return f"{linea} DELETE HTTP {borrado.status_code}; pendiente con el token autorizado."
         quedan = listar()
         codigos = [
-            self.cliente.get(storage + "authenticated/project-files/" + quote(p, safe="/"), headers=headers).status_code
+            self.cliente.get(storage + "authenticated/project-files/" + quote(p, safe="/"),
+                             headers={**headers, "Cache-Control": "no-cache, no-store"},
+                             params={"taller": uuid4().hex}).status_code
             for p in sorted(observadas)
         ]
         if quedan or not all(c in {400, 404, 410} for c in codigos):
@@ -705,7 +709,10 @@ def ejecutar_caso(caso, funcion, secretos=(), navegador=None):
     destino = carpeta(caso)
     destino.mkdir(parents=True, exist_ok=True)
     registros = StringIO()
-    estado, evidencia = "PASE", ["consola.txt"]
+    nombre_log = "repeticion.txt" if caso == "1.20" else "consola.txt"
+    estado, evidencia = "PASE", [nombre_log]
+    if caso == "1.20":
+        evidencia += [nombre for nombre in ("consola.txt", "observacion.png") if (destino / nombre).is_file()]
     try:
         with redirect_stdout(registros):
             detalle = funcion()
@@ -726,7 +733,7 @@ def ejecutar_caso(caso, funcion, secretos=(), navegador=None):
         evidencia += navegador.evidencia
         registros.write("\n".join(navegador.registros) + "\n")
     detalle = redactar(detalle, secretos)
-    with (destino / "consola.txt").open("w", encoding="utf-8") as log:
+    with (destino / nombre_log).open("w", encoding="utf-8") as log:
         log.write((f"Local: {navegador.web} · {navegador.api}.\n" if navegador else "")
                   + redactar(registros.getvalue(), secretos) + detalle + "\n")
     guardar(caso, estado, detalle, evidencia)

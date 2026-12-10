@@ -1,0 +1,18 @@
+Diagnóstico en Windows con el generador determinista del caso y los límites predeterminados.
+Se midieron por separado la derivación, la escritura del Parquet y el perfilado. La prueba
+se acotó a los CSV sintéticos de 5000 filas, con 500 y 1000 columnas. Cero turnos de OpenAI.
+
+Antes de aplicar la salida anticipada, 500 columnas completaron la escritura del Parquet
+en 5,45 s, toda la derivación en 12,09 s y el perfilado en 2,01 s. La tabla de 1000 columnas
+pudo leerse, pero falló al escribir el Parquet. El proceso no llegó a perfilar las columnas.
+
+Salida del diagnóstico de 1000 columnas:
+finish OutOfMemoryException Out of Memory Error: failed to pin block of size 256.0 KiB (91.3 MiB/91.5 MiB used)
+finish 77.74
+csv_table OutOfMemoryException Out of Memory Error: failed to pin block of size 256.0 KiB (91.3 MiB/91.5 MiB used)
+csv_table 85.3
+Unreadable
+
+Otra repetición previa al cambio reprodujo OutOfMemoryException en csv_table en 89,51 s.
+El límite de DuckDB se conservó. La ingesta valida el CSV extremo y evita la escritura
+que agotaba la memoria. Las cifras de la repetición completa quedan en medicion-repetida.txt.

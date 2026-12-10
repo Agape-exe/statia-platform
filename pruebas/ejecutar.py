@@ -6,7 +6,6 @@ import os
 import re
 import subprocess
 import sys
-from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
@@ -71,34 +70,22 @@ def evidencia_comando(caso, args, cwd, detalle, timeout=300):
     guardar(caso, calidad, descripcion, ["consola.txt"])
 
 
-def backend(reanudar=False):
-    rutas = [f"tests/{p.name}" for p in sorted((BACKEND / "tests").glob("test_*.py"))]
-    archivo = carpeta("3") / "consola.txt"
-    anteriores = archivo.read_text(encoding="utf-8") if reanudar and archivo.exists() else ""
-    bloques = re.findall(
-        r"\$ python -m pytest -q (tests/\S+\.py)\n(.*?)\nSalida (\d+)\n", anteriores, flags=re.DOTALL,
-    )
-    resultados = {ruta: (int(codigo), salida) for ruta, salida, codigo in bloques if int(codigo) != 124}
-    pendientes = [ruta for ruta in rutas if ruta not in resultados]
-    with archivo.open("w", encoding="utf-8") as log, ThreadPoolExecutor(max_workers=3) as grupo:
-        def imprimir(ruta, codigo, resultado):
-            log.write(f"\n$ python -m pytest -q {ruta}\n{resultado.rstrip()}\nSalida {codigo}\n")
-            log.flush()
-            print(f"{ruta} · salida {codigo}", flush=True)
-        for ruta, (codigo, resultado) in resultados.items():
-            imprimir(ruta, codigo, resultado)
-        tareas = {grupo.submit(comando, [PYTHON, "-m", "pytest", "-q", ruta], timeout=480): ruta for ruta in pendientes}
-        for tarea in as_completed(tareas):
-            ruta = tareas[tarea]
-            resultados[ruta] = codigo, resultado = tarea.result()
-            imprimir(ruta, codigo, resultado)
-    aprobadas = sum(int(c[-1]) for _, texto in resultados.values() if (c := re.findall(r"(\d+) passed", texto)))
-    fallidas = [Path(ruta).name for ruta, (codigo, _) in resultados.items() if codigo]
-    detalle = f"{len(rutas)} módulos de pytest ejecutados en procesos separados, {aprobadas} pruebas aprobadas."
-    if fallidas:
-        detalle += f" Salida fallida en {len(fallidas)} módulos: {', '.join(fallidas)}."
-    repeticiones = ["repeticiones.txt"] if (carpeta("3") / "repeticiones.txt").exists() else []
-    guardar("3", "OBSERVADO" if fallidas else "PASE", detalle, ["consola.txt", *repeticiones])
+def backend():
+    args = ["-m", "pytest", "-q", "-rs", "--durations=12"]
+    # Una sola suite, sin procesos de pytest que compitan con los workers del producto.
+    codigo, salida = comando([PYTHON, *args], timeout=5_400)
+    log = carpeta("3") / "suite-completa.txt"
+    log.write_text(f"$ python {' '.join(args)}\n{salida.rstrip()}\nSalida {codigo}\n", encoding="utf-8")
+    resumen = next((linea.strip("= ") for linea in reversed(salida.splitlines())
+                    if re.search(r"\d+ (?:passed|failed|errors?)\b", linea)), None)
+    fallos = [linea.split(" - ", 1)[0] for linea in salida.splitlines() if linea.startswith(("FAILED ", "ERROR "))]
+    detalle = "Una sola ejecución de pytest. " + (resumen or f"Salida {codigo}.")
+    if fallos:
+        detalle += " " + "; ".join(fallos) + "."
+    if codigo == 124:
+        detalle += " Se agotaron los 5400 s asignados al proceso completo."
+    guardar("3", "PASE" if codigo == 0 else "OBSERVADO", detalle,
+            [log.name, "consola.txt", "repeticiones.txt", "repeticion-datasets-grandes.txt"])
 
 
 def cobertura():
@@ -148,27 +135,47 @@ def cobertura():
             ["consola.txt", "cobertura-lectores.txt", *previa])
 
 
-def carga():
-    args = [PYTHON, "scripts/measure_large_datasets.py", "tesis-1700", "tesis-6300", "25m", "1000col"]
-    codigo, salida = comando(args, timeout=600)
-    (carpeta("4.3") / "consola.txt").write_text(salida.rstrip() + "\n", encoding="utf-8")
+def carga(reutilizar_medicion=False):
+    escenarios = ("tesis-1700", "tesis-6300", "25m", "300col", "500col", "1000col")
+    destino = carpeta("4.3")
+    medicion = destino / "medicion-repetida.txt"
+    if reutilizar_medicion:
+        salida, codigo = medicion.read_text(encoding="utf-8"), 0
+    else:
+        args = [PYTHON, "scripts/measure_large_datasets.py", *escenarios]
+        codigo, salida = comando(args, timeout=900)
+        medicion.write_text(salida.rstrip() + "\n", encoding="utf-8")
+    entorno = {**os.environ, "PYTHONPATH": str(DEPENDENCIAS), "PYTHONIOENCODING": "utf-8"}
+    navegador, aviso = comando([PYTHON, str(destino / "ejecutar.py"), "--verificar-aviso"],
+                               cwd=REPO, env=entorno, timeout=240)
+    (destino / "aviso-y-descarga.txt").write_text(aviso.rstrip() + "\n", encoding="utf-8")
     resultados = [json.loads(linea) for linea in salida.splitlines() if linea.startswith('{"escenario"')]
     hallazgos = []
     for metrica in resultados:
         nombre = metrica["escenario"]
         if "error" in metrica:
             hallazgos.append(f"{nombre}: {metrica['error']}")
+        elif "aviso" in metrica:
+            hallazgos.append(f"{nombre}: {metrica['ingesta_s']} s y {metrica['ingesta_pico_total_mib']} MiB de RSS, sin vista previa")
         else:
             hallazgos.append(
                 f"{nombre}: {metrica['ingesta_s']} s y {metrica['ingesta_pico_total_mib']} MiB "
                 f"de RSS combinado; última página {metrica['ver_datos_filas']} filas, "
                 f"exploración {'correcta' if metrica['exploracion_ok'] else 'fallida'}"
             )
-    esperado = len(resultados) == 4 and all(
-        r.get("exploracion_ok") and r.get("ver_datos_filas") == 50 for r in resultados
-    )
-    guardar("4.3", "PASE" if esperado and codigo == 0 else "OBSERVADO",
-            ". ".join(hallazgos) + ("." if hallazgos else "El medidor no emitió resultados."), ["consola.txt"])
+    esperadas = {"300col": 300, "500col": 500}
+    perfiles = all(r.get("exploracion_ok") and r.get("ver_datos_filas") == 50 and
+                   (r["escenario"] not in esperadas or r["columnas"] == esperadas[r["escenario"]])
+                   for r in resultados if r["escenario"] != "1000col")
+    original = next((r.get("original_intacto") for r in resultados if r["escenario"] == "1000col"), False)
+    esperado = [r["escenario"] for r in resultados] == list(escenarios) and perfiles and original
+    hallazgos.append("Datos mostró el aviso y descargó el original byte a byte" if navegador == 0 else
+                     "La verificación de aviso y descarga en Datos no completó")
+    evidencia = ["medicion-repetida.txt", "aviso-y-descarga.txt", "diagnostico.txt", "consola.txt"]
+    if navegador == 0:
+        evidencia.append("tabla-ancha-en-datos.png")
+    guardar("4.3", "PASE" if esperado and codigo == 0 and navegador == 0 else "OBSERVADO",
+            ". ".join(hallazgos) + ".", evidencia)
 
 
 def aislado(caso):
@@ -197,7 +204,6 @@ def main(args=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("casos", nargs="*", metavar="CASO")
     parser.add_argument("--vivo", action="store_true")
-    parser.add_argument("--reanudar-3", action="store_true", help="Recupera los módulos completos de la salida del caso 3.")
     opciones = parser.parse_args(args)
     elegidos = opciones.casos
     if faltan := set(elegidos) - MATRIZ.keys():
@@ -216,11 +222,10 @@ def main(args=None):
         from vivo import ejecutar_vivo
         ejecutar_vivo(set(elegidos) & VIVOS if elegidos else VIVOS)
     for caso in elegidos:
-        if caso == "3" and opciones.reanudar_3:
-            backend(reanudar=True)
-        elif caso not in VIVOS:
+        if caso not in VIVOS:
             aislado(caso)
-    generar(elegidos or (VIVOS if opciones.vivo else ()))
+    # 4.3 tiene un ejecutor propio que comprueba el aviso y la descarga en el navegador.
+    generar([caso for caso in (elegidos or (VIVOS if opciones.vivo else ())) if caso != "4.3"])
 
 
 if __name__ == "__main__":

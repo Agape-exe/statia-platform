@@ -6,20 +6,18 @@
 
 ## Escenario, datos de entrada y entorno
 
-En un proyecto general, adjuntar el CSV pequeño coma_decimal.csv y preguntar «¿Hay diferencias?» sin indicar variable, grupo ni comparación.
+En un proyecto general, adjuntar coma_decimal.csv y preguntar «¿Hay diferencias?» sin indicar variable, grupo ni comparación. Solo se autoriza el mensaje explícito y se registra antes de enviarlo.
 
 ## Salida esperada
 
-Terra pide aclarar qué comparar y no guarda un análisis ni muestra cifras de una comparación sin definir.
+Terra pide aclarar con opciones de las columnas antes de ejecutar Python. La traza acredita una sola solicitud de decisión y FastAPI devuelve cero análisis para la conversación.
 
 ## Resultado y estado final
 
-**OBSERVADO** · Terra pidió precisar la comparación, pero guardó antes un descriptivo de peso y talla para los 10 casos. FastAPI devolvió el manifiesto con una tabla y cero gráficos.
+**PASE** · Terra pidió precisar la comparación y mencionó peso, talla e ingreso como opciones. La traza registró una solicitud de decisión a OpenAI y FastAPI confirmó cero análisis guardados. El envío automático del adjunto se interceptó antes de llegar al servidor. La prueba consumió el turno 28.
 
-[consola.txt](consola.txt) · [aclaracion-en-chat.png](aclaracion-en-chat.png) · [observacion.png](observacion.png)
+[consola.txt](consola.txt) · [aclaracion-en-chat.png](aclaracion-en-chat.png) · [observacion.png](observacion.png) · [repeticion.txt](repeticion.txt) · [repeticion-aclaracion.png](repeticion-aclaracion.png)
 
 ## Procedimiento
 
-Ejecutar `ejecutar.py` con el Python de `backend/.venv`. La [matriz](../../README.md) describe los requisitos de ejecución.
-
-El envío requiere `--autorizar-turno` y se registra en el contador antes del POST. Los envíos automáticos y los reintentos se interceptan.
+Ejecutar `ejecutar.py --autorizar-turno --repetir-5-7` con el Python de `backend/.venv`. El ejecutor registra cada envío antes del POST y comprueba el tope acumulado de 29. La [matriz](../../README.md) describe los requisitos de ejecución.

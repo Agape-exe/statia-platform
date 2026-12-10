@@ -6,17 +6,17 @@
 
 ## Escenario, datos de entrada y entorno
 
-Usar una credencial Bearer inválida y luego un token real de la propietaria contra la ruta de conversaciones. No se cambia la vigencia de las sesiones.
+Consultar la ruta de conversaciones de FastAPI local con una credencial Bearer inválida y con el token real de la propietaria.
 
 ## Salida esperada
 
-La credencial inválida devuelve 401 y la sesión válida devuelve 200 en la misma ruta.
+La credencial inválida devuelve 401 y «Tu sesión venció. Vuelve a iniciar sesión.». La sesión válida devuelve 200 en la misma ruta.
 
 ## Resultado y estado final
 
-**OBSERVADO** · El token inválido fue rechazado con HTTP 403 y se esperaba 401. La sesión válida obtuvo 200 en la misma ruta.
+**PASE** · En la misma ruta, el token inválido fue rechazado con 401 y el de la propietaria obtuvo 200.
 
-[consola.txt](consola.txt) · [observacion.png](observacion.png)
+[repeticion.txt](repeticion.txt) · [consola.txt](consola.txt) · [observacion.png](observacion.png)
 
 ## Procedimiento
 

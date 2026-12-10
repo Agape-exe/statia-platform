@@ -1,7 +1,8 @@
 {
-  "estado": "OBSERVADO",
-  "detalle": "El token inválido fue rechazado con HTTP 403 y se esperaba 401. La sesión válida obtuvo 200 en la misma ruta.",
+  "estado": "PASE",
+  "detalle": "En la misma ruta, el token inválido fue rechazado con 401 y el de la propietaria obtuvo 200.",
   "evidencia": [
+    "repeticion.txt",
     "consola.txt",
     "observacion.png"
   ]

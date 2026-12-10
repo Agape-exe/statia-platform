@@ -72,3 +72,15 @@ Proyecto Taller Statia 0360fffe tesis eliminado desde la interfaz.
 Conversación de prueba eliminada desde la interfaz (204).
 Conversación de prueba eliminada desde la interfaz (204).
 Proyecto Taller Statia 72dff727 general eliminado desde la interfaz.
+Proyecto Taller Statia 4c1108a6 general eliminado desde la interfaz.
+Storage listado y vinculado a la subida de esta ejecución antes de borrar: [propietaria]/22a01b8b-28ed-4df0-ae0b-7e52e26405ae/846ad94e-6070-48c2-99b7-1ed8c710c4e2/coma_decimal.csv, [propietaria]/22a01b8b-28ed-4df0-ae0b-7e52e26405ae/846ad94e-6070-48c2-99b7-1ed8c710c4e2/statia-derivado-0.parquet. DELETE 200, listado posterior vacío y GET directo [400, 400].
+Conversación de prueba eliminada desde la interfaz (204).
+Proyecto Taller Statia fc1ea633 general eliminado desde la interfaz.
+Proyecto Taller Statia c3f502c5 general eliminado desde la interfaz.
+Storage listado y vinculado a la subida de esta ejecución antes de borrar: [propietaria]/969ff239-611b-4e7b-aece-29012accd4e7/35312802-5c8f-4a72-8587-cccb33e95e15/tabla-1000-columnas.csv. DELETE 200, listado posterior vacío y GET directo [400].
+Conversación de prueba eliminada desde la interfaz (204).
+Proyecto Taller Statia 74d77d6d general eliminado desde la interfaz.
+Storage listado y vinculado a la subida de esta ejecución antes de borrar: [propietaria]/e9f5e5a3-b442-4022-a1db-5dd6aeb551bd/1a83311e-6a7e-435d-b2e3-54c21ce0a58a/tabla-1000-columnas.csv. DELETE 200; verificación pendiente: 0 objetos en listado y GET [200].
+Conversación de prueba eliminada desde la interfaz (204).
+Proyecto Taller Statia 67d5b8e8 general eliminado desde la interfaz.
+Verificación posterior del caso 4.3 con el JWT de la cuenta de pruebas y URL sin caché. Los dos prefijos de las subidas de esta sesión devolvieron listados vacíos y GET HTTP 400. Véase carga/4.3/limpieza-verificada.txt.

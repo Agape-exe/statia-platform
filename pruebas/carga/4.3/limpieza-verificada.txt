@@ -1,0 +1,9 @@
+Comprobación posterior con la sesión de pruebas y la API de Storage, 10 de diciembre de 2026.
+Los proyectos y conversaciones de las dos subidas se eliminaron desde la interfaz. Los objetos
+recibieron DELETE 200. El último GET directo inicial devolvió 200 después de la descarga,
+aunque el listado ya estaba vacío. Se repitió con una URL única y Cache-Control no-cache,
+no-store, sobre los dos objetos exactos de esta ejecución.
+
+Autenticación de limpieza: HTTP 200.
+Proyecto e9f5e5a3-b442-4022-a1db-5dd6aeb551bd, archivo 1a83311e-6a7e-435d-b2e3-54c21ce0a58a: listado HTTP 200, 0 objetos; GET con URL única HTTP 400.
+Proyecto 969ff239-611b-4e7b-aece-29012accd4e7, archivo 35312802-5c8f-4a72-8587-cccb33e95e15: listado HTTP 200, 0 objetos; GET con URL única HTTP 400.
