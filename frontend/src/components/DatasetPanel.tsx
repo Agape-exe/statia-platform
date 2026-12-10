@@ -152,6 +152,9 @@ export function DatasetPanel({
   const visible = sheet ?? result?.sheet ?? undefined
   const excel = isWorkbook(file)
   const size = ready ? sizeSummary(file) : ''
+  const originalOnly = file.metadata.original_only
+  const wideNotice =
+    ready && originalOnly?.code === 'too_wide' ? originalOnly.reason : null
   return (
     <article className="project-file" hidden={hidden}>
       <FileRow
@@ -198,6 +201,11 @@ export function DatasetPanel({
           Descargar original
         </button>
       </FileRow>
+      {wideNotice && (
+        <Notice role="note" tone="info">
+          {wideNotice}
+        </Notice>
+      )}
       {processing && ingestion && (
         <progress
           max={1}
@@ -235,13 +243,13 @@ export function DatasetPanel({
                 {ingestion.error || ingestionLabel(ingestion)}
               </Alert>
             )}
-            {ready && onlyOriginal ? (
+            {ready && onlyOriginal && !wideNotice ? (
               <Notice role="note" tone="info">
                 No hay vista previa; Statia lo analiza desde el original.
-                {file.metadata.original_only?.reason &&
-                  ` Motivo: ${file.metadata.original_only.reason}`}
+                {originalOnly?.reason && ` Motivo: ${originalOnly.reason}`}
               </Notice>
             ) : (
+              !wideNotice &&
               ingestion?.warning && <p className="muted">{ingestion.warning}</p>
             )}
             {sheets.length > 0 && (

@@ -41,6 +41,13 @@ class Unreadable(HTTPException):
         super().__init__(422, message)
 
 
+class PreviewTooWide(Unreadable):
+    message = "Tabla demasiado ancha para la vista previa: se guardó y se analizará desde el original."
+
+    def __init__(self):
+        super().__init__(self.message)
+
+
 def binary(chunk):
     if b"\x00" in chunk:
         raise HTTPException(
@@ -148,7 +155,7 @@ class Scan:
                         self.thousands[position] += 1
                 elif "." in text and DOT_DECIMAL.fullmatch(text):
                     self.dot[position] += 1
-                elif date := SLASH_DATE.fullmatch(text):
+                elif len(text) >= 6 and (date := SLASH_DATE.fullmatch(text)):
                     self.dates[position] += 1
                     first, second = int(date[1]), int(date[2])
                     self.day_first[position] += first > 12

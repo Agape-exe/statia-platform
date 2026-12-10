@@ -13,7 +13,13 @@ from fastapi import HTTPException
 from app.core.config import Settings
 from app.services.columnar import TYPE_NAMES
 from app.services.correction_functions import is_declared
-from app.services.formats import DATASETS, INSTRUMENTS, STATISTICAL, WORKBOOKS, check_format
+from app.services.formats import (
+    DATASETS,
+    INSTRUMENTS,
+    STATISTICAL,
+    WORKBOOKS,
+    check_format,
+)
 from app.services.text_tables import Unreadable
 
 # Aviso de la vista Datos. No se envía al proveedor: los tipos ya se deducen de los valores y
@@ -170,6 +176,12 @@ def identifier_structure(name, values, rows):
 
 UUID = re.compile(r'[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}', re.I)
 ORIGINS = {'d': 'native_temporal', 'b': 'native_boolean', 'i': 'native_numeric', 'f': 'native_numeric', 's': 'native_text'}
+
+
+class PreviewFailure(Unreadable):
+    def __init__(self, step, error_type):
+        super().__init__('Statia no pudo interpretar su estructura como tabla.')
+        self.diagnostic = {'step': step, 'exception_type': error_type}
 
 
 def column_entries(con, path, index, typed):
@@ -455,6 +467,7 @@ def inspect_path(name, path, role, settings, sheet=None, *, workdir=None, progre
             from app.services.derivation import size_error
 
             raise size_error(settings)
+    stage = 'derivar_tabla'
     try:
         if role == 'instrument':
             from app.services.instruments import extract_instrument
@@ -502,6 +515,7 @@ def inspect_path(name, path, role, settings, sheet=None, *, workdir=None, progre
         notes = layout_notes(layout) + notes
         if progress:
             progress(0.5)
+        stage = 'perfilar_tabla'
         con = connect(settings, workdir)
         try:
             profile = profile_table(con, table, settings, step(0.5, 0.5))
@@ -519,10 +533,10 @@ def inspect_path(name, path, role, settings, sheet=None, *, workdir=None, progre
         return metadata, [table]
     except HTTPException:
         raise
-    except Exception:
+    except Exception as exc:
         # Un libro o un archivo de SPSS/Stata que no se abre está dañado: el entorno del chat usa las mismas
         # librerías (openpyxl) o no las tiene (xlrd, pyreadstat), así que tampoco podría leer el original.
         if role == 'instrument' or extension not in ('csv', 'tsv', 'json'):
             invalid('No se pudo interpretar el archivo. Comprueba su formato, estructura y límites.')
         # En un texto, un fallo de lectura inesperado no es un riesgo: se guarda y se analiza desde el original.
-        raise Unreadable('Statia no pudo interpretar su estructura como tabla.') from None
+        raise PreviewFailure(stage, type(exc).__name__) from None

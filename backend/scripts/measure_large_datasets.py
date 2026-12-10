@@ -40,6 +40,8 @@ SCENARIOS = {
     "200k": {"rows": 200_000, "wide": 0},
     "25m": {"rows": 200_000, "wide": 0, "max_size": True},
     "wide": {"rows": 5_000, "wide": 600},
+    "300col": {"rows": 5_000, "wide": 298},
+    "500col": {"rows": 5_000, "wide": 498},
     "1000col": {"rows": 5_000, "wide": 998},
 }
 ENV = {"OPENBLAS_NUM_THREADS": "1", "OMP_NUM_THREADS": "1", "MKL_NUM_THREADS": "1", "MPLBACKEND": "Agg"}
@@ -182,11 +184,15 @@ async def measure(name, rows=0, wide=0, max_size=False, csv=None):
         if size > settings.max_file_bytes:
             return {"escenario": name, "error": "excede el límite de bytes"}
         generation = time.perf_counter() - started
-        ingestion, seconds, child, combined = await run_child(
-            "app.services.ingestion_worker",
-            {"name": "sintetico.csv", "path": str(source), "workdir": str(workdir), "limits": limits(settings)},
-            settings.ingest_timeout_seconds,
-        )
+        source_hash = file_sha256(source)
+        try:
+            ingestion, seconds, child, combined = await run_child(
+                "app.services.ingestion_worker",
+                {"name": "sintetico.csv", "path": str(source), "workdir": str(workdir), "limits": limits(settings)},
+                min(settings.ingest_timeout_seconds, 180) if wide else settings.ingest_timeout_seconds,
+            )
+        except TimeoutError:
+            return {"escenario": name, "error": "la ingesta superó los 180 s"}
         ingestion_metrics = {
             "escenario": name,
             "plataforma": sys.platform,
@@ -199,8 +205,12 @@ async def measure(name, rows=0, wide=0, max_size=False, csv=None):
         if "error" in ingestion:
             return {**ingestion_metrics, "error": ingestion["error"] if csv is None else "falló la ingesta"}
         if not ingestion["tables"]:
-            reason = ingestion["metadata"].get("original_only", {}).get("reason") if csv is None else None
-            return {**ingestion_metrics, "error": reason or "no hay tabla para medir"}
+            original_only = ingestion["metadata"].get("original_only", {})
+            if csv is None and original_only.get("code") == "too_wide":
+                return {**ingestion_metrics, "filas": rows, "columnas": wide + 2,
+                        "aviso": original_only["reason"], "original_intacto": source_hash == file_sha256(source)}
+            return {**ingestion_metrics, "error": "no hay tabla para medir",
+                    **({"fallo_vista_previa": ingestion["preview_failure"]} if "preview_failure" in ingestion else {})}
         table = ingestion["tables"][0]
         profile = ingestion["metadata"]["profile"]
         rows = profile["row_count"]
