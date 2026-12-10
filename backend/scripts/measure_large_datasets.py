@@ -207,10 +207,18 @@ async def measure(name, rows=0, wide=0, max_size=False, csv=None):
         if not ingestion["tables"]:
             original_only = ingestion["metadata"].get("original_only", {})
             if csv is None and original_only.get("code") == "too_wide":
-                return {**ingestion_metrics, "filas": rows, "columnas": wide + 2,
-                        "aviso": original_only["reason"], "original_intacto": source_hash == file_sha256(source)}
-            return {**ingestion_metrics, "error": "no hay tabla para medir",
-                    **({"fallo_vista_previa": ingestion["preview_failure"]} if "preview_failure" in ingestion else {})}
+                return {
+                    **ingestion_metrics,
+                    "filas": rows,
+                    "columnas": wide + 2,
+                    "aviso": original_only["reason"],
+                    "original_intacto": source_hash == file_sha256(source),
+                }
+            return {
+                **ingestion_metrics,
+                "error": "no hay tabla para medir",
+                **({"fallo_vista_previa": ingestion["preview_failure"]} if "preview_failure" in ingestion else {}),
+            }
         table = ingestion["tables"][0]
         profile = ingestion["metadata"]["profile"]
         rows = profile["row_count"]

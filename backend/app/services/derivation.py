@@ -238,7 +238,9 @@ def csv_table(path, settings, workdir, delimiter=None, *, check_preview_width=Fa
 
         # A este ancho y volumen, escribir el Parquet agotó la memoria de DuckDB. Validar
         # todos los registros y conservar el original evita el trabajo que lleva a ese fallo.
-        original_only = check_preview_width and len(headers) >= 1_000 and len(scan.widths) - layout["header_row"] >= 5_000
+        original_only = (
+            check_preview_width and len(headers) >= 1_000 and len(scan.widths) - layout["header_row"] >= 5_000
+        )
         if decimals and not original_only:
             records = (
                 [decimal_value(v) if j in decimals and v else text(v) for j, v in enumerate(record)]
@@ -246,8 +248,16 @@ def csv_table(path, settings, workdir, delimiter=None, *, check_preview_width=Fa
             )
         else:
             records = ([text(v) for v in record] for record, _ in region.records)
-        writer = write_rows(headers, records, settings, workdir, "tabla", source="csv", typed=bool(decimals),
-                            original_only=original_only)
+        writer = write_rows(
+            headers,
+            records,
+            settings,
+            workdir,
+            "tabla",
+            source="csv",
+            typed=bool(decimals),
+            original_only=original_only,
+        )
         if original_only:
             raise PreviewTooWide()
     plain = layout.get("legacy") and not layout.get("renamed_headers")
