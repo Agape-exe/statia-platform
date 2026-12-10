@@ -2,6 +2,7 @@
 
 ## Resultado final del taller
 
+- Responsable de las pruebas y de los entregables del taller: Diego Valverde (devdeox).
 - **96 casos, 92 PASE, 4 OBSERVADO, 0 FALLA y 0 NO EJECUTADO.** Agentes suma 7 PASE y 1 OBSERVADO.
 - [5.1](agentes/5.1/README.md) pasó a **PASE** al revisar la evidencia existente. Criterio corregido: la descripción al adjuntar es el comportamiento diseñado; no se guarda ningún análisis. Cada adjunto consume un turno de OpenAI. Se registra como observación operativa.
 - El caso no se repitió. El presupuesto sigue en 27 de 27 turnos y la consola conserva el resultado bajo el criterio original.

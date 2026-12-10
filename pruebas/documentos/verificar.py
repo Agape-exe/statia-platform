@@ -6,7 +6,7 @@ from collections import Counter
 from pathlib import Path
 
 from docx import Document
-from fuentes import AREAS, ASEGURAR_PRIVACIDAD, INFORMES, cargar_casos, contar, leer
+from fuentes import AREAS, ASEGURAR_PRIVACIDAD, INFORMES, cargar_casos, contar, leer, metadatos
 from informes import evidencia_caso, total_texto
 from openpyxl import load_workbook
 from pypdf import PdfReader
@@ -17,10 +17,14 @@ def comprobar(condicion, mensaje):
         raise ValueError(mensaje)
 
 
-def verificar_excel(carpeta, casos):
+def verificar_excel(carpeta, casos, responsable):
     libro = load_workbook(carpeta / 'casos de prueba.xlsx')
     comprobar(libro.sheetnames == ['Matriz de Pruebas', 'Casos de Prueba'], 'Hojas inesperadas en el Excel.')
     matriz, fichas = libro.worksheets
+    comprobar((libro.properties.creator, libro.properties.lastModifiedBy) == (responsable, responsable),
+              'Propiedades de autoría incorrectas en el Excel.')
+    comprobar(matriz['B4'].value == f'Plan de prueba creado por: {responsable}',
+              'Responsable incorrecto en la cabecera de la matriz.')
     por_cp = {c['cp']: c for c in casos}
     estados = Counter()
     ids = []
@@ -35,8 +39,8 @@ def verificar_excel(carpeta, casos):
         comprobar((b.value, c.value, d.value, e.value) == (
             caso['titulo'], caso['area'], caso['estado_excel'], caso['severidad'],
         ), f'Matriz incorrecta para {a.value}')
-        comprobar(a.comment and f"Identificador anterior: {caso['anterior']}." in a.comment.text
-                  and f.value.startswith(f"{caso['clase']} · ID anterior {caso['anterior']}."),
+        comprobar(a.comment and a.comment.text == f"Ficha: {caso['ruta']}/README.md"
+                  and f.value == caso['comentario_excel'],
                   f'Trazabilidad ausente para {a.value}')
         estados[d.value] += 1
     comprobar(len(ids) == len(casos) and set(ids) == set(por_cp), 'IDs repetidos o ausentes en matriz.')
@@ -48,11 +52,12 @@ def verificar_excel(carpeta, casos):
             continue
         caso = por_cp[b.value]
         ids_ficha.append(b.value)
-        comprobar(b.comment and f"Identificador anterior: {caso['anterior']}." in b.comment.text,
+        comprobar(b.comment and b.comment.text == f"Ficha: {caso['ruta']}/README.md",
                   f'Nota ausente en ficha {b.value}')
         inicio = a.row
         comprobar((fichas[f'B{inicio + 2}'].value, fichas[f'B{inicio + 4}'].value,
-                   fichas[f'B{inicio + 6}'].value) == (caso['clase'], caso['rol'], caso['login']),
+                   fichas[f'B{inicio + 5}'].value, fichas[f'B{inicio + 6}'].value) ==
+                  (caso['clase'], caso['rol'], responsable, caso['login']),
                   f'Metadatos de ficha incorrectos en {b.value}')
         primera = inicio + 8
         ultima = primera + len(caso['pasos']) - 1
@@ -60,6 +65,8 @@ def verificar_excel(carpeta, casos):
                   f'Datos o salida esperada incorrectos en {b.value}')
         comprobar(fichas[f'D{ultima}'].value == f"{caso['estado_excel']}\n{caso['real']}",
                   f'Resultado real incorrecto en {b.value}')
+        comprobar(fichas[f'B{ultima + 1}'].value == caso['comentario_excel'],
+                  f'Comentario de evidencia incorrecto en {b.value}')
         comprobar([fichas[f'A{fila}'].value for fila in range(primera, ultima + 1)] ==
                   [f'Paso {i}: {paso}' for i, paso in enumerate(caso['pasos'], 1)], f'Pasos incorrectos en {b.value}')
     comprobar(ids_ficha == ids, 'Las fichas tienen IDs distintos o en otro orden.')
@@ -73,11 +80,13 @@ def normalizar(texto):
     return ' '.join(texto.split())
 
 
-def verificar_informes(carpeta, casos):
+def verificar_informes(carpeta, casos, responsable):
     for nombre, prefijo, _ in INFORMES:
         base = carpeta / f'Pruebas de {nombre} Statia'
         word = Document(base.with_suffix('.docx'))
         pdf = PdfReader(base.with_suffix('.pdf'))
+        comprobar((word.core_properties.author, word.core_properties.last_modified_by, pdf.metadata.author) ==
+                  (responsable, responsable, responsable), f'Autoría incorrecta en {nombre}.')
         paginas = [pagina.extract_text() for pagina in pdf.pages]
         contenido = normalizar(' '.join(paginas))
         comprobar(all(pagina.strip() for pagina in paginas), f'Página vacía en {nombre}')
@@ -113,8 +122,9 @@ def main():
     cli.add_argument('carpeta', type=Path)
     carpeta = cli.parse_args().carpeta
     casos = cargar_casos()
-    verificar_excel(carpeta, casos)
-    verificar_informes(carpeta, casos)
+    responsable = metadatos()['responsable']
+    verificar_excel(carpeta, casos, responsable)
+    verificar_informes(carpeta, casos, responsable)
     total = '| **Total** | ' + ' | '.join(map(str, contar(casos))) + ' |'
     comprobar(leer(carpeta / 'resumen_resultados.md').count(total) == 2, 'Total incorrecto en el resumen.')
 

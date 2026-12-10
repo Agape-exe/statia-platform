@@ -19,7 +19,8 @@ try {
         $documento = $word.Documents.Open($archivo.FullName, $false, $true, $false)
         try {
             $pdf = Join-Path $ruta ($archivo.BaseName + '.pdf')
-            $documento.ExportAsFixedFormat($pdf, 17)
+            # Exportar también las propiedades del documento, incluida la autoría.
+            $documento.ExportAsFixedFormat($pdf, 17, $false, 0, 0, 1, 1, 0, $true)
             Write-Output "$($archivo.Name) -> PDF"
         } finally {
             $documento.Close(0)

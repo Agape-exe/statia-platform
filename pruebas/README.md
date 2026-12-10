@@ -2,7 +2,7 @@
 
 - **Plan** · Taller integrador, sprint de validación
 - **Fecha** · 9 de diciembre de 2026 (Lima)
-- **Autoría del repositorio** · Melissa Yengle (Agape-exe)
+- **Autoría del repositorio** · Diego Valverde (devdeox)
 - **Base** · `55bc612` de `develop`
 - **Rama** · `test/taller-integrador`
 

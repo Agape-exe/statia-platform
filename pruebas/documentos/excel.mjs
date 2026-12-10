@@ -5,6 +5,7 @@ import { pathToFileURL } from 'node:url';
 
 const [origen, carpeta, modulos, vista] = process.argv.slice(2);
 const resolver = createRequire(path.resolve(modulos, '..', 'resolver.mjs'));
+const JSZip = resolver('jszip');
 const { SpreadsheetFile, Workbook } = await import(pathToFileURL(resolver.resolve('@oai/artifact-tool')).href);
 const { casos, areas, metadatos, totales } = JSON.parse(await fs.readFile(origen, 'utf8'));
 const casosPorArea = new Map(areas.map(area => [area, casos.filter(caso => caso.area === area)]));
@@ -18,7 +19,8 @@ const borde = '#A6A6A6';
 const datos = { font: { name: 'Carlito', size: 11, color: '#000000' }, verticalAlignment: 'center', wrapText: true };
 const rotulo = { ...datos, fill: '#D9E2F3', font: { ...datos.font, bold: true } };
 const cuadricula = { preset: 'all', style: 'thin', color: borde };
-const leyenda = 'Estados de la fuente → Excel: PASE → PASE, OBSERVADO → PASE CON OBSERVACIÓN, '
+const leyenda = `Responsable de las pruebas: ${metadatos.responsable}. `
+  + 'Estados de la fuente → Excel: PASE → PASE, OBSERVADO → PASE CON OBSERVACIÓN, '
   + 'NO EJECUTADO → NO EJECUTADA. El mapeo conserva el resultado registrado. '
   + 'Verde: pase. Amarillo: observación. Rojo: falla. Gris: pendiente de ejecución.';
 
@@ -78,7 +80,7 @@ function estado(hoja, celda, caso, detalle = '') {
 ancho(matriz, [18, 70, 22, 14, 12, 55]);
 combinar(matriz, 'B1:F1', 'Plan general de pruebas de Statia Platform', { ...datos, font: rotulo.font });
 combinar(matriz, 'B3:F3', `Fecha de creación del plan de pruebas: ${metadatos.fecha}`, { ...datos, font: rotulo.font });
-combinar(matriz, 'B4:F4', `Plan de prueba creado por: ${metadatos.autora}`, { ...datos, font: rotulo.font });
+combinar(matriz, 'B4:F4', `Plan de prueba creado por: ${metadatos.responsable}`, { ...datos, font: rotulo.font });
 combinar(matriz, 'B5:F5', metadatos.plan);
 escribir(matriz, 'A6:F6', ['Caso de Prueba #', 'Casos de Uso', 'Área', 'Estado', 'Severidad', 'Comentarios'], {
   ...rotulo, fill: '#F2F2F2', horizontalAlignment: 'center',
@@ -94,7 +96,7 @@ for (const [indice, area] of areas.entries()) {
   matriz.getRange(`C${fila}`).format.horizontalAlignment = 'center';
   alto(matriz, fila++, 20.7);
   for (const caso of casosPorArea.get(area)) {
-    const comentario = `${caso.clase} · ID anterior ${caso.anterior}. ${caso.real}`;
+    const comentario = caso.comentario_excel;
     escribir(matriz, `A${fila}:F${fila}`, [caso.cp, caso.titulo, area, null, caso.severidad, comentario])
       .format.borders = cuadricula;
     for (const letra of ['A', 'C', 'E']) {
@@ -103,7 +105,7 @@ for (const [indice, area] of areas.entries()) {
     matriz.getRange(`F${fila}`).format.font.color = '#595959';
     estado(matriz, `D${fila}`, caso);
     alto(matriz, fila, Math.max(27.15, 14 * lineas(comentario, 53) + 6));
-    anotar(matriz, `A${fila}`, `Identificador anterior: ${caso.anterior}. Ficha: ${caso.ruta}/README.md`);
+    anotar(matriz, `A${fila}`, `Ficha: ${caso.ruta}/README.md`);
     fila++;
   }
   fila++;
@@ -129,7 +131,7 @@ for (const caso of [...casosPorArea.values()].flat()) {
   const primera = fila;
   const ficha = [
     ['Nro de Caso', caso.cp], ['Área de Prueba', caso.area], ['Tipo de prueba', caso.clase],
-    ['Nombre', caso.titulo], ['Rol Usado', caso.rol], ['Asignado a', metadatos.autora], ['Login del sistema', caso.login],
+    ['Nombre', caso.titulo], ['Rol Usado', caso.rol], ['Asignado a', metadatos.responsable], ['Login del sistema', caso.login],
   ];
   for (const [campo, valor] of ficha) {
     escribir(fichas, `A${fila}`, [campo], rotulo).format.borders = cuadricula;
@@ -137,7 +139,7 @@ for (const caso of [...casosPorArea.values()].flat()) {
     fichas.getRange(`B${fila}:D${fila}`).format.borders = { ...cuadricula, preset: 'outside' };
     fila++;
   }
-  anotar(fichas, `B${primera}`, `Identificador anterior: ${caso.anterior}. Ficha: ${caso.ruta}/README.md`);
+  anotar(fichas, `B${primera}`, `Ficha: ${caso.ruta}/README.md`);
   escribir(fichas, `A${fila}:D${fila}`, ['Pasos del caso de prueba', 'Datos', 'Resultado esperado', 'Resultado de la prueba'], {
     ...rotulo, horizontalAlignment: 'center',
   }).format.borders = cuadricula;
@@ -155,9 +157,7 @@ for (const caso of [...casosPorArea.values()].flat()) {
     alto(fichas, fila++, Math.max(43.2, 14 * altura + 8));
   });
 
-  const notas = Object.entries(caso.notas).map(([nombre, texto]) => `${nombre}. ${texto}`);
-  const comentario = [`ID anterior ${caso.anterior} · ${caso.id_informe} · ${caso.ruta}/README.md`,
-    `Evidencia: ${caso.evidencias.join(', ')}.`, ...notas].join('\n');
+  const comentario = caso.comentario_excel;
   escribir(fichas, `A${fila}`, ['Comentarios / evidencia:'], rotulo).format.borders = cuadricula;
   combinar(fichas, `B${fila}:D${fila}`, comentario, { ...datos, font: { ...datos.font, color: '#595959' } });
   fichas.getRange(`B${fila}:D${fila}`).format.borders = { ...cuadricula, preset: 'outside' };
@@ -166,7 +166,24 @@ for (const caso of [...casosPorArea.values()].flat()) {
 }
 
 const xlsx = await SpreadsheetFile.exportXlsx(libro);
-await xlsx.save(path.join(carpeta, 'casos de prueba.xlsx'));
+const rutaLibro = path.join(carpeta, 'casos de prueba.xlsx');
+await xlsx.save(rutaLibro);
+
+// La exportación no incluye las propiedades principales de Office.
+const paquete = await JSZip.loadAsync(await fs.readFile(rutaLibro));
+const autor = metadatos.responsable.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
+paquete.file('docProps/core.xml', '<?xml version="1.0" encoding="UTF-8"?>'
+  + '<cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties"'
+  + ' xmlns:dc="http://purl.org/dc/elements/1.1/">'
+  + `<dc:creator>${autor}</dc:creator><cp:lastModifiedBy>${autor}</cp:lastModifiedBy></cp:coreProperties>`);
+for (const [parte, cierre, entrada] of [
+  ['[Content_Types].xml', '</Types>', '<Override PartName="/docProps/core.xml" ContentType="application/vnd.openxmlformats-package.core-properties+xml"/>'],
+  ['_rels/.rels', '</Relationships>', '<Relationship Id="rIdCoreProperties" Type="http://schemas.openxmlformats.org/package/2006/relationships/metadata/core-properties" Target="docProps/core.xml"/>'],
+]) {
+  const xml = await paquete.file(parte).async('string');
+  paquete.file(parte, xml.replace(cierre, entrada + cierre));
+}
+await fs.writeFile(rutaLibro, await paquete.generateAsync({ type: 'nodebuffer', compression: 'DEFLATE' }));
 if (vista) {
   for (const [sheetName, range, nombre] of [
     [matriz.name, 'A1:F15', 'matriz.png'], [fichas.name, 'A1:D13', 'fichas.png'],

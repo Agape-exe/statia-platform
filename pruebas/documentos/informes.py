@@ -162,8 +162,6 @@ def configurar(doc, nombre, codigo):
     props = doc.core_properties
     props.title = f'Pruebas de {nombre} Statia'
     props.subject = 'Taller integrador de Statia Platform'
-    props.last_modified_by = ''
-    props.author = ''
     props.comments = ''
     if not carga and codigo != 'HU':
         cabecera = seccion.header.paragraphs[0].add_run(f'STATIA PLATFORM  |  PRUEBAS DE {nombre.upper()}')
@@ -230,7 +228,7 @@ def portada(doc, nombre, codigo, meta, totales):
             numero_run.bold = True
             numero_run.font.color.rgb = color(OSCURO)
             parrafo.add_run(texto).font.size = Pt(9)
-    p = doc.add_paragraph(f"Responsable del plan  {meta['autora']}\nVersión  1.0\n{meta['fecha']}")
+    p = doc.add_paragraph(f"Responsable del plan  {meta['responsable']}\nVersión  1.0\n{meta['fecha']}")
     p.alignment = estilo_centrado
     p.paragraph_format.space_before = Pt(32)
     doc.add_page_break()
@@ -419,12 +417,14 @@ def informe(carpeta, nombre, codigo, casos, meta):
     carga = codigo == 'CA'
     perfil = PERFILES[codigo]
     configurar(doc, nombre, codigo)
+    doc.core_properties.author = meta['responsable']
+    doc.core_properties.last_modified_by = meta['responsable']
     totales = contar(casos)
     portada(doc, nombre, codigo, meta, totales)
     doc.add_heading('Control del documento', 1)
     tabla(doc, ['Campo', 'Detalle'], [
         ('Documento', salida), ('Código', f'ST-{codigo}'), ('Versión', '1.0'), ('Proyecto', 'Statia Platform'),
-        ('Responsable del plan', meta['autora']), ('Fecha del plan', meta['fecha']),
+        ('Responsable del plan', meta['responsable']), ('Fecha del plan', meta['fecha']),
         ('Rama y base', f"{meta['rama']} · {meta['base']}"),
         ('Alcance documental', '1 caso registrado' if len(casos) == 1 else f'{len(casos)} casos registrados'),
     ], [.30, .70], carga)
@@ -478,6 +478,7 @@ def total_texto(totales):
 
 def resumen(carpeta, casos, meta):
     lineas = ['# Resumen de resultados de Statia Platform', '', f"{meta['fecha']} · Taller integrador  ",
+              f"Responsable de las pruebas: {meta['responsable']}  ",
               f"Rama `{meta['rama']}` · Base `{meta['base']}`", '', f"**{total_texto(contar(casos))}**", '']
     encabezado = ['| Tipo | PASE | OBSERVADO | FALLA | NO EJECUTADO | Total |', '| --- | ---: | ---: | ---: | ---: | ---: |']
     def fila(nombre, resultados):
