@@ -1,0 +1,7 @@
+{
+  "estado": "PASE",
+  "detalle": "Las 13 migraciones aplicaron en una base nueva. Reaplicar 013 mantuvo las restricciones, MIME y privacidad.",
+  "evidencia": [
+    "consola.txt"
+  ]
+}

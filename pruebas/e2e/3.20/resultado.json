@@ -1,0 +1,8 @@
+{
+  "estado": "PASE",
+  "detalle": "La opción No tengo instrumento dejó un solo dataset listo y los registros de peso se abrieron en Datos.",
+  "evidencia": [
+    "consola.txt",
+    "dataset-sin-instrumento.png"
+  ]
+}

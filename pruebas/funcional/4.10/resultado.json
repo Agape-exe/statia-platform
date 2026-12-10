@@ -1,0 +1,9 @@
+{
+  "estado": "PASE",
+  "detalle": "La consulta con tildes encontró solo el TSV, la búsqueda ajena mostró cero coincidencias y Actualizar recuperó los dos archivos.",
+  "evidencia": [
+    "consola.txt",
+    "filtro-sin-tildes.png",
+    "sin-coincidencias.png"
+  ]
+}

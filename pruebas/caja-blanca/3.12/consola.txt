@@ -1,0 +1,31 @@
+Medición base
+
+$ Python instrumentado -m pytest -q --tb=short tests/test_instruments.py
+.................................................                        [100%]
+49 passed in 31.60s
+Salida 0
+
+$ coverage combine
+Combined 2 files
+Salida 0
+
+$ coverage json -o <temporal>\medicion.json
+Wrote JSON report to <temporal>\medicion.json
+Salida 0
+
+Medición ampliada
+
+$ Python instrumentado -m pytest -q --tb=short tests/test_instruments.py .\pruebas\taller_caja_blanca.py::test_instrument_dispatch_public_error .\pruebas\taller_caja_blanca.py::test_instrument_workbook_dispatch_reads_labels
+...................................................                      [100%]
+51 passed in 32.67s
+Salida 0
+
+$ coverage combine
+Combined 2 files
+Salida 0
+
+$ coverage json -o <temporal>\medicion.json
+Wrote JSON report to <temporal>\medicion.json
+Salida 0
+
+services/instruments.py: líneas 199/217 (91.7%, base 162), ramas 88/106 (83.0%, base 72).

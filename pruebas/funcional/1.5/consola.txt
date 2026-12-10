@@ -1,0 +1,2 @@
+Entorno local: http://127.0.0.1:5184 · API http://127.0.0.1:8011
+La interfaz cerró la sesión y bloqueó el acceso posterior al dashboard.

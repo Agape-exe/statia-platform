@@ -1,0 +1,9 @@
+{
+  "estado": "PASE",
+  "detalle": "Una URL profunda de Datos redirigió a /login. El formulario, el acceso al registro y los campos requeridos estuvieron visibles.",
+  "evidencia": [
+    "consola.txt",
+    "consola-sandbox.txt",
+    "acceso.png"
+  ]
+}

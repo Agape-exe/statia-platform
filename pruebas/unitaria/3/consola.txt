@@ -1,0 +1,651 @@
+
+$ python -m pytest -q tests/test_analysis_api.py
+........                                                                 [100%]
+============================== warnings summary ===============================
+.venv/Lib/site-packages/fastapi/testclient.py:1
+  ./backend/.venv/Lib/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+8 passed, 1 warning in 72.53s (0:01:12)
+Salida 0
+
+$ python -m pytest -q tests/test_app.py
+..........                                                               [100%]
+============================== warnings summary ===============================
+.venv/Lib/site-packages/fastapi/testclient.py:1
+  ./backend/.venv/Lib/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+10 passed, 1 warning in 3.58s
+Salida 0
+
+$ python -m pytest -q tests/test_assistant_natural.py
+.................................                                        [100%]
+============================== warnings summary ===============================
+.venv/Lib/site-packages/fastapi/testclient.py:1
+  ./backend/.venv/Lib/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+33 passed, 1 warning in 139.11s (0:02:19)
+Salida 0
+
+$ python -m pytest -q tests/test_chat_api.py
+............                                                             [100%]
+============================== warnings summary ===============================
+.venv/Lib/site-packages/fastapi/testclient.py:1
+  ./backend/.venv/Lib/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+12 passed, 1 warning in 79.34s (0:01:19)
+Salida 0
+
+$ python -m pytest -q tests/test_chart_shape.py
+............                                                             [100%]
+============================== warnings summary ===============================
+.venv/Lib/site-packages/fastapi/testclient.py:1
+  ./backend/.venv/Lib/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+12 passed, 1 warning in 148.93s (0:02:28)
+Salida 0
+
+$ python -m pytest -q tests/test_chat_terra.py
+............                                                             [100%]
+============================== warnings summary ===============================
+.venv/Lib/site-packages/fastapi/testclient.py:1
+  ./backend/.venv/Lib/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+12 passed, 1 warning in 94.27s (0:01:34)
+Salida 0
+
+$ python -m pytest -q tests/test_conversation_scope.py
+........                                                                 [100%]
+============================== warnings summary ===============================
+.venv/Lib/site-packages/fastapi/testclient.py:1
+  ./backend/.venv/Lib/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+8 passed, 1 warning in 99.44s (0:01:39)
+Salida 0
+
+$ python -m pytest -q tests/test_correction_api.py
+..........                                                               [100%]
+============================== warnings summary ===============================
+.venv/Lib/site-packages/fastapi/testclient.py:1
+  ./backend/.venv/Lib/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+10 passed, 1 warning in 93.47s (0:01:33)
+Salida 0
+
+$ python -m pytest -q tests/test_deployment.py
+.F                                                                       [100%]
+================================== FAILURES ===================================
+__________ test_heroku_timeout_cancels_work_and_returns_a_cors_error __________
+
+    def test_heroku_timeout_cancels_work_and_returns_a_cors_error():
+        app = create_app(Settings(_env_file=None, allowed_origins=ORIGIN, http_response_timeout_seconds=0.05))
+        finished = []
+
+        @app.get("/lento")
+        async def slow():
+            try:
+                await asyncio.sleep(10)
+            finally:
+                finished.append(True)
+
+        with TestClient(app) as client:
+            result = client.get("/lento", headers={"Origin": ORIGIN})
+            assert result.status_code == 504
+            assert "tardó demasiado" in result.json()["detail"]
+            assert result.headers["Access-Control-Allow-Origin"] == ORIGIN
+            assert finished == [True]
+>           assert client.get("/health").status_code == 200
+E           AssertionError: assert 504 == 200
+E            +  where 504 = <Response [504 Gateway Timeout]>.status_code
+E            +    where <Response [504 Gateway Timeout]> = get('/health')
+E            +      where get = <starlette.testclient.TestClient object at 0x000002C9F99FEF00>.get
+
+tests/test_deployment.py:47: AssertionError
+============================== warnings summary ===============================
+.venv/Lib/site-packages/fastapi/testclient.py:1
+  ./backend/.venv/Lib/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ===========================
+FAILED tests/test_deployment.py::test_heroku_timeout_cancels_work_and_returns_a_cors_error
+1 failed, 1 passed, 1 warning in 18.49s
+Salida 1
+
+$ python -m pytest -q tests/test_correction_functions.py
+........................                                                 [100%]
+24 passed in 46.00s
+Salida 0
+
+$ python -m pytest -q tests/test_catalog_conversation.py
+.....                                                                    [100%]
+============================== warnings summary ===============================
+.venv/Lib/site-packages/fastapi/testclient.py:1
+  ./backend/.venv/Lib/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+5 passed, 1 warning in 311.05s (0:05:11)
+Salida 0
+
+$ python -m pytest -q tests/test_excel_automatico.py
+.....                                                                    [100%]
+============================== warnings summary ===============================
+.venv/Lib/site-packages/fastapi/testclient.py:1
+  ./backend/.venv/Lib/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+5 passed, 1 warning in 72.12s (0:01:12)
+Salida 0
+
+$ python -m pytest -q tests/test_direct_conversation.py
+.........                                                                [100%]
+============================== warnings summary ===============================
+.venv/Lib/site-packages/fastapi/testclient.py:1
+  ./backend/.venv/Lib/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+9 passed, 1 warning in 97.91s (0:01:37)
+Salida 0
+
+$ python -m pytest -q tests/test_automatic_preparation.py
+.....................................                                    [100%]
+============================== warnings summary ===============================
+.venv/Lib/site-packages/fastapi/testclient.py:1
+  ./backend/.venv/Lib/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+37 passed, 1 warning in 454.44s (0:07:34)
+Salida 0
+
+$ python -m pytest -q tests/test_excel_multihoja.py
+................F......                                                  [100%]
+================================== FAILURES ===================================
+_ test_six_products_generate_and_accept_without_correction_at_one_request_budget[sepal_length_cm-json] _
+
+local = (<starlette.testclient.TestClient object at 0x000002199D7F3140>, <test_analysis_api.ResultsStore object at 0x000002199D760830>, <test_chat_api.ControlledProvider object at 0x000002199D760C20>)
+extension = 'json', column = 'sepal_length_cm'
+
+    @pytest.mark.parametrize("extension", ["xlsx", "csv", "json"])
+    @pytest.mark.parametrize("column", ["sepal_length_cm", "presión kPa α"])
+    def test_six_products_generate_and_accept_without_correction_at_one_request_budget(local, extension, column):
+        client, store, provider = local
+        path = new(client, store)
+        turn(client, path, action="instrument_no")
+        values = IRIS_LENGTHS["Setosa"]
+        data = (
+            workbook({name: [[column], *[[v] for v in rows]] for name, rows in IRIS_LENGTHS.items()})
+            if extension == "xlsx"
+            else (column + "/n" + "/n".join(map(str, values))).encode()
+            if extension == "csv"
+            else json.dumps([{column: v} for v in values]).encode()
+        )
+        file = upload(client, path, f"referencia.{extension}", data)
+        sheet = "Setosa" if extension == "xlsx" else "tabla"
+        if extension == "xlsx":
+            # Tres hojas con los mismos registros: el empate se resuelve por el orden del libro.
+            assert file["metadata"]["selected_sheet"] == sheet
+        request = f"Quiero estadística descriptiva univariada de `{column}` en la hoja {sheet}: N válido, media, mediana, DE muestral, mínimo y máximo. Sin comparaciones entre grupos, inferencia ni correlaciones."
+        scope = requested_scope({}, [], Turn(request_id=uuid4(), content=request))
+        assert not scope["unresolved"]
+        proposed = descriptive(file["id"], sheet, column)
+>       validate_plan_scope(Plan.model_validate(proposed), scope, [file])
+
+tests/test_excel_multihoja.py:410:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+app/services/requested_scope.py:470: in validate_plan_scope
+    validate_products(plan, files)  # Conserva también las ligaduras a componentes.
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+plan = Plan(schema_version=1, title='Descripción univariada', objective='Describir sepal_length_cm', variables=[Variable(file...d=True, catalog_exploration=False, comparison=None, components=[], filters=[], type_confirmations=[], data_source=None)
+files = [{'id': '7859841c-0583-47b4-ad8c-cc09c1969a79', 'created_at': '2026-12-09T16:46:34.805812+00:00', 'position': 0, 'project_id': '7470b354-8986-4e98-a775-15f0e968e331', ...}]
+decisions = None, execution_components = None
+
+    def validate_products(plan, files=None, decisions=None, execution_components=None):
+        from app.services.variable_types import confirmed_files
+
+        if files is not None:
+            files = confirmed_files(plan, files)
+        for index, text in enumerate(plan.expected_outputs):
+            binding, literal = output_request(text)
+            scoped = component_plan(plan, binding)
+            selected_components = execution_components
+            if binding is not None and execution_components is not None:
+                selected_components = [
+                    c.model_copy(update={"source_index": 0}) for c in execution_components if c.source_index == binding
+                ]
+            descriptive, groups, measures, categories, covered = product_coverage(
+                scoped, files, decisions, selected_components
+            )
+            if literal in DEFAULT_OUTPUTS:
+                continue
+            kinds = OUTPUTS.get(literal)
+            if kinds is None:
+                raise PlanningError(
+                    "output_scope",
+                    f"El producto esperado {index + 1} «{text}» no tiene un alcance verificable. "
+                    "Aclara el alcance y solicita una propuesta revisada con productos del catálogo: "
+                    "Resúmenes globales; Resúmenes por grupo; Frecuencias categóricas; "
+                    "Frecuencias categóricas por grupo; Frecuencias de la variable de agrupación; "
+                    "Valores p; Coeficientes de correlación. "
+                    "El plan original se conserva y no se recortan productos automáticamente.",
+                )
+            for kind in kinds:
+                if kind in {"valid_n", "missing_n"}:
+                    if not measures or not measures <= covered["global"]:
+                        raise PlanningError(
+                            "output_capability", f"«{text}» requiere recuentos globales de las variables indicadas."
+                        )
+                    continue
+                if kind in SUMMARY_STATISTICS or kind == "numeric_summary":
+                    quantitative = (
+                        {
+                            (f["id"], f["metadata"].get("selected_sheet"), c["name"])
+                            for f in files or []
+                            for c in f["metadata"].get("profile", {}).get("columns", [])
+                            if c.get("statistical_type") == "quantitative"
+                        }
+                        if decisions is None
+                        else {key(d.variable) for d in decisions if d.statistical_type in {"continuous", "discrete"}}
+                    )
+                    if decisions is None and measures and measures <= covered["global"]:
+                        pending = {
+                            (f["id"], f["metadata"].get("selected_sheet"), c["name"])
+                            for f in files or []
+                            for c in f["metadata"].get("profile", {}).get("columns", [])
+                            if c.get("physical_type") == "numeric"
+                            and c.get("statistical_type") == "categorical_or_ordinal"
+                            and not c.get("possible_identifier")
+                            and not c.get("possible_temporal")
+                        }
+                        missing = measures - quantitative
+                        if missing and missing <= pending:
+                            evidence = {
+                                (f["id"], f["metadata"].get("selected_sheet"), c["name"]): c.get("type_evidence")
+                                for f in files or []
+                                for c in f["metadata"].get("profile", {}).get("columns", [])
+                            }
+                            names = ", ".join(
+                                f"«{column}»" + (f" ({evidence[item].split(':')[0]})" if evidence.get(item) else "")
+                                for item in sorted(missing)
+                                for _, _, column in [item]
+                            )
+                            raise PlanningError(
+                                "measurement_scale", f"El producto «{text}» requiere confirmar la escala de {names}."
+                            )
+                    if not measures or not measures <= quantitative or not measures <= covered["global"]:
+>                       raise PlanningError(
+                            "output_capability",
+                            "Las medidas descriptivas solicitadas requieren un descriptivo cuantitativo global para todas sus variables, sin agrupador.",
+                        )
+E                       app.services.planning_errors.PlanningError: Las medidas descriptivas solicitadas requieren un descriptivo cuantitativo global para todas sus variables, sin agrupador.
+
+app/services/plan_capabilities.py:428: PlanningError
+============================== warnings summary ===============================
+.venv/Lib/site-packages/fastapi/testclient.py:1
+  ./backend/.venv/Lib/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ===========================
+FAILED tests/test_excel_multihoja.py::test_six_products_generate_and_accept_without_correction_at_one_request_budget[sepal_length_cm-json]
+1 failed, 22 passed, 1 warning in 367.96s (0:06:07)
+Salida 1
+
+$ python -m pytest -q tests/test_excel_todas_las_hojas.py
+...................                                                      [100%]
+============================== warnings summary ===============================
+.venv/Lib/site-packages/fastapi/testclient.py:1
+  ./backend/.venv/Lib/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+19 passed, 1 warning in 296.58s (0:04:56)
+Salida 0
+
+$ python -m pytest -q tests/test_exploration.py
+.........                                                                [100%]
+============================== warnings summary ===============================
+.venv/Lib/site-packages/fastapi/testclient.py:1
+  ./backend/.venv/Lib/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+9 passed, 1 warning in 109.18s (0:01:49)
+Salida 0
+
+$ python -m pytest -q tests/test_execution_uncertainty.py
+............                                                             [100%]
+============================== warnings summary ===============================
+.venv/Lib/site-packages/fastapi/testclient.py:1
+  ./backend/.venv/Lib/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+12 passed, 1 warning in 367.02s (0:06:07)
+Salida 0
+
+$ python -m pytest -q tests/test_formats.py
+..................                                                       [100%]
+============================== warnings summary ===============================
+.venv/Lib/site-packages/fastapi/testclient.py:1
+  ./backend/.venv/Lib/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+18 passed, 1 warning in 129.50s (0:02:09)
+Salida 0
+
+$ python -m pytest -q tests/test_excel_relaciones.py
+...........................................                              [100%]
+============================== warnings summary ===============================
+tests/test_excel_relaciones.py::test_header_row_can_be_corrected_until_results_exist
+  ./backend/.venv/Lib/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+43 passed, 1 warning in 456.06s (0:07:36)
+Salida 0
+
+$ python -m pytest -q tests/test_gemini_diagnostic.py
+..........                                                               [100%]
+10 passed in 48.72s
+Salida 0
+
+$ python -m pytest -q tests/test_gemini_resilience.py
+......................                                                   [100%]
+============================== warnings summary ===============================
+.venv/Lib/site-packages/fastapi/testclient.py:1
+  ./backend/.venv/Lib/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+22 passed, 1 warning in 48.04s
+Salida 0
+
+$ python -m pytest -q tests/test_gemini.py
+.........................................                                [100%]
+41 passed in 61.35s (0:01:01)
+Salida 0
+
+$ python -m pytest -q tests/test_frequency_contract.py
+...................                                                      [100%]
+============================== warnings summary ===============================
+.venv/Lib/site-packages/fastapi/testclient.py:1
+  ./backend/.venv/Lib/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+19 passed, 1 warning in 169.62s (0:02:49)
+Salida 0
+
+$ python -m pytest -q tests/test_instruments.py
+.................................................                        [100%]
+49 passed in 9.44s
+Salida 0
+
+$ python -m pytest -q tests/test_heterogeneous_planning.py
+....................                                                     [100%]
+============================== warnings summary ===============================
+.venv/Lib/site-packages/fastapi/testclient.py:1
+  ./backend/.venv/Lib/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+20 passed, 1 warning in 99.22s (0:01:39)
+Salida 0
+
+$ python -m pytest -q tests/test_hotfix_final.py
+...F........                                                             [100%]
+================================== FAILURES ===================================
+_______ test_profile_selection_and_one_understanding_turn[xlsx-thesis] ________
+
+local = (<starlette.testclient.TestClient object at 0x000002685484F7A0>, <test_analysis_api.ResultsStore object at 0x0000026854937E60>, <test_chat_api.ControlledProvider object at 0x00000268547E9400>)
+mode = 'thesis', kind = 'xlsx'
+
+    @pytest.mark.parametrize("mode", ["general", "thesis"])
+    @pytest.mark.parametrize("kind", ["csv", "xlsx", "multi"])
+    def test_profile_selection_and_one_understanding_turn(local, mode, kind):
+        client, store, provider = local
+        store.data["projects"][0]["project_type"] = mode
+        path = new(client, store)
+        turn(client, path, action="instrument_no")
+        original = b"puntaje/n50/n51/n" if kind == "csv" else workbook(kind == "multi")
+>       file = upload(client, path, "Notas.csv" if kind == "csv" else "Notas.xlsx", original)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_hotfix_final.py:42:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+client = <starlette.testclient.TestClient object at 0x000002685484F7A0>
+path = '/projects/5adbad44-f4ec-4f6d-bf7e-0280e9309744/conversations/362bb74e-2a6c-4925-821a-a70181165e2a'
+name = 'Notas.xlsx'
+data = b'PK/x03/x04/x14/x00/x00/x00/x08/x00u^/x89]F/xc7MH/x95/x00/x00/x00/xcd/x00/x00/x00/x10/x00/x00/x00docProps/app.xmlM/xc...0/x00/x80/x01/r/x11/x00/x00[Content_Types].xmlPK/x05/x06/x00/x00/x00/x00/t/x00/t/x00>/x02/x00/x00W/x12/x00/x00/x00/x00'
+role = 'dataset'
+
+    def upload(client, path, name, data, role="dataset"):
+        response = client.post(path + "/files", files={"file": (name, data)}, data={"file_role": role})
+>       assert response.status_code == 201, response.text
+E       AssertionError: {"detail":"No se pudo interpretar el archivo. Comprueba su formato, estructura y límites."}
+E       assert 422 == 201
+E        +  where 422 = <Response [422 Unprocessable Entity]>.status_code
+
+tests/test_session6.py:48: AssertionError
+============================== warnings summary ===============================
+.venv/Lib/site-packages/fastapi/testclient.py:1
+  ./backend/.venv/Lib/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ===========================
+FAILED tests/test_hotfix_final.py::test_profile_selection_and_one_understanding_turn[xlsx-thesis]
+1 failed, 11 passed, 1 warning in 112.80s (0:01:52)
+Salida 1
+
+$ python -m pytest -q tests/test_openai_provider.py
+....................................                                     [100%]
+36 passed in 4.64s
+Salida 0
+
+$ python -m pytest -q tests/test_inferential_products.py
+....................                                                     [100%]
+============================== warnings summary ===============================
+.venv/Lib/site-packages/fastapi/testclient.py:1
+  ./backend/.venv/Lib/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+20 passed, 1 warning in 143.05s (0:02:23)
+Salida 0
+
+$ python -m pytest -q tests/test_plan_capabilities.py
+.............                                                            [100%]
+============================== warnings summary ===============================
+.venv/Lib/site-packages/fastapi/testclient.py:1
+  ./backend/.venv/Lib/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+13 passed, 1 warning in 119.26s (0:01:59)
+Salida 0
+
+$ python -m pytest -q tests/test_planning_stability.py
+......................s...                                               [100%]
+============================== warnings summary ===============================
+.venv/Lib/site-packages/fastapi/testclient.py:1
+  ./backend/.venv/Lib/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+25 passed, 1 skipped, 1 warning in 148.80s (0:02:28)
+Salida 0
+
+$ python -m pytest -q tests/test_planning.py
+.......................................................                  [100%]
+============================== warnings summary ===============================
+.venv/Lib/site-packages/fastapi/testclient.py:1
+  ./backend/.venv/Lib/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+55 passed, 1 warning in 247.40s (0:04:07)
+Salida 0
+
+$ python -m pytest -q tests/test_integral_execution.py
+...............                                                          [100%]
+============================== warnings summary ===============================
+.venv/Lib/site-packages/fastapi/testclient.py:1
+  ./backend/.venv/Lib/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+15 passed, 1 warning in 307.88s (0:05:07)
+Salida 0
+
+$ python -m pytest -q tests/test_provider_selection.py
+.....................                                                    [100%]
+============================== warnings summary ===============================
+.venv/Lib/site-packages/fastapi/testclient.py:1
+  ./backend/.venv/Lib/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+21 passed, 1 warning in 85.97s (0:01:25)
+Salida 0
+
+$ python -m pytest -q tests/test_profiling.py
+.......................................                                  [100%]
+39 passed in 120.85s (0:02:00)
+Salida 0
+
+$ python -m pytest -q tests/test_real_planning_contract.py
+.................................                                        [100%]
+33 passed in 54.01s
+Salida 0
+
+$ python -m pytest -q tests/test_research_context.py
+.....                                                                    [100%]
+============================== warnings summary ===============================
+.venv/Lib/site-packages/fastapi/testclient.py:1
+  ./backend/.venv/Lib/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+5 passed, 1 warning in 8.30s
+Salida 0
+
+$ python -m pytest -q tests/test_requested_scope.py
+............................                                             [100%]
+============================== warnings summary ===============================
+.venv\Lib\site-packages\fastapi\testclient.py:1
+  .\backend\.venv\Lib\site-packages\fastapi\testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+28 passed, 1 warning in 61.45s (0:01:01)
+Salida 0
+
+$ python -m pytest -q tests/test_provider_rollback.py
+..........                                                               [100%]
+10 passed in 161.05s (0:02:41)
+Salida 0
+
+$ python -m pytest -q tests/test_result_conversation.py
+.....                                                                    [100%]
+============================== warnings summary ===============================
+.venv\Lib\site-packages\fastapi\testclient.py:1
+  .\backend\.venv\Lib\site-packages\fastapi\testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+5 passed, 1 warning in 154.64s (0:02:34)
+Salida 0
+
+$ python -m pytest -q tests/test_session6.py
+..................                                                       [100%]
+============================== warnings summary ===============================
+.venv\Lib\site-packages\fastapi\testclient.py:1
+  .\backend\.venv\Lib\site-packages\fastapi\testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+18 passed, 1 warning in 185.04s (0:03:05)
+Salida 0
+
+$ python -m pytest -q tests/test_result_narration.py
+.............................                                            [100%]
+============================== warnings summary ===============================
+.venv\Lib\site-packages\fastapi\testclient.py:1
+  .\backend\.venv\Lib\site-packages\fastapi\testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+29 passed, 1 warning in 294.43s (0:04:54)
+Salida 0
+
+$ python -m pytest -q tests/test_large_datasets.py
+....
+Tiempo agotado a los 480 s.
+Salida 124
+
+$ python -m pytest -q tests/test_session6b.py
+..................                                                       [100%]
+============================== warnings summary ===============================
+.venv\Lib\site-packages\fastapi\testclient.py:1
+  .\backend\.venv\Lib\site-packages\fastapi\testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+18 passed, 1 warning in 96.51s (0:01:36)
+Salida 0
+
+$ python -m pytest -q tests/test_statistics.py
+...........................                                              [100%]
+27 passed in 53.59s
+Salida 0
+
+$ python -m pytest -q tests/test_statistics_additional.py
+........                                                                 [100%]
+8 passed in 37.30s
+Salida 0
+
+$ python -m pytest -q tests/test_variable_typing.py
+.....                                                                    [100%]
+5 passed in 12.85s
+Salida 0
+
+$ python -m pytest -q tests/test_thesis_stability.py
+.................................                                        [100%]
+============================== warnings summary ===============================
+.venv\Lib\site-packages\fastapi\testclient.py:1
+  .\backend\.venv\Lib\site-packages\fastapi\testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+33 passed, 1 warning in 128.74s (0:02:08)
+Salida 0
+
+$ python -m pytest -q tests/test_terra_diagnostic.py
+........................................................................ [ 72%]
+...........................                                              [100%]
+99 passed in 217.09s (0:03:37)
+Salida 0

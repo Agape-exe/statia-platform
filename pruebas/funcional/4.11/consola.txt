@@ -1,0 +1,4 @@
+Local: http://127.0.0.1:5184 · http://127.0.0.1:64609.
+no_admitido.doc → HTTP 422.
+no_admitido.ods → HTTP 422.
+DOC y ODS se rechazaron con HTTP 422 antes del diagnóstico. La API no creó trabajos y los originales conservaron su SHA-256.

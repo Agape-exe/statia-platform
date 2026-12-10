@@ -1,0 +1,7 @@
+{
+  "estado": "PASE",
+  "detalle": "pytest ejecutó 1 aprobadas, 0 fallidas, 0 errores y 0 omitidas. Entrada de 0 bytes → 422: El archivo está vacío.",
+  "evidencia": [
+    "consola.txt"
+  ]
+}

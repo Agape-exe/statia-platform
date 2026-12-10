@@ -1,0 +1,7 @@
+{
+  "estado": "OBSERVADO",
+  "detalle": "tesis-1700: 2.7 s y 130.2 MiB de RSS combinado; última página 50 filas, exploración correcta. tesis-6300: 3.7 s y 136.8 MiB de RSS combinado; última página 50 filas, exploración correcta. 25m: 28.7 s y 232.6 MiB de RSS combinado; última página 50 filas, exploración correcta. 1000col: Statia no pudo interpretar su estructura como tabla..",
+  "evidencia": [
+    "consola.txt"
+  ]
+}

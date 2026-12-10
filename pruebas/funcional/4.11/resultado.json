@@ -1,0 +1,9 @@
+{
+  "estado": "PASE",
+  "detalle": "DOC y ODS se rechazaron con HTTP 422 antes del diagnóstico. La API no creó trabajos y los originales conservaron su SHA-256.",
+  "evidencia": [
+    "consola.txt",
+    "doc-rechazado.png",
+    "ods-rechazado.png"
+  ]
+}

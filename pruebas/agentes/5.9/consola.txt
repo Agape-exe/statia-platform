@@ -1,0 +1,21 @@
+Local: http://127.0.0.1:5184 y http://127.0.0.1:50334.
+Intento de chat interceptado antes de FastAPI: envío automático, repetido o fuera del presupuesto del caso. Cero turnos para esta solicitud interceptada.
+Adjunto coma_decimal.csv: rol dataset; ingesta listo.
+Un dataset de 213 bytes y cero instrumentos en esta conversación.
+Turno #25 reservado antes del POST. Terra: descriptivos e histograma verificados del subconjunto.
+Traza persistida de Terra: 2 solicitudes al proveedor.
+Solicitud: Calcula los descriptivos de peso solo en las filas cuyo id es 0, 1 o 2. Guarda una tabla verificada con la media y el número de observaciones y muéstrala en el chat. En el mismo análisis guarda y muestra un histograma PNG de peso.
+Respuesta de Terra: El peso medio de las filas con id 0, 1 o 2 es **61.5**. Se usaron 3 observaciones; las otras 7 quedaron fuera por el filtro y ninguna por falta de peso.
+
+{{tabla:1.1}}
+
+El histograma muestra la distribución de los pesos seleccionados.
+
+{{grafico:1.1}}
+CSV independiente: 3 válidos, media 61.5, 7 fuera del filtro.
+Detalle persistido del análisis → HTTP 200.
+{"manifest": {"tipo": "descriptivo", "datos": [{"hoja": null, "filas": 10, "tabla": "T1", "archivo": "coma_decimal.csv"}], "metodo": "Media y número de observaciones; histograma de frecuencias", "tablas": [{"filas": [[61.5, 3]], "titulo": "Resumen del peso", "columnas": ["Media", "Observaciones"]}], "titulo": "Peso para identificadores seleccionados", "filtros": ["id es uno de 0, 1, 2", "('id', 'in', ['0', '1', '2'])"], "n_usado": 3, "version": 1, "graficos": [{"titulo": "Histograma de peso"}], "confianza": null, "variables": ["id", "peso"], "n_excluido": 7, "exclusiones": ["7 fuera de los filtros", "0 casos con peso ausente"], "limitaciones": []}}
+StopIteration
+
+StopIteration
+Storage listado y vinculado a la subida de esta ejecución antes de borrar: [propietaria]/ad97a0b2-b769-4f7b-93f3-f546a4f6c24a/032372a1-2455-4ba6-807e-5c27d74d3677/coma_decimal.csv, [propietaria]/ad97a0b2-b769-4f7b-93f3-f546a4f6c24a/032372a1-2455-4ba6-807e-5c27d74d3677/statia-derivado-0.parquet. DELETE 200, listado posterior vacío y GET directo [400, 400].

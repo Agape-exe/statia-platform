@@ -1,0 +1,10 @@
+Local: http://127.0.0.1:5184 y http://127.0.0.1:51537.
+Carga del manifiesto verificado de 5.8 como dato de prueba con el JWT de su propietaria → HTTP 201.
+Detalle de FastAPI para el manifiesto cargado → HTTP 200.
+Se usa un manifiesto real sin gráficos. La carga de prueba se vincula a una bienvenida local; el mensaje original de Terra queda en la evidencia de 5.8.
+Se usa el análisis real recién guardado en 5.8 para las comprobaciones de interfaz de 4.12.
+Opciones recuperadas del selector: ['Todas', 'Nueva conversación', 'Nueva conversación'].
+Listado de Resultados filtrado por conversación → HTTP 200.
+Listado de Resultados filtrado por conversación → HTTP 200.
+Listado de Resultados filtrado por conversación → HTTP 200.
+Se recuperó el manifiesto real de 5.8 (n=3, media 61,5) cargado como dato de prueba. El filtro excluyó la otra conversación, volvió a mostrar la tabla tras recargar y abrió la conversación de origen del dato de prueba. Cero turnos nuevos.

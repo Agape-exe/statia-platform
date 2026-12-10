@@ -1,0 +1,10 @@
+{
+  "estado": "PASE",
+  "detalle": "La tesis registró un dataset y cero instrumentos. El manifiesto y la tabla recuperados confirmaron n=3 y media 61,5. La relectura consumió cero turnos nuevos.",
+  "evidencia": [
+    "consola.txt",
+    "observacion.png",
+    "seguimiento.txt",
+    "tesis-sin-instrumento.png"
+  ]
+}

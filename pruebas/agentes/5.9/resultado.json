@@ -1,0 +1,11 @@
+{
+  "estado": "PASE",
+  "detalle": "La tabla con n=3 y media 61,5 y el histograma figuran en el manifiesto. El PNG cargó en Chat y Resultados y abrió desde el ZIP.",
+  "evidencia": [
+    "consola.txt",
+    "observacion.png",
+    "seguimiento.txt",
+    "histograma-en-chat.png",
+    "histograma-en-resultados.png"
+  ]
+}

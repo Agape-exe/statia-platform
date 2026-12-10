@@ -1,0 +1,9 @@
+{
+  "estado": "PASE",
+  "detalle": "Tres equivalencias se rechazaron localmente y Supabase rechazó una contraseña incorrecta con HTTP 400.",
+  "evidencia": [
+    "consola.txt",
+    "validacion-local.png",
+    "credencial-rechazada.png"
+  ]
+}

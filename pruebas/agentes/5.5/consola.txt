@@ -1,0 +1,12 @@
+Entorno local: http://127.0.0.1:5184 · API http://127.0.0.1:8011
+Adjunto taller-ajustes.csv: rol dataset; ingesta listo.
+Traza persistida de Terra: 1 solicitudes al proveedor.
+Solicitud: Explica los ajustes de lectura de taller-ajustes.csv. Indica qué pasó con los decimales, NA y la columna sin nombre. No limpies ni calcules nada.
+Respuesta de Terra: El archivo se interpretó con estos ajustes de lectura, sin cambiar el original:
+
+- En `peso`, las comas decimales se interpretaron como puntos: por ejemplo, `60,5` se lee como `60.5`.
+- El valor `NA` en `peso` se trató como un dato ausente.
+- Se ignoró una columna vacía y sin nombre situada en el borde de la tabla.
+
+Además, `codigo` se leyó como texto porque es un identificador. Los valores originales siguen disponibles en «Ver datos».
+Terra declaró decimales, NA y columna vacía sin nombre. El original descargado seguía intacto.

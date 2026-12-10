@@ -1,0 +1,18 @@
+Entorno local: http://127.0.0.1:56330 · API http://127.0.0.1:56329
+Mensajes iniciales: 3. Roles: ['assistant', 'assistant', 'system'].
+Adjunto taller-instrumento.docx: rol instrument; ingesta sin estado de ingesta.
+Adjunto taller-descripcion.csv: rol dataset; ingesta listo.
+Traza persistida de Terra: 1 solicitudes al proveedor.
+La aplicación generó una descripción automática al adjuntar, sin petición escrita. No hubo análisis guardado.
+Traza persistida de Terra: 1 solicitudes al proveedor.
+Solicitud: Describe las columnas disponibles y su relación con el instrumento sin calcular nada.
+Respuesta de Terra: El archivo contiene tres columnas, que coinciden con las descritas en el instrumento:
+
+- **codigo**: identificador de cada caso; se lee como texto.
+- **grupo**: variable de grupo de estudio, con categorías A y B.
+- **puntaje**: calificación total cuantitativa del instrumento.
+
+El instrumento indica que se trata de datos sintéticos y que no contienen datos de personas. No se ha realizado ningún cálculo.
+AssertionError
+Terra respondió automáticamente al adjuntar antes de una solicitud escrita. La descripción automática y la solicitada dejaron cero análisis guardados.
+Terra respondió automáticamente al adjuntar antes de una solicitud escrita. La descripción automática y la solicitada dejaron cero análisis guardados.

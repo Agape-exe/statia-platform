@@ -1,0 +1,3 @@
+API y Vite efímeros: http://127.0.0.1:52749 y http://127.0.0.1:5184. Proveedores de IA deshabilitados.
+Descripción (opcional): se observó el paso 1999→2000 y el intento 2001 se truncó a 2000. POST interceptado localmente.
+El campo admitió 2000 caracteres y bloqueó el siguiente. Se interceptó un alta cuyo campo tenía la longitud límite.

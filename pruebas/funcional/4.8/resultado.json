@@ -1,0 +1,9 @@
+{
+  "estado": "PASE",
+  "detalle": "La respuesta 503 inyectada mostró el error. Reintentar consultó FastAPI, obtuvo 200 y recuperó el estado vacío.",
+  "evidencia": [
+    "consola.txt",
+    "error-listado.png",
+    "listado-recuperado.png"
+  ]
+}

@@ -1,0 +1,9 @@
+{
+  "estado": "PASE",
+  "detalle": "Cobertura de líneas y ramas 39% con la selección de pytest. Medición directa del proceso de ingesta: 64% en perfilado y lectura.",
+  "evidencia": [
+    "consola.txt",
+    "cobertura-lectores.txt",
+    "consola-inicial.txt"
+  ]
+}

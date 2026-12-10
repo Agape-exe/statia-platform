@@ -1,0 +1,8 @@
+{
+  "estado": "OBSERVADO",
+  "detalle": "El token inválido fue rechazado con HTTP 403 y se esperaba 401. La sesión válida obtuvo 200 en la misma ruta.",
+  "evidencia": [
+    "consola.txt",
+    "observacion.png"
+  ]
+}

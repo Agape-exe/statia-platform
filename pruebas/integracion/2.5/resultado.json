@@ -1,0 +1,7 @@
+{
+  "estado": "PASE",
+  "detalle": "PostgreSQL local con PGlite. ℹ tests 11 · ℹ pass 11 · ℹ fail 0",
+  "evidencia": [
+    "consola.txt"
+  ]
+}

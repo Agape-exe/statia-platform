@@ -1,0 +1,7 @@
+{
+  "estado": "PASE",
+  "detalle": "Conversaciones, resultados, corrección y contexto devolvieron HTTP 401 con la indicación de iniciar sesión.",
+  "evidencia": [
+    "consola.txt"
+  ]
+}

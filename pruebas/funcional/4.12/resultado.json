@@ -1,0 +1,14 @@
+{
+  "estado": "PASE",
+  "detalle": "Se recuperó el manifiesto real de 5.8 (n=3, media 61,5) cargado como dato de prueba. El filtro excluyó la otra conversación, volvió a mostrar la tabla tras recargar y abrió la conversación de origen del dato de prueba. Cero turnos nuevos.",
+  "evidencia": [
+    "consola.txt",
+    "observacion.png",
+    "seguimiento.txt",
+    "seguimiento-observado.png",
+    "recarga.txt",
+    "filtro-otra-conversacion.png",
+    "filtro-tras-recargar.png",
+    "origen-recuperado.png"
+  ]
+}

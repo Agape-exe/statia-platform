@@ -1,0 +1,4 @@
+Local: http://127.0.0.1:5184 · http://127.0.0.1:54270.
+El navegador devolvió HTTP 503 a los GET de montaje hasta mostrar el error.
+Reintento real de GET archivos → HTTP 200.
+La respuesta 503 inyectada mostró el error. Reintentar consultó FastAPI, obtuvo 200 y recuperó el estado vacío.

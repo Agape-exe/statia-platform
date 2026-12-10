@@ -1,0 +1,3 @@
+API y Vite efímeros: http://127.0.0.1:52384 y http://127.0.0.1:5184. Proveedores de IA deshabilitados.
+POST Auth → HTTP 200; GET proyectos desde dashboard → HTTP 200.
+El inicio de sesión abrió el panel. La consulta de proyectos del navegador devolvió HTTP 200 y el control de sesión apareció.

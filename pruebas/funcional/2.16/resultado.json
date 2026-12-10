@@ -1,0 +1,8 @@
+{
+  "estado": "PASE",
+  "detalle": "La descripción recortada se guardó con HTTP 200. Cancelar no envió PATCH y la edición guardada reapareció tras recargar.",
+  "evidencia": [
+    "consola.txt",
+    "descripcion-persistida.png"
+  ]
+}

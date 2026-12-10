@@ -1,0 +1,10 @@
+{
+  "estado": "PASE",
+  "detalle": "Media 25 con cuatro observaciones, histograma mostrado en chat y ZIP con CSV, PNG y resumen.",
+  "evidencia": [
+    "consola.txt",
+    "consola-tabla.txt",
+    "chat-analisis.png",
+    "resultados-y-zip.png"
+  ]
+}

@@ -1,0 +1,16 @@
+Local: http://127.0.0.1:5184 · http://127.0.0.1:52365.
+Operación de IA bloqueada por el ejecutor antes de FastAPI.
+Adjunto encuesta_spss.sav: rol dataset; ingesta listo.
+Reserva #21 antes del POST: E2E tesis: descriptivos de edad con contexto y perdidos declarados.
+Traza persistida de Terra: 2 solicitudes al proveedor.
+Solicitud: Usa mi título guardado de investigación como referencia explícita en tu respuesta. Calcula descriptivos de edad, respeta los perdidos declarados y guarda una tabla verificada. No hagas gráficos.
+Respuesta de Terra: En **«Taller: edades declaradas»**, la edad media registrada fue de **45.31 años**; la mediana fue de **46.5 años**. El intervalo de confianza del 95 % para la media va de **41.19 a 49.43 años**.
+
+{{tabla:1.1}}
+
+La tabla de descriptivos quedó guardada y sus valores se verificaron con los datos. Se usaron 58 casos y se excluyeron 2 por edad ausente, respetando los perdidos declarados. No se hicieron gráficos.
+Manifiesto persistido → HTTP 200.
+{"manifiesto": {"tipo": "descriptivo", "datos": [{"hoja": null, "filas": 60, "tabla": "T1", "archivo": "encuesta_spss.sav"}], "metodo": "Estadística descriptiva; las ausencias se excluyen variable a variable", "tablas": [{"filas": [["edad", 58, 2, 45.310344827586206, 15.65887103159966, 41.19305457531655, 49.42763507985586, 19.0, 33.5, 46.5, 60.0, 70.0]], "titulo": "Resumen numérico", "columnas": ["Variable", "n", "Ausentes", "Media", "Desviación estándar", "IC 95 % inferior", "IC 95 % superior", "Mínimo", "Q1", "Mediana", "Q3", "Máximo"]}], "titulo": "Descriptivos de edad", "filtros": [], "n_usado": 60, "version": 1, "graficos": [], "confianza": 0.95, "variables": ["edad"], "n_excluido": 0, "exclusiones": [], "limitaciones": []}}
+El título guardado se recuperó y se usó en chat. El manifiesto de edad verificó 58 observaciones y 2 perdidos declarados.
+
+Storage listado y vinculado a la subida de esta ejecución antes de borrar: [propietaria]/3cc700c8-2bcb-499b-b798-43c18cbaec59/17562ab8-51d9-46c4-b9cd-738074bc9fcd/encuesta_spss.sav, [propietaria]/3cc700c8-2bcb-499b-b798-43c18cbaec59/17562ab8-51d9-46c4-b9cd-738074bc9fcd/statia-derivado-0.parquet. DELETE 200, listado posterior vacío y GET directo [400, 400].

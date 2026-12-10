@@ -1,0 +1,43 @@
+Medición base
+
+$ coverage run -m pytest -q --tb=short tests/test_deployment.py::test_heroku_health_auth_and_cors
+.                                                                        [100%]
+============================== warnings summary ===============================
+.venv\Lib\site-packages\fastapi\testclient.py:1
+  .\backend\.venv\Lib\site-packages\fastapi\testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+1 passed, 1 warning in 61.88s (0:01:01)
+Salida 0
+
+$ coverage combine
+Combined 1 file
+Salida 0
+
+$ coverage json -o <temporal>\medicion.json
+Wrote JSON report to [temp]\statia-cobertura-rmzz28rc\base\medicion.json
+Salida 0
+
+Medición ampliada
+
+$ coverage run -m pytest -q --tb=short tests/test_deployment.py::test_heroku_health_auth_and_cors .\pruebas\taller_caja_blanca.py::test_auth_dependency_releases_store
+.....                                                                    [100%]
+============================== warnings summary ===============================
+.venv\Lib\site-packages\fastapi\testclient.py:1
+  .\backend\.venv\Lib\site-packages\fastapi\testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+5 passed, 1 warning in 52.21s
+Salida 0
+
+$ coverage combine
+Combined 1 file
+Salida 0
+
+$ coverage json -o <temporal>\medicion.json
+Wrote JSON report to [temp]\statia-cobertura-rmzz28rc\ampliada\medicion.json
+Salida 0
+
+auth.py: líneas 28/28 (100.0%, base 17), ramas 4/4 (100.0%, base 1).

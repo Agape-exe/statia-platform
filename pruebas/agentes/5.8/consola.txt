@@ -1,0 +1,17 @@
+Local: http://127.0.0.1:5184 y http://127.0.0.1:50334.
+Intento de chat interceptado antes de FastAPI: envío automático, repetido o fuera del presupuesto del caso. Cero turnos para esta solicitud interceptada.
+Adjunto coma_decimal.csv: rol dataset; ingesta listo.
+Un dataset de 213 bytes y cero instrumentos en esta conversación.
+Turno #24 reservado antes del POST. Terra: descriptivos de peso en tesis sin instrumento.
+Traza persistida de Terra: 2 solicitudes al proveedor.
+Solicitud: Calcula los descriptivos de peso solo en las filas cuyo id es 0, 1 o 2. Guarda una tabla verificada con la media y el número de observaciones y muéstrala en el chat. No hagas gráficos.
+Respuesta de Terra: La media de peso para las filas con id 0, 1 o 2 es **61.5**. Se usaron las 3 observaciones seleccionadas; las otras 7 filas quedaron fuera por el filtro. No faltaba ningún peso en las filas seleccionadas.
+
+{{tabla:1.1}}
+CSV independiente: 3 válidos, media 61.5, 7 fuera del filtro.
+Detalle persistido del análisis → HTTP 200.
+{"manifest": {"tipo": "descriptivo", "datos": [{"hoja": null, "filas": 10, "tabla": "T1", "archivo": "coma_decimal.csv"}], "metodo": "Media aritmética de peso para los identificadores seleccionados", "tablas": [{"filas": [[61.5, 3]], "titulo": "Resumen de peso", "columnas": ["Media", "Observaciones"]}], "titulo": "Media y observaciones de peso", "filtros": ["id es uno de 0, 1, 2", "('id', 'in', ['0', '1', '2'])"], "n_usado": 3, "version": 1, "graficos": [], "confianza": null, "variables": ["peso", "id"], "n_excluido": 7, "exclusiones": ["7 fuera de los filtros", "0 filas seleccionadas sin peso numérico"], "limitaciones": []}}
+StopIteration
+
+StopIteration
+Storage listado y vinculado a la subida de esta ejecución antes de borrar: [propietaria]/c8e8e5c8-d977-4171-9ac4-da1b3b9f37dd/cbb8f8c8-1bb6-422f-a1a7-63e91beee45a/coma_decimal.csv, [propietaria]/c8e8e5c8-d977-4171-9ac4-da1b3b9f37dd/cbb8f8c8-1bb6-422f-a1a7-63e91beee45a/statia-derivado-0.parquet. DELETE 200, listado posterior vacío y GET directo [400, 400].

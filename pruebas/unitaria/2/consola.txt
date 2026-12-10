@@ -1,0 +1,16 @@
+
+> frontend@0.0.0 test
+> vitest run --no-color
+
+
+ RUN  v5.1.1 ./frontend
+
+
+ Test Files  18 passed (18)
+      Tests  131 passed (131)
+   Start at  11:22:15
+   Duration  60.56s (environment 60%, tests 16%, import 12%, setup 11%, transform 1%)
+
+Environment  jsdom was created 18 times · 228.54s total, 60% of tracked time
+             create it once per worker with pool: 'vmThreads' (keeps per-file isolation) or isolate: false (shares it across files)
+             learn more: https://vitest.dev/guide/improving-performance#test-environments

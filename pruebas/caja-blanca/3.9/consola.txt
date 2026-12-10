@@ -1,0 +1,45 @@
+Medición base
+
+$ Python instrumentado -m pytest -q --tb=short tests/test_formats.py::test_statistical_files_use_labels_and_declared_missing
+..                                                                       [100%]
+============================== warnings summary ===============================
+.venv\Lib\site-packages\fastapi\testclient.py:1
+  .\backend\.venv\Lib\site-packages\fastapi\testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+2 passed, 1 warning in 84.87s (0:01:24)
+Salida 0
+
+$ coverage combine
+Combined 4 files, skipped 5
+Salida 0
+
+$ coverage json -o <temporal>\medicion.json
+Wrote JSON report to <temporal>\medicion.json
+Salida 0
+
+Medición ampliada
+
+$ Python instrumentado -m pytest -q --tb=short tests/test_formats.py::test_statistical_files_use_labels_and_declared_missing .\pruebas\taller_caja_blanca.py::test_statistical_dispatch .\pruebas\taller_caja_blanca.py::test_statistical_values_and_damaged_read
+........                                                                 [100%]
+============================== warnings summary ===============================
+.venv\Lib\site-packages\fastapi\testclient.py:1
+  .\backend\.venv\Lib\site-packages\fastapi\testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+8 passed, 1 warning in 79.99s (0:01:19)
+Salida 0
+
+$ coverage combine
+Combined 4 files, skipped 5
+Salida 0
+
+$ coverage json -o <temporal>\medicion.json
+Wrote JSON report to <temporal>\medicion.json
+Salida 0
+
+formats.py: líneas 19/19 (100.0%, base 18), ramas 2/2 (100.0%, base 1).
+
+statfiles.py: líneas 82/87 (94.3%, base 77), ramas 28/36 (77.8%, base 26).

@@ -1,0 +1,3 @@
+API y Vite efímeros: http://127.0.0.1:51313 y http://127.0.0.1:5184. Proveedores de IA deshabilitados.
+/proyectos/<identificador sintético>/datos → /login, formulario habilitado.
+Una URL profunda de Datos redirigió a /login. El formulario, el acceso al registro y los campos requeridos estuvieron visibles.

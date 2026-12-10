@@ -1,0 +1,3 @@
+API y Vite efímeros: http://127.0.0.1:51396 y http://127.0.0.1:5184. Proveedores de IA deshabilitados.
+Longitud útil para vacío y espacios: 0. Solicitudes de alta: 0.
+El formulario rechazó el nombre vacío y el formado solo por espacios sin enviar un alta.

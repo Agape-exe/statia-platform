@@ -1,0 +1,2 @@
+OPENAI_API_KEY configurada: sí. Solicitudes a OpenAI: 0.
+La clave de OpenAI está configurada. La comprobación leyó su presencia y realizó cero solicitudes.

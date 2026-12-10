@@ -1,0 +1,20 @@
+Entorno local: http://127.0.0.1:5184 · API http://127.0.0.1:8011
+El frontend intentó un turno tras adjuntar; interceptado para aislar la ingesta.
+Adjunto taller-instrumento.docx: rol instrument; ingesta sin estado de ingesta.
+Adjunto taller-puntajes.csv: rol dataset; ingesta listo.
+Traza persistida de Terra: 2 solicitudes al proveedor.
+Solicitud: Calcula ahora los descriptivos para la columna puntaje sin filtros. En el mismo análisis, muestra la media en una tabla verificada y genera un histograma PNG de puntaje. Deja el resultado guardado y no incluyas código.
+Respuesta de Terra: La media del puntaje fue **25.0**, con valores entre 10 y 40. El intervalo de confianza del 95 % para la media va de 4.46 a 45.54; es amplio debido al reducido número de casos.
+
+El resumen descriptivo, que incluye la media, se calculó sin filtros con los 4 casos disponibles; ninguno quedó fuera.
+
+{{tabla:1.1}}
+
+El histograma muestra la distribución de los puntajes.
+
+{{grafico:1.1}}
+
+El análisis quedó guardado.
+Resultado persistido: descriptivo, 4 observaciones, 1 tablas y 1 gráficos.
+Miembros del ZIP: resumen.md, tablas/01_Resumen_numérico.csv, graficos/01_Distribución_de_puntaje.png
+Media 25 con cuatro observaciones, histograma mostrado en chat y ZIP con CSV, PNG y resumen.

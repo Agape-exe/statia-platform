@@ -1,0 +1,20 @@
+$ .\backend\.venv\Scripts\python.exe -m pytest -v -s --tb=short tests/test_instruments.py::test_layout_equivalent_codes_retrieve_real_text tests/test_instruments.py::test_retrieval_distinguishes_no_text_and_no_match_and_keeps_codes_exact tests/test_instruments.py::test_docx_tables_headers_unicode_sections_and_original_unchanged
+============================= test session starts =============================
+platform win32 -- Python 3.12.10, pytest-9.2.0, pluggy-1.7.0 -- .\backend\.venv\Scripts\python.exe
+cachedir: .pytest_cache
+rootdir: .\backend
+plugins: anyio-4.16.0
+collecting ... collected 10 items
+
+tests/test_instruments.py::test_layout_equivalent_codes_retrieve_real_text[EDU030 --EDU030-pdf] PASSED
+tests/test_instruments.py::test_layout_equivalent_codes_retrieve_real_text[EDU030 --EDU030-docx] PASSED
+tests/test_instruments.py::test_layout_equivalent_codes_retrieve_real_text[SOC_050-SOC050-pdf] PASSED
+tests/test_instruments.py::test_layout_equivalent_codes_retrieve_real_text[SOC_050-SOC050-docx] PASSED
+tests/test_instruments.py::test_layout_equivalent_codes_retrieve_real_text[PSY 120-PSY120-pdf] PASSED
+tests/test_instruments.py::test_layout_equivalent_codes_retrieve_real_text[PSY 120-PSY120-docx] PASSED
+tests/test_instruments.py::test_layout_equivalent_codes_retrieve_real_text[ADM-021-ADM 021-pdf] PASSED
+tests/test_instruments.py::test_layout_equivalent_codes_retrieve_real_text[ADM-021-ADM 021-docx] PASSED
+tests/test_instruments.py::test_retrieval_distinguishes_no_text_and_no_match_and_keeps_codes_exact PASSED
+tests/test_instruments.py::test_docx_tables_headers_unicode_sections_and_original_unchanged PASSED
+
+============================= 10 passed in 2.59s ==============================

@@ -1,0 +1,7 @@
+{
+  "estado": "PASE",
+  "detalle": "text_tables.py: líneas 160/292 (54.8%, base 142), ramas 54/132 (40.9%, base 47).",
+  "evidencia": [
+    "consola.txt"
+  ]
+}

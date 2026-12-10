@@ -1,0 +1,38 @@
+test_profiling.py
+.......................................                                  [100%]
+39 passed in 197.27s (0:03:17)
+test_formats.py
+........                                                                 [100%]
+============================== warnings summary ===============================
+.venv/Lib/site-packages/fastapi/testclient.py:1
+  ./backend/.venv/Lib/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+8 passed, 1 warning in 94.77s (0:01:34)
+test_instruments.py
+.................................................                        [100%]
+49 passed in 43.80s
+test_research_context.py
+.....                                                                    [100%]
+============================== warnings summary ===============================
+.venv/Lib/site-packages/fastapi/testclient.py:1
+  ./backend/.venv/Lib/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+5 passed, 1 warning in 45.74s
+
+Combined 4 files
+
+Name                               Stmts   Miss Branch BrPart  Cover   Missing
+------------------------------------------------------------------------------
+app/api/research_context.py           28      1      6      1    94%   52
+app/models/research_context.py        42      0      6      0   100%
+app/services/formats.py               19      0      2      0   100%
+app/services/instruments.py          217     19    106     15    88%   68->57, 76, 78-79, 82, 140, 180, 188, 193, 203, 218, 243, 282-284, 302, 306, 319->328, 325-327
+app/services/profiling.py            356    285    130      2    16%   36-48, 52-58, 62-68, 80, 86, 91-108, 112, 124-153, 157-161, 167-168, 177-189, 197-213, 217-223, 228-241, 249-349, 353-362, 367-386, 400-414, 451-457, 462-519, 522-528
+app/services/research_context.py      18      1      6      1    92%   20
+app/services/text_tables.py          292    248    132      0    10%   41, 45-46, 53-80, 85-95, 100-110, 114-122, 129-157, 161, 165-171, 175-181, 186-192, 196-197, 202-216, 223, 226, 230-235, 243-253, 258-266, 271-282, 287-299, 305-308, 318-338, 343-353, 357, 365-426
+------------------------------------------------------------------------------
+TOTAL                                972    554    388     19    39%

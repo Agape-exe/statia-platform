@@ -1,0 +1,15 @@
+Local: http://127.0.0.1:5184 · http://127.0.0.1:52365.
+Operación de IA bloqueada por el ejecutor antes de FastAPI.
+Adjunto encuesta.tsv: rol dataset; ingesta listo.
+Recuento independiente TSV: {'Arequipa; sur': 22, 'Cusco': 15, 'cusco': 1, 'NA': 1, 'CUSCO': 1, 'Lima, centro': 20}; ausentes según el perfil: 0.
+Reserva #20 antes del POST: E2E general: frecuencias de distrito en encuesta TSV.
+Traza persistida de Terra: 2 solicitudes al proveedor.
+Solicitud: Calcula en una tabla verificada las frecuencias absolutas del distrito, sin unificar categorías y sin filtros. Respeta los marcadores de ausencia del perfil. Usa el dataset adjunto, guarda el análisis y muestra la tabla en el chat. No hagas gráficos.
+Respuesta de Terra: Las frecuencias de distrito se calcularon sin filtros y sin unificar categorías: **Cusco**, **cusco** y **CUSCO** se cuentan por separado. Se usaron los 60 casos; ninguno quedó fuera por ausencia. El valor «NA» se conserva como categoría, de acuerdo con el perfil.
+
+{{tabla:1.1}}
+Manifiesto persistido → HTTP 200.
+{"manifiesto": {"tipo": "descriptivo", "datos": [{"hoja": null, "filas": 60, "tabla": "T1", "archivo": "encuesta.tsv"}], "metodo": "Estadística descriptiva; las ausencias se excluyen variable a variable", "tablas": [{"filas": [["Arequipa; sur", 22, 36.666666666666664], ["Lima, centro", 20, 33.333333333333336], ["Cusco", 15, 25.0], ["cusco", 1, 1.6666666666666667], ["NA", 1, 1.6666666666666667], ["CUSCO", 1, 1.6666666666666667], ["Ausentes", 0, null]], "titulo": "Frecuencias de distrito", "columnas": ["distrito", "Frecuencia", "Porcentaje válido"]}], "titulo": "Descriptivos de distrito", "filtros": [], "n_usado": 60, "version": 1, "graficos": [], "confianza": null, "variables": ["distrito"], "n_excluido": 0, "exclusiones": [], "limitaciones": []}}
+El proyecto general guardó 6 frecuencias, 60 registros válidos y 0 ausentes, iguales al recuento TSV.
+
+Storage listado y vinculado a la subida de esta ejecución antes de borrar: [propietaria]/8363d26a-9938-4273-9bf9-aed787c6a6c3/54a6cd37-f62d-4576-a3c8-9149e48dc7b7/encuesta.tsv, [propietaria]/8363d26a-9938-4273-9bf9-aed787c6a6c3/54a6cd37-f62d-4576-a3c8-9149e48dc7b7/statia-derivado-0.parquet. DELETE 200, listado posterior vacío y GET directo [400, 400].

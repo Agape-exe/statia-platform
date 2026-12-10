@@ -1,0 +1,6 @@
+Local: http://127.0.0.1:5184 · http://127.0.0.1:64609.
+Adjunto xlsform_kobo.xls: rol instrument; ingesta sin estado de ingesta.
+Instrumento XLS: 9728 bytes y SHA-256 8f4c2bbbef77b5a1ee603139f301b4d6632d2c6f0210290739d2e23aad18d48f.
+Datos mostró el rol Instrumento y devolvió un XLS de 9728 bytes idéntico al original.
+
+Storage listado y vinculado a la subida de esta ejecución antes de borrar: [propietaria]/3e7513a4-7b27-4bc1-9037-752a30055697/3259af16-0526-478a-9c8b-1e2cc3c689eb/xlsform_kobo.xls. DELETE 200, listado posterior vacío y GET directo [400].

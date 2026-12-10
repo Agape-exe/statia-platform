@@ -1,0 +1,23 @@
+$ .\backend\.venv\Scripts\python.exe -m pytest -v -s --tb=short tests/test_profiling.py::test_json_sparse_tabular_and_sample tests/test_profiling.py::test_numeric_missing_markers_preserve_source_and_infer_number tests/test_profiling.py::test_legitimate_category_na_mixed_empty_ids_and_year .\pruebas\taller_caja_blanca.py::test_profile_numeric_conversion
+============================= test session starts =============================
+platform win32 -- Python 3.12.10, pytest-9.2.0, pluggy-1.7.0 -- .\backend\.venv\Scripts\python.exe
+cachedir: .pytest_cache
+rootdir: .
+plugins: anyio-4.16.0
+collecting ... collected 13 items
+
+tests\test_profiling.py::test_json_sparse_tabular_and_sample PASSED
+tests\test_profiling.py::test_numeric_missing_markers_preserve_source_and_infer_number[NA] PASSED
+tests\test_profiling.py::test_numeric_missing_markers_preserve_source_and_infer_number[N/A] PASSED
+tests\test_profiling.py::test_numeric_missing_markers_preserve_source_and_infer_number[null] PASSED
+tests\test_profiling.py::test_numeric_missing_markers_preserve_source_and_infer_number[NaN] PASSED
+tests\test_profiling.py::test_numeric_missing_markers_preserve_source_and_infer_number[None] PASSED
+tests\test_profiling.py::test_numeric_missing_markers_preserve_source_and_infer_number[<NA>] PASSED
+tests\test_profiling.py::test_numeric_missing_markers_preserve_source_and_infer_number[] PASSED
+tests\test_profiling.py::test_legitimate_category_na_mixed_empty_ids_and_year PASSED
+..\pruebas\taller_caja_blanca.py::test_profile_numeric_conversion[True-None] PASSED
+..\pruebas\taller_caja_blanca.py::test_profile_numeric_conversion[nan-None] PASSED
+..\pruebas\taller_caja_blanca.py::test_profile_numeric_conversion[-1.5--1.5] PASSED
+..\pruebas\taller_caja_blanca.py::test_profile_numeric_conversion[x-None] PASSED
+
+============================= 13 passed in 47.17s =============================

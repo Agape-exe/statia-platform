@@ -1,0 +1,16 @@
+Aplicada 202611150001_projects.sql
+Aplicada 202611150002_chat.sql
+Aplicada 202611150003_chat_titles.sql
+Aplicada 202611150004_analysis_results.sql
+Aplicada 202611160005_chat_timeline.sql
+Aplicada 202611160006_research_context.sql
+Aplicada 202611170007_assistant_providers.sql
+Aplicada 202611170008_provider_rollback_guard.sql
+Aplicada 202611200009_instrument_docx.sql
+Aplicada 202612040010_terra_provider_message.sql
+Aplicada 202612040011_derived_tables.sql
+Aplicada 202612070012_chat_analyses.sql
+Aplicada 202612080013_file_formats.sql
+Reaplicación 013: catálogo y MIME idénticos; bucket privado.
+
+Las 13 migraciones aplicaron en una base nueva. Reaplicar 013 mantuvo las restricciones, MIME y privacidad.

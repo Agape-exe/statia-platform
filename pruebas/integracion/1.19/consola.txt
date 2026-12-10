@@ -1,0 +1,6 @@
+Local: http://127.0.0.1:5184 · http://127.0.0.1:64609.
+/conversations → HTTP 401.
+/chat-analyses → HTTP 401.
+/dataset-correction → HTTP 401.
+/research-context → HTTP 401.
+Conversaciones, resultados, corrección y contexto devolvieron HTTP 401 con la indicación de iniciar sesión.

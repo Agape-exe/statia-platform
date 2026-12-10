@@ -1,0 +1,7 @@
+{
+  "estado": "PASE",
+  "detalle": "La propietaria obtuvo 200 en registros y descarga. La segunda cuenta obtuvo 404 en ambas rutas.",
+  "evidencia": [
+    "consola.txt"
+  ]
+}

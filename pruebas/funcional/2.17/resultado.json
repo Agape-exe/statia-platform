@@ -1,0 +1,8 @@
+{
+  "estado": "PASE",
+  "detalle": "Cancelar conservó el proyecto. Confirmar lo eliminó sin afectar al testigo y el enlace antiguo mostró Proyecto no disponible.",
+  "evidencia": [
+    "consola.txt",
+    "enlace-eliminado.png"
+  ]
+}

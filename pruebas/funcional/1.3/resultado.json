@@ -1,0 +1,8 @@
+{
+  "estado": "PASE",
+  "detalle": "Supabase Auth respondió 200 y el dashboard siguió accesible tras recargar.",
+  "evidencia": [
+    "consola.txt",
+    "dashboard.png"
+  ]
+}

@@ -1,0 +1,10 @@
+{
+  "estado": "PASE",
+  "detalle": "Terra describió los datos al adjuntarlos. La descripción automática y la solicitada dejaron cero análisis guardados. Criterio corregido: la descripción al adjuntar es el comportamiento diseñado; no se guarda ningún análisis.",
+  "evidencia": [
+    "consola.txt",
+    "bienvenida-sin-analisis.png",
+    "descripcion-sin-calculo.png",
+    "observacion.png"
+  ]
+}

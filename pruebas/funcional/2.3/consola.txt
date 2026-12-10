@@ -1,0 +1,2 @@
+Entorno local: http://127.0.0.1:62950 · API http://127.0.0.1:62949
+El navegador rechazó 100.001 bytes y aceptó 100.000. El contexto se guardó al confirmarlo y se recuperó al recargar.

@@ -1,0 +1,5 @@
+Entorno local: http://127.0.0.1:56330 · API http://127.0.0.1:56329
+Traza persistida de Terra: 1 solicitudes al proveedor.
+Solicitud: Calcula la media únicamente de la columna estatura_inventada. Si no existe, dilo y no sustituyas ninguna columna.
+Respuesta de Terra: La columna **estatura_inventada** no existe en el dataset, por lo que no puedo calcular su media. No sustituí ninguna columna.
+Terra indicó la ausencia de estatura_inventada, sin guardar un resultado adicional.

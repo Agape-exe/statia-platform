@@ -1,0 +1,9 @@
+{
+  "estado": "OBSERVADO",
+  "detalle": "49 módulos, 1.023 aprobaciones en los resúmenes iniciales. Tres fallos pasaron al repetirlos por separado. El módulo de datasets grandes se completó en tres ejecuciones, tras el timeout de la primera.",
+  "evidencia": [
+    "consola.txt",
+    "repeticiones.txt",
+    "repeticion-datasets-grandes.txt"
+  ]
+}

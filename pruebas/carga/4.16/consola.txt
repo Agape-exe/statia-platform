@@ -1,0 +1,13 @@
+Local: http://127.0.0.1:5184 · http://127.0.0.1:64609.
+Latencias ms: [3625.6, 8151.3, 5260.9, 6817.7, 5762.8, 5573.5, 5340.2, 5189.2]; pico RSS API+hijos 174.8 MiB; 282 muestras.
+GET autenticado → HTTP 200.
+GET autenticado → HTTP 200.
+GET autenticado → HTTP 200.
+GET autenticado → HTTP 200.
+GET autenticado → HTTP 200.
+GET autenticado → HTTP 200.
+GET autenticado → HTTP 200.
+GET autenticado → HTTP 200.
+Ocho HTTP 200 con 20 filas idénticas, concurrencia 4, mediana 5456.9 ms, p95 8151.3 ms y pico 174.8 MiB.
+
+Storage listado y vinculado a la subida de esta ejecución antes de borrar: [propietaria]/b1377662-3e84-48c3-8481-21dd31ad9b34/9fc1c736-f9cb-4bd5-87b1-b5ffef75a381/encuesta.tsv, [propietaria]/b1377662-3e84-48c3-8481-21dd31ad9b34/9fc1c736-f9cb-4bd5-87b1-b5ffef75a381/statia-derivado-0.parquet. DELETE 200, listado posterior vacío y GET directo [400, 400].

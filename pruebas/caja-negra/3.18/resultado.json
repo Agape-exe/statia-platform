@@ -1,0 +1,7 @@
+{
+  "estado": "PASE",
+  "detalle": "pytest ejecutó 1 aprobadas, 0 fallidas, 0 errores y 0 omitidas. ARFF → 422: Usa CSV, TSV, Excel (XLSX o XLS), JSON, SPSS (SAV) o Stata (DTA) para datasets, y PDF, DOCX o Excel (XLSX o XLS) para instrumentos.",
+  "evidencia": [
+    "consola.txt"
+  ]
+}

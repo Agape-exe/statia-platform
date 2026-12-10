@@ -1,0 +1,7 @@
+{
+  "estado": "PASE",
+  "detalle": "Contrato aislado de resultados. 1 passed, 1 warning in 11.76s",
+  "evidencia": [
+    "consola.txt"
+  ]
+}

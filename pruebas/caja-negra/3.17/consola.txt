@@ -1,0 +1,20 @@
+$ .\backend\.venv\Scripts\python.exe -m pytest -v -s --tb=short .\pruebas\taller_caja_negra.py::test_separador_y_codificacion
+============================= test session starts =============================
+platform win32 -- Python 3.12.10, pytest-9.2.0, pluggy-1.7.0 -- .\backend\.venv\Scripts\python.exe
+cachedir: .pytest_cache
+rootdir: .
+plugins: anyio-4.16.0
+collecting ... collected 2 items
+
+..\pruebas\taller_caja_negra.py::test_separador_y_codificacion[utf-8-sig] utf-8-sig: ['codigo', 'distrito'], 2 filas, notas ['Los tipos estadísticos y semánticos son hipótesis, no decisiones metodológicas. No se han corregido faltantes ni duplicados.', 'Se leyó como texto UTF-8, separado por barras verticales.']
+PASSED
+..\pruebas\taller_caja_negra.py::test_separador_y_codificacion[utf-16-be] utf-16-be: ['codigo', 'distrito'], 2 filas, notas ['Los tipos estadísticos y semánticos son hipótesis, no decisiones metodológicas. No se han corregido faltantes ni duplicados.', 'Se leyó como texto UTF-16, separado por barras verticales.']
+PASSED
+
+============================== warnings summary ===============================
+.venv\Lib\site-packages\fastapi\testclient.py:1
+  .\backend\.venv\Lib\site-packages\fastapi\testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+======================== 2 passed, 1 warning in 13.53s ========================

@@ -1,0 +1,7 @@
+{
+  "estado": "PASE",
+  "detalle": "En ambos sentidos, REST mostró una fila a la propietaria y cero a la otra cuenta. Archivos, contexto y resultados: 200/404.",
+  "evidencia": [
+    "consola.txt"
+  ]
+}

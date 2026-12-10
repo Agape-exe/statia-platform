@@ -1,0 +1,9 @@
+{
+  "estado": "PASE",
+  "detalle": "En la prueba manual en http://localhost:5173 se envió el formulario de registro, se recibió el correo de confirmación de Supabase y, al abrir el enlace, se mostró /dashboard con la sesión iniciada.",
+  "evidencia": [
+    "1_formulario.png",
+    "2_correo.png",
+    "3_confirmado_panel.png"
+  ]
+}

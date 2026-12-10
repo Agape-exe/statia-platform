@@ -1,0 +1,9 @@
+{
+  "estado": "PASE",
+  "detalle": "Terra identificó grupo y puntaje en el dataset correspondiente y advirtió la falta de correspondencia con clima.",
+  "evidencia": [
+    "consola.txt",
+    "instrumento-correspondiente.png",
+    "instrumento-no-correspondiente.png"
+  ]
+}

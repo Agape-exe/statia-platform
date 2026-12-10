@@ -1,0 +1,7 @@
+{
+  "estado": "PASE",
+  "detalle": "pytest ejecutó 1 aprobadas, 0 fallidas, 0 errores y 0 omitidas. Límite de 2 filas → se perfilaron 2 Tercera fila → 422: La tabla tiene demasiadas filas: el máximo es de 2 filas por tabla. Divide el archivo.",
+  "evidencia": [
+    "consola.txt"
+  ]
+}

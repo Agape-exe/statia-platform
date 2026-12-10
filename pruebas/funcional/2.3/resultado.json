@@ -1,0 +1,10 @@
+{
+  "estado": "PASE",
+  "detalle": "El navegador rechazó 100.001 bytes y aceptó 100.000. El contexto se guardó al confirmarlo y se recuperó al recargar.",
+  "evidencia": [
+    "consola.txt",
+    "limite-de-importacion.png",
+    "revisar-contexto.png",
+    "contexto-confirmado.png"
+  ]
+}

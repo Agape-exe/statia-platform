@@ -1,0 +1,7 @@
+{
+  "estado": "PASE",
+  "detalle": "Se reutilizó el turno de 4.2: OpenAI ejecutó el cálculo y FastAPI permitió recuperar el manifiesto persistido.",
+  "evidencia": [
+    "consola.txt"
+  ]
+}

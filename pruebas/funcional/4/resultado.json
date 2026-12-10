@@ -1,0 +1,8 @@
+{
+  "estado": "PASE",
+  "detalle": "Datos mostró la columna puntaje y el valor 40. La descarga original coincidió byte a byte.",
+  "evidencia": [
+    "consola.txt",
+    "datos-y-registros.png"
+  ]
+}

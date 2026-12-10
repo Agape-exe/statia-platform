@@ -1,0 +1,8 @@
+{
+  "estado": "PASE",
+  "detalle": "La cuenta de pruebas obtuvo HTTP 200 en el listado mínimo de proyectos y en el listado privado de Storage.",
+  "evidencia": [
+    "consola.txt",
+    "consola-sandbox.txt"
+  ]
+}

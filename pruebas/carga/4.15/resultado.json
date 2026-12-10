@@ -1,0 +1,7 @@
+{
+  "estado": "PASE",
+  "detalle": "Ingesta de tres tamaños, con pico RSS combinado: CSV 213 B, 3.08 s, 143.8 MiB · TSV 1417 B, 2.61 s, 143.7 MiB · XLS 13824 B, 2.08 s, 145.2 MiB.",
+  "evidencia": [
+    "consola.txt"
+  ]
+}

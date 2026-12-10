@@ -1,0 +1,9 @@
+{
+  "estado": "OBSERVADO",
+  "detalle": "Terra pidió precisar la comparación, pero guardó antes un descriptivo de peso y talla para los 10 casos. FastAPI devolvió el manifiesto con una tabla y cero gráficos.",
+  "evidencia": [
+    "consola.txt",
+    "aclaracion-en-chat.png",
+    "observacion.png"
+  ]
+}

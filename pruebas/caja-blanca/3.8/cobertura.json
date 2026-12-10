@@ -1,0 +1,6571 @@
+{
+  "services/text_tables.py": {
+    "base": {
+      "executed_lines": [
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        14,
+        16,
+        25,
+        27,
+        28,
+        29,
+        31,
+        33,
+        34,
+        37,
+        40,
+        44,
+        45,
+        51,
+        53,
+        54,
+        55,
+        57,
+        59,
+        60,
+        61,
+        63,
+        65,
+        66,
+        67,
+        68,
+        69,
+        70,
+        71,
+        72,
+        83,
+        85,
+        86,
+        88,
+        89,
+        92,
+        94,
+        95,
+        98,
+        100,
+        101,
+        113,
+        114,
+        115,
+        116,
+        117,
+        118,
+        119,
+        125,
+        128,
+        129,
+        130,
+        131,
+        132,
+        133,
+        139,
+        140,
+        141,
+        142,
+        144,
+        145,
+        146,
+        147,
+        148,
+        149,
+        151,
+        156,
+        157,
+        159,
+        160,
+        161,
+        163,
+        173,
+        175,
+        176,
+        177,
+        178,
+        180,
+        181,
+        184,
+        186,
+        187,
+        192,
+        195,
+        196,
+        197,
+        200,
+        202,
+        203,
+        204,
+        205,
+        206,
+        219,
+        222,
+        223,
+        225,
+        226,
+        229,
+        230,
+        232,
+        233,
+        234,
+        241,
+        256,
+        269,
+        285,
+        304,
+        316,
+        341,
+        356,
+        363,
+        365,
+        366,
+        367,
+        368,
+        372,
+        374,
+        377,
+        380,
+        383,
+        384,
+        385,
+        386,
+        387,
+        388,
+        391,
+        403,
+        409,
+        411,
+        413,
+        415,
+        417,
+        419,
+        421,
+        423,
+        426
+      ],
+      "summary": {
+        "covered_lines": 142,
+        "num_statements": 292,
+        "percent_covered": 44.575471698113205,
+        "percent_covered_display": "45",
+        "missing_lines": 150,
+        "excluded_lines": 0,
+        "percent_statements_covered": 48.63013698630137,
+        "percent_statements_covered_display": "49",
+        "num_branches": 132,
+        "num_partial_branches": 33,
+        "covered_branches": 47,
+        "missing_branches": 85,
+        "percent_branches_covered": 35.60606060606061,
+        "percent_branches_covered_display": "36"
+      },
+      "missing_lines": [
+        41,
+        46,
+        56,
+        58,
+        62,
+        64,
+        73,
+        74,
+        75,
+        76,
+        77,
+        78,
+        79,
+        80,
+        87,
+        90,
+        91,
+        93,
+        102,
+        103,
+        104,
+        105,
+        106,
+        107,
+        108,
+        109,
+        110,
+        120,
+        121,
+        122,
+        135,
+        136,
+        137,
+        138,
+        143,
+        150,
+        152,
+        153,
+        154,
+        155,
+        165,
+        166,
+        167,
+        168,
+        169,
+        170,
+        171,
+        188,
+        189,
+        190,
+        191,
+        207,
+        208,
+        209,
+        212,
+        213,
+        216,
+        235,
+        243,
+        245,
+        246,
+        247,
+        248,
+        249,
+        250,
+        253,
+        258,
+        259,
+        260,
+        261,
+        262,
+        263,
+        264,
+        266,
+        271,
+        272,
+        273,
+        274,
+        275,
+        276,
+        277,
+        278,
+        279,
+        280,
+        281,
+        282,
+        287,
+        288,
+        289,
+        290,
+        291,
+        296,
+        297,
+        298,
+        299,
+        305,
+        306,
+        308,
+        318,
+        319,
+        320,
+        321,
+        322,
+        323,
+        324,
+        325,
+        326,
+        327,
+        328,
+        329,
+        330,
+        331,
+        332,
+        333,
+        334,
+        335,
+        336,
+        337,
+        338,
+        343,
+        344,
+        345,
+        346,
+        347,
+        348,
+        349,
+        350,
+        351,
+        352,
+        353,
+        357,
+        373,
+        375,
+        376,
+        378,
+        379,
+        381,
+        382,
+        392,
+        404,
+        405,
+        410,
+        412,
+        414,
+        416,
+        418,
+        420,
+        422,
+        424,
+        425
+      ],
+      "excluded_lines": [],
+      "executed_branches": [
+        [
+          45,
+          -44
+        ],
+        [
+          55,
+          57
+        ],
+        [
+          57,
+          59
+        ],
+        [
+          59,
+          60
+        ],
+        [
+          61,
+          63
+        ],
+        [
+          63,
+          65
+        ],
+        [
+          68,
+          69
+        ],
+        [
+          68,
+          71
+        ],
+        [
+          86,
+          88
+        ],
+        [
+          92,
+          94
+        ],
+        [
+          118,
+          119
+        ],
+        [
+          132,
+          -128
+        ],
+        [
+          132,
+          133
+        ],
+        [
+          133,
+          139
+        ],
+        [
+          140,
+          141
+        ],
+        [
+          140,
+          156
+        ],
+        [
+          142,
+          144
+        ],
+        [
+          145,
+          146
+        ],
+        [
+          145,
+          149
+        ],
+        [
+          147,
+          140
+        ],
+        [
+          147,
+          148
+        ],
+        [
+          149,
+          151
+        ],
+        [
+          151,
+          140
+        ],
+        [
+          176,
+          177
+        ],
+        [
+          176,
+          181
+        ],
+        [
+          177,
+          178
+        ],
+        [
+          177,
+          180
+        ],
+        [
+          187,
+          192
+        ],
+        [
+          202,
+          203
+        ],
+        [
+          233,
+          234
+        ],
+        [
+          366,
+          367
+        ],
+        [
+          372,
+          374
+        ],
+        [
+          374,
+          377
+        ],
+        [
+          377,
+          380
+        ],
+        [
+          380,
+          383
+        ],
+        [
+          383,
+          384
+        ],
+        [
+          386,
+          387
+        ],
+        [
+          391,
+          403
+        ],
+        [
+          403,
+          409
+        ],
+        [
+          409,
+          411
+        ],
+        [
+          411,
+          413
+        ],
+        [
+          413,
+          415
+        ],
+        [
+          415,
+          417
+        ],
+        [
+          417,
+          419
+        ],
+        [
+          419,
+          421
+        ],
+        [
+          421,
+          423
+        ],
+        [
+          423,
+          426
+        ]
+      ],
+      "missing_branches": [
+        [
+          45,
+          46
+        ],
+        [
+          55,
+          56
+        ],
+        [
+          57,
+          58
+        ],
+        [
+          59,
+          65
+        ],
+        [
+          61,
+          62
+        ],
+        [
+          63,
+          64
+        ],
+        [
+          76,
+          77
+        ],
+        [
+          76,
+          80
+        ],
+        [
+          78,
+          76
+        ],
+        [
+          78,
+          79
+        ],
+        [
+          86,
+          87
+        ],
+        [
+          92,
+          93
+        ],
+        [
+          104,
+          105
+        ],
+        [
+          104,
+          109
+        ],
+        [
+          106,
+          107
+        ],
+        [
+          106,
+          108
+        ],
+        [
+          118,
+          120
+        ],
+        [
+          133,
+          135
+        ],
+        [
+          142,
+          143
+        ],
+        [
+          149,
+          150
+        ],
+        [
+          151,
+          152
+        ],
+        [
+          165,
+          166
+        ],
+        [
+          165,
+          167
+        ],
+        [
+          187,
+          188
+        ],
+        [
+          188,
+          189
+        ],
+        [
+          188,
+          190
+        ],
+        [
+          202,
+          216
+        ],
+        [
+          208,
+          209
+        ],
+        [
+          208,
+          212
+        ],
+        [
+          212,
+          202
+        ],
+        [
+          212,
+          213
+        ],
+        [
+          233,
+          235
+        ],
+        [
+          245,
+          246
+        ],
+        [
+          245,
+          247
+        ],
+        [
+          247,
+          248
+        ],
+        [
+          247,
+          249
+        ],
+        [
+          249,
+          250
+        ],
+        [
+          249,
+          253
+        ],
+        [
+          258,
+          -256
+        ],
+        [
+          258,
+          259
+        ],
+        [
+          260,
+          261
+        ],
+        [
+          260,
+          262
+        ],
+        [
+          262,
+          263
+        ],
+        [
+          262,
+          266
+        ],
+        [
+          273,
+          274
+        ],
+        [
+          273,
+          278
+        ],
+        [
+          278,
+          279
+        ],
+        [
+          278,
+          280
+        ],
+        [
+          280,
+          281
+        ],
+        [
+          280,
+          282
+        ],
+        [
+          290,
+          291
+        ],
+        [
+          290,
+          296
+        ],
+        [
+          318,
+          319
+        ],
+        [
+          318,
+          336
+        ],
+        [
+          321,
+          322
+        ],
+        [
+          321,
+          326
+        ],
+        [
+          326,
+          327
+        ],
+        [
+          326,
+          329
+        ],
+        [
+          329,
+          330
+        ],
+        [
+          329,
+          334
+        ],
+        [
+          336,
+          337
+        ],
+        [
+          336,
+          338
+        ],
+        [
+          343,
+          344
+        ],
+        [
+          343,
+          350
+        ],
+        [
+          345,
+          346
+        ],
+        [
+          345,
+          348
+        ],
+        [
+          351,
+          352
+        ],
+        [
+          351,
+          353
+        ],
+        [
+          366,
+          372
+        ],
+        [
+          372,
+          373
+        ],
+        [
+          374,
+          375
+        ],
+        [
+          377,
+          378
+        ],
+        [
+          380,
+          381
+        ],
+        [
+          383,
+          386
+        ],
+        [
+          386,
+          391
+        ],
+        [
+          391,
+          392
+        ],
+        [
+          403,
+          404
+        ],
+        [
+          409,
+          410
+        ],
+        [
+          411,
+          412
+        ],
+        [
+          413,
+          414
+        ],
+        [
+          415,
+          416
+        ],
+        [
+          417,
+          418
+        ],
+        [
+          419,
+          420
+        ],
+        [
+          421,
+          422
+        ],
+        [
+          423,
+          424
+        ]
+      ],
+      "functions": {
+        "Unreadable.__init__": {
+          "executed_lines": [],
+          "summary": {
+            "covered_lines": 0,
+            "num_statements": 1,
+            "percent_covered": 0.0,
+            "percent_covered_display": "0",
+            "missing_lines": 1,
+            "excluded_lines": 0,
+            "percent_statements_covered": 0.0,
+            "percent_statements_covered_display": "0",
+            "num_branches": 0,
+            "num_partial_branches": 0,
+            "covered_branches": 0,
+            "missing_branches": 0,
+            "percent_branches_covered": 100.0,
+            "percent_branches_covered_display": "100"
+          },
+          "missing_lines": [
+            41
+          ],
+          "excluded_lines": [],
+          "start_line": 40,
+          "executed_branches": [],
+          "missing_branches": []
+        },
+        "binary": {
+          "executed_lines": [
+            45
+          ],
+          "summary": {
+            "covered_lines": 1,
+            "num_statements": 2,
+            "percent_covered": 50.0,
+            "percent_covered_display": "50",
+            "missing_lines": 1,
+            "excluded_lines": 0,
+            "percent_statements_covered": 50.0,
+            "percent_statements_covered_display": "50",
+            "num_branches": 2,
+            "num_partial_branches": 1,
+            "covered_branches": 1,
+            "missing_branches": 1,
+            "percent_branches_covered": 50.0,
+            "percent_branches_covered_display": "50"
+          },
+          "missing_lines": [
+            46
+          ],
+          "excluded_lines": [],
+          "start_line": 44,
+          "executed_branches": [
+            [
+              45,
+              -44
+            ]
+          ],
+          "missing_branches": [
+            [
+              45,
+              46
+            ]
+          ]
+        },
+        "text_encoding": {
+          "executed_lines": [
+            53,
+            54,
+            55,
+            57,
+            59,
+            60,
+            61,
+            63,
+            65,
+            66,
+            67,
+            68,
+            69,
+            70,
+            71,
+            72
+          ],
+          "summary": {
+            "covered_lines": 16,
+            "num_statements": 28,
+            "percent_covered": 52.27272727272727,
+            "percent_covered_display": "52",
+            "missing_lines": 12,
+            "excluded_lines": 0,
+            "percent_statements_covered": 57.142857142857146,
+            "percent_statements_covered_display": "57",
+            "num_branches": 16,
+            "num_partial_branches": 5,
+            "covered_branches": 7,
+            "missing_branches": 9,
+            "percent_branches_covered": 43.75,
+            "percent_branches_covered_display": "44"
+          },
+          "missing_lines": [
+            56,
+            58,
+            62,
+            64,
+            73,
+            74,
+            75,
+            76,
+            77,
+            78,
+            79,
+            80
+          ],
+          "excluded_lines": [],
+          "start_line": 51,
+          "executed_branches": [
+            [
+              55,
+              57
+            ],
+            [
+              57,
+              59
+            ],
+            [
+              59,
+              60
+            ],
+            [
+              61,
+              63
+            ],
+            [
+              63,
+              65
+            ],
+            [
+              68,
+              69
+            ],
+            [
+              68,
+              71
+            ]
+          ],
+          "missing_branches": [
+            [
+              55,
+              56
+            ],
+            [
+              57,
+              58
+            ],
+            [
+              59,
+              65
+            ],
+            [
+              61,
+              62
+            ],
+            [
+              63,
+              64
+            ],
+            [
+              76,
+              77
+            ],
+            [
+              76,
+              80
+            ],
+            [
+              78,
+              76
+            ],
+            [
+              78,
+              79
+            ]
+          ]
+        },
+        "mode_share": {
+          "executed_lines": [
+            85,
+            86,
+            88,
+            89,
+            92,
+            94,
+            95
+          ],
+          "summary": {
+            "covered_lines": 7,
+            "num_statements": 11,
+            "percent_covered": 60.0,
+            "percent_covered_display": "60",
+            "missing_lines": 4,
+            "excluded_lines": 0,
+            "percent_statements_covered": 63.63636363636363,
+            "percent_statements_covered_display": "64",
+            "num_branches": 4,
+            "num_partial_branches": 2,
+            "covered_branches": 2,
+            "missing_branches": 2,
+            "percent_branches_covered": 50.0,
+            "percent_branches_covered_display": "50"
+          },
+          "missing_lines": [
+            87,
+            90,
+            91,
+            93
+          ],
+          "excluded_lines": [],
+          "start_line": 83,
+          "executed_branches": [
+            [
+              86,
+              88
+            ],
+            [
+              92,
+              94
+            ]
+          ],
+          "missing_branches": [
+            [
+              86,
+              87
+            ],
+            [
+              92,
+              93
+            ]
+          ]
+        },
+        "legacy_delimiter": {
+          "executed_lines": [
+            100,
+            101
+          ],
+          "summary": {
+            "covered_lines": 2,
+            "num_statements": 11,
+            "percent_covered": 13.333333333333334,
+            "percent_covered_display": "13",
+            "missing_lines": 9,
+            "excluded_lines": 0,
+            "percent_statements_covered": 18.181818181818183,
+            "percent_statements_covered_display": "18",
+            "num_branches": 4,
+            "num_partial_branches": 0,
+            "covered_branches": 0,
+            "missing_branches": 4,
+            "percent_branches_covered": 0.0,
+            "percent_branches_covered_display": "0"
+          },
+          "missing_lines": [
+            102,
+            103,
+            104,
+            105,
+            106,
+            107,
+            108,
+            109,
+            110
+          ],
+          "excluded_lines": [],
+          "start_line": 98,
+          "executed_branches": [],
+          "missing_branches": [
+            [
+              104,
+              105
+            ],
+            [
+              104,
+              109
+            ],
+            [
+              106,
+              107
+            ],
+            [
+              106,
+              108
+            ]
+          ]
+        },
+        "csv_delimiter": {
+          "executed_lines": [
+            114,
+            115,
+            116,
+            117,
+            118,
+            119
+          ],
+          "summary": {
+            "covered_lines": 6,
+            "num_statements": 9,
+            "percent_covered": 63.63636363636363,
+            "percent_covered_display": "64",
+            "missing_lines": 3,
+            "excluded_lines": 0,
+            "percent_statements_covered": 66.66666666666667,
+            "percent_statements_covered_display": "67",
+            "num_branches": 2,
+            "num_partial_branches": 1,
+            "covered_branches": 1,
+            "missing_branches": 1,
+            "percent_branches_covered": 50.0,
+            "percent_branches_covered_display": "50"
+          },
+          "missing_lines": [
+            120,
+            121,
+            122
+          ],
+          "excluded_lines": [],
+          "start_line": 113,
+          "executed_branches": [
+            [
+              118,
+              119
+            ]
+          ],
+          "missing_branches": [
+            [
+              118,
+              120
+            ]
+          ]
+        },
+        "Scan.__init__": {
+          "executed_lines": [
+            129,
+            130,
+            131,
+            132,
+            133,
+            139,
+            140,
+            141,
+            142,
+            144,
+            145,
+            146,
+            147,
+            148,
+            149,
+            151,
+            156,
+            157
+          ],
+          "summary": {
+            "covered_lines": 18,
+            "num_statements": 28,
+            "percent_covered": 68.18181818181819,
+            "percent_covered_display": "68",
+            "missing_lines": 10,
+            "excluded_lines": 0,
+            "percent_statements_covered": 64.28571428571429,
+            "percent_statements_covered_display": "64",
+            "num_branches": 16,
+            "num_partial_branches": 4,
+            "covered_branches": 12,
+            "missing_branches": 4,
+            "percent_branches_covered": 75.0,
+            "percent_branches_covered_display": "75"
+          },
+          "missing_lines": [
+            135,
+            136,
+            137,
+            138,
+            143,
+            150,
+            152,
+            153,
+            154,
+            155
+          ],
+          "excluded_lines": [],
+          "start_line": 128,
+          "executed_branches": [
+            [
+              132,
+              -128
+            ],
+            [
+              132,
+              133
+            ],
+            [
+              133,
+              139
+            ],
+            [
+              140,
+              141
+            ],
+            [
+              140,
+              156
+            ],
+            [
+              142,
+              144
+            ],
+            [
+              145,
+              146
+            ],
+            [
+              145,
+              149
+            ],
+            [
+              147,
+              140
+            ],
+            [
+              147,
+              148
+            ],
+            [
+              149,
+              151
+            ],
+            [
+              151,
+              140
+            ]
+          ],
+          "missing_branches": [
+            [
+              133,
+              135
+            ],
+            [
+              142,
+              143
+            ],
+            [
+              149,
+              150
+            ],
+            [
+              151,
+              152
+            ]
+          ]
+        },
+        "Scan.regular": {
+          "executed_lines": [
+            161
+          ],
+          "summary": {
+            "covered_lines": 1,
+            "num_statements": 1,
+            "percent_covered": 100.0,
+            "percent_covered_display": "100",
+            "missing_lines": 0,
+            "excluded_lines": 0,
+            "percent_statements_covered": 100.0,
+            "percent_statements_covered_display": "100",
+            "num_branches": 0,
+            "num_partial_branches": 0,
+            "covered_branches": 0,
+            "missing_branches": 0,
+            "percent_branches_covered": 100.0,
+            "percent_branches_covered_display": "100"
+          },
+          "missing_lines": [],
+          "excluded_lines": [],
+          "start_line": 160,
+          "executed_branches": [],
+          "missing_branches": []
+        },
+        "Scan.irregular_rows": {
+          "executed_lines": [],
+          "summary": {
+            "covered_lines": 0,
+            "num_statements": 7,
+            "percent_covered": 0.0,
+            "percent_covered_display": "0",
+            "missing_lines": 7,
+            "excluded_lines": 0,
+            "percent_statements_covered": 0.0,
+            "percent_statements_covered_display": "0",
+            "num_branches": 2,
+            "num_partial_branches": 0,
+            "covered_branches": 0,
+            "missing_branches": 2,
+            "percent_branches_covered": 0.0,
+            "percent_branches_covered_display": "0"
+          },
+          "missing_lines": [
+            165,
+            166,
+            167,
+            168,
+            169,
+            170,
+            171
+          ],
+          "excluded_lines": [],
+          "start_line": 163,
+          "executed_branches": [],
+          "missing_branches": [
+            [
+              165,
+              166
+            ],
+            [
+              165,
+              167
+            ]
+          ]
+        },
+        "Scan.decimal_columns": {
+          "executed_lines": [
+            175,
+            176,
+            177,
+            178,
+            180,
+            181
+          ],
+          "summary": {
+            "covered_lines": 6,
+            "num_statements": 6,
+            "percent_covered": 100.0,
+            "percent_covered_display": "100",
+            "missing_lines": 0,
+            "excluded_lines": 0,
+            "percent_statements_covered": 100.0,
+            "percent_statements_covered_display": "100",
+            "num_branches": 4,
+            "num_partial_branches": 0,
+            "covered_branches": 4,
+            "missing_branches": 0,
+            "percent_branches_covered": 100.0,
+            "percent_branches_covered_display": "100"
+          },
+          "missing_lines": [],
+          "excluded_lines": [],
+          "start_line": 173,
+          "executed_branches": [
+            [
+              176,
+              177
+            ],
+            [
+              176,
+              181
+            ],
+            [
+              177,
+              178
+            ],
+            [
+              177,
+              180
+            ]
+          ],
+          "missing_branches": []
+        },
+        "date_notes": {
+          "executed_lines": [
+            186,
+            187,
+            192
+          ],
+          "summary": {
+            "covered_lines": 3,
+            "num_statements": 7,
+            "percent_covered": 36.36363636363637,
+            "percent_covered_display": "36",
+            "missing_lines": 4,
+            "excluded_lines": 0,
+            "percent_statements_covered": 42.857142857142854,
+            "percent_statements_covered_display": "43",
+            "num_branches": 4,
+            "num_partial_branches": 1,
+            "covered_branches": 1,
+            "missing_branches": 3,
+            "percent_branches_covered": 25.0,
+            "percent_branches_covered_display": "25"
+          },
+          "missing_lines": [
+            188,
+            189,
+            190,
+            191
+          ],
+          "excluded_lines": [],
+          "start_line": 184,
+          "executed_branches": [
+            [
+              187,
+              192
+            ]
+          ],
+          "missing_branches": [
+            [
+              187,
+              188
+            ],
+            [
+              188,
+              189
+            ],
+            [
+              188,
+              190
+            ]
+          ]
+        },
+        "csv_reader": {
+          "executed_lines": [
+            196,
+            197
+          ],
+          "summary": {
+            "covered_lines": 2,
+            "num_statements": 2,
+            "percent_covered": 100.0,
+            "percent_covered_display": "100",
+            "missing_lines": 0,
+            "excluded_lines": 0,
+            "percent_statements_covered": 100.0,
+            "percent_statements_covered_display": "100",
+            "num_branches": 0,
+            "num_partial_branches": 0,
+            "covered_branches": 0,
+            "missing_branches": 0,
+            "percent_branches_covered": 100.0,
+            "percent_branches_covered_display": "100"
+          },
+          "missing_lines": [],
+          "excluded_lines": [],
+          "start_line": 195,
+          "executed_branches": [],
+          "missing_branches": []
+        },
+        "scan_csv": {
+          "executed_lines": [
+            202,
+            203,
+            204,
+            205,
+            206
+          ],
+          "summary": {
+            "covered_lines": 5,
+            "num_statements": 11,
+            "percent_covered": 35.294117647058826,
+            "percent_covered_display": "35",
+            "missing_lines": 6,
+            "excluded_lines": 0,
+            "percent_statements_covered": 45.45454545454545,
+            "percent_statements_covered_display": "45",
+            "num_branches": 6,
+            "num_partial_branches": 1,
+            "covered_branches": 1,
+            "missing_branches": 5,
+            "percent_branches_covered": 16.666666666666668,
+            "percent_branches_covered_display": "17"
+          },
+          "missing_lines": [
+            207,
+            208,
+            209,
+            212,
+            213,
+            216
+          ],
+          "excluded_lines": [],
+          "start_line": 200,
+          "executed_branches": [
+            [
+              202,
+              203
+            ]
+          ],
+          "missing_branches": [
+            [
+              202,
+              216
+            ],
+            [
+              208,
+              209
+            ],
+            [
+              208,
+              212
+            ],
+            [
+              212,
+              202
+            ],
+            [
+              212,
+              213
+            ]
+          ]
+        },
+        "TextRows.__init__": {
+          "executed_lines": [
+            223
+          ],
+          "summary": {
+            "covered_lines": 1,
+            "num_statements": 1,
+            "percent_covered": 100.0,
+            "percent_covered_display": "100",
+            "missing_lines": 0,
+            "excluded_lines": 0,
+            "percent_statements_covered": 100.0,
+            "percent_statements_covered_display": "100",
+            "num_branches": 0,
+            "num_partial_branches": 0,
+            "covered_branches": 0,
+            "missing_branches": 0,
+            "percent_branches_covered": 100.0,
+            "percent_branches_covered_display": "100"
+          },
+          "missing_lines": [],
+          "excluded_lines": [],
+          "start_line": 222,
+          "executed_branches": [],
+          "missing_branches": []
+        },
+        "TextRows.iter_rows": {
+          "executed_lines": [
+            226
+          ],
+          "summary": {
+            "covered_lines": 1,
+            "num_statements": 1,
+            "percent_covered": 100.0,
+            "percent_covered_display": "100",
+            "missing_lines": 0,
+            "excluded_lines": 0,
+            "percent_statements_covered": 100.0,
+            "percent_statements_covered_display": "100",
+            "num_branches": 0,
+            "num_partial_branches": 0,
+            "covered_branches": 0,
+            "missing_branches": 0,
+            "percent_branches_covered": 100.0,
+            "percent_branches_covered_display": "100"
+          },
+          "missing_lines": [],
+          "excluded_lines": [],
+          "start_line": 225,
+          "executed_branches": [],
+          "missing_branches": []
+        },
+        "decimal_value": {
+          "executed_lines": [
+            230,
+            232,
+            233,
+            234
+          ],
+          "summary": {
+            "covered_lines": 4,
+            "num_statements": 5,
+            "percent_covered": 71.42857142857143,
+            "percent_covered_display": "71",
+            "missing_lines": 1,
+            "excluded_lines": 0,
+            "percent_statements_covered": 80.0,
+            "percent_statements_covered_display": "80",
+            "num_branches": 2,
+            "num_partial_branches": 1,
+            "covered_branches": 1,
+            "missing_branches": 1,
+            "percent_branches_covered": 50.0,
+            "percent_branches_covered_display": "50"
+          },
+          "missing_lines": [
+            235
+          ],
+          "excluded_lines": [],
+          "start_line": 229,
+          "executed_branches": [
+            [
+              233,
+              234
+            ]
+          ],
+          "missing_branches": [
+            [
+              233,
+              235
+            ]
+          ]
+        },
+        "literal_text": {
+          "executed_lines": [],
+          "summary": {
+            "covered_lines": 0,
+            "num_statements": 8,
+            "percent_covered": 0.0,
+            "percent_covered_display": "0",
+            "missing_lines": 8,
+            "excluded_lines": 0,
+            "percent_statements_covered": 0.0,
+            "percent_statements_covered_display": "0",
+            "num_branches": 6,
+            "num_partial_branches": 0,
+            "covered_branches": 0,
+            "missing_branches": 6,
+            "percent_branches_covered": 0.0,
+            "percent_branches_covered_display": "0"
+          },
+          "missing_lines": [
+            243,
+            245,
+            246,
+            247,
+            248,
+            249,
+            250,
+            253
+          ],
+          "excluded_lines": [],
+          "start_line": 241,
+          "executed_branches": [],
+          "missing_branches": [
+            [
+              245,
+              246
+            ],
+            [
+              245,
+              247
+            ],
+            [
+              247,
+              248
+            ],
+            [
+              247,
+              249
+            ],
+            [
+              249,
+              250
+            ],
+            [
+              249,
+              253
+            ]
+          ]
+        },
+        "flatten": {
+          "executed_lines": [],
+          "summary": {
+            "covered_lines": 0,
+            "num_statements": 8,
+            "percent_covered": 0.0,
+            "percent_covered_display": "0",
+            "missing_lines": 8,
+            "excluded_lines": 0,
+            "percent_statements_covered": 0.0,
+            "percent_statements_covered_display": "0",
+            "num_branches": 6,
+            "num_partial_branches": 0,
+            "covered_branches": 0,
+            "missing_branches": 6,
+            "percent_branches_covered": 0.0,
+            "percent_branches_covered_display": "0"
+          },
+          "missing_lines": [
+            258,
+            259,
+            260,
+            261,
+            262,
+            263,
+            264,
+            266
+          ],
+          "excluded_lines": [],
+          "start_line": 256,
+          "executed_branches": [],
+          "missing_branches": [
+            [
+              258,
+              -256
+            ],
+            [
+              258,
+              259
+            ],
+            [
+              260,
+              261
+            ],
+            [
+              260,
+              262
+            ],
+            [
+              262,
+              263
+            ],
+            [
+              262,
+              266
+            ]
+          ]
+        },
+        "records_flat": {
+          "executed_lines": [],
+          "summary": {
+            "covered_lines": 0,
+            "num_statements": 12,
+            "percent_covered": 0.0,
+            "percent_covered_display": "0",
+            "missing_lines": 12,
+            "excluded_lines": 0,
+            "percent_statements_covered": 0.0,
+            "percent_statements_covered_display": "0",
+            "num_branches": 6,
+            "num_partial_branches": 0,
+            "covered_branches": 0,
+            "missing_branches": 6,
+            "percent_branches_covered": 0.0,
+            "percent_branches_covered_display": "0"
+          },
+          "missing_lines": [
+            271,
+            272,
+            273,
+            274,
+            275,
+            276,
+            277,
+            278,
+            279,
+            280,
+            281,
+            282
+          ],
+          "excluded_lines": [],
+          "start_line": 269,
+          "executed_branches": [],
+          "missing_branches": [
+            [
+              273,
+              274
+            ],
+            [
+              273,
+              278
+            ],
+            [
+              278,
+              279
+            ],
+            [
+              278,
+              280
+            ],
+            [
+              280,
+              281
+            ],
+            [
+              280,
+              282
+            ]
+          ]
+        },
+        "json_document": {
+          "executed_lines": [],
+          "summary": {
+            "covered_lines": 0,
+            "num_statements": 9,
+            "percent_covered": 0.0,
+            "percent_covered_display": "0",
+            "missing_lines": 9,
+            "excluded_lines": 0,
+            "percent_statements_covered": 0.0,
+            "percent_statements_covered_display": "0",
+            "num_branches": 2,
+            "num_partial_branches": 0,
+            "covered_branches": 0,
+            "missing_branches": 2,
+            "percent_branches_covered": 0.0,
+            "percent_branches_covered_display": "0"
+          },
+          "missing_lines": [
+            287,
+            288,
+            289,
+            290,
+            291,
+            296,
+            297,
+            298,
+            299
+          ],
+          "excluded_lines": [],
+          "start_line": 285,
+          "executed_branches": [],
+          "missing_branches": [
+            [
+              290,
+              291
+            ],
+            [
+              290,
+              296
+            ]
+          ]
+        },
+        "json_load": {
+          "executed_lines": [],
+          "summary": {
+            "covered_lines": 0,
+            "num_statements": 3,
+            "percent_covered": 0.0,
+            "percent_covered_display": "0",
+            "missing_lines": 3,
+            "excluded_lines": 0,
+            "percent_statements_covered": 0.0,
+            "percent_statements_covered_display": "0",
+            "num_branches": 0,
+            "num_partial_branches": 0,
+            "covered_branches": 0,
+            "missing_branches": 0,
+            "percent_branches_covered": 100.0,
+            "percent_branches_covered_display": "100"
+          },
+          "missing_lines": [
+            305,
+            306,
+            308
+          ],
+          "excluded_lines": [],
+          "start_line": 304,
+          "executed_branches": [],
+          "missing_branches": []
+        },
+        "json_records": {
+          "executed_lines": [],
+          "summary": {
+            "covered_lines": 0,
+            "num_statements": 21,
+            "percent_covered": 0.0,
+            "percent_covered_display": "0",
+            "missing_lines": 21,
+            "excluded_lines": 0,
+            "percent_statements_covered": 0.0,
+            "percent_statements_covered_display": "0",
+            "num_branches": 10,
+            "num_partial_branches": 0,
+            "covered_branches": 0,
+            "missing_branches": 10,
+            "percent_branches_covered": 0.0,
+            "percent_branches_covered_display": "0"
+          },
+          "missing_lines": [
+            318,
+            319,
+            320,
+            321,
+            322,
+            323,
+            324,
+            325,
+            326,
+            327,
+            328,
+            329,
+            330,
+            331,
+            332,
+            333,
+            334,
+            335,
+            336,
+            337,
+            338
+          ],
+          "excluded_lines": [],
+          "start_line": 316,
+          "executed_branches": [],
+          "missing_branches": [
+            [
+              318,
+              319
+            ],
+            [
+              318,
+              336
+            ],
+            [
+              321,
+              322
+            ],
+            [
+              321,
+              326
+            ],
+            [
+              326,
+              327
+            ],
+            [
+              326,
+              329
+            ],
+            [
+              329,
+              330
+            ],
+            [
+              329,
+              334
+            ],
+            [
+              336,
+              337
+            ],
+            [
+              336,
+              338
+            ]
+          ]
+        },
+        "json_shape": {
+          "executed_lines": [],
+          "summary": {
+            "covered_lines": 0,
+            "num_statements": 11,
+            "percent_covered": 0.0,
+            "percent_covered_display": "0",
+            "missing_lines": 11,
+            "excluded_lines": 0,
+            "percent_statements_covered": 0.0,
+            "percent_statements_covered_display": "0",
+            "num_branches": 6,
+            "num_partial_branches": 0,
+            "covered_branches": 0,
+            "missing_branches": 6,
+            "percent_branches_covered": 0.0,
+            "percent_branches_covered_display": "0"
+          },
+          "missing_lines": [
+            343,
+            344,
+            345,
+            346,
+            347,
+            348,
+            349,
+            350,
+            351,
+            352,
+            353
+          ],
+          "excluded_lines": [],
+          "start_line": 341,
+          "executed_branches": [],
+          "missing_branches": [
+            [
+              343,
+              344
+            ],
+            [
+              343,
+              350
+            ],
+            [
+              345,
+              346
+            ],
+            [
+              345,
+              348
+            ],
+            [
+              351,
+              352
+            ],
+            [
+              351,
+              353
+            ]
+          ]
+        },
+        "extra": {
+          "executed_lines": [],
+          "summary": {
+            "covered_lines": 0,
+            "num_statements": 1,
+            "percent_covered": 0.0,
+            "percent_covered_display": "0",
+            "missing_lines": 1,
+            "excluded_lines": 0,
+            "percent_statements_covered": 0.0,
+            "percent_statements_covered_display": "0",
+            "num_branches": 0,
+            "num_partial_branches": 0,
+            "covered_branches": 0,
+            "missing_branches": 0,
+            "percent_branches_covered": 100.0,
+            "percent_branches_covered_display": "100"
+          },
+          "missing_lines": [
+            357
+          ],
+          "excluded_lines": [],
+          "start_line": 356,
+          "executed_branches": [],
+          "missing_branches": []
+        },
+        "text_notes": {
+          "executed_lines": [
+            365,
+            366,
+            367,
+            368,
+            372,
+            374,
+            377,
+            380,
+            383,
+            384,
+            385,
+            386,
+            387,
+            388,
+            391,
+            403,
+            409,
+            411,
+            413,
+            415,
+            417,
+            419,
+            421,
+            423,
+            426
+          ],
+          "summary": {
+            "covered_lines": 25,
+            "num_statements": 44,
+            "percent_covered": 53.84615384615385,
+            "percent_covered_display": "54",
+            "missing_lines": 19,
+            "excluded_lines": 0,
+            "percent_statements_covered": 56.81818181818182,
+            "percent_statements_covered_display": "57",
+            "num_branches": 34,
+            "num_partial_branches": 17,
+            "covered_branches": 17,
+            "missing_branches": 17,
+            "percent_branches_covered": 50.0,
+            "percent_branches_covered_display": "50"
+          },
+          "missing_lines": [
+            373,
+            375,
+            376,
+            378,
+            379,
+            381,
+            382,
+            392,
+            404,
+            405,
+            410,
+            412,
+            414,
+            416,
+            418,
+            420,
+            422,
+            424,
+            425
+          ],
+          "excluded_lines": [],
+          "start_line": 363,
+          "executed_branches": [
+            [
+              366,
+              367
+            ],
+            [
+              372,
+              374
+            ],
+            [
+              374,
+              377
+            ],
+            [
+              377,
+              380
+            ],
+            [
+              380,
+              383
+            ],
+            [
+              383,
+              384
+            ],
+            [
+              386,
+              387
+            ],
+            [
+              391,
+              403
+            ],
+            [
+              403,
+              409
+            ],
+            [
+              409,
+              411
+            ],
+            [
+              411,
+              413
+            ],
+            [
+              413,
+              415
+            ],
+            [
+              415,
+              417
+            ],
+            [
+              417,
+              419
+            ],
+            [
+              419,
+              421
+            ],
+            [
+              421,
+              423
+            ],
+            [
+              423,
+              426
+            ]
+          ],
+          "missing_branches": [
+            [
+              366,
+              372
+            ],
+            [
+              372,
+              373
+            ],
+            [
+              374,
+              375
+            ],
+            [
+              377,
+              378
+            ],
+            [
+              380,
+              381
+            ],
+            [
+              383,
+              386
+            ],
+            [
+              386,
+              391
+            ],
+            [
+              391,
+              392
+            ],
+            [
+              403,
+              404
+            ],
+            [
+              409,
+              410
+            ],
+            [
+              411,
+              412
+            ],
+            [
+              413,
+              414
+            ],
+            [
+              415,
+              416
+            ],
+            [
+              417,
+              418
+            ],
+            [
+              419,
+              420
+            ],
+            [
+              421,
+              422
+            ],
+            [
+              423,
+              424
+            ]
+          ]
+        },
+        "": {
+          "executed_lines": [
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            14,
+            16,
+            25,
+            27,
+            28,
+            29,
+            31,
+            33,
+            34,
+            37,
+            40,
+            44,
+            51,
+            83,
+            98,
+            113,
+            125,
+            128,
+            159,
+            160,
+            163,
+            173,
+            184,
+            195,
+            200,
+            219,
+            222,
+            225,
+            229,
+            241,
+            256,
+            269,
+            285,
+            304,
+            316,
+            341,
+            356,
+            363
+          ],
+          "summary": {
+            "covered_lines": 44,
+            "num_statements": 44,
+            "percent_covered": 100.0,
+            "percent_covered_display": "100",
+            "missing_lines": 0,
+            "excluded_lines": 0,
+            "percent_statements_covered": 100.0,
+            "percent_statements_covered_display": "100",
+            "num_branches": 0,
+            "num_partial_branches": 0,
+            "covered_branches": 0,
+            "missing_branches": 0,
+            "percent_branches_covered": 100.0,
+            "percent_branches_covered_display": "100"
+          },
+          "missing_lines": [],
+          "excluded_lines": [],
+          "start_line": 1,
+          "executed_branches": [],
+          "missing_branches": []
+        }
+      },
+      "classes": {
+        "Unreadable": {
+          "executed_lines": [],
+          "summary": {
+            "covered_lines": 0,
+            "num_statements": 1,
+            "percent_covered": 0.0,
+            "percent_covered_display": "0",
+            "missing_lines": 1,
+            "excluded_lines": 0,
+            "percent_statements_covered": 0.0,
+            "percent_statements_covered_display": "0",
+            "num_branches": 0,
+            "num_partial_branches": 0,
+            "covered_branches": 0,
+            "missing_branches": 0,
+            "percent_branches_covered": 100.0,
+            "percent_branches_covered_display": "100"
+          },
+          "missing_lines": [
+            41
+          ],
+          "excluded_lines": [],
+          "start_line": 37,
+          "executed_branches": [],
+          "missing_branches": []
+        },
+        "Scan": {
+          "executed_lines": [
+            129,
+            130,
+            131,
+            132,
+            133,
+            139,
+            140,
+            141,
+            142,
+            144,
+            145,
+            146,
+            147,
+            148,
+            149,
+            151,
+            156,
+            157,
+            161,
+            175,
+            176,
+            177,
+            178,
+            180,
+            181
+          ],
+          "summary": {
+            "covered_lines": 25,
+            "num_statements": 42,
+            "percent_covered": 64.0625,
+            "percent_covered_display": "64",
+            "missing_lines": 17,
+            "excluded_lines": 0,
+            "percent_statements_covered": 59.523809523809526,
+            "percent_statements_covered_display": "60",
+            "num_branches": 22,
+            "num_partial_branches": 4,
+            "covered_branches": 16,
+            "missing_branches": 6,
+            "percent_branches_covered": 72.72727272727273,
+            "percent_branches_covered_display": "73"
+          },
+          "missing_lines": [
+            135,
+            136,
+            137,
+            138,
+            143,
+            150,
+            152,
+            153,
+            154,
+            155,
+            165,
+            166,
+            167,
+            168,
+            169,
+            170,
+            171
+          ],
+          "excluded_lines": [],
+          "start_line": 125,
+          "executed_branches": [
+            [
+              132,
+              -128
+            ],
+            [
+              132,
+              133
+            ],
+            [
+              133,
+              139
+            ],
+            [
+              140,
+              141
+            ],
+            [
+              140,
+              156
+            ],
+            [
+              142,
+              144
+            ],
+            [
+              145,
+              146
+            ],
+            [
+              145,
+              149
+            ],
+            [
+              147,
+              140
+            ],
+            [
+              147,
+              148
+            ],
+            [
+              149,
+              151
+            ],
+            [
+              151,
+              140
+            ],
+            [
+              176,
+              177
+            ],
+            [
+              176,
+              181
+            ],
+            [
+              177,
+              178
+            ],
+            [
+              177,
+              180
+            ]
+          ],
+          "missing_branches": [
+            [
+              133,
+              135
+            ],
+            [
+              142,
+              143
+            ],
+            [
+              149,
+              150
+            ],
+            [
+              151,
+              152
+            ],
+            [
+              165,
+              166
+            ],
+            [
+              165,
+              167
+            ]
+          ]
+        },
+        "TextRows": {
+          "executed_lines": [
+            223,
+            226
+          ],
+          "summary": {
+            "covered_lines": 2,
+            "num_statements": 2,
+            "percent_covered": 100.0,
+            "percent_covered_display": "100",
+            "missing_lines": 0,
+            "excluded_lines": 0,
+            "percent_statements_covered": 100.0,
+            "percent_statements_covered_display": "100",
+            "num_branches": 0,
+            "num_partial_branches": 0,
+            "covered_branches": 0,
+            "missing_branches": 0,
+            "percent_branches_covered": 100.0,
+            "percent_branches_covered_display": "100"
+          },
+          "missing_lines": [],
+          "excluded_lines": [],
+          "start_line": 219,
+          "executed_branches": [],
+          "missing_branches": []
+        },
+        "": {
+          "executed_lines": [
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            14,
+            16,
+            25,
+            27,
+            28,
+            29,
+            31,
+            33,
+            34,
+            37,
+            40,
+            44,
+            45,
+            51,
+            53,
+            54,
+            55,
+            57,
+            59,
+            60,
+            61,
+            63,
+            65,
+            66,
+            67,
+            68,
+            69,
+            70,
+            71,
+            72,
+            83,
+            85,
+            86,
+            88,
+            89,
+            92,
+            94,
+            95,
+            98,
+            100,
+            101,
+            113,
+            114,
+            115,
+            116,
+            117,
+            118,
+            119,
+            125,
+            128,
+            159,
+            160,
+            163,
+            173,
+            184,
+            186,
+            187,
+            192,
+            195,
+            196,
+            197,
+            200,
+            202,
+            203,
+            204,
+            205,
+            206,
+            219,
+            222,
+            225,
+            229,
+            230,
+            232,
+            233,
+            234,
+            241,
+            256,
+            269,
+            285,
+            304,
+            316,
+            341,
+            356,
+            363,
+            365,
+            366,
+            367,
+            368,
+            372,
+            374,
+            377,
+            380,
+            383,
+            384,
+            385,
+            386,
+            387,
+            388,
+            391,
+            403,
+            409,
+            411,
+            413,
+            415,
+            417,
+            419,
+            421,
+            423,
+            426
+          ],
+          "summary": {
+            "covered_lines": 115,
+            "num_statements": 247,
+            "percent_covered": 40.896358543417364,
+            "percent_covered_display": "41",
+            "missing_lines": 132,
+            "excluded_lines": 0,
+            "percent_statements_covered": 46.558704453441294,
+            "percent_statements_covered_display": "47",
+            "num_branches": 110,
+            "num_partial_branches": 29,
+            "covered_branches": 31,
+            "missing_branches": 79,
+            "percent_branches_covered": 28.181818181818183,
+            "percent_branches_covered_display": "28"
+          },
+          "missing_lines": [
+            46,
+            56,
+            58,
+            62,
+            64,
+            73,
+            74,
+            75,
+            76,
+            77,
+            78,
+            79,
+            80,
+            87,
+            90,
+            91,
+            93,
+            102,
+            103,
+            104,
+            105,
+            106,
+            107,
+            108,
+            109,
+            110,
+            120,
+            121,
+            122,
+            188,
+            189,
+            190,
+            191,
+            207,
+            208,
+            209,
+            212,
+            213,
+            216,
+            235,
+            243,
+            245,
+            246,
+            247,
+            248,
+            249,
+            250,
+            253,
+            258,
+            259,
+            260,
+            261,
+            262,
+            263,
+            264,
+            266,
+            271,
+            272,
+            273,
+            274,
+            275,
+            276,
+            277,
+            278,
+            279,
+            280,
+            281,
+            282,
+            287,
+            288,
+            289,
+            290,
+            291,
+            296,
+            297,
+            298,
+            299,
+            305,
+            306,
+            308,
+            318,
+            319,
+            320,
+            321,
+            322,
+            323,
+            324,
+            325,
+            326,
+            327,
+            328,
+            329,
+            330,
+            331,
+            332,
+            333,
+            334,
+            335,
+            336,
+            337,
+            338,
+            343,
+            344,
+            345,
+            346,
+            347,
+            348,
+            349,
+            350,
+            351,
+            352,
+            353,
+            357,
+            373,
+            375,
+            376,
+            378,
+            379,
+            381,
+            382,
+            392,
+            404,
+            405,
+            410,
+            412,
+            414,
+            416,
+            418,
+            420,
+            422,
+            424,
+            425
+          ],
+          "excluded_lines": [],
+          "start_line": 1,
+          "executed_branches": [
+            [
+              45,
+              -44
+            ],
+            [
+              55,
+              57
+            ],
+            [
+              57,
+              59
+            ],
+            [
+              59,
+              60
+            ],
+            [
+              61,
+              63
+            ],
+            [
+              63,
+              65
+            ],
+            [
+              68,
+              69
+            ],
+            [
+              68,
+              71
+            ],
+            [
+              86,
+              88
+            ],
+            [
+              92,
+              94
+            ],
+            [
+              118,
+              119
+            ],
+            [
+              187,
+              192
+            ],
+            [
+              202,
+              203
+            ],
+            [
+              233,
+              234
+            ],
+            [
+              366,
+              367
+            ],
+            [
+              372,
+              374
+            ],
+            [
+              374,
+              377
+            ],
+            [
+              377,
+              380
+            ],
+            [
+              380,
+              383
+            ],
+            [
+              383,
+              384
+            ],
+            [
+              386,
+              387
+            ],
+            [
+              391,
+              403
+            ],
+            [
+              403,
+              409
+            ],
+            [
+              409,
+              411
+            ],
+            [
+              411,
+              413
+            ],
+            [
+              413,
+              415
+            ],
+            [
+              415,
+              417
+            ],
+            [
+              417,
+              419
+            ],
+            [
+              419,
+              421
+            ],
+            [
+              421,
+              423
+            ],
+            [
+              423,
+              426
+            ]
+          ],
+          "missing_branches": [
+            [
+              45,
+              46
+            ],
+            [
+              55,
+              56
+            ],
+            [
+              57,
+              58
+            ],
+            [
+              59,
+              65
+            ],
+            [
+              61,
+              62
+            ],
+            [
+              63,
+              64
+            ],
+            [
+              76,
+              77
+            ],
+            [
+              76,
+              80
+            ],
+            [
+              78,
+              76
+            ],
+            [
+              78,
+              79
+            ],
+            [
+              86,
+              87
+            ],
+            [
+              92,
+              93
+            ],
+            [
+              104,
+              105
+            ],
+            [
+              104,
+              109
+            ],
+            [
+              106,
+              107
+            ],
+            [
+              106,
+              108
+            ],
+            [
+              118,
+              120
+            ],
+            [
+              187,
+              188
+            ],
+            [
+              188,
+              189
+            ],
+            [
+              188,
+              190
+            ],
+            [
+              202,
+              216
+            ],
+            [
+              208,
+              209
+            ],
+            [
+              208,
+              212
+            ],
+            [
+              212,
+              202
+            ],
+            [
+              212,
+              213
+            ],
+            [
+              233,
+              235
+            ],
+            [
+              245,
+              246
+            ],
+            [
+              245,
+              247
+            ],
+            [
+              247,
+              248
+            ],
+            [
+              247,
+              249
+            ],
+            [
+              249,
+              250
+            ],
+            [
+              249,
+              253
+            ],
+            [
+              258,
+              -256
+            ],
+            [
+              258,
+              259
+            ],
+            [
+              260,
+              261
+            ],
+            [
+              260,
+              262
+            ],
+            [
+              262,
+              263
+            ],
+            [
+              262,
+              266
+            ],
+            [
+              273,
+              274
+            ],
+            [
+              273,
+              278
+            ],
+            [
+              278,
+              279
+            ],
+            [
+              278,
+              280
+            ],
+            [
+              280,
+              281
+            ],
+            [
+              280,
+              282
+            ],
+            [
+              290,
+              291
+            ],
+            [
+              290,
+              296
+            ],
+            [
+              318,
+              319
+            ],
+            [
+              318,
+              336
+            ],
+            [
+              321,
+              322
+            ],
+            [
+              321,
+              326
+            ],
+            [
+              326,
+              327
+            ],
+            [
+              326,
+              329
+            ],
+            [
+              329,
+              330
+            ],
+            [
+              329,
+              334
+            ],
+            [
+              336,
+              337
+            ],
+            [
+              336,
+              338
+            ],
+            [
+              343,
+              344
+            ],
+            [
+              343,
+              350
+            ],
+            [
+              345,
+              346
+            ],
+            [
+              345,
+              348
+            ],
+            [
+              351,
+              352
+            ],
+            [
+              351,
+              353
+            ],
+            [
+              366,
+              372
+            ],
+            [
+              372,
+              373
+            ],
+            [
+              374,
+              375
+            ],
+            [
+              377,
+              378
+            ],
+            [
+              380,
+              381
+            ],
+            [
+              383,
+              386
+            ],
+            [
+              386,
+              391
+            ],
+            [
+              391,
+              392
+            ],
+            [
+              403,
+              404
+            ],
+            [
+              409,
+              410
+            ],
+            [
+              411,
+              412
+            ],
+            [
+              413,
+              414
+            ],
+            [
+              415,
+              416
+            ],
+            [
+              417,
+              418
+            ],
+            [
+              419,
+              420
+            ],
+            [
+              421,
+              422
+            ],
+            [
+              423,
+              424
+            ]
+          ]
+        }
+      }
+    },
+    "ampliada": {
+      "executed_lines": [
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        14,
+        16,
+        25,
+        27,
+        28,
+        29,
+        31,
+        33,
+        34,
+        37,
+        40,
+        44,
+        45,
+        51,
+        53,
+        54,
+        55,
+        57,
+        59,
+        60,
+        61,
+        62,
+        63,
+        64,
+        65,
+        66,
+        67,
+        68,
+        69,
+        70,
+        71,
+        72,
+        73,
+        74,
+        75,
+        76,
+        77,
+        78,
+        79,
+        83,
+        85,
+        86,
+        87,
+        88,
+        89,
+        92,
+        94,
+        95,
+        98,
+        100,
+        101,
+        102,
+        103,
+        104,
+        109,
+        110,
+        113,
+        114,
+        115,
+        116,
+        117,
+        118,
+        119,
+        120,
+        121,
+        122,
+        125,
+        128,
+        129,
+        130,
+        131,
+        132,
+        133,
+        139,
+        140,
+        141,
+        142,
+        144,
+        145,
+        146,
+        147,
+        148,
+        149,
+        151,
+        156,
+        157,
+        159,
+        160,
+        161,
+        163,
+        173,
+        175,
+        176,
+        177,
+        178,
+        180,
+        181,
+        184,
+        186,
+        187,
+        192,
+        195,
+        196,
+        197,
+        200,
+        202,
+        203,
+        204,
+        205,
+        206,
+        219,
+        222,
+        223,
+        225,
+        226,
+        229,
+        230,
+        232,
+        233,
+        234,
+        241,
+        256,
+        269,
+        285,
+        304,
+        316,
+        341,
+        356,
+        363,
+        365,
+        366,
+        367,
+        368,
+        372,
+        374,
+        377,
+        380,
+        383,
+        384,
+        385,
+        386,
+        387,
+        388,
+        391,
+        403,
+        409,
+        411,
+        413,
+        415,
+        417,
+        419,
+        421,
+        423,
+        426
+      ],
+      "summary": {
+        "covered_lines": 160,
+        "num_statements": 292,
+        "percent_covered": 50.471698113207545,
+        "percent_covered_display": "50",
+        "missing_lines": 132,
+        "excluded_lines": 0,
+        "percent_statements_covered": 54.794520547945204,
+        "percent_statements_covered_display": "55",
+        "num_branches": 132,
+        "num_partial_branches": 32,
+        "covered_branches": 54,
+        "missing_branches": 78,
+        "percent_branches_covered": 40.90909090909091,
+        "percent_branches_covered_display": "41"
+      },
+      "missing_lines": [
+        41,
+        46,
+        56,
+        58,
+        80,
+        90,
+        91,
+        93,
+        105,
+        106,
+        107,
+        108,
+        135,
+        136,
+        137,
+        138,
+        143,
+        150,
+        152,
+        153,
+        154,
+        155,
+        165,
+        166,
+        167,
+        168,
+        169,
+        170,
+        171,
+        188,
+        189,
+        190,
+        191,
+        207,
+        208,
+        209,
+        212,
+        213,
+        216,
+        235,
+        243,
+        245,
+        246,
+        247,
+        248,
+        249,
+        250,
+        253,
+        258,
+        259,
+        260,
+        261,
+        262,
+        263,
+        264,
+        266,
+        271,
+        272,
+        273,
+        274,
+        275,
+        276,
+        277,
+        278,
+        279,
+        280,
+        281,
+        282,
+        287,
+        288,
+        289,
+        290,
+        291,
+        296,
+        297,
+        298,
+        299,
+        305,
+        306,
+        308,
+        318,
+        319,
+        320,
+        321,
+        322,
+        323,
+        324,
+        325,
+        326,
+        327,
+        328,
+        329,
+        330,
+        331,
+        332,
+        333,
+        334,
+        335,
+        336,
+        337,
+        338,
+        343,
+        344,
+        345,
+        346,
+        347,
+        348,
+        349,
+        350,
+        351,
+        352,
+        353,
+        357,
+        373,
+        375,
+        376,
+        378,
+        379,
+        381,
+        382,
+        392,
+        404,
+        405,
+        410,
+        412,
+        414,
+        416,
+        418,
+        420,
+        422,
+        424,
+        425
+      ],
+      "excluded_lines": [],
+      "executed_branches": [
+        [
+          45,
+          -44
+        ],
+        [
+          55,
+          57
+        ],
+        [
+          57,
+          59
+        ],
+        [
+          59,
+          60
+        ],
+        [
+          61,
+          62
+        ],
+        [
+          61,
+          63
+        ],
+        [
+          63,
+          64
+        ],
+        [
+          63,
+          65
+        ],
+        [
+          68,
+          69
+        ],
+        [
+          68,
+          71
+        ],
+        [
+          76,
+          77
+        ],
+        [
+          78,
+          79
+        ],
+        [
+          86,
+          87
+        ],
+        [
+          86,
+          88
+        ],
+        [
+          92,
+          94
+        ],
+        [
+          104,
+          109
+        ],
+        [
+          118,
+          119
+        ],
+        [
+          118,
+          120
+        ],
+        [
+          132,
+          -128
+        ],
+        [
+          132,
+          133
+        ],
+        [
+          133,
+          139
+        ],
+        [
+          140,
+          141
+        ],
+        [
+          140,
+          156
+        ],
+        [
+          142,
+          144
+        ],
+        [
+          145,
+          146
+        ],
+        [
+          145,
+          149
+        ],
+        [
+          147,
+          140
+        ],
+        [
+          147,
+          148
+        ],
+        [
+          149,
+          151
+        ],
+        [
+          151,
+          140
+        ],
+        [
+          176,
+          177
+        ],
+        [
+          176,
+          181
+        ],
+        [
+          177,
+          178
+        ],
+        [
+          177,
+          180
+        ],
+        [
+          187,
+          192
+        ],
+        [
+          202,
+          203
+        ],
+        [
+          233,
+          234
+        ],
+        [
+          366,
+          367
+        ],
+        [
+          372,
+          374
+        ],
+        [
+          374,
+          377
+        ],
+        [
+          377,
+          380
+        ],
+        [
+          380,
+          383
+        ],
+        [
+          383,
+          384
+        ],
+        [
+          386,
+          387
+        ],
+        [
+          391,
+          403
+        ],
+        [
+          403,
+          409
+        ],
+        [
+          409,
+          411
+        ],
+        [
+          411,
+          413
+        ],
+        [
+          413,
+          415
+        ],
+        [
+          415,
+          417
+        ],
+        [
+          417,
+          419
+        ],
+        [
+          419,
+          421
+        ],
+        [
+          421,
+          423
+        ],
+        [
+          423,
+          426
+        ]
+      ],
+      "missing_branches": [
+        [
+          45,
+          46
+        ],
+        [
+          55,
+          56
+        ],
+        [
+          57,
+          58
+        ],
+        [
+          59,
+          65
+        ],
+        [
+          76,
+          80
+        ],
+        [
+          78,
+          76
+        ],
+        [
+          92,
+          93
+        ],
+        [
+          104,
+          105
+        ],
+        [
+          106,
+          107
+        ],
+        [
+          106,
+          108
+        ],
+        [
+          133,
+          135
+        ],
+        [
+          142,
+          143
+        ],
+        [
+          149,
+          150
+        ],
+        [
+          151,
+          152
+        ],
+        [
+          165,
+          166
+        ],
+        [
+          165,
+          167
+        ],
+        [
+          187,
+          188
+        ],
+        [
+          188,
+          189
+        ],
+        [
+          188,
+          190
+        ],
+        [
+          202,
+          216
+        ],
+        [
+          208,
+          209
+        ],
+        [
+          208,
+          212
+        ],
+        [
+          212,
+          202
+        ],
+        [
+          212,
+          213
+        ],
+        [
+          233,
+          235
+        ],
+        [
+          245,
+          246
+        ],
+        [
+          245,
+          247
+        ],
+        [
+          247,
+          248
+        ],
+        [
+          247,
+          249
+        ],
+        [
+          249,
+          250
+        ],
+        [
+          249,
+          253
+        ],
+        [
+          258,
+          -256
+        ],
+        [
+          258,
+          259
+        ],
+        [
+          260,
+          261
+        ],
+        [
+          260,
+          262
+        ],
+        [
+          262,
+          263
+        ],
+        [
+          262,
+          266
+        ],
+        [
+          273,
+          274
+        ],
+        [
+          273,
+          278
+        ],
+        [
+          278,
+          279
+        ],
+        [
+          278,
+          280
+        ],
+        [
+          280,
+          281
+        ],
+        [
+          280,
+          282
+        ],
+        [
+          290,
+          291
+        ],
+        [
+          290,
+          296
+        ],
+        [
+          318,
+          319
+        ],
+        [
+          318,
+          336
+        ],
+        [
+          321,
+          322
+        ],
+        [
+          321,
+          326
+        ],
+        [
+          326,
+          327
+        ],
+        [
+          326,
+          329
+        ],
+        [
+          329,
+          330
+        ],
+        [
+          329,
+          334
+        ],
+        [
+          336,
+          337
+        ],
+        [
+          336,
+          338
+        ],
+        [
+          343,
+          344
+        ],
+        [
+          343,
+          350
+        ],
+        [
+          345,
+          346
+        ],
+        [
+          345,
+          348
+        ],
+        [
+          351,
+          352
+        ],
+        [
+          351,
+          353
+        ],
+        [
+          366,
+          372
+        ],
+        [
+          372,
+          373
+        ],
+        [
+          374,
+          375
+        ],
+        [
+          377,
+          378
+        ],
+        [
+          380,
+          381
+        ],
+        [
+          383,
+          386
+        ],
+        [
+          386,
+          391
+        ],
+        [
+          391,
+          392
+        ],
+        [
+          403,
+          404
+        ],
+        [
+          409,
+          410
+        ],
+        [
+          411,
+          412
+        ],
+        [
+          413,
+          414
+        ],
+        [
+          415,
+          416
+        ],
+        [
+          417,
+          418
+        ],
+        [
+          419,
+          420
+        ],
+        [
+          421,
+          422
+        ],
+        [
+          423,
+          424
+        ]
+      ],
+      "functions": {
+        "Unreadable.__init__": {
+          "executed_lines": [],
+          "summary": {
+            "covered_lines": 0,
+            "num_statements": 1,
+            "percent_covered": 0.0,
+            "percent_covered_display": "0",
+            "missing_lines": 1,
+            "excluded_lines": 0,
+            "percent_statements_covered": 0.0,
+            "percent_statements_covered_display": "0",
+            "num_branches": 0,
+            "num_partial_branches": 0,
+            "covered_branches": 0,
+            "missing_branches": 0,
+            "percent_branches_covered": 100.0,
+            "percent_branches_covered_display": "100"
+          },
+          "missing_lines": [
+            41
+          ],
+          "excluded_lines": [],
+          "start_line": 40,
+          "executed_branches": [],
+          "missing_branches": []
+        },
+        "binary": {
+          "executed_lines": [
+            45
+          ],
+          "summary": {
+            "covered_lines": 1,
+            "num_statements": 2,
+            "percent_covered": 50.0,
+            "percent_covered_display": "50",
+            "missing_lines": 1,
+            "excluded_lines": 0,
+            "percent_statements_covered": 50.0,
+            "percent_statements_covered_display": "50",
+            "num_branches": 2,
+            "num_partial_branches": 1,
+            "covered_branches": 1,
+            "missing_branches": 1,
+            "percent_branches_covered": 50.0,
+            "percent_branches_covered_display": "50"
+          },
+          "missing_lines": [
+            46
+          ],
+          "excluded_lines": [],
+          "start_line": 44,
+          "executed_branches": [
+            [
+              45,
+              -44
+            ]
+          ],
+          "missing_branches": [
+            [
+              45,
+              46
+            ]
+          ]
+        },
+        "text_encoding": {
+          "executed_lines": [
+            53,
+            54,
+            55,
+            57,
+            59,
+            60,
+            61,
+            62,
+            63,
+            64,
+            65,
+            66,
+            67,
+            68,
+            69,
+            70,
+            71,
+            72,
+            73,
+            74,
+            75,
+            76,
+            77,
+            78,
+            79
+          ],
+          "summary": {
+            "covered_lines": 25,
+            "num_statements": 28,
+            "percent_covered": 81.81818181818181,
+            "percent_covered_display": "82",
+            "missing_lines": 3,
+            "excluded_lines": 0,
+            "percent_statements_covered": 89.28571428571429,
+            "percent_statements_covered_display": "89",
+            "num_branches": 16,
+            "num_partial_branches": 5,
+            "covered_branches": 11,
+            "missing_branches": 5,
+            "percent_branches_covered": 68.75,
+            "percent_branches_covered_display": "69"
+          },
+          "missing_lines": [
+            56,
+            58,
+            80
+          ],
+          "excluded_lines": [],
+          "start_line": 51,
+          "executed_branches": [
+            [
+              55,
+              57
+            ],
+            [
+              57,
+              59
+            ],
+            [
+              59,
+              60
+            ],
+            [
+              61,
+              62
+            ],
+            [
+              61,
+              63
+            ],
+            [
+              63,
+              64
+            ],
+            [
+              63,
+              65
+            ],
+            [
+              68,
+              69
+            ],
+            [
+              68,
+              71
+            ],
+            [
+              76,
+              77
+            ],
+            [
+              78,
+              79
+            ]
+          ],
+          "missing_branches": [
+            [
+              55,
+              56
+            ],
+            [
+              57,
+              58
+            ],
+            [
+              59,
+              65
+            ],
+            [
+              76,
+              80
+            ],
+            [
+              78,
+              76
+            ]
+          ]
+        },
+        "mode_share": {
+          "executed_lines": [
+            85,
+            86,
+            87,
+            88,
+            89,
+            92,
+            94,
+            95
+          ],
+          "summary": {
+            "covered_lines": 8,
+            "num_statements": 11,
+            "percent_covered": 73.33333333333333,
+            "percent_covered_display": "73",
+            "missing_lines": 3,
+            "excluded_lines": 0,
+            "percent_statements_covered": 72.72727272727273,
+            "percent_statements_covered_display": "73",
+            "num_branches": 4,
+            "num_partial_branches": 1,
+            "covered_branches": 3,
+            "missing_branches": 1,
+            "percent_branches_covered": 75.0,
+            "percent_branches_covered_display": "75"
+          },
+          "missing_lines": [
+            90,
+            91,
+            93
+          ],
+          "excluded_lines": [],
+          "start_line": 83,
+          "executed_branches": [
+            [
+              86,
+              87
+            ],
+            [
+              86,
+              88
+            ],
+            [
+              92,
+              94
+            ]
+          ],
+          "missing_branches": [
+            [
+              92,
+              93
+            ]
+          ]
+        },
+        "legacy_delimiter": {
+          "executed_lines": [
+            100,
+            101,
+            102,
+            103,
+            104,
+            109,
+            110
+          ],
+          "summary": {
+            "covered_lines": 7,
+            "num_statements": 11,
+            "percent_covered": 53.333333333333336,
+            "percent_covered_display": "53",
+            "missing_lines": 4,
+            "excluded_lines": 0,
+            "percent_statements_covered": 63.63636363636363,
+            "percent_statements_covered_display": "64",
+            "num_branches": 4,
+            "num_partial_branches": 1,
+            "covered_branches": 1,
+            "missing_branches": 3,
+            "percent_branches_covered": 25.0,
+            "percent_branches_covered_display": "25"
+          },
+          "missing_lines": [
+            105,
+            106,
+            107,
+            108
+          ],
+          "excluded_lines": [],
+          "start_line": 98,
+          "executed_branches": [
+            [
+              104,
+              109
+            ]
+          ],
+          "missing_branches": [
+            [
+              104,
+              105
+            ],
+            [
+              106,
+              107
+            ],
+            [
+              106,
+              108
+            ]
+          ]
+        },
+        "csv_delimiter": {
+          "executed_lines": [
+            114,
+            115,
+            116,
+            117,
+            118,
+            119,
+            120,
+            121,
+            122
+          ],
+          "summary": {
+            "covered_lines": 9,
+            "num_statements": 9,
+            "percent_covered": 100.0,
+            "percent_covered_display": "100",
+            "missing_lines": 0,
+            "excluded_lines": 0,
+            "percent_statements_covered": 100.0,
+            "percent_statements_covered_display": "100",
+            "num_branches": 2,
+            "num_partial_branches": 0,
+            "covered_branches": 2,
+            "missing_branches": 0,
+            "percent_branches_covered": 100.0,
+            "percent_branches_covered_display": "100"
+          },
+          "missing_lines": [],
+          "excluded_lines": [],
+          "start_line": 113,
+          "executed_branches": [
+            [
+              118,
+              119
+            ],
+            [
+              118,
+              120
+            ]
+          ],
+          "missing_branches": []
+        },
+        "Scan.__init__": {
+          "executed_lines": [
+            129,
+            130,
+            131,
+            132,
+            133,
+            139,
+            140,
+            141,
+            142,
+            144,
+            145,
+            146,
+            147,
+            148,
+            149,
+            151,
+            156,
+            157
+          ],
+          "summary": {
+            "covered_lines": 18,
+            "num_statements": 28,
+            "percent_covered": 68.18181818181819,
+            "percent_covered_display": "68",
+            "missing_lines": 10,
+            "excluded_lines": 0,
+            "percent_statements_covered": 64.28571428571429,
+            "percent_statements_covered_display": "64",
+            "num_branches": 16,
+            "num_partial_branches": 4,
+            "covered_branches": 12,
+            "missing_branches": 4,
+            "percent_branches_covered": 75.0,
+            "percent_branches_covered_display": "75"
+          },
+          "missing_lines": [
+            135,
+            136,
+            137,
+            138,
+            143,
+            150,
+            152,
+            153,
+            154,
+            155
+          ],
+          "excluded_lines": [],
+          "start_line": 128,
+          "executed_branches": [
+            [
+              132,
+              -128
+            ],
+            [
+              132,
+              133
+            ],
+            [
+              133,
+              139
+            ],
+            [
+              140,
+              141
+            ],
+            [
+              140,
+              156
+            ],
+            [
+              142,
+              144
+            ],
+            [
+              145,
+              146
+            ],
+            [
+              145,
+              149
+            ],
+            [
+              147,
+              140
+            ],
+            [
+              147,
+              148
+            ],
+            [
+              149,
+              151
+            ],
+            [
+              151,
+              140
+            ]
+          ],
+          "missing_branches": [
+            [
+              133,
+              135
+            ],
+            [
+              142,
+              143
+            ],
+            [
+              149,
+              150
+            ],
+            [
+              151,
+              152
+            ]
+          ]
+        },
+        "Scan.regular": {
+          "executed_lines": [
+            161
+          ],
+          "summary": {
+            "covered_lines": 1,
+            "num_statements": 1,
+            "percent_covered": 100.0,
+            "percent_covered_display": "100",
+            "missing_lines": 0,
+            "excluded_lines": 0,
+            "percent_statements_covered": 100.0,
+            "percent_statements_covered_display": "100",
+            "num_branches": 0,
+            "num_partial_branches": 0,
+            "covered_branches": 0,
+            "missing_branches": 0,
+            "percent_branches_covered": 100.0,
+            "percent_branches_covered_display": "100"
+          },
+          "missing_lines": [],
+          "excluded_lines": [],
+          "start_line": 160,
+          "executed_branches": [],
+          "missing_branches": []
+        },
+        "Scan.irregular_rows": {
+          "executed_lines": [],
+          "summary": {
+            "covered_lines": 0,
+            "num_statements": 7,
+            "percent_covered": 0.0,
+            "percent_covered_display": "0",
+            "missing_lines": 7,
+            "excluded_lines": 0,
+            "percent_statements_covered": 0.0,
+            "percent_statements_covered_display": "0",
+            "num_branches": 2,
+            "num_partial_branches": 0,
+            "covered_branches": 0,
+            "missing_branches": 2,
+            "percent_branches_covered": 0.0,
+            "percent_branches_covered_display": "0"
+          },
+          "missing_lines": [
+            165,
+            166,
+            167,
+            168,
+            169,
+            170,
+            171
+          ],
+          "excluded_lines": [],
+          "start_line": 163,
+          "executed_branches": [],
+          "missing_branches": [
+            [
+              165,
+              166
+            ],
+            [
+              165,
+              167
+            ]
+          ]
+        },
+        "Scan.decimal_columns": {
+          "executed_lines": [
+            175,
+            176,
+            177,
+            178,
+            180,
+            181
+          ],
+          "summary": {
+            "covered_lines": 6,
+            "num_statements": 6,
+            "percent_covered": 100.0,
+            "percent_covered_display": "100",
+            "missing_lines": 0,
+            "excluded_lines": 0,
+            "percent_statements_covered": 100.0,
+            "percent_statements_covered_display": "100",
+            "num_branches": 4,
+            "num_partial_branches": 0,
+            "covered_branches": 4,
+            "missing_branches": 0,
+            "percent_branches_covered": 100.0,
+            "percent_branches_covered_display": "100"
+          },
+          "missing_lines": [],
+          "excluded_lines": [],
+          "start_line": 173,
+          "executed_branches": [
+            [
+              176,
+              177
+            ],
+            [
+              176,
+              181
+            ],
+            [
+              177,
+              178
+            ],
+            [
+              177,
+              180
+            ]
+          ],
+          "missing_branches": []
+        },
+        "date_notes": {
+          "executed_lines": [
+            186,
+            187,
+            192
+          ],
+          "summary": {
+            "covered_lines": 3,
+            "num_statements": 7,
+            "percent_covered": 36.36363636363637,
+            "percent_covered_display": "36",
+            "missing_lines": 4,
+            "excluded_lines": 0,
+            "percent_statements_covered": 42.857142857142854,
+            "percent_statements_covered_display": "43",
+            "num_branches": 4,
+            "num_partial_branches": 1,
+            "covered_branches": 1,
+            "missing_branches": 3,
+            "percent_branches_covered": 25.0,
+            "percent_branches_covered_display": "25"
+          },
+          "missing_lines": [
+            188,
+            189,
+            190,
+            191
+          ],
+          "excluded_lines": [],
+          "start_line": 184,
+          "executed_branches": [
+            [
+              187,
+              192
+            ]
+          ],
+          "missing_branches": [
+            [
+              187,
+              188
+            ],
+            [
+              188,
+              189
+            ],
+            [
+              188,
+              190
+            ]
+          ]
+        },
+        "csv_reader": {
+          "executed_lines": [
+            196,
+            197
+          ],
+          "summary": {
+            "covered_lines": 2,
+            "num_statements": 2,
+            "percent_covered": 100.0,
+            "percent_covered_display": "100",
+            "missing_lines": 0,
+            "excluded_lines": 0,
+            "percent_statements_covered": 100.0,
+            "percent_statements_covered_display": "100",
+            "num_branches": 0,
+            "num_partial_branches": 0,
+            "covered_branches": 0,
+            "missing_branches": 0,
+            "percent_branches_covered": 100.0,
+            "percent_branches_covered_display": "100"
+          },
+          "missing_lines": [],
+          "excluded_lines": [],
+          "start_line": 195,
+          "executed_branches": [],
+          "missing_branches": []
+        },
+        "scan_csv": {
+          "executed_lines": [
+            202,
+            203,
+            204,
+            205,
+            206
+          ],
+          "summary": {
+            "covered_lines": 5,
+            "num_statements": 11,
+            "percent_covered": 35.294117647058826,
+            "percent_covered_display": "35",
+            "missing_lines": 6,
+            "excluded_lines": 0,
+            "percent_statements_covered": 45.45454545454545,
+            "percent_statements_covered_display": "45",
+            "num_branches": 6,
+            "num_partial_branches": 1,
+            "covered_branches": 1,
+            "missing_branches": 5,
+            "percent_branches_covered": 16.666666666666668,
+            "percent_branches_covered_display": "17"
+          },
+          "missing_lines": [
+            207,
+            208,
+            209,
+            212,
+            213,
+            216
+          ],
+          "excluded_lines": [],
+          "start_line": 200,
+          "executed_branches": [
+            [
+              202,
+              203
+            ]
+          ],
+          "missing_branches": [
+            [
+              202,
+              216
+            ],
+            [
+              208,
+              209
+            ],
+            [
+              208,
+              212
+            ],
+            [
+              212,
+              202
+            ],
+            [
+              212,
+              213
+            ]
+          ]
+        },
+        "TextRows.__init__": {
+          "executed_lines": [
+            223
+          ],
+          "summary": {
+            "covered_lines": 1,
+            "num_statements": 1,
+            "percent_covered": 100.0,
+            "percent_covered_display": "100",
+            "missing_lines": 0,
+            "excluded_lines": 0,
+            "percent_statements_covered": 100.0,
+            "percent_statements_covered_display": "100",
+            "num_branches": 0,
+            "num_partial_branches": 0,
+            "covered_branches": 0,
+            "missing_branches": 0,
+            "percent_branches_covered": 100.0,
+            "percent_branches_covered_display": "100"
+          },
+          "missing_lines": [],
+          "excluded_lines": [],
+          "start_line": 222,
+          "executed_branches": [],
+          "missing_branches": []
+        },
+        "TextRows.iter_rows": {
+          "executed_lines": [
+            226
+          ],
+          "summary": {
+            "covered_lines": 1,
+            "num_statements": 1,
+            "percent_covered": 100.0,
+            "percent_covered_display": "100",
+            "missing_lines": 0,
+            "excluded_lines": 0,
+            "percent_statements_covered": 100.0,
+            "percent_statements_covered_display": "100",
+            "num_branches": 0,
+            "num_partial_branches": 0,
+            "covered_branches": 0,
+            "missing_branches": 0,
+            "percent_branches_covered": 100.0,
+            "percent_branches_covered_display": "100"
+          },
+          "missing_lines": [],
+          "excluded_lines": [],
+          "start_line": 225,
+          "executed_branches": [],
+          "missing_branches": []
+        },
+        "decimal_value": {
+          "executed_lines": [
+            230,
+            232,
+            233,
+            234
+          ],
+          "summary": {
+            "covered_lines": 4,
+            "num_statements": 5,
+            "percent_covered": 71.42857142857143,
+            "percent_covered_display": "71",
+            "missing_lines": 1,
+            "excluded_lines": 0,
+            "percent_statements_covered": 80.0,
+            "percent_statements_covered_display": "80",
+            "num_branches": 2,
+            "num_partial_branches": 1,
+            "covered_branches": 1,
+            "missing_branches": 1,
+            "percent_branches_covered": 50.0,
+            "percent_branches_covered_display": "50"
+          },
+          "missing_lines": [
+            235
+          ],
+          "excluded_lines": [],
+          "start_line": 229,
+          "executed_branches": [
+            [
+              233,
+              234
+            ]
+          ],
+          "missing_branches": [
+            [
+              233,
+              235
+            ]
+          ]
+        },
+        "literal_text": {
+          "executed_lines": [],
+          "summary": {
+            "covered_lines": 0,
+            "num_statements": 8,
+            "percent_covered": 0.0,
+            "percent_covered_display": "0",
+            "missing_lines": 8,
+            "excluded_lines": 0,
+            "percent_statements_covered": 0.0,
+            "percent_statements_covered_display": "0",
+            "num_branches": 6,
+            "num_partial_branches": 0,
+            "covered_branches": 0,
+            "missing_branches": 6,
+            "percent_branches_covered": 0.0,
+            "percent_branches_covered_display": "0"
+          },
+          "missing_lines": [
+            243,
+            245,
+            246,
+            247,
+            248,
+            249,
+            250,
+            253
+          ],
+          "excluded_lines": [],
+          "start_line": 241,
+          "executed_branches": [],
+          "missing_branches": [
+            [
+              245,
+              246
+            ],
+            [
+              245,
+              247
+            ],
+            [
+              247,
+              248
+            ],
+            [
+              247,
+              249
+            ],
+            [
+              249,
+              250
+            ],
+            [
+              249,
+              253
+            ]
+          ]
+        },
+        "flatten": {
+          "executed_lines": [],
+          "summary": {
+            "covered_lines": 0,
+            "num_statements": 8,
+            "percent_covered": 0.0,
+            "percent_covered_display": "0",
+            "missing_lines": 8,
+            "excluded_lines": 0,
+            "percent_statements_covered": 0.0,
+            "percent_statements_covered_display": "0",
+            "num_branches": 6,
+            "num_partial_branches": 0,
+            "covered_branches": 0,
+            "missing_branches": 6,
+            "percent_branches_covered": 0.0,
+            "percent_branches_covered_display": "0"
+          },
+          "missing_lines": [
+            258,
+            259,
+            260,
+            261,
+            262,
+            263,
+            264,
+            266
+          ],
+          "excluded_lines": [],
+          "start_line": 256,
+          "executed_branches": [],
+          "missing_branches": [
+            [
+              258,
+              -256
+            ],
+            [
+              258,
+              259
+            ],
+            [
+              260,
+              261
+            ],
+            [
+              260,
+              262
+            ],
+            [
+              262,
+              263
+            ],
+            [
+              262,
+              266
+            ]
+          ]
+        },
+        "records_flat": {
+          "executed_lines": [],
+          "summary": {
+            "covered_lines": 0,
+            "num_statements": 12,
+            "percent_covered": 0.0,
+            "percent_covered_display": "0",
+            "missing_lines": 12,
+            "excluded_lines": 0,
+            "percent_statements_covered": 0.0,
+            "percent_statements_covered_display": "0",
+            "num_branches": 6,
+            "num_partial_branches": 0,
+            "covered_branches": 0,
+            "missing_branches": 6,
+            "percent_branches_covered": 0.0,
+            "percent_branches_covered_display": "0"
+          },
+          "missing_lines": [
+            271,
+            272,
+            273,
+            274,
+            275,
+            276,
+            277,
+            278,
+            279,
+            280,
+            281,
+            282
+          ],
+          "excluded_lines": [],
+          "start_line": 269,
+          "executed_branches": [],
+          "missing_branches": [
+            [
+              273,
+              274
+            ],
+            [
+              273,
+              278
+            ],
+            [
+              278,
+              279
+            ],
+            [
+              278,
+              280
+            ],
+            [
+              280,
+              281
+            ],
+            [
+              280,
+              282
+            ]
+          ]
+        },
+        "json_document": {
+          "executed_lines": [],
+          "summary": {
+            "covered_lines": 0,
+            "num_statements": 9,
+            "percent_covered": 0.0,
+            "percent_covered_display": "0",
+            "missing_lines": 9,
+            "excluded_lines": 0,
+            "percent_statements_covered": 0.0,
+            "percent_statements_covered_display": "0",
+            "num_branches": 2,
+            "num_partial_branches": 0,
+            "covered_branches": 0,
+            "missing_branches": 2,
+            "percent_branches_covered": 0.0,
+            "percent_branches_covered_display": "0"
+          },
+          "missing_lines": [
+            287,
+            288,
+            289,
+            290,
+            291,
+            296,
+            297,
+            298,
+            299
+          ],
+          "excluded_lines": [],
+          "start_line": 285,
+          "executed_branches": [],
+          "missing_branches": [
+            [
+              290,
+              291
+            ],
+            [
+              290,
+              296
+            ]
+          ]
+        },
+        "json_load": {
+          "executed_lines": [],
+          "summary": {
+            "covered_lines": 0,
+            "num_statements": 3,
+            "percent_covered": 0.0,
+            "percent_covered_display": "0",
+            "missing_lines": 3,
+            "excluded_lines": 0,
+            "percent_statements_covered": 0.0,
+            "percent_statements_covered_display": "0",
+            "num_branches": 0,
+            "num_partial_branches": 0,
+            "covered_branches": 0,
+            "missing_branches": 0,
+            "percent_branches_covered": 100.0,
+            "percent_branches_covered_display": "100"
+          },
+          "missing_lines": [
+            305,
+            306,
+            308
+          ],
+          "excluded_lines": [],
+          "start_line": 304,
+          "executed_branches": [],
+          "missing_branches": []
+        },
+        "json_records": {
+          "executed_lines": [],
+          "summary": {
+            "covered_lines": 0,
+            "num_statements": 21,
+            "percent_covered": 0.0,
+            "percent_covered_display": "0",
+            "missing_lines": 21,
+            "excluded_lines": 0,
+            "percent_statements_covered": 0.0,
+            "percent_statements_covered_display": "0",
+            "num_branches": 10,
+            "num_partial_branches": 0,
+            "covered_branches": 0,
+            "missing_branches": 10,
+            "percent_branches_covered": 0.0,
+            "percent_branches_covered_display": "0"
+          },
+          "missing_lines": [
+            318,
+            319,
+            320,
+            321,
+            322,
+            323,
+            324,
+            325,
+            326,
+            327,
+            328,
+            329,
+            330,
+            331,
+            332,
+            333,
+            334,
+            335,
+            336,
+            337,
+            338
+          ],
+          "excluded_lines": [],
+          "start_line": 316,
+          "executed_branches": [],
+          "missing_branches": [
+            [
+              318,
+              319
+            ],
+            [
+              318,
+              336
+            ],
+            [
+              321,
+              322
+            ],
+            [
+              321,
+              326
+            ],
+            [
+              326,
+              327
+            ],
+            [
+              326,
+              329
+            ],
+            [
+              329,
+              330
+            ],
+            [
+              329,
+              334
+            ],
+            [
+              336,
+              337
+            ],
+            [
+              336,
+              338
+            ]
+          ]
+        },
+        "json_shape": {
+          "executed_lines": [],
+          "summary": {
+            "covered_lines": 0,
+            "num_statements": 11,
+            "percent_covered": 0.0,
+            "percent_covered_display": "0",
+            "missing_lines": 11,
+            "excluded_lines": 0,
+            "percent_statements_covered": 0.0,
+            "percent_statements_covered_display": "0",
+            "num_branches": 6,
+            "num_partial_branches": 0,
+            "covered_branches": 0,
+            "missing_branches": 6,
+            "percent_branches_covered": 0.0,
+            "percent_branches_covered_display": "0"
+          },
+          "missing_lines": [
+            343,
+            344,
+            345,
+            346,
+            347,
+            348,
+            349,
+            350,
+            351,
+            352,
+            353
+          ],
+          "excluded_lines": [],
+          "start_line": 341,
+          "executed_branches": [],
+          "missing_branches": [
+            [
+              343,
+              344
+            ],
+            [
+              343,
+              350
+            ],
+            [
+              345,
+              346
+            ],
+            [
+              345,
+              348
+            ],
+            [
+              351,
+              352
+            ],
+            [
+              351,
+              353
+            ]
+          ]
+        },
+        "extra": {
+          "executed_lines": [],
+          "summary": {
+            "covered_lines": 0,
+            "num_statements": 1,
+            "percent_covered": 0.0,
+            "percent_covered_display": "0",
+            "missing_lines": 1,
+            "excluded_lines": 0,
+            "percent_statements_covered": 0.0,
+            "percent_statements_covered_display": "0",
+            "num_branches": 0,
+            "num_partial_branches": 0,
+            "covered_branches": 0,
+            "missing_branches": 0,
+            "percent_branches_covered": 100.0,
+            "percent_branches_covered_display": "100"
+          },
+          "missing_lines": [
+            357
+          ],
+          "excluded_lines": [],
+          "start_line": 356,
+          "executed_branches": [],
+          "missing_branches": []
+        },
+        "text_notes": {
+          "executed_lines": [
+            365,
+            366,
+            367,
+            368,
+            372,
+            374,
+            377,
+            380,
+            383,
+            384,
+            385,
+            386,
+            387,
+            388,
+            391,
+            403,
+            409,
+            411,
+            413,
+            415,
+            417,
+            419,
+            421,
+            423,
+            426
+          ],
+          "summary": {
+            "covered_lines": 25,
+            "num_statements": 44,
+            "percent_covered": 53.84615384615385,
+            "percent_covered_display": "54",
+            "missing_lines": 19,
+            "excluded_lines": 0,
+            "percent_statements_covered": 56.81818181818182,
+            "percent_statements_covered_display": "57",
+            "num_branches": 34,
+            "num_partial_branches": 17,
+            "covered_branches": 17,
+            "missing_branches": 17,
+            "percent_branches_covered": 50.0,
+            "percent_branches_covered_display": "50"
+          },
+          "missing_lines": [
+            373,
+            375,
+            376,
+            378,
+            379,
+            381,
+            382,
+            392,
+            404,
+            405,
+            410,
+            412,
+            414,
+            416,
+            418,
+            420,
+            422,
+            424,
+            425
+          ],
+          "excluded_lines": [],
+          "start_line": 363,
+          "executed_branches": [
+            [
+              366,
+              367
+            ],
+            [
+              372,
+              374
+            ],
+            [
+              374,
+              377
+            ],
+            [
+              377,
+              380
+            ],
+            [
+              380,
+              383
+            ],
+            [
+              383,
+              384
+            ],
+            [
+              386,
+              387
+            ],
+            [
+              391,
+              403
+            ],
+            [
+              403,
+              409
+            ],
+            [
+              409,
+              411
+            ],
+            [
+              411,
+              413
+            ],
+            [
+              413,
+              415
+            ],
+            [
+              415,
+              417
+            ],
+            [
+              417,
+              419
+            ],
+            [
+              419,
+              421
+            ],
+            [
+              421,
+              423
+            ],
+            [
+              423,
+              426
+            ]
+          ],
+          "missing_branches": [
+            [
+              366,
+              372
+            ],
+            [
+              372,
+              373
+            ],
+            [
+              374,
+              375
+            ],
+            [
+              377,
+              378
+            ],
+            [
+              380,
+              381
+            ],
+            [
+              383,
+              386
+            ],
+            [
+              386,
+              391
+            ],
+            [
+              391,
+              392
+            ],
+            [
+              403,
+              404
+            ],
+            [
+              409,
+              410
+            ],
+            [
+              411,
+              412
+            ],
+            [
+              413,
+              414
+            ],
+            [
+              415,
+              416
+            ],
+            [
+              417,
+              418
+            ],
+            [
+              419,
+              420
+            ],
+            [
+              421,
+              422
+            ],
+            [
+              423,
+              424
+            ]
+          ]
+        },
+        "": {
+          "executed_lines": [
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            14,
+            16,
+            25,
+            27,
+            28,
+            29,
+            31,
+            33,
+            34,
+            37,
+            40,
+            44,
+            51,
+            83,
+            98,
+            113,
+            125,
+            128,
+            159,
+            160,
+            163,
+            173,
+            184,
+            195,
+            200,
+            219,
+            222,
+            225,
+            229,
+            241,
+            256,
+            269,
+            285,
+            304,
+            316,
+            341,
+            356,
+            363
+          ],
+          "summary": {
+            "covered_lines": 44,
+            "num_statements": 44,
+            "percent_covered": 100.0,
+            "percent_covered_display": "100",
+            "missing_lines": 0,
+            "excluded_lines": 0,
+            "percent_statements_covered": 100.0,
+            "percent_statements_covered_display": "100",
+            "num_branches": 0,
+            "num_partial_branches": 0,
+            "covered_branches": 0,
+            "missing_branches": 0,
+            "percent_branches_covered": 100.0,
+            "percent_branches_covered_display": "100"
+          },
+          "missing_lines": [],
+          "excluded_lines": [],
+          "start_line": 1,
+          "executed_branches": [],
+          "missing_branches": []
+        }
+      },
+      "classes": {
+        "Unreadable": {
+          "executed_lines": [],
+          "summary": {
+            "covered_lines": 0,
+            "num_statements": 1,
+            "percent_covered": 0.0,
+            "percent_covered_display": "0",
+            "missing_lines": 1,
+            "excluded_lines": 0,
+            "percent_statements_covered": 0.0,
+            "percent_statements_covered_display": "0",
+            "num_branches": 0,
+            "num_partial_branches": 0,
+            "covered_branches": 0,
+            "missing_branches": 0,
+            "percent_branches_covered": 100.0,
+            "percent_branches_covered_display": "100"
+          },
+          "missing_lines": [
+            41
+          ],
+          "excluded_lines": [],
+          "start_line": 37,
+          "executed_branches": [],
+          "missing_branches": []
+        },
+        "Scan": {
+          "executed_lines": [
+            129,
+            130,
+            131,
+            132,
+            133,
+            139,
+            140,
+            141,
+            142,
+            144,
+            145,
+            146,
+            147,
+            148,
+            149,
+            151,
+            156,
+            157,
+            161,
+            175,
+            176,
+            177,
+            178,
+            180,
+            181
+          ],
+          "summary": {
+            "covered_lines": 25,
+            "num_statements": 42,
+            "percent_covered": 64.0625,
+            "percent_covered_display": "64",
+            "missing_lines": 17,
+            "excluded_lines": 0,
+            "percent_statements_covered": 59.523809523809526,
+            "percent_statements_covered_display": "60",
+            "num_branches": 22,
+            "num_partial_branches": 4,
+            "covered_branches": 16,
+            "missing_branches": 6,
+            "percent_branches_covered": 72.72727272727273,
+            "percent_branches_covered_display": "73"
+          },
+          "missing_lines": [
+            135,
+            136,
+            137,
+            138,
+            143,
+            150,
+            152,
+            153,
+            154,
+            155,
+            165,
+            166,
+            167,
+            168,
+            169,
+            170,
+            171
+          ],
+          "excluded_lines": [],
+          "start_line": 125,
+          "executed_branches": [
+            [
+              132,
+              -128
+            ],
+            [
+              132,
+              133
+            ],
+            [
+              133,
+              139
+            ],
+            [
+              140,
+              141
+            ],
+            [
+              140,
+              156
+            ],
+            [
+              142,
+              144
+            ],
+            [
+              145,
+              146
+            ],
+            [
+              145,
+              149
+            ],
+            [
+              147,
+              140
+            ],
+            [
+              147,
+              148
+            ],
+            [
+              149,
+              151
+            ],
+            [
+              151,
+              140
+            ],
+            [
+              176,
+              177
+            ],
+            [
+              176,
+              181
+            ],
+            [
+              177,
+              178
+            ],
+            [
+              177,
+              180
+            ]
+          ],
+          "missing_branches": [
+            [
+              133,
+              135
+            ],
+            [
+              142,
+              143
+            ],
+            [
+              149,
+              150
+            ],
+            [
+              151,
+              152
+            ],
+            [
+              165,
+              166
+            ],
+            [
+              165,
+              167
+            ]
+          ]
+        },
+        "TextRows": {
+          "executed_lines": [
+            223,
+            226
+          ],
+          "summary": {
+            "covered_lines": 2,
+            "num_statements": 2,
+            "percent_covered": 100.0,
+            "percent_covered_display": "100",
+            "missing_lines": 0,
+            "excluded_lines": 0,
+            "percent_statements_covered": 100.0,
+            "percent_statements_covered_display": "100",
+            "num_branches": 0,
+            "num_partial_branches": 0,
+            "covered_branches": 0,
+            "missing_branches": 0,
+            "percent_branches_covered": 100.0,
+            "percent_branches_covered_display": "100"
+          },
+          "missing_lines": [],
+          "excluded_lines": [],
+          "start_line": 219,
+          "executed_branches": [],
+          "missing_branches": []
+        },
+        "": {
+          "executed_lines": [
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            14,
+            16,
+            25,
+            27,
+            28,
+            29,
+            31,
+            33,
+            34,
+            37,
+            40,
+            44,
+            45,
+            51,
+            53,
+            54,
+            55,
+            57,
+            59,
+            60,
+            61,
+            62,
+            63,
+            64,
+            65,
+            66,
+            67,
+            68,
+            69,
+            70,
+            71,
+            72,
+            73,
+            74,
+            75,
+            76,
+            77,
+            78,
+            79,
+            83,
+            85,
+            86,
+            87,
+            88,
+            89,
+            92,
+            94,
+            95,
+            98,
+            100,
+            101,
+            102,
+            103,
+            104,
+            109,
+            110,
+            113,
+            114,
+            115,
+            116,
+            117,
+            118,
+            119,
+            120,
+            121,
+            122,
+            125,
+            128,
+            159,
+            160,
+            163,
+            173,
+            184,
+            186,
+            187,
+            192,
+            195,
+            196,
+            197,
+            200,
+            202,
+            203,
+            204,
+            205,
+            206,
+            219,
+            222,
+            225,
+            229,
+            230,
+            232,
+            233,
+            234,
+            241,
+            256,
+            269,
+            285,
+            304,
+            316,
+            341,
+            356,
+            363,
+            365,
+            366,
+            367,
+            368,
+            372,
+            374,
+            377,
+            380,
+            383,
+            384,
+            385,
+            386,
+            387,
+            388,
+            391,
+            403,
+            409,
+            411,
+            413,
+            415,
+            417,
+            419,
+            421,
+            423,
+            426
+          ],
+          "summary": {
+            "covered_lines": 133,
+            "num_statements": 247,
+            "percent_covered": 47.89915966386555,
+            "percent_covered_display": "48",
+            "missing_lines": 114,
+            "excluded_lines": 0,
+            "percent_statements_covered": 53.84615384615385,
+            "percent_statements_covered_display": "54",
+            "num_branches": 110,
+            "num_partial_branches": 28,
+            "covered_branches": 38,
+            "missing_branches": 72,
+            "percent_branches_covered": 34.54545454545455,
+            "percent_branches_covered_display": "35"
+          },
+          "missing_lines": [
+            46,
+            56,
+            58,
+            80,
+            90,
+            91,
+            93,
+            105,
+            106,
+            107,
+            108,
+            188,
+            189,
+            190,
+            191,
+            207,
+            208,
+            209,
+            212,
+            213,
+            216,
+            235,
+            243,
+            245,
+            246,
+            247,
+            248,
+            249,
+            250,
+            253,
+            258,
+            259,
+            260,
+            261,
+            262,
+            263,
+            264,
+            266,
+            271,
+            272,
+            273,
+            274,
+            275,
+            276,
+            277,
+            278,
+            279,
+            280,
+            281,
+            282,
+            287,
+            288,
+            289,
+            290,
+            291,
+            296,
+            297,
+            298,
+            299,
+            305,
+            306,
+            308,
+            318,
+            319,
+            320,
+            321,
+            322,
+            323,
+            324,
+            325,
+            326,
+            327,
+            328,
+            329,
+            330,
+            331,
+            332,
+            333,
+            334,
+            335,
+            336,
+            337,
+            338,
+            343,
+            344,
+            345,
+            346,
+            347,
+            348,
+            349,
+            350,
+            351,
+            352,
+            353,
+            357,
+            373,
+            375,
+            376,
+            378,
+            379,
+            381,
+            382,
+            392,
+            404,
+            405,
+            410,
+            412,
+            414,
+            416,
+            418,
+            420,
+            422,
+            424,
+            425
+          ],
+          "excluded_lines": [],
+          "start_line": 1,
+          "executed_branches": [
+            [
+              45,
+              -44
+            ],
+            [
+              55,
+              57
+            ],
+            [
+              57,
+              59
+            ],
+            [
+              59,
+              60
+            ],
+            [
+              61,
+              62
+            ],
+            [
+              61,
+              63
+            ],
+            [
+              63,
+              64
+            ],
+            [
+              63,
+              65
+            ],
+            [
+              68,
+              69
+            ],
+            [
+              68,
+              71
+            ],
+            [
+              76,
+              77
+            ],
+            [
+              78,
+              79
+            ],
+            [
+              86,
+              87
+            ],
+            [
+              86,
+              88
+            ],
+            [
+              92,
+              94
+            ],
+            [
+              104,
+              109
+            ],
+            [
+              118,
+              119
+            ],
+            [
+              118,
+              120
+            ],
+            [
+              187,
+              192
+            ],
+            [
+              202,
+              203
+            ],
+            [
+              233,
+              234
+            ],
+            [
+              366,
+              367
+            ],
+            [
+              372,
+              374
+            ],
+            [
+              374,
+              377
+            ],
+            [
+              377,
+              380
+            ],
+            [
+              380,
+              383
+            ],
+            [
+              383,
+              384
+            ],
+            [
+              386,
+              387
+            ],
+            [
+              391,
+              403
+            ],
+            [
+              403,
+              409
+            ],
+            [
+              409,
+              411
+            ],
+            [
+              411,
+              413
+            ],
+            [
+              413,
+              415
+            ],
+            [
+              415,
+              417
+            ],
+            [
+              417,
+              419
+            ],
+            [
+              419,
+              421
+            ],
+            [
+              421,
+              423
+            ],
+            [
+              423,
+              426
+            ]
+          ],
+          "missing_branches": [
+            [
+              45,
+              46
+            ],
+            [
+              55,
+              56
+            ],
+            [
+              57,
+              58
+            ],
+            [
+              59,
+              65
+            ],
+            [
+              76,
+              80
+            ],
+            [
+              78,
+              76
+            ],
+            [
+              92,
+              93
+            ],
+            [
+              104,
+              105
+            ],
+            [
+              106,
+              107
+            ],
+            [
+              106,
+              108
+            ],
+            [
+              187,
+              188
+            ],
+            [
+              188,
+              189
+            ],
+            [
+              188,
+              190
+            ],
+            [
+              202,
+              216
+            ],
+            [
+              208,
+              209
+            ],
+            [
+              208,
+              212
+            ],
+            [
+              212,
+              202
+            ],
+            [
+              212,
+              213
+            ],
+            [
+              233,
+              235
+            ],
+            [
+              245,
+              246
+            ],
+            [
+              245,
+              247
+            ],
+            [
+              247,
+              248
+            ],
+            [
+              247,
+              249
+            ],
+            [
+              249,
+              250
+            ],
+            [
+              249,
+              253
+            ],
+            [
+              258,
+              -256
+            ],
+            [
+              258,
+              259
+            ],
+            [
+              260,
+              261
+            ],
+            [
+              260,
+              262
+            ],
+            [
+              262,
+              263
+            ],
+            [
+              262,
+              266
+            ],
+            [
+              273,
+              274
+            ],
+            [
+              273,
+              278
+            ],
+            [
+              278,
+              279
+            ],
+            [
+              278,
+              280
+            ],
+            [
+              280,
+              281
+            ],
+            [
+              280,
+              282
+            ],
+            [
+              290,
+              291
+            ],
+            [
+              290,
+              296
+            ],
+            [
+              318,
+              319
+            ],
+            [
+              318,
+              336
+            ],
+            [
+              321,
+              322
+            ],
+            [
+              321,
+              326
+            ],
+            [
+              326,
+              327
+            ],
+            [
+              326,
+              329
+            ],
+            [
+              329,
+              330
+            ],
+            [
+              329,
+              334
+            ],
+            [
+              336,
+              337
+            ],
+            [
+              336,
+              338
+            ],
+            [
+              343,
+              344
+            ],
+            [
+              343,
+              350
+            ],
+            [
+              345,
+              346
+            ],
+            [
+              345,
+              348
+            ],
+            [
+              351,
+              352
+            ],
+            [
+              351,
+              353
+            ],
+            [
+              366,
+              372
+            ],
+            [
+              372,
+              373
+            ],
+            [
+              374,
+              375
+            ],
+            [
+              377,
+              378
+            ],
+            [
+              380,
+              381
+            ],
+            [
+              383,
+              386
+            ],
+            [
+              386,
+              391
+            ],
+            [
+              391,
+              392
+            ],
+            [
+              403,
+              404
+            ],
+            [
+              409,
+              410
+            ],
+            [
+              411,
+              412
+            ],
+            [
+              413,
+              414
+            ],
+            [
+              415,
+              416
+            ],
+            [
+              417,
+              418
+            ],
+            [
+              419,
+              420
+            ],
+            [
+              421,
+              422
+            ],
+            [
+              423,
+              424
+            ]
+          ]
+        }
+      }
+    }
+  }
+}

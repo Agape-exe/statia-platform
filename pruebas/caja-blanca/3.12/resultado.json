@@ -1,0 +1,7 @@
+{
+  "estado": "PASE",
+  "detalle": "services/instruments.py: líneas 199/217 (91.7%, base 162), ramas 88/106 (83.0%, base 72).",
+  "evidencia": [
+    "consola.txt"
+  ]
+}

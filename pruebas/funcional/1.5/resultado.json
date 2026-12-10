@@ -1,0 +1,8 @@
+{
+  "estado": "PASE",
+  "detalle": "La interfaz cerró la sesión y bloqueó el acceso posterior al dashboard.",
+  "evidencia": [
+    "consola.txt",
+    "cierre-de-sesion.png"
+  ]
+}
