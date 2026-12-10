@@ -32,7 +32,7 @@ BACKEND = REPO / "backend"
 FRONTEND = REPO / "frontend"
 EDGE = Path(r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe")
 LEDGER = RAIZ / "turnos.jsonl"
-TOPE_TURNOS = 27
+TOPE_TURNOS = 29
 DATASET = b"codigo,grupo,puntaje\r\nA,A,10\r\nB,A,20\r\nC,B,30\r\nD,B,40\r\n"
 ARCHIVO = "taller-puntajes.csv"
 

@@ -25,3 +25,4 @@
 {"n": 25, "caso": "5.9", "operación": "chat", "motivo": "Terra: descriptivos e histograma verificados del subconjunto", "hora_utc": "2026-12-10T04:20:20+00:00"}
 {"n": 26, "caso": "4.13", "operación": "revisión", "motivo": "E2E: diagnóstico del SAV y conversión a XLSX", "hora_utc": "2026-12-10T04:21:19+00:00"}
 {"n": 27, "caso": "4.13", "operación": "corrección", "motivo": "E2E: aplicar únicamente la sustitución explícita del distrito y descargar XLSX", "hora_utc": "2026-12-10T04:21:42+00:00"}
+{"n": 28, "caso": "5.7", "operación": "chat", "motivo": "Repetición 5.7 tras reforzar la aclaración previa al análisis", "hora_utc": "2026-12-10T16:13:54+00:00"}

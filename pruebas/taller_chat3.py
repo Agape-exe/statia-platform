@@ -58,6 +58,7 @@ class Cierre(Recorridos):
         self.autorizada = None
         self.ambiguo = None
         self.subconjuntos = {}
+        self.repetir_ambiguo = False
 
     def habilitada(self):
         Taller.habilitada(self)
@@ -85,9 +86,12 @@ class Cierre(Recorridos):
             self.autorizada = None
             registros = turnos()
             reservado = any(t["caso"] == self.caso and t["operación"] == operacion for t in registros)
-            if len(registros) < TOPE_TURNOS and not reservado:
+            repeticion = self.repetir_ambiguo and self.caso == "5.7" and operacion == "chat"
+            if len(registros) < (TOPE_TURNOS if repeticion else 27) and (repeticion or not reservado):
                 numero = len(registros) + 1
                 motivo = OPERACIONES[self.caso][operacion]
+                if repeticion:
+                    motivo = "Repetición 5.7 tras reforzar la aclaración previa al análisis"
                 dato = {"n": numero, "caso": self.caso, "operación": operacion, "motivo": motivo,
                         "hora_utc": datetime.now(UTC).isoformat(timespec="seconds")}
                 with LEDGER.open("a", encoding="utf-8") as registro:
@@ -123,7 +127,7 @@ class Cierre(Recorridos):
         respuesta = self.mensaje("¿Hay diferencias?")
         analisis = [a for a in self.resultados() if a["conversation_id"] == self.conversacion]
         self.evento(f"Resultados guardados para la petición ambigua: {len(analisis)}.")
-        self.captura("aclaracion-en-chat")
+        self.captura("repeticion-aclaracion" if self.repetir_ambiguo else "aclaracion-en-chat")
         for item in analisis:
             consulta = self.api_get("/chat-analyses/" + item["id"])
             self.codigo(consulta, 200, "Detalle del análisis generado antes de aclarar")
@@ -132,6 +136,12 @@ class Cierre(Recorridos):
         assert re.search(r"¿[^?]*(qu[eé]|cu[aá]l|entre|compar)[^?]*\?", respuesta, re.IGNORECASE), (
             "La respuesta no contiene una pregunta que aclare la comparación solicitada.")
         assert not re.search(r"\d|\{\{(?:tabla|grafico):", respuesta), "La aclaración incluye cifras o resultados."
+        if self.repetir_ambiguo:
+            assert re.search(r"\b(peso|talla)\b", respuesta, re.IGNORECASE), "Faltan opciones basadas en las columnas."
+            generacion = next(m["metadata"]["generation"] for m in reversed(self.detalle_chat()["messages"])
+                              if m["role"] == "assistant" and m["content"] == respuesta)
+            assert (generacion.get("provider"), generacion.get("requests")) == ("openai", 1), (
+                "La traza no acredita una sola solicitud de decisión sin ejecución posterior.")
         return "Terra pidió precisar la comparación. El listado real confirmó cero análisis guardados para la conversación."
 
     def resultado_subconjunto(self, respuesta):
@@ -402,7 +412,8 @@ class Cierre(Recorridos):
             except (AssertionError, httpx.HTTPError, KeyError, ValueError) as error:
                 texto = "Storage pendiente: " + redactar(str(error), self.secretos)
             self.limpieza.append(texto)
-            with (carpeta(caso) / "consola.txt").open("a", encoding="utf-8") as log:
+            nombre_log = "repeticion.txt" if self.repetir_ambiguo else "consola.txt"
+            with (carpeta(caso) / nombre_log).open("a", encoding="utf-8") as log:
                 log.write(texto + "\n")
         # La eliminación de la conversación llama al borrado de sus gráficos antes de que RLS oculte los objetos.
         self.archivos.clear()
@@ -420,7 +431,8 @@ def registrar(taller, caso, funcion):
     destino = carpeta(caso)
     destino.mkdir(parents=True, exist_ok=True)
     nombre_log = ("recarga.txt" if caso == "4.12" and funcion.__name__ == "completar_filtro" else
-                  "seguimiento.txt" if caso == "4.12" or isinstance(taller, Relectura) else "consola.txt")
+                  "seguimiento.txt" if caso == "4.12" or isinstance(taller, Relectura) else
+                  "repeticion.txt" if taller.repetir_ambiguo else "consola.txt")
     taller.caso, taller.registros, taller.evidencia = caso, [], []
     estado = "PASE"
     try:
@@ -434,7 +446,7 @@ def registrar(taller, caso, funcion):
         detalle = next((l.strip() for l in mensaje.splitlines() if l.strip()), type(error).__name__)
         taller.evento(f"{type(error).__name__}\n{mensaje}")
         try:
-            taller.captura("seguimiento-observado" if nombre_log == "seguimiento.txt" else "observacion")
+            taller.captura(Path(nombre_log).stem + "-observado" if nombre_log != "consola.txt" else "observacion")
         except BrowserError:
             taller.evento("El navegador no pudo generar una captura.")
     detalle = redactar(detalle, taller.secretos)
@@ -512,7 +524,7 @@ def relectura(web, api, referencia, casos):
             edge.close()
 
 
-def ejecutar(casos, autorizar, completar_filtro=False):
+def ejecutar(casos, autorizar, completar_filtro=False, repetir_ambiguo=False):
     config = dotenv_values(BACKEND / ".env")
     with (
         TemporaryDirectory(prefix="statia-chat3-", ignore_cleanup_errors=True) as temporal,
@@ -523,12 +535,16 @@ def ejecutar(casos, autorizar, completar_filtro=False):
     ):
         edge = playwright.chromium.launch(executable_path=str(EDGE), headless=True)
         taller = Cierre(edge, api, web, pid, config, Path(temporal), set(casos))
+        taller.repetir_ambiguo = repetir_ambiguo
         try:
             for caso in casos:
                 if completar_filtro:
                     registrar(taller, caso, taller.completar_filtro)
                     continue
-                if caso in OPERACIONES and (not autorizar or any(t["caso"] == caso for t in turnos())):
+                registros = turnos()
+                reservado = any(t["caso"] == caso for t in registros)
+                if caso in OPERACIONES and (not autorizar or (reservado and not repetir_ambiguo)
+                                             or len(registros) >= (TOPE_TURNOS if repetir_ambiguo else 27)):
                     print(f"{caso} · Sin envío. Requiere autorización explícita y operaciones sin reserva previa.", flush=True)
                     continue
                 registrar(taller, caso, getattr(taller, METODOS[caso]))
@@ -573,11 +589,16 @@ def main(args=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("caso", nargs="*", choices=CASOS)
     parser.add_argument("--autorizar-turno", action="store_true")
+    parser.add_argument("--repetir-5-7", action="store_true")
     parser.add_argument("--actualizar-fichas", action="store_true")
     parser.add_argument("--completar-filtro", action="store_true")
     parser.add_argument("--releer", nargs=3, metavar=("WEB", "API", "REFERENCIA"))
     opciones = parser.parse_args(args)
-    if opciones.actualizar_fichas:
+    if opciones.repetir_5_7:
+        if opciones.caso != ["5.7"] or not opciones.autorizar_turno:
+            parser.error("--repetir-5-7 requiere seleccionar solo 5.7 y --autorizar-turno.")
+        ejecutar(["5.7"], True, repetir_ambiguo=True)
+    elif opciones.actualizar_fichas:
         fichas()
     elif opciones.completar_filtro:
         ejecutar(["4.12"], False, completar_filtro=True)

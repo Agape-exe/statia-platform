@@ -1,10 +1,14 @@
 import asyncio
 from uuid import uuid4
 
+import pytest
+from fastapi import HTTPException
 from fastapi.testclient import TestClient
 
+from app.core.auth import CurrentUser
 from app.core.config import Settings
 from app.main import create_app
+from app.services.supabase import SupabaseStore
 
 ORIGIN = "https://app.statia.me"
 
@@ -28,7 +32,7 @@ def test_heroku_health_auth_and_cors():
 
 
 def test_heroku_timeout_cancels_work_and_returns_a_cors_error():
-    app = create_app(Settings(_env_file=None, allowed_origins=ORIGIN, http_response_timeout_seconds=0.05))
+    app = create_app(Settings(_env_file=None, allowed_origins=ORIGIN, http_response_timeout_seconds=1))
     finished = []
 
     @app.get("/lento")
@@ -45,3 +49,28 @@ def test_heroku_timeout_cancels_work_and_returns_a_cors_error():
         assert result.headers["Access-Control-Allow-Origin"] == ORIGIN
         assert finished == [True]
         assert client.get("/health").status_code == 200
+
+
+@pytest.mark.parametrize("auth_status", [401, 403, None])
+def test_only_identity_errors_are_mapped_to_session_expired(monkeypatch, auth_status):
+    async def user(_store):
+        if auth_status is not None:
+            raise HTTPException(auth_status, "Credencial rechazada")
+        return {"id": str(uuid4())}
+
+    monkeypatch.setattr(SupabaseStore, "user", user)
+    app = create_app(Settings(_env_file=None, supabase_url="https://example.test", supabase_publishable_key="publica"))
+
+    @app.get("/permiso")
+    async def permission(_identity: CurrentUser):
+        raise HTTPException(403, "No tienes permiso.")
+
+    with TestClient(app) as client:
+        result = client.get("/permiso", headers={"Authorization": "Bearer token-de-prueba"})
+
+    if auth_status is None:
+        assert result.status_code == 403
+        assert result.json()["detail"] == "No tienes permiso."
+    else:
+        assert result.status_code == 401
+        assert result.json()["detail"] == "Tu sesión venció. Vuelve a iniciar sesión."

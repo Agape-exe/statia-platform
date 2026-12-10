@@ -1,0 +1,8 @@
+Tabla demasiado ancha para la vista previa: se guardó y se analizará desde el original. Descarga idéntica al original (10044001 bytes).
+Adjunto tabla-[oculto]-columnas.csv: rol dataset; ingesta listo.
+Storage listado y vinculado a la subida de esta ejecución antes de borrar: [propietaria]/e9f5e5a3-b442-4022-a1db-5dd6aeb551bd/1a83311e-6a7e-435d-b2e3-54c21ce0a58a/tabla-1000-columnas.csv.
+Storage listado y vinculado a la subida de esta ejecución antes de borrar: [propietaria]/e9f5e5a3-b442-4022-a1db-5dd6aeb551bd/1a83311e-6a7e-435d-b2e3-54c21ce0a58a/tabla-1000-columnas.csv. DELETE 200; verificación pendiente: 0 objetos en listado y GET [200].
+Conversación de prueba eliminada desde la interfaz (204).
+Proyecto Taller Statia 67d5b8e8 general eliminado desde la interfaz.
+Storage listado y vinculado a la subida de esta ejecución antes de borrar: [propietaria]/e9f5e5a3-b442-4022-a1db-5dd6aeb551bd/1a83311e-6a7e-435d-b2e3-54c21ce0a58a/tabla-[oculto]-columnas.csv. DELETE 200; verificación pendiente: 0 objetos en listado y GET [200].
+AssertionError: La limpieza quedó pendiente.

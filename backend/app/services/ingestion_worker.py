@@ -5,6 +5,7 @@ escribe en un archivo del directorio de trabajo que el proceso de la API lee al 
 """
 
 import json
+import logging
 import os
 import subprocess
 import sys
@@ -16,6 +17,7 @@ from fastapi import HTTPException
 ROOT = Path(__file__).resolve().parents[2]
 FAILED = "No se pudo procesar el archivo dentro de los límites permitidos."
 ORIGINAL_ONLY = "No hay vista previa; Statia lo analiza desde el original."
+logger = logging.getLogger(__name__)
 SETTING_NAMES = [
     "max_file_bytes",
     "max_rows",
@@ -58,6 +60,7 @@ def inspect_in_child(name, path, settings, workdir, sheet=None, header_rows=None
         raise HTTPException(422, FAILED) from None
     if "error" in output:
         raise HTTPException(output["status"], output["error"])
+    log_preview_failure(output)
     return output["metadata"]
 
 
@@ -82,7 +85,12 @@ def read_progress(workdir):
         return None
 
 
-def original_only(name, reason):
+def log_preview_failure(output):
+    if diagnostic := output.get("preview_failure"):
+        logger.warning("Fallo de vista previa en %s (%s).", diagnostic["step"], diagnostic["exception_type"])
+
+
+def original_only(name, reason, *, too_wide=False):
     """Metadatos de un dataset sin vista previa, que el chat analiza directamente desde el original."""
     from app.services.derivation import file_extension
 
@@ -91,15 +99,15 @@ def original_only(name, reason):
         "sheets": [],
         "selected_sheet": None,
         "needs_sheet_selection": False,
-        "original_only": {"reason": reason[:300]},
-        "warnings": [f"{ORIGINAL_ONLY} Motivo: {reason[:300]}"],
+        "original_only": {"reason": reason[:300], **({"code": "too_wide"} if too_wide else {})},
+        "warnings": [reason if too_wide else f"{ORIGINAL_ONLY} Motivo: {reason[:300]}"],
     }
 
 
 def main():
     from app.core.config import Settings
-    from app.services.profiling import inspect_path
-    from app.services.text_tables import Unreadable
+    from app.services.profiling import PreviewFailure, inspect_path
+    from app.services.text_tables import PreviewTooWide, Unreadable
 
     try:
         job = json.loads(sys.stdin.buffer.read(1024 * 1024))
@@ -118,7 +126,12 @@ def main():
         response = {"metadata": metadata, "tables": tables}
     except Unreadable as exc:
         # Se guarda igual: el chat analiza el original. Los límites y riesgos nunca llegan aquí como Unreadable.
-        response = {"metadata": original_only(job["name"], str(exc.detail)), "tables": []}
+        response = {
+            "metadata": original_only(job["name"], str(exc.detail), too_wide=isinstance(exc, PreviewTooWide)),
+            "tables": [],
+        }
+        if isinstance(exc, PreviewFailure):
+            response["preview_failure"] = exc.diagnostic
     except HTTPException as exc:
         response = {"error": str(exc.detail), "status": exc.status_code}
     except Exception:

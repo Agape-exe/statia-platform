@@ -349,15 +349,18 @@ def listed_summary(file, metadata):
 async def list_files(project_id: UUID, user: CurrentUser, request: Request):
     await project_for(user, project_id)
     files = await user.store.rows('project_files', {'project_id': str(project_id)}, order='created_at.desc',
-                                 select='id,original_name,file_type,file_role,file_size,created_at,ingestion:metadata->ingestion,' + SUMMARY_SELECT)
+                                 select='id,original_name,file_type,file_role,file_size,created_at,'
+                                        'ingestion:metadata->ingestion,original_only:metadata->original_only,' + SUMMARY_SELECT)
     registry = request.app.state.ingestions
     listed = []
     for file in files:
         metadata = None if 'ingestion' in file else file.pop('metadata', None) or {}
         stored = file.pop('ingestion') if metadata is None else metadata.get('ingestion')
+        only = file.pop('original_only', None) if metadata is None else metadata.get('original_only')
         summary = listed_summary(file, metadata)
         state = effective({'id': file['id'], 'metadata': {'ingestion': stored}}, registry)
-        listed.append({**file, 'metadata': {'sheets': [], **({'ingestion': state} if state else {})},
+        listed.append({**file, 'metadata': {'sheets': [], **({'ingestion': state} if state else {}),
+                                            **({'original_only': only} if only else {})},
                        **({'summary': summary} if summary else {})})
     return listed
 

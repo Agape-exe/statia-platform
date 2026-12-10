@@ -21,7 +21,7 @@ from app.services.analysis_worker import run_calculation
 from app.services.columnar import MIME, SCHEMA_VERSION, remove_tree
 from app.services.derivation import size_error
 from app.services.derived import table_entry
-from app.services.ingestion_worker import limits, read_progress
+from app.services.ingestion_worker import limits, log_preview_failure, read_progress
 
 logger = logging.getLogger(__name__)
 STALE_SECONDS = 90
@@ -148,7 +148,9 @@ class Ingestion:
                     on_tick=tick,
                     output_limit=128 * 1024 * 1024,
                 )
-            await self.patch(store, progress=0.92, stage="Guardando el derivado privado")
+            log_preview_failure(output)
+            if output["tables"]:
+                await self.patch(store, progress=0.92, stage="Guardando el derivado privado")
             base = self.record["storage_path"].rsplit("/", 1)[0]
             tables, skipped = [], None
             for index, table in enumerate(output["tables"]):

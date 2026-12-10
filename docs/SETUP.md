@@ -94,4 +94,5 @@ Conviene fijar un límite mensual en la cuenta de OpenAI.
 - **Falta una migración**: el mensaje indica el archivo; aplicarlo en el mismo proyecto de la URL.
 - **Terra deshabilitada o sin clave**: revisar `OPENAI_TERRA_ENABLED` y `OPENAI_API_KEY`, y reiniciar la API.
 - **Un dataset aparece «sin vista previa»**: Statia no supo interpretar ese CSV, TSV o JSON como tabla (el motivo aparece en Datos); el chat lo analiza desde el original. Exportarlo de nuevo como CSV UTF-8 o XLSX devuelve la vista previa.
+- **«Tabla demasiado ancha para la vista previa»**: para CSV o TSV con al menos 1000 columnas y 5000 filas bajo el encabezado, Statia conserva el archivo original tras validar sus límites y registros. Datos permite descargarlo y Terra lo analiza desde ese archivo.
 - **Objetos huérfanos en Storage**: borrar un proyecto no borra sus archivos del bucket. Eliminarlos desde Storage, nunca desde `storage.objects`.

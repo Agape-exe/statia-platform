@@ -1,6 +1,16 @@
 # Continuar el taller integrador
 
-## Resultado final del taller
+## Repetición de observaciones del 10 de diciembre de 2026
+
+- Rama `fix/observaciones-taller`, creada desde `c7e5a32` de `origin/develop`, con el PR #35 fusionado. La [matriz](README.md) queda en **96 casos, 95 PASE, 1 OBSERVADO, 0 FALLA y 0 NO EJECUTADO**.
+- [1.20](integracion/1.20/README.md) · **PASE**. Supabase Auth recibió el token inválido y FastAPI devolvió 401 con el mensaje de sesión vencida. El token válido obtuvo 200. La prueba con doble cubre los rechazos 401 y 403 de identidad y un 403 legítimo de una operación privada.
+- [3](unitaria/3/README.md) · **OBSERVADO**. La ejecución única terminó en 53 min 57 s con 942 aprobaciones, 76 fallos, 29 errores y una omisión declarada. Se confirmaron rechazos por la barrera de memoria, un estado de gráficos compartido entre las pruebas de Terra y las históricas, y configuración que excedía los límites de backends archivados. Los tres fallos originales pasaron en una selección posterior. Los ajustes finales del catálogo y del perfilado se validaron en las selecciones indicadas abajo.
+- [4.3](carga/4.3/README.md) · **PASE**. DuckDB agotaba su memoria al escribir el Parquet del CSV de 1000 columnas. Las tablas de 300 y 500 columnas generaron vista previa en 7,2 y 17,6 s. El CSV de 1000 columnas se validó y conservó en 7,7 s. Datos mostró el aviso y descargó el original byte a byte. La limpieza de las dos subidas se reconfirmó en Storage con URLs sin caché. Se usaron cero turnos de OpenAI.
+- [5.7](agentes/5.7/README.md) · **PASE**. Terra preguntó qué comparar y ofreció opciones de las columnas. La traza registró una solicitud de decisión y se recuperaron cero análisis de la conversación. La descripción automática se interceptó. El [registro](turnos.jsonl) queda en **28 de 29 turnos** con una sola solicitud nueva autorizada para la repetición.
+- La validación del frontend completó 131 pruebas de Vitest, 3 comprobaciones de configuración, TypeScript, Oxlint, Prettier y Vite. Vite conserva el aviso de un bloque de 501,50 kB. Python completó `compileall`, `pip check` y 60 pruebas seleccionadas, incluidas las verificaciones del catálogo y del perfilado tras los últimos ajustes de Datos. Ruff pasó la selección de errores críticos en los Python cambiados. La configuración ampliada registró 40 diagnósticos preexistentes en esas rutas y cero nuevos.
+- Los recorridos de integración usaron Uvicorn y Vite en loopback con CORS del proceso. Se eliminaron los proyectos y conversaciones temporales desde la interfaz y se verificó Storage con el JWT de la cuenta de pruebas. Los originales se cotejaron sin modificar su contenido. Los editables y PDF se regenerarán en otra sesión.
+
+## Resultado anterior a la repetición de observaciones
 
 - Responsable de las pruebas y de los entregables del taller: Diego Valverde (devdeox).
 - **96 casos, 92 PASE, 4 OBSERVADO, 0 FALLA y 0 NO EJECUTADO.** Agentes suma 7 PASE y 1 OBSERVADO.

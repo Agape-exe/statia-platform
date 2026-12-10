@@ -24,6 +24,8 @@ contenedor, con la función `usar_python`; si Terra la llama, se crea. Si caduc�
 suben los datos, se avisa al modelo y se repite una vez. El historial viaja como texto junto con los
 resultados guardados (`store: false`); nunca con referencias a contenedores. Cuatro solicitudes como
 máximo por turno: decidir, ejecutar, repetir por contenedor y corregir cifras.
+Ante una comparación sin variable, grupo ni referencia en la conversación, las instrucciones de Terra
+piden aclarar primero con opciones de las columnas y esperar antes de abrir Python o guardar resultados.
 
 **Datos.** `chat_export_worker.py` exporta en un proceso hijo cada hoja a CSV comprimido desde el mismo
 Parquet que la vista Datos: mismos encabezados, nombres y ausencias. Es la copia preparada y el camino
@@ -46,6 +48,9 @@ la ingesta lo deja `listo` con `metadata.original_only.reason` y sin derivado. D
 hay vista previa; Statia lo analiza desde el original» (las rutas de registros y exploración responden
 422) y el chat lo lista como tabla `solo_original`, que se abre con `statia.cargar_original`. Los límites,
 los riesgos (ZIP, macros, contraseñas, expansión) y los archivos dañados o binarios se siguen rechazando.
+Para CSV y TSV de al menos 1000 columnas con 5000 filas bajo el encabezado, se validan las filas sin
+escribir el derivado. Datos muestra el motivo de ancho y ofrece la descarga original. Si un fallo inesperado
+de derivación o perfilado impide la vista previa, el proceso de la API registra el paso y el tipo de excepción.
 No hay migración: `metadata` es JSONB.
 
 **Resultados.** `chat_functions.py` (solo corre en el contenedor; pandas no es dependencia de

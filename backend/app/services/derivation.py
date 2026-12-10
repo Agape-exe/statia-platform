@@ -104,7 +104,7 @@ def preview_error(cells, overlay):
     return None
 
 
-def write_rows(headers, records, settings, workdir, name, *, source, pairs=False, typed=None):
+def write_rows(headers, records, settings, workdir, name, *, source, pairs=False, typed=None, original_only=False):
     """Primera parte del perfil anterior: validar fila a fila y escribir sin convertir.
 
     Con ``pairs`` cada registro llega como (valores calculados, celdas con fórmulas).
@@ -113,23 +113,25 @@ def write_rows(headers, records, settings, workdir, name, *, source, pairs=False
 
     width = len(headers)
     typed = source != "csv" if typed is None else typed
-    writer = TableWriter(settings, workdir, name, width, typed=typed)
+    writer = None if original_only else TableWriter(settings, workdir, name, width, typed=typed)
+    count = 0
     try:
-        for record in records:
+        for count, record in enumerate(records, 1):
             record, original = record if pairs else (record, record)
-            if writer.rows >= settings.max_rows:
+            if count > settings.max_rows:
                 rows_error(settings.max_rows)
-            if (writer.rows + 1) * width > settings.max_table_cells:
+            if count * width > settings.max_table_cells:
                 invalid(
                     f"La tabla supera el máximo de {settings.max_table_cells:,} celdas configurado (MAX_TABLE_CELLS). "
                     "Divide el archivo o elimina columnas que no vayas a usar.".replace(",", " ")
                 )
             if len(record) != width:
                 invalid("Hay filas con un número de celdas diferente al encabezado.")
-            if not typed:
+            if not typed or original_only:
                 if any(len(value) > 2000 for value in record):
                     clean("x" * 2001)
-                writer.append(record)
+                if writer is not None:
+                    writer.append(record)
                 continue
             cells = []
             for value in record:
@@ -144,12 +146,13 @@ def write_rows(headers, records, settings, workdir, name, *, source, pairs=False
             if writer.preview_error is None:
                 writer.preview_error = preview_error(cells, overlay)
             writer.append(cells, overlay or None)
-        if not writer.rows:
+        if not count:
             from app.services.profiling import invalid as profile_invalid
 
             profile_invalid("La tabla no contiene registros.")
     except BaseException:
-        writer.close()
+        if writer is not None:
+            writer.close()
         raise
     return writer
 
@@ -178,10 +181,11 @@ class Literal:
         self.differs = text != encode(value)[0]
 
 
-def csv_table(path, settings, workdir, delimiter=None):
+def csv_table(path, settings, workdir, delimiter=None, *, check_preview_width=False):
     """CSV o TSV con lectura tolerante. Un archivo limpio en UTF-8 se lee exactamente como antes."""
     from app.services.sheet_layout import read_table
     from app.services.text_tables import (
+        PreviewTooWide,
         TextRows,
         csv_delimiter,
         csv_reader,
@@ -232,14 +236,30 @@ def csv_table(path, settings, workdir, delimiter=None):
         def text(value):
             return "" if value is None else value
 
-        if decimals:
+        # A este ancho y volumen, escribir el Parquet agotó la memoria de DuckDB. Validar
+        # todos los registros y conservar el original evita el trabajo que lleva a ese fallo.
+        original_only = (
+            check_preview_width and len(headers) >= 1_000 and len(scan.widths) - layout["header_row"] >= 5_000
+        )
+        if decimals and not original_only:
             records = (
                 [decimal_value(v) if j in decimals and v else text(v) for j, v in enumerate(record)]
                 for record, _ in region.records
             )
         else:
             records = ([text(v) for v in record] for record, _ in region.records)
-        writer = write_rows(headers, records, settings, workdir, "tabla", source="csv", typed=bool(decimals))
+        writer = write_rows(
+            headers,
+            records,
+            settings,
+            workdir,
+            "tabla",
+            source="csv",
+            typed=bool(decimals),
+            original_only=original_only,
+        )
+        if original_only:
+            raise PreviewTooWide()
     plain = layout.get("legacy") and not layout.get("renamed_headers")
     preview = [preview_header(h) for h in region.raw_headers] if plain else headers
     table = Table("tabla", headers, "csv", writer, preview_headers=preview).finish()
