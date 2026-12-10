@@ -1,0 +1,8 @@
+{
+  "estado": "PASE",
+  "detalle": "Datos mostró el rol Instrumento y devolvió un XLS de 9728 bytes idéntico al original.",
+  "evidencia": [
+    "consola.txt",
+    "descarga-instrumento.png"
+  ]
+}

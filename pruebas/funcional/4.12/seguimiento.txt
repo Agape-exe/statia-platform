@@ -1,0 +1,12 @@
+Local: http://127.0.0.1:5184 y http://127.0.0.1:50334.
+Se usa el análisis real recién guardado en 5.9 para las comprobaciones de interfaz de 4.12.
+AssertionError
+Locator expected to have count '1'
+Actual value: 0
+Call log:
+  - Expect "to_have_count" get_by_role("combobox", name="Conversación", exact=True).locator("option[value=\"dc5c9780-6faa-4fa5-aebd-380a88a0a8a7\"]") with timeout 30000ms
+  - waiting for get_by_role("combobox", name="Conversación", exact=True).locator("option[value=\"dc5c9780-6faa-4fa5-aebd-380a88a0a8a7\"]")
+    63 × locator resolved to 0 elements
+       - unexpected value "0"
+
+Locator expected to have count '1'

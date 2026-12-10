@@ -1,0 +1,9 @@
+{
+  "estado": "PASE",
+  "detalle": "El campo admitió 2000 caracteres y bloqueó el siguiente. Se interceptó un alta cuyo campo tenía la longitud límite.",
+  "evidencia": [
+    "consola.txt",
+    "consola-sandbox.txt",
+    "longitud-limite.png"
+  ]
+}

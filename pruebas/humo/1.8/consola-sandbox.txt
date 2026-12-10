@@ -1,0 +1,2 @@
+ConnectError: [Errno 11001] getaddrinfo failed
+[Errno 11001] getaddrinfo failed

@@ -1,0 +1,4 @@
+GET https://api.statia.me/health → ConnectError: [Errno 11001] getaddrinfo failed
+GET https://app.statia.me → ConnectError: [Errno 11001] getaddrinfo failed
+AssertionError: Una o ambas URL públicas no devolvieron la respuesta esperada.
+Una o ambas URL públicas no devolvieron la respuesta esperada.

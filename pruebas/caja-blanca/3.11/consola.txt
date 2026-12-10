@@ -1,0 +1,31 @@
+Medición base
+
+$ Python instrumentado -m pytest -q --tb=short tests/test_profiling.py::test_csv_columns_missing_duplicates_and_types tests/test_profiling.py::test_decimal_comma_is_numeric_and_declared
+...                                                                      [100%]
+3 passed in 59.83s
+Salida 0
+
+$ coverage combine
+Combined 4 files
+Salida 0
+
+$ coverage json -o <temporal>\medicion.json
+Wrote JSON report to <temporal>\medicion.json
+Salida 0
+
+Medición ampliada
+
+$ Python instrumentado -m pytest -q --tb=short tests/test_profiling.py::test_csv_columns_missing_duplicates_and_types tests/test_profiling.py::test_decimal_comma_is_numeric_and_declared .\pruebas\taller_caja_blanca.py::test_profile_numeric_conversion .\pruebas\taller_caja_blanca.py::test_profile_empty_and_duplicate_groups
+........                                                                 [100%]
+8 passed in 52.10s
+Salida 0
+
+$ coverage combine
+Combined 4 files
+Salida 0
+
+$ coverage json -o <temporal>\medicion.json
+Wrote JSON report to <temporal>\medicion.json
+Salida 0
+
+profiling.py: líneas 265/356 (74.4%, base 242), ramas 78/130 (60.0%, base 69).

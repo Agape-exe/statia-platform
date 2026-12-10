@@ -1,0 +1,45 @@
+Medición base
+
+$ Python instrumentado -m pytest -q --tb=short tests/test_chat_terra.py::test_results_module_lists_filters_and_exports_without_code
+.                                                                        [100%]
+============================== warnings summary ===============================
+.venv\Lib\site-packages\fastapi\testclient.py:1
+  .\backend\.venv\Lib\site-packages\fastapi\testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+1 passed, 1 warning in 63.68s (0:01:03)
+Salida 0
+
+$ coverage combine
+Combined 2 files, skipped 1
+Salida 0
+
+$ coverage json -o <temporal>\medicion.json
+Wrote JSON report to <temporal>\medicion.json
+Salida 0
+
+Medición ampliada
+
+$ Python instrumentado -m pytest -q --tb=short tests/test_chat_terra.py::test_results_module_lists_filters_and_exports_without_code .\pruebas\taller_caja_blanca.py::test_export_rounding_escaping_and_zip .\pruebas\taller_caja_blanca.py::test_export_historical_resources_keep_hashes_and_full_precision
+...                                                                      [100%]
+============================== warnings summary ===============================
+.venv\Lib\site-packages\fastapi\testclient.py:1
+  .\backend\.venv\Lib\site-packages\fastapi\testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+3 passed, 1 warning in 42.89s
+Salida 0
+
+$ coverage combine
+Combined 2 files, skipped 1
+Salida 0
+
+$ coverage json -o <temporal>\medicion.json
+Wrote JSON report to <temporal>\medicion.json
+Salida 0
+
+chat_exports.py: líneas 58/58 (100.0%, base 56), ramas 20/20 (100.0%, base 18).
+
+analysis_exports.py: líneas 60/66 (90.9%, base 13), ramas 19/24 (79.2%, base 2).

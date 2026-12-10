@@ -1,0 +1,7 @@
+{
+  "estado": "PASE",
+  "detalle": "auth.py: líneas 28/28 (100.0%, base 17), ramas 4/4 (100.0%, base 1).",
+  "evidencia": [
+    "consola.txt"
+  ]
+}

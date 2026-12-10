@@ -1,0 +1,6 @@
+Local: http://127.0.0.1:5184 · http://127.0.0.1:64609.
+Objeto privado con propietaria → HTTP 200.
+Objeto con otra cuenta: HTTP 400; URL pública: HTTP 400.
+Storage devolvió los bytes originales a la propietaria con 200 y rechazó la cuenta ajena (400) y la lectura pública (400).
+
+Storage listado y vinculado a la subida de esta ejecución antes de borrar: [propietaria]/b1377662-3e84-48c3-8481-21dd31ad9b34/9fc1c736-f9cb-4bd5-87b1-b5ffef75a381/encuesta.tsv, [propietaria]/b1377662-3e84-48c3-8481-21dd31ad9b34/9fc1c736-f9cb-4bd5-87b1-b5ffef75a381/statia-derivado-0.parquet. DELETE 200, listado posterior vacío y GET directo [400, 400].

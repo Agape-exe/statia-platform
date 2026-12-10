@@ -1,0 +1,1 @@
+El entorno local no arrancó: BrowserType.launch: Target page, context or browser has been closed

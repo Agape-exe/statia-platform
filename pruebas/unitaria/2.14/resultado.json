@@ -1,0 +1,7 @@
+{
+  "estado": "PASE",
+  "detalle": "Vitest seleccionó 12 pruebas aprobadas.",
+  "evidencia": [
+    "consola.txt"
+  ]
+}

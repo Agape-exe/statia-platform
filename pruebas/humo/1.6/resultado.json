@@ -1,0 +1,7 @@
+{
+  "estado": "PASE",
+  "detalle": "Salud HTTP 200 con identidad de Statia. CORS permitió el origen de Vite (200) y rechazó el origen ajeno (400 sin permiso).",
+  "evidencia": [
+    "consola.txt"
+  ]
+}

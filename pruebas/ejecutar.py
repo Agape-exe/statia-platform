@@ -202,6 +202,15 @@ def main(args=None):
     elegidos = opciones.casos
     if faltan := set(elegidos) - MATRIZ.keys():
         parser.error(f"Casos desconocidos: {', '.join(sorted(faltan))}")
+    from taller_ampliacion import CASOS as CASOS_AMPLIADOS
+    from taller_ampliacion import main as ejecutar_ampliados
+
+    if nuevos := [caso for caso in elegidos if caso in CASOS_AMPLIADOS]:
+        ejecutar_ampliados(nuevos)
+        generar(nuevos, ejecutor="taller_ampliacion")
+        elegidos = [caso for caso in elegidos if caso not in CASOS_AMPLIADOS]
+        if not elegidos:
+            return
     if opciones.vivo or set(elegidos) & VIVOS:
         sys.path.insert(0, str(DEPENDENCIAS))
         from vivo import ejecutar_vivo
@@ -211,7 +220,7 @@ def main(args=None):
             backend(reanudar=True)
         elif caso not in VIVOS:
             aislado(caso)
-    generar()
+    generar(elegidos or (VIVOS if opciones.vivo else ()))
 
 
 if __name__ == "__main__":

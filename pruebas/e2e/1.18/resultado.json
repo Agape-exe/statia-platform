@@ -1,0 +1,8 @@
+{
+  "estado": "PASE",
+  "detalle": "Sin sesión el enlace redirigió al login. Tras volver a entrar, se recuperó la misma conversación con su título guardado.",
+  "evidencia": [
+    "consola.txt",
+    "conversacion-recuperada.png"
+  ]
+}

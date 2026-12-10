@@ -1,0 +1,7 @@
+Local: http://127.0.0.1:5184 y http://127.0.0.1:50334.
+Conversaciones del proyecto de esta ejecución → HTTP 200.
+Relectura de un turno ya registrado, sin reenviar a Terra.
+CSV independiente: 3 válidos, media 61.5, 7 fuera del filtro.
+Detalle persistido del análisis → HTTP 200.
+{"manifest": {"tipo": "descriptivo", "datos": [{"hoja": null, "filas": 10, "tabla": "T1", "archivo": "coma_decimal.csv"}], "metodo": "Media aritmética de peso para los identificadores seleccionados", "tablas": [{"filas": [[61.5, 3]], "titulo": "Resumen de peso", "columnas": ["Media", "Observaciones"]}], "titulo": "Media y observaciones de peso", "filtros": ["id es uno de 0, 1, 2", "('id', 'in', ['0', '1', '2'])"], "n_usado": 3, "version": 1, "graficos": [], "confianza": null, "variables": ["peso", "id"], "n_excluido": 7, "exclusiones": ["7 fuera de los filtros", "0 filas seleccionadas sin peso numérico"], "limitaciones": []}}
+La tesis registró un dataset y cero instrumentos. El manifiesto y la tabla recuperados confirmaron n=3 y media 61,5. La relectura consumió cero turnos nuevos.

@@ -1,0 +1,7 @@
+{
+  "estado": "PASE",
+  "detalle": "formats.py: líneas 19/19 (100.0%, base 18), ramas 2/2 (100.0%, base 1). statfiles.py: líneas 82/87 (94.3%, base 77), ramas 28/36 (77.8%, base 26).",
+  "evidencia": [
+    "consola.txt"
+  ]
+}

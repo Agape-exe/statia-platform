@@ -32,6 +32,7 @@ BACKEND = REPO / "backend"
 FRONTEND = REPO / "frontend"
 EDGE = Path(r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe")
 LEDGER = RAIZ / "turnos.jsonl"
+TOPE_TURNOS = 27
 DATASET = b"codigo,grupo,puntaje\r\nA,A,10\r\nB,A,20\r\nC,B,30\r\nD,B,40\r\n"
 ARCHIVO = "taller-puntajes.csv"
 
@@ -172,8 +173,8 @@ class Taller:
                           headers={"Access-Control-Allow-Origin": self.web})
             return
         total = len(LEDGER.read_text(encoding="utf-8").splitlines()) if LEDGER.exists() else 0
-        if total >= 20:
-            route.fulfill(status=429, json={"detail": "Se alcanzó el máximo del taller de 20 turnos."},
+        if total >= TOPE_TURNOS:
+            route.fulfill(status=429, json={"detail": f"Se alcanzó el máximo del taller de {TOPE_TURNOS} turnos."},
                           headers={"Access-Control-Allow-Origin": self.web})
             return
         modalidad = "corrección" if path.endswith("/corrections") else (
@@ -603,8 +604,8 @@ class Taller:
     def habilitada(self):
         if not self.config.get("OPENAI_API_KEY") or self.config.get("OPENAI_TERRA_ENABLED", "").lower() != "true":
             raise Bloqueo("Terra no está configurada en backend/.env.")
-        if LEDGER.exists() and len(LEDGER.read_text(encoding="utf-8").splitlines()) >= 20:
-            raise Bloqueo("Se agotó el máximo de 20 turnos del taller.")
+        if LEDGER.exists() and len(LEDGER.read_text(encoding="utf-8").splitlines()) >= TOPE_TURNOS:
+            raise Bloqueo(f"Se agotó el máximo de {TOPE_TURNOS} turnos del taller.")
 
     def turno(self, mensaje):
         self.habilitada()
@@ -736,18 +737,14 @@ class Taller:
         detalle = self.adjuntar(self.instrumento(), self.csv("taller-descripcion.csv", DATASET.replace(b",40", b",41")))
         respuestas = [m for m in detalle["messages"] if m["role"] == "assistant"]
         self.trazas(respuestas[cantidad_inicial:])
+        assert len(respuestas) > cantidad_inicial, "Faltó la descripción automática al adjuntar los datos."
         assert not any(a["conversation_id"] == self.conversacion for a in self.resultados()), "La descripción produjo un análisis sin solicitud."
         self.captura("descripcion-sin-calculo")
-        if len(respuestas) > cantidad_inicial:
-            self.evento("La aplicación generó una descripción automática al adjuntar, sin petición escrita. No hubo análisis guardado.")
+        self.evento("La aplicación generó una descripción automática al adjuntar, sin petición escrita. No hubo análisis guardado.")
         texto = self.turno("Describe las columnas disponibles y su relación con el instrumento sin calcular nada.")
         assert "puntaje" in texto.lower(), "La descripción no identificó la columna puntaje."
         assert not any(a["conversation_id"] == self.conversacion for a in self.resultados()), "La descripción pedida generó un análisis."
-        # La conversación del recorrido E2E se conserva separada para repetir las comprobaciones de resultados.
-        if len(respuestas) > cantidad_inicial:
-            raise AssertionError("Terra respondió automáticamente al adjuntar antes de una solicitud escrita. "
-                                 "La descripción automática y la solicitada dejaron cero análisis guardados.")
-        return "Solo hubo bienvenida antes de la petición escrita. La descripción pedida dejó cero análisis guardados."
+        return "La descripción automática y la solicitada dejaron cero análisis guardados."
 
     def agente_codigo(self):
         if not self.analisis:

@@ -1,0 +1,7 @@
+Local: http://127.0.0.1:5184 · http://127.0.0.1:64609.
+Operación de IA bloqueada por el ejecutor antes de FastAPI.
+Adjunto libro_varias_hojas.xls: rol dataset; ingesta listo.
+Antes y después: Hoja: Mediciones. Filas 1–50 de 60. 2 columnas.. XLS: 13824 bytes, SHA-256 089af7101bc550d71a383e8b7ef0683152fba83a0c8635ae6b776388c82f12c8.
+La segunda hoja, Mediciones, tuvo los mismos registros antes y después de recargar. La descarga XLS conservó los bytes.
+
+Storage listado y vinculado a la subida de esta ejecución antes de borrar: [propietaria]/b1377662-3e84-48c3-8481-21dd31ad9b34/4126282b-257a-42eb-aeb6-f5ee78a88239/libro_varias_hojas.xls, [propietaria]/b1377662-3e84-48c3-8481-21dd31ad9b34/4126282b-257a-42eb-aeb6-f5ee78a88239/statia-derivado-0.parquet, [propietaria]/b1377662-3e84-48c3-8481-21dd31ad9b34/4126282b-257a-42eb-aeb6-f5ee78a88239/statia-derivado-1.parquet. DELETE 200, listado posterior vacío y GET directo [400, 400, 400].

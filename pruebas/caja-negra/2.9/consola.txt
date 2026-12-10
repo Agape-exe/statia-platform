@@ -1,0 +1,3 @@
+API y Vite efímeros: http://127.0.0.1:51425 y http://127.0.0.1:5184. Proveedores de IA deshabilitados.
+Nombre del proyecto: se observó el paso 119→120 y el intento 121 se truncó a 120. POST interceptado localmente.
+El campo admitió 120 caracteres y bloqueó el siguiente. Se interceptó un alta cuyo campo tenía la longitud límite.

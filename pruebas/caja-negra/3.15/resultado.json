@@ -1,0 +1,7 @@
+{
+  "estado": "PASE",
+  "detalle": "pytest ejecutó 1 aprobadas, 0 fallidas, 0 errores y 0 omitidas. Contenido binario con extensión CSV → 422: El archivo no parece de texto (contiene datos binarios). Expórtalo de nuevo como CSV o JSON.",
+  "evidencia": [
+    "consola.txt"
+  ]
+}

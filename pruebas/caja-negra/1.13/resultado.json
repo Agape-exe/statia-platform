@@ -1,0 +1,9 @@
+{
+  "estado": "PASE",
+  "detalle": "Tres sintaxis inválidas de correo y una contraseña vacía con correo válido fueron rechazadas localmente en español.",
+  "evidencia": [
+    "consola.txt",
+    "consola-sandbox.txt",
+    "validacion-enmascarada.png"
+  ]
+}

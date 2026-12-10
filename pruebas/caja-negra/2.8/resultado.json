@@ -1,0 +1,9 @@
+{
+  "estado": "PASE",
+  "detalle": "El formulario rechazó el nombre vacío y el formado solo por espacios sin enviar un alta.",
+  "evidencia": [
+    "consola.txt",
+    "consola-sandbox.txt",
+    "nombre-vacio.png"
+  ]
+}

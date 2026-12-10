@@ -1,0 +1,7 @@
+{
+  "estado": "PASE",
+  "detalle": "ingestion.py: líneas 49/155 (31.6%, base 34), ramas 6/34 (17.6%, base 0). ingestion_worker.py: líneas 56/65 (86.2%, base 48), ramas 6/6 (100.0%, base 5).",
+  "evidencia": [
+    "consola.txt"
+  ]
+}

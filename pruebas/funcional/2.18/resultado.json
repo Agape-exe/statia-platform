@@ -1,0 +1,8 @@
+{
+  "estado": "PASE",
+  "detalle": "Ambos radios quedaron deshabilitados. El PATCH omitió el tipo y el proyecto siguió en modo general.",
+  "evidencia": [
+    "consola.txt",
+    "tipo-bloqueado.png"
+  ]
+}

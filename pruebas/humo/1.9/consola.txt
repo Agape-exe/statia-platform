@@ -1,0 +1,4 @@
+Supabase Auth → HTTP 200
+Base de datos GET /rest/v1/projects, límite 1 → HTTP 200
+Storage listado de solo lectura en project-files, límite 1 → HTTP 200
+La cuenta de pruebas obtuvo HTTP 200 en el listado mínimo de proyectos y en el listado privado de Storage.

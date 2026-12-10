@@ -1,0 +1,7 @@
+{
+  "estado": "PASE",
+  "detalle": "Storage devolvió los bytes originales a la propietaria con 200 y rechazó la cuenta ajena (400) y la lectura pública (400).",
+  "evidencia": [
+    "consola.txt"
+  ]
+}

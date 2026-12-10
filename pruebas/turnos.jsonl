@@ -17,3 +17,11 @@
 {"n": 17, "caso": "4.2", "operación": "chat", "hora_utc": "2026-12-09T16:51:22+00:00"}
 {"n": 18, "caso": "5.5", "operación": "chat", "hora_utc": "2026-12-09T16:53:10+00:00"}
 {"n": 19, "caso": "5.5", "operación": "chat", "hora_utc": "2026-12-09T16:53:33+00:00"}
+{"n": 20, "caso": "2.19", "operación": "chat", "motivo": "E2E general: frecuencias de distrito en encuesta TSV", "hora_utc": "2026-12-10T04:04:07+00:00"}
+{"n": 21, "caso": "2.20", "operación": "chat", "motivo": "E2E tesis: descriptivos de edad con contexto y perdidos declarados", "hora_utc": "2026-12-10T04:05:28+00:00"}
+{"n": 22, "caso": "4.12", "operación": "chat", "motivo": "Funcional: descriptivos de un subconjunto y recuperación del resultado", "hora_utc": "2026-12-10T04:06:44+00:00"}
+{"n": 23, "caso": "5.7", "operación": "chat", "motivo": "Terra: aclaración de una comparación ambigua", "hora_utc": "2026-12-10T04:17:30+00:00"}
+{"n": 24, "caso": "5.8", "operación": "chat", "motivo": "Terra: descriptivos de peso en tesis sin instrumento", "hora_utc": "2026-12-10T04:18:53+00:00"}
+{"n": 25, "caso": "5.9", "operación": "chat", "motivo": "Terra: descriptivos e histograma verificados del subconjunto", "hora_utc": "2026-12-10T04:20:20+00:00"}
+{"n": 26, "caso": "4.13", "operación": "revisión", "motivo": "E2E: diagnóstico del SAV y conversión a XLSX", "hora_utc": "2026-12-10T04:21:19+00:00"}
+{"n": 27, "caso": "4.13", "operación": "corrección", "motivo": "E2E: aplicar únicamente la sustitución explícita del distrito y descargar XLSX", "hora_utc": "2026-12-10T04:21:42+00:00"}

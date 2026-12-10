@@ -1,0 +1,8 @@
+{
+  "estado": "PASE",
+  "detalle": "El proyecto general guardó 6 frecuencias, 60 registros válidos y 0 ausentes, iguales al recuento TSV.",
+  "evidencia": [
+    "consola.txt",
+    "frecuencias-en-resultados.png"
+  ]
+}

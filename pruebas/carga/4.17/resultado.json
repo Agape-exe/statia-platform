@@ -1,0 +1,7 @@
+{
+  "estado": "PASE",
+  "detalle": "Cuatro perfiles idénticos con HTTP 200. Primera consulta 2162.8 ms, mediana de repetición 940.1 ms y pico 176.5 MiB.",
+  "evidencia": [
+    "consola.txt"
+  ]
+}

@@ -1,0 +1,3 @@
+API y Vite efímeros: http://127.0.0.1:51376 y http://127.0.0.1:5184. Proveedores de IA deshabilitados.
+Tres correos de sintaxis inválida y una contraseña vacía con correo etiquetado válido. POST observados: 0.
+Tres sintaxis inválidas de correo y una contraseña vacía con correo válido fueron rechazadas localmente en español.

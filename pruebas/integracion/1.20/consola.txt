@@ -1,0 +1,6 @@
+Local: http://127.0.0.1:5184 · http://127.0.0.1:54270.
+AssertionError
+El token inválido fue rechazado con HTTP 403 y se esperaba 401. La sesión válida obtuvo 200 en la misma ruta.
+Bearer válido → HTTP 200.
+Bearer inválido → HTTP 403.
+El token inválido fue rechazado con HTTP 403 y se esperaba 401. La sesión válida obtuvo 200 en la misma ruta.

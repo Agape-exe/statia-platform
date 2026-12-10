@@ -1,0 +1,9 @@
+{
+  "estado": "PASE",
+  "detalle": "Datos mostró el estado sin archivos y Resultados el estado sin análisis.",
+  "evidencia": [
+    "consola.txt",
+    "datos-vacio.png",
+    "resultados-vacio.png"
+  ]
+}

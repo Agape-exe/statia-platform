@@ -1,0 +1,7 @@
+{
+  "estado": "PASE",
+  "detalle": "pytest ejecutó 1 aprobadas, 0 fallidas, 0 errores y 0 omitidas. JSON del contexto de 16000 caracteres → HTTP 200 JSON del contexto de 16001 caracteres → HTTP 422",
+  "evidencia": [
+    "consola.txt"
+  ]
+}

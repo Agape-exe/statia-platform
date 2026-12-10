@@ -1,0 +1,13 @@
+Local: http://127.0.0.1:5184 y http://127.0.0.1:50334.
+Disponibilidad de diagnóstico → HTTP 200.
+Turno #26 reservado antes del POST. E2E: diagnóstico del SAV y conversión a XLSX.
+Inicio del diagnóstico SAV → HTTP 202.
+Turno #27 reservado antes del POST. E2E: aplicar únicamente la sustitución explícita del distrito y descargar XLSX.
+Inicio de la corrección elegida → HTTP 202.
+Descarte de la revisión desde la interfaz → HTTP 204.
+IndexError
+tuple index out of range
+tuple index out of range
+
+Verificación de la misma descarga de Edge, sin otro turno. La lectura inicial falló por el ancho variable de las filas de Etiquetas.
+Relectura de la descarga real: hojas ['Datos', 'Etiquetas']; 60 filas; 23 celdas de distrito corregidas, otras celdas iguales; 14 entradas con etiquetas y perdidos declarados. SHA-256 SAV 825625042ff5092405cf87fd47a012ec2b89acb22ea820ce2f0e2d99cc09cb31, XLSX d986bd09ba4690a69c31458e973d488c17a40947d528d032c2135e0afe3f03ca.

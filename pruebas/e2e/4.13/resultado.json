@@ -1,0 +1,10 @@
+{
+  "estado": "PASE",
+  "detalle": "Se descargó y abrió el XLSX real con Datos y Etiquetas. Conservó 60 filas y los perdidos declarados, cambió solo 23 celdas de distrito y el SAV quedó intacto.",
+  "evidencia": [
+    "consola.txt",
+    "diagnostico-sav.png",
+    "copia-xlsx-disponible.png",
+    "observacion.png"
+  ]
+}

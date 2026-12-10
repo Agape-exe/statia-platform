@@ -1,0 +1,3 @@
+Supabase GET /auth/v1/settings → HTTP 200
+Proveedor de correo: habilitado.
+Supabase Auth respondió HTTP 200 y confirmó que el proveedor de correo está habilitado.

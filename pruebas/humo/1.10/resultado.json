@@ -1,0 +1,9 @@
+{
+  "estado": "PASE",
+  "detalle": "El inicio de sesión abrió el panel. La consulta de proyectos del navegador devolvió HTTP 200 y el control de sesión apareció.",
+  "evidencia": [
+    "consola.txt",
+    "consola-sandbox.txt",
+    "panel-enmascarado.png"
+  ]
+}

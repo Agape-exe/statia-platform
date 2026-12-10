@@ -30,3 +30,45 @@ Conversación de prueba eliminada desde la interfaz (204).
 Proyecto Taller Statia d5325cc2 tesis eliminado desde la interfaz.
 La interfaz conserva objetos de datasets e instrumentos en Storage tras borrar un proyecto. Se subieron solo archivos sintéticos reproducibles.
 Verificación final en el dashboard: 10 proyectos de la cuenta principal ya no aparecen.
+Proyecto Taller Statia 4c6dadb5 general eliminado desde la interfaz.
+Storage listado y vinculado a la subida de esta ejecución antes de borrar: [propietaria]/3e7513a4-7b27-4bc1-9037-752a30055697/34412f0d-aea1-414b-a9e0-3eec77912b4c/coma_decimal.csv, [propietaria]/3e7513a4-7b27-4bc1-9037-752a30055697/34412f0d-aea1-414b-a9e0-3eec77912b4c/statia-derivado-0.parquet. DELETE 200, listado posterior vacío y GET directo [400, 400].
+Storage listado y vinculado a la subida de esta ejecución antes de borrar: [propietaria]/3e7513a4-7b27-4bc1-9037-752a30055697/3259af16-0526-478a-9c8b-1e2cc3c689eb/xlsform_kobo.xls. DELETE 200, listado posterior vacío y GET directo [400].
+Storage listado y vinculado a la subida de esta ejecución antes de borrar: [propietaria]/b1377662-3e84-48c3-8481-21dd31ad9b34/9fc1c736-f9cb-4bd5-87b1-b5ffef75a381/encuesta.tsv, [propietaria]/b1377662-3e84-48c3-8481-21dd31ad9b34/9fc1c736-f9cb-4bd5-87b1-b5ffef75a381/statia-derivado-0.parquet. DELETE 200, listado posterior vacío y GET directo [400, 400].
+Storage listado y vinculado a la subida de esta ejecución antes de borrar: [propietaria]/b1377662-3e84-48c3-8481-21dd31ad9b34/b1d2ca43-5fa5-4c1a-93b6-dd329641f3cc/statia-derivado-0.parquet, [propietaria]/b1377662-3e84-48c3-8481-21dd31ad9b34/b1d2ca43-5fa5-4c1a-93b6-dd329641f3cc/utf8_bom_barras.csv. DELETE 200, listado posterior vacío y GET directo [400, 400].
+Storage listado y vinculado a la subida de esta ejecución antes de borrar: [propietaria]/b1377662-3e84-48c3-8481-21dd31ad9b34/4126282b-257a-42eb-aeb6-f5ee78a88239/libro_varias_hojas.xls, [propietaria]/b1377662-3e84-48c3-8481-21dd31ad9b34/4126282b-257a-42eb-aeb6-f5ee78a88239/statia-derivado-0.parquet, [propietaria]/b1377662-3e84-48c3-8481-21dd31ad9b34/4126282b-257a-42eb-aeb6-f5ee78a88239/statia-derivado-1.parquet. DELETE 200, listado posterior vacío y GET directo [400, 400, 400].
+Storage listado y vinculado a la subida de esta ejecución antes de borrar: [propietaria]/b1377662-3e84-48c3-8481-21dd31ad9b34/76f53755-05da-416e-a2b0-a86b402495b2/fechas_ambiguas.csv, [propietaria]/b1377662-3e84-48c3-8481-21dd31ad9b34/76f53755-05da-416e-a2b0-a86b402495b2/statia-derivado-0.parquet. DELETE 200, listado posterior vacío y GET directo [400, 400].
+Conversación de prueba eliminada desde la interfaz (204).
+Conversación de prueba eliminada desde la interfaz (204).
+Conversación de prueba eliminada desde la interfaz (204).
+Conversación de prueba eliminada desde la interfaz (204).
+Conversación de prueba eliminada desde la interfaz (204).
+Conversación de prueba eliminada desde la interfaz (204).
+Conversación de prueba eliminada desde la interfaz (204).
+Proyecto Taller Statia 96745798 general eliminado desde la interfaz.
+Proyecto Taller Statia 96745798 tesis eliminado desde la interfaz.
+Storage listado y vinculado a la subida de esta ejecución antes de borrar: [propietaria]/339835e7-d2dd-40e7-a42e-582f27288808/83f95dce-7664-4b70-bc76-9713a68d13f7/encuesta.tsv, [propietaria]/339835e7-d2dd-40e7-a42e-582f27288808/83f95dce-7664-4b70-bc76-9713a68d13f7/statia-derivado-0.parquet. DELETE 200, listado posterior vacío y GET directo [400, 400].
+Storage listado y vinculado a la subida de esta ejecución antes de borrar: [propietaria]/899b7eda-cc5d-4cfd-830f-9a058e59ad86/e8a2f2f6-6d82-4c64-ac2a-47e6af311760/encuesta_spss.sav, [propietaria]/899b7eda-cc5d-4cfd-830f-9a058e59ad86/e8a2f2f6-6d82-4c64-ac2a-47e6af311760/statia-derivado-0.parquet. DELETE 200, listado posterior vacío y GET directo [400, 400].
+Storage listado y vinculado a la subida de esta ejecución antes de borrar: [propietaria]/339835e7-d2dd-40e7-a42e-582f27288808/2986b793-781b-41a0-a9c8-b6eb1fd0a072/coma_decimal.csv, [propietaria]/339835e7-d2dd-40e7-a42e-582f27288808/2986b793-781b-41a0-a9c8-b6eb1fd0a072/statia-derivado-0.parquet. DELETE 200, listado posterior vacío y GET directo [400, 400].
+Conversación de prueba eliminada desde la interfaz (204).
+Conversación de prueba eliminada desde la interfaz (204).
+Conversación de prueba eliminada desde la interfaz (204).
+Proyecto Taller Statia 0e490491 general eliminado desde la interfaz.
+Proyecto Taller Statia 0e490491 tesis eliminado desde la interfaz.
+Storage listado y vinculado a la subida de esta ejecución antes de borrar: [propietaria]/8363d26a-9938-4273-9bf9-aed787c6a6c3/54a6cd37-f62d-4576-a3c8-9149e48dc7b7/encuesta.tsv, [propietaria]/8363d26a-9938-4273-9bf9-aed787c6a6c3/54a6cd37-f62d-4576-a3c8-9149e48dc7b7/statia-derivado-0.parquet. DELETE 200, listado posterior vacío y GET directo [400, 400].
+Storage listado y vinculado a la subida de esta ejecución antes de borrar: [propietaria]/3cc700c8-2bcb-499b-b798-43c18cbaec59/17562ab8-51d9-46c4-b9cd-738074bc9fcd/encuesta_spss.sav, [propietaria]/3cc700c8-2bcb-499b-b798-43c18cbaec59/17562ab8-51d9-46c4-b9cd-738074bc9fcd/statia-derivado-0.parquet. DELETE 200, listado posterior vacío y GET directo [400, 400].
+Storage listado y vinculado a la subida de esta ejecución antes de borrar: [propietaria]/8363d26a-9938-4273-9bf9-aed787c6a6c3/52c9c46b-c772-4190-8d47-8c8504022292/coma_decimal.csv, [propietaria]/8363d26a-9938-4273-9bf9-aed787c6a6c3/52c9c46b-c772-4190-8d47-8c8504022292/statia-derivado-0.parquet. DELETE 200, listado posterior vacío y GET directo [400, 400].
+Conversación de prueba eliminada desde la interfaz (204).
+Conversación de prueba eliminada desde la interfaz (204).
+Conversación de prueba eliminada desde la interfaz (204).
+Proyecto Taller Statia 7ea78d4a general eliminado desde la interfaz.
+Proyecto Taller Statia 7ea78d4a tesis eliminado desde la interfaz.
+Storage listado y vinculado a la subida de esta ejecución antes de borrar: [propietaria]/ad97a0b2-b769-4f7b-93f3-f546a4f6c24a/032372a1-2455-4ba6-807e-5c27d74d3677/coma_decimal.csv, [propietaria]/ad97a0b2-b769-4f7b-93f3-f546a4f6c24a/032372a1-2455-4ba6-807e-5c27d74d3677/statia-derivado-0.parquet. DELETE 200, listado posterior vacío y GET directo [400, 400].
+Storage listado y vinculado a la subida de esta ejecución antes de borrar: [propietaria]/c8e8e5c8-d977-4171-9ac4-da1b3b9f37dd/cbb8f8c8-1bb6-422f-a1a7-63e91beee45a/coma_decimal.csv, [propietaria]/c8e8e5c8-d977-4171-9ac4-da1b3b9f37dd/cbb8f8c8-1bb6-422f-a1a7-63e91beee45a/statia-derivado-0.parquet. DELETE 200, listado posterior vacío y GET directo [400, 400].
+Conversación de prueba eliminada desde la interfaz (204).
+Conversación de prueba eliminada desde la interfaz (204).
+Conversación de prueba eliminada desde la interfaz (204).
+Proyecto Taller Statia 0360fffe general eliminado desde la interfaz.
+Proyecto Taller Statia 0360fffe tesis eliminado desde la interfaz.
+Conversación de prueba eliminada desde la interfaz (204).
+Conversación de prueba eliminada desde la interfaz (204).
+Proyecto Taller Statia 72dff727 general eliminado desde la interfaz.

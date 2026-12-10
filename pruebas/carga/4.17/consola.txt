@@ -1,0 +1,11 @@
+Local: http://127.0.0.1:5184 · http://127.0.0.1:64609.
+Operación de IA bloqueada por el ejecutor antes de FastAPI.
+Adjunto fechas_ambiguas.csv: rol dataset; ingesta listo.
+Latencias ms: [2162.8, 940.1, 977.5, 860.5]; pico RSS API+hijos 176.5 MiB; 106 muestras.
+GET autenticado → HTTP 200.
+GET autenticado → HTTP 200.
+GET autenticado → HTTP 200.
+GET autenticado → HTTP 200.
+Cuatro perfiles idénticos con HTTP 200. Primera consulta 2162.8 ms, mediana de repetición 940.1 ms y pico 176.5 MiB.
+
+Storage listado y vinculado a la subida de esta ejecución antes de borrar: [propietaria]/b1377662-3e84-48c3-8481-21dd31ad9b34/76f53755-05da-416e-a2b0-a86b402495b2/fechas_ambiguas.csv, [propietaria]/b1377662-3e84-48c3-8481-21dd31ad9b34/76f53755-05da-416e-a2b0-a86b402495b2/statia-derivado-0.parquet. DELETE 200, listado posterior vacío y GET directo [400, 400].

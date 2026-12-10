@@ -1,0 +1,7 @@
+{
+  "estado": "PASE",
+  "detalle": "Ocho HTTP 200 con 20 filas idénticas, concurrencia 4, mediana 5456.9 ms, p95 8151.3 ms y pico 174.8 MiB.",
+  "evidencia": [
+    "consola.txt"
+  ]
+}

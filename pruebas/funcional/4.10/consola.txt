@@ -1,0 +1,9 @@
+Local: http://127.0.0.1:5184 · http://127.0.0.1:64609.
+Operación de IA bloqueada por el ejecutor antes de FastAPI.
+Adjunto encuesta.tsv: rol dataset; ingesta listo.
+Operación de IA bloqueada por el ejecutor antes de FastAPI.
+Adjunto utf8_bom_barras.csv: rol dataset; ingesta listo.
+La consulta con tildes encontró solo el TSV, la búsqueda ajena mostró cero coincidencias y Actualizar recuperó los dos archivos.
+
+Storage listado y vinculado a la subida de esta ejecución antes de borrar: [propietaria]/b1377662-3e84-48c3-8481-21dd31ad9b34/9fc1c736-f9cb-4bd5-87b1-b5ffef75a381/encuesta.tsv, [propietaria]/b1377662-3e84-48c3-8481-21dd31ad9b34/9fc1c736-f9cb-4bd5-87b1-b5ffef75a381/statia-derivado-0.parquet. DELETE 200, listado posterior vacío y GET directo [400, 400].
+Storage listado y vinculado a la subida de esta ejecución antes de borrar: [propietaria]/b1377662-3e84-48c3-8481-21dd31ad9b34/b1d2ca43-5fa5-4c1a-93b6-dd329641f3cc/statia-derivado-0.parquet, [propietaria]/b1377662-3e84-48c3-8481-21dd31ad9b34/b1d2ca43-5fa5-4c1a-93b6-dd329641f3cc/utf8_bom_barras.csv. DELETE 200, listado posterior vacío y GET directo [400, 400].

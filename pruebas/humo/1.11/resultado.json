@@ -1,0 +1,7 @@
+{
+  "estado": "PASE",
+  "detalle": "La clave de OpenAI está configurada. La comprobación leyó su presencia y realizó cero solicitudes.",
+  "evidencia": [
+    "consola.txt"
+  ]
+}

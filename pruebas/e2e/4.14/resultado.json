@@ -1,0 +1,8 @@
+{
+  "estado": "PASE",
+  "detalle": "La segunda hoja, Mediciones, tuvo los mismos registros antes y después de recargar. La descarga XLS conservó los bytes.",
+  "evidencia": [
+    "consola.txt",
+    "segunda-hoja-recuperada.png"
+  ]
+}

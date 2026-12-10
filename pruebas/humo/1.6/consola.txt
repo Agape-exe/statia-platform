@@ -1,0 +1,5 @@
+API y Vite efímeros: http://127.0.0.1:59615 y http://127.0.0.1:5184. Proveedores de IA deshabilitados.
+Uvicorn http://127.0.0.1:59615/health → HTTP 200, {'status': 'ok', 'service': 'statia-platform-api'}
+Preflight OPTIONS desde http://127.0.0.1:5184 → HTTP 200, permiso de origen: http://127.0.0.1:5184
+Preflight OPTIONS desde https://origen-ajeno.invalid → HTTP 400, permiso de origen: ausente
+Salud HTTP 200 con identidad de Statia. CORS permitió el origen de Vite (200) y rechazó el origen ajeno (400 sin permiso).

@@ -1,0 +1,4 @@
+coma_decimal.csv: 213 bytes, 3.078 s, RSS hijo 82.5 MiB, combinado 143.8 MiB.
+encuesta.tsv: 1417 bytes, 2.610 s, RSS hijo 82.4 MiB, combinado 143.7 MiB.
+libro_varias_hojas.xls: 13824 bytes, 2.085 s, RSS hijo 83.8 MiB, combinado 145.2 MiB.
+Ingesta de tres tamaños, con pico RSS combinado: CSV 213 B, 3.08 s, 143.8 MiB · TSV 1417 B, 2.61 s, 143.7 MiB · XLS 13824 B, 2.08 s, 145.2 MiB.

@@ -1,0 +1,7 @@
+{
+  "estado": "PASE",
+  "detalle": "config.py: líneas 50/50 (100.0%, base 49), ramas 4/4 (100.0%, base 3).",
+  "evidencia": [
+    "consola.txt"
+  ]
+}

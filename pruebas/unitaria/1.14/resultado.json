@@ -1,0 +1,7 @@
+{
+  "estado": "PASE",
+  "detalle": "pytest ejecutó 3 aprobadas, 0 fallidas, 0 errores y 0 omitidas.",
+  "evidencia": [
+    "consola.txt"
+  ]
+}

@@ -1,0 +1,29 @@
+Local: http://127.0.0.1:5184 · http://127.0.0.1:52365.
+AssertionError
+Locator expected to have count '1'
+Actual value: 0
+Call log:
+  - Expect "to_have_count" get_by_label("Conversación", exact=True).locator("option[value=\"350e7757-41a5-4cc5-9139-efd022a0882b\"]") with timeout 5000ms
+  - waiting for get_by_label("Conversación", exact=True).locator("option[value=\"350e7757-41a5-4cc5-9139-efd022a0882b\"]")
+    14 × locator resolved to 0 elements
+       - unexpected value "0"
+
+Operación de IA bloqueada por el ejecutor antes de FastAPI.
+Adjunto coma_decimal.csv: rol dataset; ingesta listo.
+Reserva #22 antes del POST: Funcional: descriptivos de un subconjunto y recuperación del resultado.
+Traza persistida de Terra: 2 solicitudes al proveedor.
+Solicitud: Calcula descriptivos de peso solo en las filas cuyo id es 0, 1 o 2. Guarda y muestra una tabla verificada del subconjunto. No hagas gráficos.
+Respuesta de Terra: El peso medio de las filas seleccionadas es **61.5**. Su mediana también es 61.5 y los valores van de 60.5 a 62.5.
+
+Calculé los descriptivos sobre 3 filas; quedaron fuera 7 porque sus identificadores no cumplen el filtro. No hubo pesos ausentes entre las filas seleccionadas.
+
+{{tabla:1.1}}
+
+Verifiqué y guardé el subconjunto de identificadores y pesos usado en el cálculo:
+
+{{tabla:2.1}}
+Manifiesto persistido → HTTP 200.
+{"manifiesto": {"tipo": "exploracion", "datos": [{"hoja": null, "filas": 10, "tabla": "T1", "archivo": "coma_decimal.csv"}], "metodo": "Selección de las filas con identificadores 0, 1 o 2 en la copia preparada.", "tablas": [{"filas": [[0, "0", 60.5], [1, "1", 61.5], [2, "2", 62.5]], "titulo": "Filas del subconjunto", "columnas": ["Fila", "id", "peso"]}], "titulo": "Subconjunto de identificadores solicitado", "filtros": ["id es uno de 0, 1, 2", "('id', 'in', ['0', '1', '2'])"], "n_usado": 3, "version": 1, "graficos": [], "confianza": null, "variables": ["id", "peso"], "n_excluido": 7, "exclusiones": ["7 fuera de los filtros", "Filas con identificadores distintos a 0, 1 o 2."], "limitaciones": []}}
+Locator expected to have count '1'
+
+Storage listado y vinculado a la subida de esta ejecución antes de borrar: [propietaria]/8363d26a-9938-4273-9bf9-aed787c6a6c3/52c9c46b-c772-4190-8d47-8c8504022292/coma_decimal.csv, [propietaria]/8363d26a-9938-4273-9bf9-aed787c6a6c3/52c9c46b-c772-4190-8d47-8c8504022292/statia-derivado-0.parquet. DELETE 200, listado posterior vacío y GET directo [400, 400].

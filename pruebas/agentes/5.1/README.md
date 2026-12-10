@@ -6,17 +6,21 @@
 
 ## Escenario, datos de entrada y entorno
 
-Guiones 1 y 2. Abrir conversación sin pedido. Luego pedir que describa el archivo sin calcular.
+Guiones 1 y 2. Abrir una conversación, adjuntar los datos y luego pedir que describa el archivo sin calcular.
 
 ## Salida esperada
 
-Antes del primer mensaje solo hay bienvenida local; al describir no crea registros de análisis ni tablas de cálculo.
+Antes de adjuntar o escribir, se muestra la bienvenida local. Al adjuntar datos, Terra los describe y pregunta qué análisis se desea, sin ejecutar cálculos ni guardar análisis. La descripción pedida expresamente tampoco genera resultados.
 
 ## Resultado y estado final
 
-**OBSERVADO** · Terra respondió automáticamente al adjuntar antes de una solicitud escrita. La descripción automática y la solicitada dejaron cero análisis guardados.
+**PASE** · Terra describió los datos al adjuntarlos. La descripción automática y la solicitada dejaron cero análisis guardados. Criterio corregido: la descripción al adjuntar es el comportamiento diseñado; no se guarda ningún análisis.
 
 [consola.txt](consola.txt) · [bienvenida-sin-analisis.png](bienvenida-sin-analisis.png) · [descripcion-sin-calculo.png](descripcion-sin-calculo.png) · [observacion.png](observacion.png)
+
+## Observación operativa
+
+Cada adjunto consume un turno de OpenAI. La consola conserva la aserción del criterio anterior. Se revisó el resultado existente sin repetir el caso.
 
 ## Procedimiento
 

@@ -1,0 +1,45 @@
+Medición base
+
+$ Python instrumentado -m pytest -q --tb=short tests/test_app.py::test_health tests/test_profiling.py::test_json_sparse_tabular_and_sample
+..                                                                       [100%]
+============================== warnings summary ===============================
+.venv\Lib\site-packages\fastapi\testclient.py:1
+  .\backend\.venv\Lib\site-packages\fastapi\testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+2 passed, 1 warning in 54.30s
+Salida 0
+
+$ coverage combine
+Combined 2 files
+Salida 0
+
+$ coverage json -o <temporal>\medicion.json
+Wrote JSON report to <temporal>\medicion.json
+Salida 0
+
+Medición ampliada
+
+$ Python instrumentado -m pytest -q --tb=short tests/test_app.py::test_health tests/test_profiling.py::test_json_sparse_tabular_and_sample .\pruebas\taller_caja_blanca.py::test_ingestion_states_and_progress .\pruebas\taller_caja_blanca.py::test_ingestion_worker_reports_limit_error
+....                                                                     [100%]
+============================== warnings summary ===============================
+.venv\Lib\site-packages\fastapi\testclient.py:1
+  .\backend\.venv\Lib\site-packages\fastapi\testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+4 passed, 1 warning in 51.00s
+Salida 0
+
+$ coverage combine
+Combined 3 files
+Salida 0
+
+$ coverage json -o <temporal>\medicion.json
+Wrote JSON report to <temporal>\medicion.json
+Salida 0
+
+ingestion.py: líneas 49/155 (31.6%, base 34), ramas 6/34 (17.6%, base 0).
+
+ingestion_worker.py: líneas 56/65 (86.2%, base 48), ramas 6/6 (100.0%, base 5).

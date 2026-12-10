@@ -1,0 +1,7 @@
+{
+  "estado": "PASE",
+  "detalle": "Tres rondas y 2 hojas. Conteos estables y RSS combinado máximo 132.1 MiB.",
+  "evidencia": [
+    "consola.txt"
+  ]
+}

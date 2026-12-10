@@ -1,0 +1,8 @@
+{
+  "estado": "PASE",
+  "detalle": "GET de salud público devolvió HTTP 200 con status ok. GET de app.statia.me devolvió HTTP 200 con HTML.",
+  "evidencia": [
+    "consola.txt",
+    "consola-sandbox.txt"
+  ]
+}

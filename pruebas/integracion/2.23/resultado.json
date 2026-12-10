@@ -1,0 +1,7 @@
+{
+  "estado": "PASE",
+  "detalle": "En PostgreSQL local, la cuenta ajena borró cero filas. La propietaria borró una y confirmó su ausencia.",
+  "evidencia": [
+    "consola.txt"
+  ]
+}

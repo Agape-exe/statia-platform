@@ -1,0 +1,13 @@
+$ npm.cmd test -- --no-color src/test/chat-results.test.tsx src/test/excel-multihoja.test.tsx
+
+> frontend@0.0.0 test
+> vitest run --no-color src/test/chat-results.test.tsx src/test/excel-multihoja.test.tsx
+
+
+ RUN  v5.1.1 ./frontend
+
+
+ Test Files  2 passed (2)
+      Tests  5 passed (5)
+   Start at  22:25:42
+   Duration  31.28s (environment 60%, import 15%, tests 14%, setup 10%, transform 1%)

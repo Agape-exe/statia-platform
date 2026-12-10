@@ -1,0 +1,8 @@
+Local: http://127.0.0.1:5184 · http://127.0.0.1:54270.
+AssertionError
+El turno quedó para reintento. Operación de IA fuera del presupuesto de esta prueba.
+Recargar
+Operación de IA bloqueada por el ejecutor antes de FastAPI.
+El turno quedó para reintento. Operación de IA fuera del presupuesto de esta prueba.
+
+Storage listado y vinculado a la subida de esta ejecución antes de borrar: [propietaria]/339835e7-d2dd-40e7-a42e-582f27288808/83f95dce-7664-4b70-bc76-9713a68d13f7/encuesta.tsv, [propietaria]/339835e7-d2dd-40e7-a42e-582f27288808/83f95dce-7664-4b70-bc76-9713a68d13f7/statia-derivado-0.parquet. DELETE 200, listado posterior vacío y GET directo [400, 400].

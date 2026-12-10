@@ -1,0 +1,13 @@
+$ npm.cmd test -- --no-color src/test/api.test.ts src/test/providers.test.tsx
+
+> frontend@0.0.0 test
+> vitest run --no-color src/test/api.test.ts src/test/providers.test.tsx
+
+
+ RUN  v5.1.1 ./frontend
+
+
+ Test Files  2 passed (2)
+      Tests  12 passed (12)
+   Start at  22:26:58
+   Duration  10.71s (environment 87%, setup 12%)
