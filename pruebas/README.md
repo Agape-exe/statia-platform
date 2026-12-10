@@ -4,9 +4,10 @@
 - **Fecha** · 9 de diciembre de 2026 (Lima)
 - **Autoría del repositorio** · Diego Valverde (devdeox)
 - **Base** · `55bc612` de `develop`
-- **Rama** · `test/taller-integrador`
+- **Rama del taller** · `test/taller-integrador`
+- **Repetición** · 10 de diciembre de 2026, `fix/observaciones-taller` desde `c7e5a32`
 
-**96 casos** · 92 PASE, 4 OBSERVADO, 0 FALLA, 0 NO EJECUTADO.
+**96 casos** · 95 PASE, 1 OBSERVADO, 0 FALLA, 0 NO EJECUTADO.
 
 | Tipo | PASE | OBSERVADO | FALLA | NO EJECUTADO | Total |
 | --- | ---: | ---: | ---: | ---: | ---: |
@@ -15,10 +16,10 @@
 | funcional | 16 | 0 | 0 | 0 | 16 |
 | e2e | 8 | 0 | 0 | 0 | 8 |
 | unitaria | 11 | 1 | 0 | 0 | 12 |
-| integracion | 9 | 1 | 0 | 0 | 10 |
+| integracion | 10 | 0 | 0 | 0 | 10 |
 | caja-blanca | 10 | 0 | 0 | 0 | 10 |
-| carga | 5 | 1 | 0 | 0 | 6 |
-| agentes | 7 | 1 | 0 | 0 | 8 |
+| carga | 6 | 0 | 0 | 0 | 6 |
+| agentes | 8 | 0 | 0 | 0 | 8 |
 
 Los identificadores continúan la numeración de los cinco grupos de la plantilla. PASE indica que se observó lo esperado. OBSERVADO indica un resultado distinto o una ejecución parcial con hallazgos. FALLA indica un criterio incumplido. NO EJECUTADO identifica un prerrequisito faltante. La severidad representa el impacto de un posible fallo: 1 crítica para el flujo o el aislamiento, 2 importante con alcance acotado. La plantilla muestra números del 1 al 4 sin definir el orden.
 
@@ -36,7 +37,7 @@ Los identificadores continúan la numeración de los cinco grupos de la plantill
 | [2.3](funcional/2.3/README.md) | Importar, guardar y recuperar contexto de tesis | Proyectos y contexto | funcional | PASE | 1 | El navegador rechazó 100.001 bytes y aceptó 100.000. El contexto se guardó al confirmarlo y se recuperó al recargar. |
 | [2.4](integracion/2.4/README.md) | Aislamiento RLS entre dos cuentas | Proyectos y contexto | integracion | PASE | 1 | En ambos sentidos, REST mostró una fila a la propietaria y cero a la otra cuenta. Archivos, contexto y resultados: 200/404. |
 | [2.5](integracion/2.5/README.md) | Migraciones y políticas en PostgreSQL local | Proyectos y contexto | integracion | PASE | 1 | PostgreSQL local con PGlite. ℹ tests 11 · ℹ pass 11 · ℹ fail 0 |
-| [3](unitaria/3/README.md) | Suite de backend | Ingesta e instrumentos | unitaria | OBSERVADO | 1 | 49 módulos, 1.023 aprobaciones en los resúmenes iniciales. Tres fallos pasaron al repetirlos por separado. El módulo de datasets grandes se completó en tres ejecuciones, tras el timeout de la primera. |
+| [3](unitaria/3/README.md) | Suite de backend | Ingesta e instrumentos | unitaria | OBSERVADO | 1 | Una sola ejecución en 53 min 57 s: 942 aprobadas, 76 fallidas, 29 errores y 1 omisión declarada. Hubo rechazos HTTP 413 por el límite de memoria, un cambio de estilo compartido que rompió los gráficos históricos y configuraciones incompatibles con los backends archivados. Los tres fallos originales pasaron en una selección separada. |
 | [3.1](caja-blanca/3.1/README.md) | Cobertura de ramas de lectura y contexto | Ingesta e instrumentos | caja-blanca | PASE | 2 | Cobertura de líneas y ramas 39% con la selección de pytest. Medición directa del proceso de ingesta: 64% en perfilado y lectura. |
 | [3.2](caja-negra/3.2/README.md) | Lectura tolerante de CSV | Ingesta e instrumentos | caja-negra | PASE | 2 | Comprobación de bordes local sin red. ================= 3 passed, 7 deselected, 1 warning in 11.20s ================= |
 | [3.3](caja-negra/3.3/README.md) | Formatos estadísticos y no admitidos | Ingesta e instrumentos | caja-negra | PASE | 2 | Comprobación de bordes local sin red. ================= 5 passed, 5 deselected, 1 warning in 13.78s ================= |
@@ -45,7 +46,7 @@ Los identificadores continúan la numeración de los cinco grupos de la plantill
 | [4](funcional/4/README.md) | Explorar y descargar original | Datos y resultados | funcional | PASE | 1 | Datos mostró la columna puntaje y el valor 40. La descarga original coincidió byte a byte. |
 | [4.1](funcional/4.1/README.md) | Corregir dataset y conservar original | Datos y resultados | funcional | PASE | 1 | La corrección explícita unificó la categoría en una copia descargable y el original conservó su hash. |
 | [4.2](e2e/4.2/README.md) | Chat, análisis y descarga de resultados | Datos y resultados | e2e | PASE | 1 | Media 25 con cuatro observaciones, histograma mostrado en chat y ZIP con CSV, PNG y resumen. |
-| [4.3](carga/4.3/README.md) | Ingesta y consulta con datos grandes | Datos y resultados | carga | OBSERVADO | 2 | tesis-1700: 2.7 s y 130.2 MiB de RSS combinado; última página 50 filas, exploración correcta. tesis-6300: 3.7 s y 136.8 MiB de RSS combinado; última página 50 filas, exploración correcta. 25m: 28.7 s y 232.6 MiB de RSS combinado; última página 50 filas, exploración correcta. 1000col: Statia no pudo interpretar su estructura como tabla.. |
+| [4.3](carga/4.3/README.md) | Ingesta y consulta con datos grandes | Datos y resultados | carga | PASE | 2 | Los cinco CSV de hasta 500 columnas generaron perfil, registros y exploración. Las tablas de 300 y 500 columnas se procesaron en 7,2 y 17,6 s. La tabla de 1000 conservó el original en 7,7 s. Datos mostró el aviso y descargó 10.044.001 bytes idénticos. La limpieza se confirmó con una consulta sin caché. |
 | [4.4](carga/4.4/README.md) | Concurrencia HTTP sin OpenAI | Datos y resultados | carga | PASE | 2 | 15 HTTP 200 y 15 HTTP 401; mediana 16.8 ms, p95 395.1 ms, RSS muestreado 89.4 MiB. |
 | [4.5](unitaria/4.5/README.md) | Contrato de exportación de resultados | Datos y resultados | unitaria | PASE | 1 | Contrato aislado de resultados. 1 passed, 1 warning in 11.76s |
 | [5](integracion/5/README.md) | Integración de FastAPI con OpenAI | Terra | integracion | PASE | 1 | Se reutilizó el turno de 4.2: OpenAI ejecutó el cálculo y FastAPI permitió recuperar el manifiesto persistido. |
@@ -93,7 +94,7 @@ Los identificadores continúan la numeración de los cinco grupos de la plantill
 | [4.6](caja-blanca/4.6/README.md) | Ramas de exportación de resultados | Datos y resultados | caja-blanca | PASE | 2 | chat_exports.py: líneas 58/58 (100.0%, base 56), ramas 20/20 (100.0%, base 18). analysis_exports.py: líneas 60/66 (90.9%, base 13), ramas 19/24 (79.2%, base 2). |
 | [1.18](e2e/1.18/README.md) | Cerrar sesión y retomar una conversación | Acceso | e2e | PASE | 1 | Sin sesión el enlace redirigió al login. Tras volver a entrar, se recuperó la misma conversación con su título guardado. |
 | [1.19](integracion/1.19/README.md) | Rutas privadas sin credencial | Acceso | integracion | PASE | 1 | Conversaciones, resultados, corrección y contexto devolvieron HTTP 401 con la indicación de iniciar sesión. |
-| [1.20](integracion/1.20/README.md) | Rechazo de un token inválido | Acceso | integracion | OBSERVADO | 1 | El token inválido fue rechazado con HTTP 403 y se esperaba 401. La sesión válida obtuvo 200 en la misma ruta. |
+| [1.20](integracion/1.20/README.md) | Rechazo de un token inválido | Acceso | integracion | PASE | 1 | En la misma ruta, el token inválido fue rechazado con 401 y el de la propietaria obtuvo 200. |
 | [2.16](funcional/2.16/README.md) | Guardar y cancelar cambios de descripción | Proyectos y contexto | funcional | PASE | 2 | La descripción recortada se guardó con HTTP 200. Cancelar no envió PATCH y la edición guardada reapareció tras recargar. |
 | [2.17](funcional/2.17/README.md) | Confirmación y alcance del borrado | Proyectos y contexto | funcional | PASE | 1 | Cancelar conservó el proyecto. Confirmar lo eliminó sin afectar al testigo y el enlace antiguo mostró Proyecto no disponible. |
 | [2.18](funcional/2.18/README.md) | Tipo bloqueado al editar | Proyectos y contexto | funcional | PASE | 2 | Ambos radios quedaron deshabilitados. El PATCH omitió el tipo y el proyecto siguió en modo general. |
@@ -117,7 +118,7 @@ Los identificadores continúan la numeración de los cinco grupos de la plantill
 | [4.17](carga/4.17/README.md) | Exploración inicial y repetida | Datos y resultados | carga | PASE | 2 | Cuatro perfiles idénticos con HTTP 200. Primera consulta 2162.8 ms, mediana de repetición 940.1 ms y pico 176.5 MiB. |
 | [4.18](carga/4.18/README.md) | Memoria al recorrer todas las hojas | Datos y resultados | carga | PASE | 2 | Tres rondas y 2 hojas. Conteos estables y RSS combinado máximo 132.1 MiB. |
 | [5.6](integracion/5.6/README.md) | Trazabilidad cruzada de la salida histórica de OpenAI | Terra | integracion | PASE | 1 | La evidencia real de 4.2 concilió media, n, marcadores y contenido del ZIP en las dos variantes. Cero turnos nuevos. |
-| [5.7](agentes/5.7/README.md) | Aclaración ante una petición ambigua | Terra | agentes | OBSERVADO | 2 | Terra pidió precisar la comparación, pero guardó antes un descriptivo de peso y talla para los 10 casos. FastAPI devolvió el manifiesto con una tabla y cero gráficos. |
+| [5.7](agentes/5.7/README.md) | Aclaración ante una petición ambigua | Terra | agentes | PASE | 2 | Terra pidió precisar la comparación. El listado real confirmó cero análisis guardados para la conversación. |
 | [5.8](agentes/5.8/README.md) | Análisis de tesis sin instrumento | Terra | agentes | PASE | 1 | La tesis registró un dataset y cero instrumentos. El manifiesto y la tabla recuperados confirmaron n=3 y media 61,5. La relectura consumió cero turnos nuevos. |
 | [5.9](agentes/5.9/README.md) | Gráfico verificado y recuperable | Terra | agentes | PASE | 1 | La tabla con n=3 y media 61,5 y el histograma figuran en el manifiesto. El PNG cargó en Chat y Resultados y abrió desde el ZIP. |
 
@@ -126,3 +127,5 @@ Los identificadores continúan la numeración de los cinco grupos de la plantill
 Las pruebas se ejecutan en Windows con Python 3.12, Node 24 y, para el navegador, Playwright con Edge. Los casos aislados usan componentes reales de Statia y dobles cuando corresponde. Los casos de integración remota usan solo las cuentas de pruebas desde la aplicación local. La carga se limita a datos locales y rutas sin IA. Véase [CONTINUAR.md](CONTINUAR.md) para el resultado del entorno, las comprobaciones de entrega, el consumo de Terra y los pendientes.
 
 Desde la raíz, ejecutar el `ejecutar.py` de la ficha con `backend/.venv/Scripts/python.exe`. La ampliación del primer bloque admite `pruebas/taller_ampliacion.py <caso>` y `pruebas/taller_ampliacion.py --actualizar-fichas` para trasladar sus resultados al índice. Para el segundo bloque usar `pruebas/taller_chat2.py <caso>` y `--actualizar-fichas`. El cierre se ejecuta con `pruebas/taller_chat3.py 5.7 5.8 5.9 4.12 4.13 --autorizar-turno`. Para repetir filtro y recarga de 4.12 sin IA, usar `pruebas/taller_chat3.py 4.12 --completar-filtro`. El ejecutor reutiliza el manifiesto verificado de 5.8 como dato de prueba en un proyecto temporal. Los recorridos de IA requieren `--autorizar-turno` y consultan el presupuesto antes de enviar. Si Playwright está en `backend/.venv/taller-deps`, definir `$env:PYTHONPATH = (Resolve-Path backend/.venv/taller-deps).Path` desde PowerShell. Los runners de Node requieren sus dependencias instaladas. Para 3.1 y los casos en navegador, instalar `coverage`, `playwright` y `python-docx` en el entorno de pruebas o en `backend/.venv/taller-deps`. La opción `--vivo` inicia una API y un frontend efímeros y ejecuta los recorridos en navegador como grupo. Usa `STATIA_TEST_EMAIL` en el entorno o en `backend/.env` y `STATIA_TEST_PASSWORD` en ese archivo ignorado. Para 2.4 usa además `STATIA_RLS_EMAIL` y `STATIA_RLS_PASSWORD` en el mismo archivo. El registro acumulado contiene los envíos autorizados. Las consolas de cada ficha registran los intentos interceptados antes de FastAPI.
+
+Repetición de observaciones del taller. Ejecutar los guiones de las fichas 1.20, 3, 4.3 y 5.7. El caso 3 corre en una sola invocación. El caso 4.3 admite `--repetir-aviso` para comprobar Datos con la medición ya registrada. El caso 5.7 requiere `--autorizar-turno --repetir-5-7` y comprueba el tope acumulado de 29 antes de enviar.

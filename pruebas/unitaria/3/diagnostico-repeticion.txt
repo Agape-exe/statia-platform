@@ -1,0 +1,30 @@
+Comprobaciones de diagnóstico posteriores a la ejecución única de Windows.
+Las selecciones ayudan a reproducir y distinguir fallos. La suite completa conserva OBSERVADO.
+
+Selección de los tres fallos originales (un proceso):
+tests/test_deployment.py::test_heroku_timeout_cancels_work_and_returns_a_cors_error
+tests/test_excel_multihoja.py::test_six_products_generate_and_accept_without_correction_at_one_request_budget[sepal_length_cm-json]
+tests/test_hotfix_final.py::test_profile_selection_and_one_understanding_turn[xlsx-thesis]
+... [100%]
+3 passed, 1 warning in 11.82s
+
+Reproducción mínima del fallo de gráficos (orden de ejecución):
+tests/test_chat_terra.py::test_setup_description_execution_and_saved_answer
+tests/test_statistics.py::test_penguins_adelie_welch_filters_effect_and_interval
+tests/test_chat_api.py::test_auth_required_and_client_cannot_assign_identity
+.F. [100%]
+FAILED tests/test_statistics.py::test_penguins_adelie_welch_filters_effect_and_interval
+app/services/statistics/charts.py:85: AttributeError: 'PathPatch' object has no attribute 'get_ydata'.
+1 failed, 2 passed, 1 warning in 13.02s
+
+Selección en un intérprete nuevo, sin la prueba de Terra delante:
+tests/test_statistics.py::test_penguins_adelie_welch_filters_effect_and_interval
+tests/test_provider_selection.py::test_switch_after_python_results_preserves_artifacts_and_numeric_validation
+.. [100%]
+2 passed, 1 warning in 37.84s
+
+La segunda prueba de esa última selección había devuelto HTTP 413 durante la preparación
+en la ejecución única. El proceso de cálculo comprueba tanto el RSS del hijo como el
+RSS combinado con la API. La salida de la suite no discrimina cuál de los dos alcanzó el tope.
+El estilo de las cajas cambia mientras el doble de Terra ejecuta el módulo en el intérprete de
+pytest. En el producto vigente, el módulo de Terra se ejecuta en el contenedor remoto.

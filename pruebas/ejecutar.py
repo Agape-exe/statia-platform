@@ -71,7 +71,7 @@ def evidencia_comando(caso, args, cwd, detalle, timeout=300):
 
 
 def backend():
-    args = ["-m", "pytest", "-q", "-rs", "--durations=12"]
+    args = ["-m", "pytest", "-q", "-rfsE", "--durations=12"]
     # Una sola suite, sin procesos de pytest que compitan con los workers del producto.
     codigo, salida = comando([PYTHON, *args], timeout=5_400)
     log = carpeta("3") / "suite-completa.txt"

@@ -1,7 +1,9 @@
 {
   "estado": "OBSERVADO",
-  "detalle": "49 módulos, 1.023 aprobaciones en los resúmenes iniciales. Tres fallos pasaron al repetirlos por separado. El módulo de datasets grandes se completó en tres ejecuciones, tras el timeout de la primera.",
+  "detalle": "Una sola ejecución en 53 min 57 s: 942 aprobadas, 76 fallidas, 29 errores y 1 omisión declarada. Hubo rechazos HTTP 413 por el límite de memoria, un cambio de estilo compartido que rompió los gráficos históricos y configuraciones incompatibles con los backends archivados. Los tres fallos originales pasaron en una selección separada.",
   "evidencia": [
+    "suite-completa.txt",
+    "diagnostico-repeticion.txt",
     "consola.txt",
     "repeticiones.txt",
     "repeticion-datasets-grandes.txt"
