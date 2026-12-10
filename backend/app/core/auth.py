@@ -27,7 +27,12 @@ async def authenticated(request: Request, credentials: Annotated[HTTPAuthorizati
         raise HTTPException(503, "Statia no está disponible por un problema de configuración. Avisa a quien administra Statia.")
     store = SupabaseStore(settings, credentials.credentials)
     try:
-        user = await store.user()
+        try:
+            user = await store.user()
+        except HTTPException as exc:
+            if exc.status_code in (401, 403):
+                raise HTTPException(401, "Tu sesión venció. Vuelve a iniciar sesión.") from None
+            raise
         yield Identity(user["id"], store)
     except httpx.HTTPError:
         raise HTTPException(503, "No se pudo conectar con el servicio de Statia. Inténtalo de nuevo.") from None
