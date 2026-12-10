@@ -181,7 +181,7 @@ class Literal:
         self.differs = text != encode(value)[0]
 
 
-def csv_table(path, settings, workdir, delimiter=None):
+def csv_table(path, settings, workdir, delimiter=None, *, check_preview_width=False):
     """CSV o TSV con lectura tolerante. Un archivo limpio en UTF-8 se lee exactamente como antes."""
     from app.services.sheet_layout import read_table
     from app.services.text_tables import (
@@ -238,7 +238,7 @@ def csv_table(path, settings, workdir, delimiter=None):
 
         # A este ancho y volumen, escribir el Parquet agotó la memoria de DuckDB. Validar
         # todos los registros y conservar el original evita el trabajo que lleva a ese fallo.
-        original_only = len(headers) >= 1_000 and len(scan.widths) - layout["header_row"] >= 5_000
+        original_only = check_preview_width and len(headers) >= 1_000 and len(scan.widths) - layout["header_row"] >= 5_000
         if decimals and not original_only:
             records = (
                 [decimal_value(v) if j in decimals and v else text(v) for j, v in enumerate(record)]

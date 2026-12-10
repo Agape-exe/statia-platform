@@ -501,7 +501,8 @@ def inspect_path(name, path, role, settings, sheet=None, *, workdir=None, progre
         notes = []
         if extension in ('csv', 'tsv'):
             try:
-                derived = csv_table(path, settings, workdir, '\t' if extension == 'tsv' else None)
+                derived = csv_table(path, settings, workdir, '\t' if extension == 'tsv' else None,
+                                    check_preview_width=True)
             except UnicodeDecodeError:
                 raise Unreadable('No se pudo reconocer la codificación del texto.') from None
         elif extension in STATISTICAL:

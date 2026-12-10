@@ -16,3 +16,11 @@ Unreadable
 Otra repetición previa al cambio reprodujo OutOfMemoryException en csv_table en 89,51 s.
 El límite de DuckDB se conservó. La ingesta valida el CSV extremo y evita la escritura
 que agotaba la memoria. Las cifras de la repetición completa quedan en medicion-repetida.txt.
+
+Se comprobó por separado el registro con un doble que falló en la derivación. La línea
+emitida fue «Fallo de vista previa en derivar_tabla (FalloDePrueba).». Se comprobó que
+el nombre del archivo y el texto de la excepción del doble no aparecieran en el log.
+
+Después de limitar la decisión al perfilado de la ingesta, una comprobación adicional
+del escenario de 1000 columnas registró 6,3 s y 93,5 MiB de RSS combinado, con el aviso
+esperado y la huella del original intacta.
