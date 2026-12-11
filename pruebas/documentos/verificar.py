@@ -79,7 +79,7 @@ def verificar_excel(carpeta, casos, responsable, formato_inicial=False):
     comprobar(len(resultados) == len(ids) and set(resultados) == set(ids), 'Las fichas no cubren la matriz.')
     for cp, (real, nota) in resultados.items():
         caso = por_cp[cp]
-        comprobar(real == f"{caso['estado_excel']}\n{caso['real']}" and nota == caso['comentario_excel'],
+        comprobar(real == f"{caso['estado_excel']}\n{caso['real_excel']}" and nota == caso['comentario_excel'],
                   f'Estado, resultado o evidencia incorrectos en {cp}.')
     ids_ficha = []
     for a, b, *_ in fichas.iter_rows(max_col=4):
@@ -100,7 +100,7 @@ def verificar_excel(carpeta, casos, responsable, formato_inicial=False):
         ultima = primera + len(caso['pasos']) - 1
         comprobar(fichas[f'B{primera}'].value == caso['datos'] and fichas[f'C{primera}'].value == caso['esperado'],
                   f'Datos o salida esperada incorrectos en {b.value}')
-        comprobar(fichas[f'D{ultima}'].value == f"{caso['estado_excel']}\n{caso['real']}",
+        comprobar(fichas[f'D{ultima}'].value == f"{caso['estado_excel']}\n{caso['real_excel']}",
                   f'Resultado real incorrecto en {b.value}')
         comprobar(fichas[f'B{ultima + 1}'].value == caso['comentario_excel'],
                   f'Comentario de evidencia incorrecto en {b.value}')

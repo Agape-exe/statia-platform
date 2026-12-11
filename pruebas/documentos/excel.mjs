@@ -151,9 +151,9 @@ for (const caso of [...casosPorArea.values()].flat()) {
     const instruccion = `Paso ${i + 1}: ${paso}`;
     escribir(fichas, `A${fila}:D${fila}`, [instruccion, primero ? caso.datos : null, primero ? caso.esperado : null, null])
       .format.borders = cuadricula;
-    if (ultimo) estado(fichas, `D${fila}`, caso, caso.real);
+    if (ultimo) estado(fichas, `D${fila}`, caso, caso.real_excel);
     const altura = Math.max(lineas(instruccion, 35), primero ? lineas(caso.datos, 43) : 0,
-      primero ? lineas(caso.esperado, 53) : 0, ultimo ? lineas(`${caso.estado_excel}\n${caso.real}`, 24) : 0);
+      primero ? lineas(caso.esperado, 53) : 0, ultimo ? lineas(`${caso.estado_excel}\n${caso.real_excel}`, 24) : 0);
     alto(fichas, fila++, Math.max(43.2, 14 * altura + 8));
   });
 

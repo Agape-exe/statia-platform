@@ -46,7 +46,7 @@ def actualizaciones(libro, casos):
     for cp, resultado, nota in fichas_excel(fichas):
         caso = por_cp[cp]
         ids_ficha.add(cp)
-        texto = f"{caso['estado_excel']}\n{caso['real']}"
+        texto = f"{caso['estado_excel']}\n{caso['real_excel']}"
         if resultado.value != texto:
             cambios_fichas[resultado.coordinate] = texto, estilos[caso['estado_excel']]
         if nota.value != caso['comentario_excel']:

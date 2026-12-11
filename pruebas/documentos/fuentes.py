@@ -74,7 +74,7 @@ RESUMENES_EXCEL = {
     "2.18": "El tipo quedó bloqueado en la interfaz y el proyecto conservó el modo general",
     "2.20": "El chat recuperó el contexto de tesis y el manifiesto confirmó 58 observaciones y 2 perdidos",
     "2.22": "Aplicaron las 13 migraciones y reaplicar la última conservó las restricciones y la privacidad",
-    "3": "En Windows, 49 módulos en procesos secuenciales sumaron 1.047 aprobadas, 0 fallos, 0 errores y una omisión por falta de STATIA_WELCH_CSV",
+    "3": "Suite de Windows aislada por módulo. Pasaron 1.047 pruebas con una omisión",
     "3.1": "El lector registró 39 % de cobertura en la selección y 64 % en la medición directa de perfilado y lectura",
     "3.2": "Pasaron las tres comprobaciones locales de bordes seleccionadas",
     "3.3": "Pasaron las cinco comprobaciones locales de bordes seleccionadas",
@@ -94,7 +94,7 @@ RESUMENES_EXCEL = {
     "3.19": "La lectura perfiló dos filas y rechazó la tercera con HTTP 422",
     "3.21": "Storage devolvió el original a la propietaria y rechazó tanto la cuenta ajena como la lectura pública",
     "4": "Datos mostró el puntaje y la descarga coincidió con el original byte a byte",
-    "4.3": "Cinco CSV permitieron explorar los registros. Para 1.000 columnas, Datos mostró el aviso y descargó los 10.044.001 bytes originales",
+    "4.3": "Cinco CSV explorables. Para 1.000 columnas, aviso y descarga del original",
     "4.4": "La carga concurrente registró 15 respuestas HTTP 200 y 15 respuestas HTTP 401",
     "4.5": "Pasó la comprobación aislada del contrato de resultados",
     "4.6": "Se midió la cobertura de líneas y ramas de las exportaciones de chat y análisis",
@@ -109,9 +109,22 @@ RESUMENES_EXCEL = {
     "5.1": "Terra describió el dataset al adjuntarlo y ambas descripciones dejaron cero análisis guardados",
     "5.2": "La cifra coincidió con el manifiesto y la respuesta omitió el código Python solicitado",
     "5.6": "Las dos variantes registradas coincidieron en media, tamaño muestral, marcadores y contenido del ZIP",
-    "5.7": "Terra pidió aclarar la comparación y el listado confirmó cero análisis guardados en la repetición",
+    "5.7": "La repetición de la petición ambigua dejó cero análisis guardados",
     "5.8": "La tesis usó un dataset sin instrumento y confirmó tres observaciones con media 61,5",
     "5.9": "El histograma se vio en Chat y Resultados y se abrió desde el ZIP descargado",
+}
+
+RESULTADOS_EXCEL = {
+    "3": "Windows · 49 módulos aislados · 83 min 59 s. De 1.048 pruebas: 1.047 aprobadas, 0 fallos, 0 errores y 1 omisión (STATIA_WELCH_CSV).",
+    "4.3": "Vista previa con 300 y 500 columnas (7,2 y 17,6 s). Con 1.000 columnas (7,7 s), aviso en Datos y descarga idéntica al original (10.044.001 bytes).",
+    "5.7": "Turno 28. Terra pidió aclarar qué comparar. Una solicitud al proveedor y 0 análisis guardados.",
+}
+
+EVIDENCIAS_EXCEL = {
+    "1.20": ("repeticion.txt",),
+    "3": ("suite-estabilizada.txt", "diagnostico-estabilidad.txt"),
+    "4.3": ("medicion-repetida.txt", "aviso-y-descarga.txt", "limpieza-verificada.txt"),
+    "5.7": ("repeticion.txt", "repeticion-aclaracion.png"),
 }
 
 
@@ -187,7 +200,9 @@ def cargar_casos():
         frase = RESUMENES_EXCEL.get(anterior, re.split(r"\. (?=[A-ZÁÉÍÓÚÑ])", resultado, maxsplit=1)[0])
         salidas = sorted(archivo.name for archivo in carpeta.iterdir() if archivo.is_file()
                          and archivo.suffix.lower() in (".json", ".txt", ".png", ".jpg", ".jpeg"))
-        archivos_excel = dict.fromkeys(["README.md", "resultado.json", *evidencias, *salidas])
+        archivos_excel = dict.fromkeys(["README.md", *EVIDENCIAS_EXCEL[anterior]]) if anterior in EVIDENCIAS_EXCEL else (
+            dict.fromkeys(["README.md", "resultado.json", *evidencias, *salidas])
+        )
         comentario_excel = f"{TIPOS[tipo]} — {frase.rstrip('.')}. Evidencia: {ruta}/ ({', '.join(archivos_excel)})"
         casos.append({
             "anterior": anterior, "cp": f"CP-{AREAS.index(area) + 1}.{por_area[area]}",
@@ -196,6 +211,7 @@ def cargar_casos():
             "severidad": severidad, "estado": estado, "estado_excel": ESTADOS[estado],
             "datos": texto(secciones["Escenario, datos de entrada y entorno"]),
             "esperado": texto(secciones["Salida esperada"]), "real": resultado,
+            "real_excel": RESULTADOS_EXCEL.get(anterior, resultado),
             "comentario_excel": comentario_excel,
             "pasos": pasos, "notas": notas, "evidencias": evidencias,
             "rol": CUENTAS.get(anterior, "Visitante" if anterior in SIN_SESION else "No aplica"),
