@@ -21,10 +21,12 @@ from informes import (
     color,
     configurar,
     particiones,
+    resumen,
     sombrear,
     tabla,
     total_texto,
 )
+from mediciones_informes import CABECERA_CARGA, CABECERA_TERRA, carga, traza_terra
 from PIL import Image
 
 DETALLES = Path(__file__).with_name('casos_informes.json')
@@ -54,11 +56,30 @@ ENTORNOS = {
         ('Node.js / npm', 'Vitest y jsdom', 'Pruebas de componentes y servicios de frontend'),
         ('Aislamiento', 'Dobles de servicios y entradas de prueba', 'Comprobaciones por selección'),
     ),
+    'EF': (
+        ('Navegador', 'Edge, Playwright y alta manual', 'Acceso, recorridos y persistencia'),
+        ('Aplicación local', 'Vite y FastAPI', 'Proyectos, Datos, chat, corrección y resultados'),
+        ('Servicios', 'Supabase y Terra según la ficha', 'Sesión, Storage y resultados verificados'),
+    ),
+    'IT': (
+        ('Servicios locales', 'FastAPI y PGlite', 'Validación de sesión, migraciones y políticas'),
+        ('Servicios conectados', 'Supabase Auth, REST, Storage y Terra', 'Aislamiento y manifiestos de Code Interpreter'),
+        ('Registro', 'Fichas, consolas y turnos.jsonl', 'Conciliación de resultados persistidos'),
+    ),
+    'CA': (
+        ('Equipo', 'Windows 11 · 8 procesadores lógicos · 15,9 GiB', 'Medición local'),
+        ('Procesos', 'Python 3.12.10, ingesta y Uvicorn', 'Derivación, lectura y memoria RSS'),
+        ('Cliente', 'HTTPX y navegador en ejecución local', 'Concurrencia y descarga del original'),
+    ),
 }
 FUENTES = {
     'HU': ('pruebas/vivo.py', 'pruebas/taller_ampliacion.py', 'pruebas/taller_navegador.py', 'backend/app/main.py'),
     'CN': ('pruebas/bordes.py', 'pruebas/taller_caja_negra.py', 'pruebas/taller_navegador.py', 'frontend/src/pages/AuthPage.tsx'),
     'UB': ('backend/tests/', 'frontend/src/test/', 'pruebas/taller_caja_blanca.py', 'pruebas/caja-blanca/3.1/lectores.py'),
+    'EF': ('pruebas/vivo.py', 'pruebas/taller_chat2.py', 'pruebas/taller_chat3.py'),
+    'IT': ('pruebas/taller_chat2.py', 'pruebas/taller_chat3.py', 'pruebas/turnos.jsonl'),
+    'CA': ('pruebas/carga/4.3/medicion-repetida.txt', 'pruebas/carga/4.3/aviso-y-descarga.txt',
+           'pruebas/carga/4.3/limpieza-verificada.txt', 'pruebas/taller_chat2.py'),
 }
 
 
@@ -93,6 +114,10 @@ def tabla_caso(doc, filas, anchos, fondos):
     resultado = doc.add_table(rows=0, cols=len(anchos))
     resultado.style = 'Table Grid'
     resultado.autofit = False
+    seccion = doc.sections[0]
+    disponible = (seccion.page_width - seccion.left_margin - seccion.right_margin) / Pt(1)
+    proporcion = min(1, disponible / sum(anchos))
+    anchos = [ancho * proporcion for ancho in anchos]
     for columna, ancho in zip(resultado.columns, anchos):
         columna.width = Pt(ancho)
     for i, valores in enumerate(filas):
@@ -157,7 +182,9 @@ def ficha(doc, caso, detalle, imagenes, numero, nueva_pagina):
         with Image.open(ruta) as imagen:
             razon = imagen.width / imagen.height
         altura = detalle.get('altura_imagen', 3.35 if len(origen) == 1 else 2.30)
-        ancho = min(6.48, altura * razon)
+        seccion = doc.sections[0]
+        maximo = (seccion.page_width - seccion.left_margin - seccion.right_margin) / Inches(1)
+        ancho = min(maximo, 6.48, altura * razon)
         figura = p.add_run().add_picture(str(ruta), width=Inches(ancho))
         leyenda = leyenda_evidencia(archivo)
         figura._inline.docPr.set('descr', f'{caso["id_informe"]}. {leyenda}')
@@ -169,6 +196,13 @@ def ficha(doc, caso, detalle, imagenes, numero, nueva_pagina):
             f'({caso["id_informe"]}, {archivo.name}).', 'Fuente de evidencia'
         )
         fuente.alignment = WD_ALIGN_PARAGRAPH.CENTER
+    if caso['tipo'] == 'agentes':
+        bloque(doc, 'Traza de la conversación', nivel=4)
+        tabla(doc, CABECERA_TERRA, traza_terra(caso['anterior']), [.20, .47, .33], entera=True)
+    if caso['tipo'] == 'carga':
+        bloque(doc, 'Métricas registradas', nivel=4)
+        tabla(doc, CABECERA_CARGA, carga(caso['anterior']), [.22, .13, .10, .15, .24, .16],
+              carga=True, entera=True)
     return numero
 
 
@@ -185,6 +219,7 @@ def leyenda_evidencia(archivo):
         'longitud-limite': 'Formulario de proyecto con el campo en el límite',
         'consola': 'Extracto de la consola de ejecución',
         'suite-completa': 'Resultado de la ejecución única de la suite de backend',
+        'suite-estabilizada': 'Consolidado de la suite de backend por módulos aislados',
         'diagnostico-repeticion': 'Selecciones de diagnóstico posteriores al barrido completo',
         'cobertura-lectores': 'Medición de cobertura del proceso lector',
     }.get(archivo.stem, archivo.stem.replace('-', ' ').replace('_', ' ').capitalize())
@@ -267,7 +302,8 @@ def portada(doc, nombre, codigo, meta, casos, detalles):
         cifras = [(total, 'casos del plan trazados'), (pases, 'escenarios aprobados'), (figuras, 'evidencias incorporadas')]
     franja(doc, cifras, ('E8EEF5', 'E2F0D9', 'FFF2CC' if observados else 'E8EEF5'))
     p = doc.add_paragraph(
-        f'Responsable: {meta["responsable"]}\nVersión: 2.0\nFecha del plan: {meta["fecha"]}'
+        f'Responsable: {meta["responsable"]}\nVersión: {"2.1" if codigo == "UB" else "2.0"}\n'
+        f'Fecha del plan: {meta["fecha"]}'
     )
     p.alignment = WD_ALIGN_PARAGRAPH.CENTER
     p.paragraph_format.space_before = Pt(32)
@@ -277,7 +313,7 @@ def preliminares(doc, nombre, codigo, casos, perfil, meta):
     bloque(doc, 'Control del documento', pagina=True)
     campos = [
         ('Documento', f'Pruebas de {nombre} Statia'), ('Proyecto', 'Statia Platform'),
-        ('Código documental', f'ST-{codigo}'), ('Versión', '2.0'), ('Estado', 'Final'),
+        ('Código documental', f'ST-{codigo}'), ('Versión', '2.1' if codigo == 'UB' else '2.0'), ('Estado', 'Final'),
         ('Responsable', meta['responsable']), ('Fecha', meta['fecha']),
     ]
     if codigo != 'CN':
@@ -286,11 +322,15 @@ def preliminares(doc, nombre, codigo, casos, perfil, meta):
         campos.append(('Alcance', perfil['alcance']))
     tabla(doc, ['Campo', 'Detalle'], campos, [.28, .72])
     bloque(doc, 'Historial de revisiones', nivel=2)
-    tabla(doc, ['Versión', 'Fecha', 'Responsable', 'Descripción'], [
+    revisiones = [
         ('1.0', meta['fecha'], meta['responsable'], 'Emisión del informe del taller.'),
         ('2.0', meta['fecha_repeticion'], meta['responsable'],
          'Formato de fichas con evidencias integradas. Resultados actualizados según la matriz del taller.'),
-    ], [.12, .23, .22, .43])
+    ]
+    if codigo == 'UB':
+        revisiones.append(('2.1', meta['fecha_estabilizacion'], meta['responsable'],
+                           'Pase de la suite completa en procesos aislados por módulo.'))
+    tabla(doc, ['Versión', 'Fecha', 'Responsable', 'Descripción'], revisiones, [.12, .23, .22, .43])
     bloque(doc, 'Resumen ejecutivo', pagina=codigo == 'HU')
     doc.add_paragraph(total_texto(contar(casos)) + '.')
     doc.add_paragraph(perfil['alcance'])
@@ -346,12 +386,9 @@ def indice_casos(doc, casos):
     ], [.13, .53, .18, .16])
 
 
-def casos_detallados(doc, titulo, casos, detalles, imagenes, separar=False, pagina=True):
+def casos_detallados(doc, titulo, casos, detalles, imagenes, grupos=(), pagina=True):
     bloque(doc, titulo, 'Cada ficha recoge el escenario ejecutado, la salida observada y su evidencia.', pagina=pagina)
-    grupos = (
-        [('8.1 Pruebas unitarias', 'unitaria'), ('8.2 Pruebas de caja blanca', 'caja-blanca')]
-        if separar else [(None, None)]
-    )
+    grupos = grupos or [(None, None)]
     numero = 0
     for grupo, (subtitulo, tipo) in enumerate(grupos):
         if subtitulo:
@@ -403,8 +440,8 @@ def traza(doc, casos):
     ], [.17, .16, .16, .51])
 
 
-def inventario(doc, casos, detalles, separar=False):
-    ordenados = sorted(casos, key=lambda c: c['tipo'] == 'caja-blanca') if separar else casos
+def inventario(doc, casos, detalles, tipos=()):
+    ordenados = sorted(casos, key=lambda c: tipos.index(c['tipo'])) if tipos else casos
     figuras = {}
     siguiente = 1
     for caso in ordenados:
@@ -497,9 +534,16 @@ def cuerpo_unitarias(doc, casos, detalles, imagenes):
         bloque(doc, f'7.{i} Resultado del {titulo}', f'{caso["id_informe"]} · {caso["estado"]}. {caso["real"]}', 2)
     bloque(doc, '7.4 Inventario de resultados', nivel=2, pagina=True)
     indice_casos(doc, casos)
-    casos_detallados(doc, '8. Casos detallados y evidencia de ejecución', casos, detalles, imagenes, separar=True)
+    casos_detallados(doc, '8. Casos detallados y evidencia de ejecución', casos, detalles, imagenes, (
+        ('8.1 Pruebas unitarias', 'unitaria'), ('8.2 Pruebas de caja blanca', 'caja-blanca'),
+    ))
     bloque(doc, '9. Hallazgos y limitaciones', pagina=True)
     observaciones(doc, '9.1 Hallazgos verificables', casos, detalles)
+    doc.add_paragraph(
+        'La estabilización restauró la configuración de Matplotlib y cerró las figuras al terminar cada caso. '
+        'Los procesos secuenciales por módulo y la recolección de ciclos redujeron el RSS acumulado que cuenta '
+        'hacia la barrera del ejecutor estadístico. La ficha UB-02 conserva el diagnóstico de la ejecución anterior.'
+    )
     bloque(doc, '9.2 Limitaciones documentadas', nivel=2)
     tabla(doc, ['Límite', 'Alcance'], [
         ('Entorno', 'El barrido completo registrado corresponde a Windows.'),
@@ -514,12 +558,81 @@ def cuerpo_unitarias(doc, casos, detalles, imagenes):
     bloque(doc, 'B.1 Correspondencia de casos y fichas', nivel=2)
     traza(doc, casos)
     bloque(doc, 'B.2 Inventario de figuras y registros', nivel=2, pagina=True)
-    inventario(doc, casos, detalles, separar=True)
+    inventario(doc, casos, detalles, ('unitaria', 'caja-blanca'))
     bloque(doc, 'Anexo C. Rutas revisadas', pagina=True)
     reproduccion(doc, 'UB')
 
 
-CUERPOS = {'HU': cuerpo_humo, 'UB': cuerpo_unitarias, 'CN': cuerpo_negra}
+def anexos_detallados(doc, codigo, casos, detalles, tipos=()):
+    bloque(doc, 'Anexo A. Matriz de trazabilidad', pagina=True)
+    traza(doc, casos)
+    bloque(doc, 'Anexo B. Inventario de evidencias')
+    inventario(doc, casos, detalles, tipos)
+    bloque(doc, 'Anexo C. Fuentes técnicas revisadas')
+    reproduccion(doc, codigo)
+
+
+def cuerpo_e2e(doc, casos, detalles, imagenes):
+    bloque(doc, '4. Método de prueba', PERFILES['EF']['metodo'])
+    acceso(doc, '4.1 Datos de acceso utilizados', casos, detalles)
+    bloque(doc, '4.2 Datos utilizados en los escenarios',
+           'Los recorridos usan proyectos temporales y archivos de prueba. Las fichas identifican '
+           'los turnos, las respuestas interceptadas y los datos de resultados reutilizados.', 2)
+    bloque(doc, 'Índice de casos', nivel=2)
+    indice_casos(doc, casos)
+    casos_detallados(doc, '5. Escenarios ejecutados', casos, detalles, imagenes, (
+        ('5.1 Pruebas de extremo a extremo', 'e2e'), ('5.2 Pruebas funcionales', 'funcional'),
+    ))
+    bloque(doc, '6. Resultado consolidado', pagina=True)
+    consolidado(doc, casos, 'clase')
+    for anterior, seccion in (('1.4', 'Hallazgo de configuración'), ('4.12', 'Hallazgo del selector')):
+        caso = next(c for c in casos if c['anterior'] == anterior)
+        bloque(doc, f'{seccion} · {caso["id_informe"]}', caso['notas'][seccion], 2)
+    bloque(doc, '7. Conclusiones', conclusion('EF', casos))
+    anexos_detallados(doc, 'EF', casos, detalles, ('e2e', 'funcional'))
+
+
+def cuerpo_integracion(doc, casos, detalles, imagenes):
+    bloque(doc, '4. Método de prueba', PERFILES['IT']['metodo'])
+    acceso(doc, '4.1 Datos de acceso utilizados', casos, detalles)
+    bloque(doc, '4.2 Lectura de las trazas',
+           'El registro de turnos cuenta envíos por caso. La consola describe las solicitudes internas '
+           'al proveedor. Los manifiestos y listados de la ficha acreditan los resultados guardados. '
+           'En las ejecuciones históricas con evidencia parcial se indican los envíos registrados y el alcance de la traza.', 2)
+    bloque(doc, 'Índice de casos', nivel=2)
+    indice_casos(doc, casos)
+    casos_detallados(doc, '5. Escenarios ejecutados', casos, detalles, imagenes, (
+        ('5.1 Pruebas de integración', 'integracion'), ('5.2 Pruebas de agentes', 'agentes'),
+    ))
+    bloque(doc, '6. Resultado consolidado', pagina=True)
+    consolidado(doc, casos, 'clase')
+    bloque(doc, '7. Conclusiones', conclusion('IT', casos))
+    anexos_detallados(doc, 'IT', casos, detalles, ('integracion', 'agentes'))
+
+
+def cuerpo_carga(doc, casos, detalles, imagenes):
+    bloque(doc, '4. Diseño y criterios de aceptación', PERFILES['CA']['metodo'], pagina=True)
+    indice_casos(doc, casos)
+    bloque(doc, '4.1 Interpretación de las métricas',
+           'Las tablas muestran el tiempo de ingesta o la latencia de consulta según el escenario. '
+           'RSS indica el pico combinado cuando el registro lo mide, o el RSS muestreado de Uvicorn en CA-02. '
+           'El guion indica una métrica sin registro para ese escenario.', 2)
+    casos_detallados(doc, '5. Resultados por escenario', casos, detalles, imagenes)
+    bloque(doc, '6. Comparación consolidada', pagina=True)
+    consolidado(doc, casos, 'clase')
+    bloque(doc, '6.1 Tablas anchas',
+           'Con 300 y 500 columnas, Datos generó perfil, registros y exploración. Con 1.000 columnas, '
+           'Datos mostró el aviso de tabla demasiado ancha y descargó los 10.044.001 bytes originales '
+           'sin cambios. El listado vacío y el GET con URL única confirmaron la limpieza posterior en Storage.', 2)
+    bloque(doc, '7. Conclusiones', conclusion('CA', casos))
+    bloque(doc, '8. Limitaciones', 'Las mediciones corresponden a Windows y FastAPI local. El plan carece de un SLA externo.')
+    anexos_detallados(doc, 'CA', casos, detalles)
+
+
+CUERPOS = {
+    'HU': cuerpo_humo, 'UB': cuerpo_unitarias, 'CN': cuerpo_negra,
+    'EF': cuerpo_e2e, 'IT': cuerpo_integracion, 'CA': cuerpo_carga,
+}
 
 
 def informe(carpeta, nombre, codigo, casos, meta, detalles, imagenes):
@@ -558,6 +671,7 @@ def main():
     meta = metadatos()
     for nombre, codigo in informes:
         informe(args.salida, nombre, codigo, seleccionar(casos, nombre), meta, detalles, args.imagenes)
+    resumen(args.salida, casos, meta)
 
 
 if __name__ == '__main__':

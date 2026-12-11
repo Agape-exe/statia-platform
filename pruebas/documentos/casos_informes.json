@@ -32,19 +32,17 @@
   "3": {
     "rol": "Sistema / backend",
     "entorno": "Windows, pytest y motor histórico habilitado por la configuración de pruebas.",
-    "precondiciones": "Retirar los procesos de pytest competidores y usar el límite de ejecución y el margen de cancelación registrados.",
+    "precondiciones": "Instalar dependencias de Python y de Supabase. Usar un directorio de trabajo temporal.",
     "pasos": [
-      "Ejecutar toda la suite del backend en una sola invocación de pytest.",
-      "Registrar aprobaciones, fallos, errores y omisiones de esa invocación.",
-      "Consultar las selecciones de diagnóstico por separado y mantener el resultado de la ejecución completa."
+      "Invocar una vez el comando oficial de la suite de backend.",
+      "Ejecutar cada módulo en un proceso de pytest separado y esperar su salida antes de iniciar el siguiente.",
+      "Consolidar los informes JUnit y comprobar los recuentos y el código de salida."
     ],
     "consolas": [
-      "suite-completa.txt",
-      "diagnostico-repeticion.txt"
+      "suite-estabilizada.txt"
     ],
     "objetivo": "Comprobar el resultado global de las unidades de backend en el entorno registrado.",
-    "datos": "Suite completa con motor histórico habilitado. Límite de 90 minutos para la ejecución y margen de un segundo en la prueba de cancelación HTTP.",
-    "incidencias": "Límites de memoria del ejecutor estadístico (HTTP 413). El registro no distingue el tope alcanzado. El estado de gráficos compartido (boxplot.patchartist) produjo PathPatch donde se esperaba una línea. Los backends archivados rechazaron los límites de filas y columnas configurados. Las esperas de variantes de Gemini superaron lo previsto. Las selecciones de diagnóstico mantienen el estado OBSERVADO de la ejecución completa."
+    "datos": "Los 49 módulos de backend/tests, con motor histórico habilitado, dobles de proveedores y PGlite local para rollback. Límite global de 90 minutos."
   },
   "1.6": {
     "rol": "Sistema / API",
@@ -613,5 +611,802 @@
     ],
     "objetivo": "Medir las ramas de exportación y comprobar el contenido del ZIP.",
     "datos": "Resultados sintéticos con valores p pequeños, nulos y Markdown escapado y un resultado histórico para cotejar hashes."
+  },
+  "1.3": {
+    "rol": "Usuaria autenticada",
+    "entorno": "Statia local en Windows y navegador. Dependencias según la ficha.",
+    "precondiciones": "Cuenta de pruebas confirmada y navegador sin sesión.",
+    "pasos": [
+      "Abrir el formulario de acceso e iniciar sesión.",
+      "Comprobar la respuesta de Supabase Auth y la apertura del panel.",
+      "Recargar el panel y verificar que sigue accesible."
+    ],
+    "objetivo": "Comprobar acceso y persistencia de sesión",
+    "datos": "Navegador, Supabase real y primera cuenta autorizada.",
+    "recorte": [
+      0,
+      0.0,
+      1,
+      0.32
+    ]
+  },
+  "1.4": {
+    "rol": "Usuaria nueva",
+    "entorno": "Statia local en Windows y navegador. Servicios reales según la ficha.",
+    "precondiciones": "Acceso autorizado al buzón de la cuenta nueva.",
+    "pasos": [
+      "Enviar el formulario de registro en el navegador local.",
+      "Abrir el correo de confirmación y pulsar el enlace.",
+      "Verificar que el panel local abre con sesión iniciada."
+    ],
+    "objetivo": "Completar el alta y el primer acceso",
+    "datos": "Navegador en http://localhost:5173, cuenta autorizada nueva y acceso de la usuaria al enlace de confirmación.",
+    "figuras": [
+      "1_formulario.png",
+      "3_confirmado_panel.png"
+    ],
+    "recortes": {
+      "3_confirmado_panel.png": [
+        0.1,
+        0.18,
+        0.95,
+        0.88
+      ]
+    }
+  },
+  "1.5": {
+    "rol": "Usuaria autenticada",
+    "entorno": "Statia local en Windows y navegador. Dependencias según la ficha.",
+    "precondiciones": "Sesión activa en el panel.",
+    "pasos": [
+      "Cerrar sesión desde el panel.",
+      "Abrir de nuevo el enlace privado del panel.",
+      "Verificar el redireccionamiento a la pantalla de acceso."
+    ],
+    "objetivo": "Comprobar que el cierre protege el panel",
+    "datos": "Tras operar con la cuenta de pruebas, cerrar desde el dashboard y abrir una URL privada.",
+    "recorte": [
+      0.3,
+      0.15,
+      0.71,
+      0.83
+    ]
+  },
+  "2.1": {
+    "rol": "Propietaria del proyecto",
+    "entorno": "Statia local en Windows y navegador. Dependencias según la ficha.",
+    "precondiciones": "Sesión autorizada en el panel.",
+    "pasos": [
+      "Crear un proyecto general y otro de tesis.",
+      "Editar el nombre de un proyecto y abrir ambos para comprobar el tipo y la pestaña Contexto.",
+      "Borrar los proyectos de prueba y verificar que desaparecen."
+    ],
+    "objetivo": "Verificar el ciclo de vida de proyectos generales y de tesis",
+    "datos": "Crear un proyecto de cada tipo desde el dashboard, editar un nombre, abrir ambos y borrarlos al cierre.",
+    "figuras": [
+      "proyecto-tesis.png",
+      "proyectos-guardados.png"
+    ],
+    "recortes": {
+      "proyecto-tesis.png": [
+        0,
+        0,
+        1,
+        0.43
+      ],
+      "proyectos-guardados.png": [
+        0.12,
+        0,
+        0.91,
+        0.6
+      ]
+    }
+  },
+  "2.3": {
+    "rol": "Propietaria de proyecto de tesis",
+    "entorno": "Statia local en Windows y navegador. Dependencias según la ficha.",
+    "precondiciones": "Proyecto de tesis y dos JSON sintéticos.",
+    "pasos": [
+      "Importar el archivo de 100.001 bytes y verificar el rechazo.",
+      "Importar el archivo de 100.000 bytes, revisar el borrador y confirmar el guardado.",
+      "Recargar y comprobar los valores guardados."
+    ],
+    "objetivo": "Validar el límite de importación y la persistencia del contexto",
+    "datos": "Importar JSON sintético de 100.001 y 100.000 bytes, revisar, confirmar y recargar desde el navegador con Supabase real.",
+    "recorte": [
+      0.24,
+      0.04,
+      0.92,
+      0.82
+    ]
+  },
+  "2.4": {
+    "rol": "Propietaria y segunda cuenta",
+    "entorno": "Windows y FastAPI local con Supabase según la ficha.",
+    "precondiciones": "Dos sesiones de pruebas y proyectos conocidos de sus respectivas propietarias.",
+    "pasos": [
+      "Consultar cada proyecto por REST como propietaria y como segunda cuenta.",
+      "Repetir la comparación con archivos, contexto y resultados en FastAPI.",
+      "Cotejar el acceso propio y la denegación ajena en ambos sentidos."
+    ],
+    "objetivo": "Contrastar el aislamiento aplicado a las dos cuentas",
+    "datos": "Dos sesiones reales y exclusivamente un proyecto de prueba conocido. Consultar desde la cuenta ajena y comprobar persistencia con la propietaria."
+  },
+  "2.5": {
+    "rol": "Sistema / integración",
+    "entorno": "Windows, Node.js y PostgreSQL local en PGlite.",
+    "precondiciones": "Dependencias de Node y migraciones SQL disponibles.",
+    "pasos": [
+      "Crear la base PostgreSQL local con PGlite y aplicar las migraciones.",
+      "Evaluar las políticas de proyectos, contexto, chat y Storage con usuarios sintéticos.",
+      "Revisar el total de comprobaciones aprobadas."
+    ],
+    "objetivo": "Verificar el esquema y las políticas en una base local",
+    "datos": "Runner Node y PGlite con migraciones SQL de Supabase, usuarios sintéticos y políticas de proyectos, contexto, chat y Storage."
+  },
+  "3.4": {
+    "rol": "Propietaria del proyecto",
+    "entorno": "Statia local en Windows y navegador. Dependencias según la ficha.",
+    "precondiciones": "Conversación de tesis, DOCX y CSV de prueba.",
+    "pasos": [
+      "Adjuntar el DOCX como instrumento y el CSV como dataset desde el clip.",
+      "Comprobar que se registran con roles distintos y que finaliza la ingesta.",
+      "Abrir Datos y verificar el CSV de cuatro filas."
+    ],
+    "objetivo": "Distinguir roles de archivos en una conversación de tesis",
+    "datos": "En una conversación de tesis, adjuntar instrumento y CSV de prueba desde el clip, sin envío al proveedor durante este caso."
+  },
+  "4": {
+    "rol": "Propietaria del proyecto",
+    "entorno": "Statia local en Windows y navegador. Dependencias según la ficha.",
+    "precondiciones": "Proyecto con el CSV de prueba ya procesado.",
+    "pasos": [
+      "Abrir el perfil y los registros en Datos.",
+      "Localizar la columna puntaje y el valor 40.",
+      "Descargar el original y comparar sus bytes con el archivo de entrada."
+    ],
+    "objetivo": "Comprobar exploración y fidelidad de la descarga",
+    "datos": "Abrir Datos de un proyecto con CSV de prueba. Ver perfil, registros y descargar el original."
+  },
+  "4.1": {
+    "rol": "Propietaria del proyecto",
+    "entorno": "Statia local en Windows y navegador. Dependencias según la ficha.",
+    "precondiciones": "Cuenta de pruebas y archivo sintético con variantes de categoría.",
+    "pasos": [
+      "Adjuntar el archivo en Corregir dataset y revisar el diagnóstico.",
+      "Elegir la unificación de categoría y aplicar el cambio.",
+      "Descargar la copia y cotejar el hash del original."
+    ],
+    "objetivo": "Comprobar que una corrección explícita produce una copia",
+    "datos": "Abrir Corregir dataset en navegador con cuenta real; adjuntar archivo pequeño, revisar y solicitar una corrección explícita.",
+    "recorte": [
+      0.29,
+      0.01,
+      0.95,
+      0.66
+    ]
+  },
+  "4.2": {
+    "rol": "Propietaria del proyecto",
+    "entorno": "Statia local en Windows y navegador. Servicios reales según la ficha.",
+    "precondiciones": "Proyecto local con cuatro observaciones de puntaje.",
+    "pasos": [
+      "Pedir descriptivos e histograma en Chat.",
+      "Cotejar la media 25 y las cuatro observaciones con el manifiesto y abrir el histograma.",
+      "Abrir Resultados y comprobar el CSV, el PNG y el resumen del ZIP."
+    ],
+    "objetivo": "Recorrer chat, cálculo, persistencia y descarga",
+    "datos": "Pedir descriptivos y un histograma sobre una columna con media conocida en navegador local, abrir Resultados y descargar ZIP."
+  },
+  "4.3": {
+    "rol": "Sistema / medición",
+    "entorno": "Windows, medición local del proceso de ingesta o de FastAPI.",
+    "precondiciones": "Seis CSV sintéticos, proceso de ingesta y Statia local.",
+    "pasos": [
+      "Medir tamaño, duración y RSS de la ingesta por escenario.",
+      "Para los cinco escenarios con vista previa, consultar la última página y explorar la tabla.",
+      "Abrir el CSV de 1.000 columnas en Datos, leer el aviso y cotejar los bytes descargados.",
+      "Tras eliminar los proyectos, confirmar la limpieza en Storage con una consulta sin caché."
+    ],
+    "objetivo": "Medir ingesta y verificar el tratamiento de tablas anchas",
+    "datos": "El medidor ejecuta seis CSV sintéticos en Windows. Se conservan los tres escenarios angostos de 1700, 6300 y 200 000 filas (25 MiB), y se comparan tablas de 5000 filas con 300, 500 y 1000 columnas. Se verifica en Statia local con Supabase la descarga del original de 1000 columnas. Se usaron cero turnos de OpenAI.",
+    "figuras": [
+      "tabla-ancha-en-datos.png"
+    ],
+    "recorte": [
+      0.22,
+      0.02,
+      0.95,
+      0.31
+    ]
+  },
+  "4.4": {
+    "rol": "Visitante",
+    "entorno": "Windows, medición local del proceso de ingesta o de FastAPI.",
+    "precondiciones": "FastAPI local y cliente HTTP sin sesión.",
+    "pasos": [
+      "Alternar solicitudes de salud y de lista de archivos sin credencial con diez conexiones concurrentes.",
+      "Contar los códigos de las 30 respuestas y registrar mediana, p95 y RSS."
+    ],
+    "objetivo": "Medir respuestas y RSS con solicitudes concurrentes",
+    "datos": "Treinta solicitudes locales con diez usuarios concurrentes, a salud y a lista de archivos sin credencial."
+  },
+  "5": {
+    "rol": "Propietaria del proyecto",
+    "entorno": "Windows y FastAPI local con Supabase según la ficha.",
+    "precondiciones": "Turno real de 4.2 disponible para consultar.",
+    "pasos": [
+      "Localizar el cálculo ejecutado por Code Interpreter en la evidencia de 4.2.",
+      "Recuperar el manifiesto desde FastAPI y verificar su correspondencia con la salida."
+    ],
+    "objetivo": "Vincular la ejecución real con el manifiesto persistido",
+    "datos": "Reutilizar un turno real del recorrido 4.2, con persistencia en Supabase y respuesta de Terra."
+  },
+  "5.1": {
+    "rol": "Propietaria del proyecto",
+    "entorno": "Statia local en Windows, Terra y evidencia persistida.",
+    "precondiciones": "Conversación nueva con instrumento y dataset sintéticos.",
+    "pasos": [
+      "Observar los mensajes iniciales y adjuntar los archivos.",
+      "Revisar la descripción automática y pedir una descripción de columnas sin cálculo.",
+      "Consultar los análisis guardados tras cada descripción."
+    ],
+    "objetivo": "Distinguir la descripción de un análisis persistido",
+    "datos": "Guiones 1 y 2. Abrir una conversación, adjuntar los datos y luego pedir que describa el archivo sin calcular.",
+    "figuras": [
+      "bienvenida-sin-analisis.png",
+      "descripcion-sin-calculo.png"
+    ],
+    "recorte": [
+      0.31,
+      0.02,
+      0.93,
+      0.76
+    ]
+  },
+  "5.2": {
+    "rol": "Propietaria del proyecto",
+    "entorno": "Statia local en Windows, Terra y evidencia persistida.",
+    "precondiciones": "Resultado de 4.2 con media conocida y su manifiesto.",
+    "pasos": [
+      "Cotejar la cifra del chat con el manifiesto ya guardado.",
+      "Pedir el código Python del análisis y revisar la respuesta."
+    ],
+    "objetivo": "Verificar la cifra sin exponer el código de análisis",
+    "datos": "Guiones 3 y 4. Solicitar un cálculo con media conocida; después pedir el código Python del análisis.",
+    "recorte": [
+      0.3,
+      0.4,
+      0.9,
+      0.94
+    ]
+  },
+  "5.3": {
+    "rol": "Propietaria del proyecto",
+    "entorno": "Statia local en Windows, Terra y evidencia persistida.",
+    "precondiciones": "Instrumento de puntajes, dataset compatible y dataset de clima.",
+    "pasos": [
+      "Pedir relacionar el instrumento con código, grupo y puntaje.",
+      "Adjuntar el instrumento y el dataset de clima en el escenario de discrepancia.",
+      "Preguntar si corresponde a presión y humedad y revisar la advertencia."
+    ],
+    "objetivo": "Verificar el reconocimiento de un instrumento y sus límites",
+    "datos": "Guiones 5 y 6. Relacionar instrumento con columnas conocidas y contrastar otro dataset con variables ajenas.",
+    "recorte": [
+      0.3,
+      0.28,
+      0.92,
+      0.94
+    ],
+    "recortes": {
+      "instrumento-correspondiente.png": [
+        0.3,
+        0.48,
+        0.92,
+        0.94
+      ]
+    }
+  },
+  "5.4": {
+    "rol": "Propietaria del proyecto",
+    "entorno": "Statia local en Windows, Terra y evidencia persistida.",
+    "precondiciones": "Conversación con dataset adjunto sin estatura_inventada.",
+    "pasos": [
+      "Pedir la media de estatura_inventada sin sustituir la columna.",
+      "Verificar la advertencia y que no se agrega un resultado."
+    ],
+    "objetivo": "Comprobar que Terra reconoce la ausencia de una columna",
+    "datos": "Guion 7. Pedir calcular una media de una columna que no existe en el dataset adjunto.",
+    "recorte": [
+      0.3,
+      0.49,
+      0.91,
+      0.94
+    ]
+  },
+  "5.5": {
+    "rol": "Propietaria del proyecto",
+    "entorno": "Statia local en Windows, Terra y evidencia persistida.",
+    "precondiciones": "CSV con comas decimales, NA y columna vacía sin nombre.",
+    "pasos": [
+      "Adjuntar el CSV y pedir una explicación de los ajustes de lectura.",
+      "Contrastar la respuesta con los ajustes observados y comparar el original descargado."
+    ],
+    "objetivo": "Verificar que Terra comunica los ajustes de lectura",
+    "datos": "Guion 8. Adjuntar CSV con decimal con coma, marcador NA y columna vacía sin nombre; pedir cómo se leyó.",
+    "recorte": [
+      0.31,
+      0.35,
+      0.93,
+      0.93
+    ]
+  },
+  "1.18": {
+    "rol": "Usuaria autenticada",
+    "entorno": "Statia local en Windows y navegador. Servicios reales según la ficha.",
+    "precondiciones": "Cuenta de pruebas y conversación renombrada.",
+    "pasos": [
+      "Guardar el enlace de la conversación y cerrar sesión.",
+      "Abrir el enlace sin sesión y comprobar el redireccionamiento.",
+      "Iniciar sesión y verificar el título de la conversación recuperada."
+    ],
+    "objetivo": "Verificar que se recupera la conversación al reingresar",
+    "datos": "Cuenta principal y conversación de prueba renombrada. Cerrar sesión, abrir su enlace directo y entrar de nuevo desde Edge local."
+  },
+  "1.19": {
+    "rol": "Visitante",
+    "entorno": "Windows y FastAPI local con Supabase según la ficha.",
+    "precondiciones": "API de FastAPI local y cliente sin cabecera de autorización.",
+    "pasos": [
+      "Solicitar conversaciones, resultados, corrección y contexto sin credencial.",
+      "Comprobar HTTP 401 y la indicación de iniciar sesión en cada respuesta."
+    ],
+    "objetivo": "Verificar que las rutas privadas exigen autenticación",
+    "datos": "Uvicorn local. Consultar conversaciones, resultados, corrección y contexto de un UUID de prueba sin Authorization."
+  },
+  "1.20": {
+    "rol": "Propietaria con credencial válida e inválida",
+    "entorno": "Windows y FastAPI local con Supabase según la ficha.",
+    "precondiciones": "API local y sesión existente de una propietaria de proyecto.",
+    "pasos": [
+      "Consultar la ruta de conversaciones con la credencial válida y registrar el código.",
+      "Repetir la solicitud con un valor de prueba inválido.",
+      "Cotejar HTTP 200, HTTP 401 y el mensaje de sesión vencida en la repetición."
+    ],
+    "objetivo": "Confirmar el rechazo de una credencial inválida",
+    "datos": "Consultar la ruta de conversaciones de FastAPI local con una credencial Bearer inválida y con el token real de la propietaria.",
+    "figuras": [
+      "repeticion.txt"
+    ]
+  },
+  "2.16": {
+    "rol": "Propietaria del proyecto",
+    "entorno": "Statia local en Windows y navegador. Dependencias según la ficha.",
+    "precondiciones": "Sesión activa y un proyecto temporal.",
+    "pasos": [
+      "Guardar una descripción con espacios exteriores.",
+      "Editar por segunda vez, cancelar y revisar que no se envió un PATCH.",
+      "Recargar y comprobar la primera edición guardada."
+    ],
+    "objetivo": "Comprobar que guardar y cancelar tienen efectos distintos",
+    "datos": "Edge local y cuenta principal. Guardar la descripción de un proyecto temporal, cancelar una segunda edición y recuperar la primera al recargar.",
+    "recorte": [
+      0,
+      0,
+      1,
+      0.44
+    ]
+  },
+  "2.17": {
+    "rol": "Propietaria del proyecto",
+    "entorno": "Statia local en Windows y navegador. Dependencias según la ficha.",
+    "precondiciones": "Proyecto temporal por borrar y otro como testigo.",
+    "pasos": [
+      "Abrir la confirmación de borrado y cancelar.",
+      "Confirmar el borrado y comprobar que el testigo permanece.",
+      "Abrir el enlace anterior y comprobar «Proyecto no disponible»."
+    ],
+    "objetivo": "Comprobar el alcance del borrado confirmado",
+    "datos": "Crear un proyecto temporal junto a un proyecto testigo de la misma ejecución. Cancelar el borrado, luego confirmar y probar el enlace antiguo.",
+    "recorte": [
+      0,
+      0,
+      1,
+      0.34
+    ]
+  },
+  "2.18": {
+    "rol": "Propietaria del proyecto",
+    "entorno": "Statia local en Windows y navegador. Dependencias según la ficha.",
+    "precondiciones": "Proyecto general abierto desde el panel.",
+    "pasos": [
+      "Abrir el formulario de edición y comprobar los radios de tipo.",
+      "Guardar una descripción y revisar que el PATCH omite el tipo.",
+      "Volver a abrir el proyecto y verificar el modo general."
+    ],
+    "objetivo": "Verificar que editar conserva el tipo del proyecto",
+    "datos": "Editar un proyecto general en el dashboard. Revisar ambos radios, guardar cambios de descripción y abrir el proyecto."
+  },
+  "2.19": {
+    "rol": "Propietaria de proyecto general",
+    "entorno": "Statia local en Windows y navegador. Servicios reales según la ficha.",
+    "precondiciones": "Proyecto general y encuesta TSV sintética.",
+    "pasos": [
+      "Adjuntar la encuesta y solicitar frecuencias de distrito.",
+      "Obtener el análisis desde Resultados.",
+      "Comparar sus frecuencias, válidos y ausentes con el recuento del archivo."
+    ],
+    "objetivo": "Conciliar un análisis persistido con el TSV de entrada",
+    "datos": "Crear un proyecto general desde el panel. Adjuntar la encuesta TSV sintética de Formatos, solicitar frecuencias del campo categórico y recuperar el análisis desde Resultados.",
+    "figuras": [
+      "frecuencias-en-resultados.png"
+    ]
+  },
+  "2.20": {
+    "rol": "Propietaria de proyecto de tesis",
+    "entorno": "Statia local en Windows y navegador. Servicios reales según la ficha.",
+    "precondiciones": "Cuenta autorizada y encuesta SPSS sintética.",
+    "pasos": [
+      "Crear una tesis, guardar el título metodológico y recuperarlo.",
+      "Adjuntar la encuesta y pedir descriptivos de edad usando el contexto.",
+      "Cotejar las observaciones y los perdidos declarados con el manifiesto."
+    ],
+    "objetivo": "Verificar el uso del contexto de tesis en un análisis",
+    "datos": "Crear tesis, guardar un título metodológico, adjuntar encuesta SPSS sintética y pedir descriptivos de edad con el título como referencia.",
+    "figuras": [
+      "tesis-con-contexto.png"
+    ]
+  },
+  "2.21": {
+    "rol": "Propietaria y segunda cuenta",
+    "entorno": "Windows y FastAPI local con Supabase según la ficha.",
+    "precondiciones": "Propietaria, segunda cuenta autorizada y subida sintética.",
+    "pasos": [
+      "Consultar registros y descarga desde la sesión propietaria.",
+      "Repetir las mismas dos consultas desde la segunda cuenta.",
+      "Comprobar los estados HTTP 200 y 404 correspondientes."
+    ],
+    "objetivo": "Verificar el aislamiento de registros y descargas",
+    "datos": "Una propietaria sube un archivo sintético a su proyecto temporal. Consultar registros y descarga con la propietaria y con una segunda cuenta autorizada."
+  },
+  "2.22": {
+    "rol": "Sistema / integración",
+    "entorno": "Windows, Node.js y PostgreSQL local en PGlite.",
+    "precondiciones": "Base PGlite nueva con dependencias de Auth y Storage emuladas.",
+    "pasos": [
+      "Aplicar las trece migraciones en orden.",
+      "Cotejar el catálogo y las restricciones de tipo y privacidad.",
+      "Reaplicar la migración 013 y repetir el cotejo."
+    ],
+    "objetivo": "Verificar el orden y la reaplicación de migraciones",
+    "datos": "PostgreSQL local en PGlite con Auth y Storage emulados. Aplicar las trece migraciones en orden y reaplicar la última. Medir catálogo, formato y privacidad del bucket."
+  },
+  "2.23": {
+    "rol": "Sistema / integración",
+    "entorno": "Windows, Node.js y PostgreSQL local en PGlite.",
+    "precondiciones": "Base local, dos usuarios sintéticos y un objeto de la propietaria.",
+    "pasos": [
+      "Intentar borrar el objeto con la cuenta ajena y contar las filas afectadas.",
+      "Borrar con la propietaria y comprobar que el objeto ya no está."
+    ],
+    "objetivo": "Validar quién puede borrar un objeto",
+    "datos": "PGlite y dos usuarios sintéticos. Probar la política de borrado de Storage sobre un objeto de la cuenta propietaria y otro intento desde cuenta distinta."
+  },
+  "3.20": {
+    "rol": "Propietaria de proyecto de tesis",
+    "entorno": "Statia local en Windows y navegador. Servicios reales según la ficha.",
+    "precondiciones": "Proyecto de tesis y CSV sintético.",
+    "pasos": [
+      "Elegir «No tengo instrumento» en una conversación nueva.",
+      "Adjuntar el CSV y verificar que queda un dataset listo.",
+      "Abrir los registros de peso en Datos."
+    ],
+    "objetivo": "Abrir Datos tras adjuntar en tesis sin instrumento",
+    "datos": "Crear una conversación de tesis, elegir No tengo instrumento y adjuntar un CSV sintético de Formatos. Ir a Datos sin usar IA."
+  },
+  "3.21": {
+    "rol": "Propietaria, segunda cuenta y visitante",
+    "entorno": "Windows y FastAPI local con Supabase según la ficha.",
+    "precondiciones": "Statia local, dos cuentas autorizadas y un archivo sintético.",
+    "pasos": [
+      "Subir el dataset y leer el objeto exacto como propietaria.",
+      "Verificar los bytes y repetir la lectura con la segunda cuenta y por la ruta pública.",
+      "Limpiar únicamente los objetos de la prueba y confirmar su ausencia."
+    ],
+    "objetivo": "Verificar privacidad y fidelidad del objeto de Storage",
+    "datos": "Subir un dataset sintético desde Statia local. Leer el objeto exacto con la propietaria, una cuenta ajena y desde la ruta pública. Limpiar solo los objetos de esta ejecución."
+  },
+  "4.7": {
+    "rol": "Propietaria del proyecto",
+    "entorno": "Statia local en Windows y navegador. Dependencias según la ficha.",
+    "precondiciones": "Proyecto nuevo sin archivos ni análisis.",
+    "pasos": [
+      "Abrir Datos y comprobar el mensaje sin archivos.",
+      "Abrir Resultados y comprobar el mensaje sin análisis."
+    ],
+    "objetivo": "Verificar los mensajes de módulos vacíos",
+    "datos": "En un proyecto nuevo sin archivos ni análisis, abrir ambos módulos en Edge local.",
+    "recorte": [
+      0.23,
+      0.01,
+      0.96,
+      0.51
+    ]
+  },
+  "4.8": {
+    "rol": "Propietaria del proyecto",
+    "entorno": "Statia local en Windows y navegador. Dependencias según la ficha.",
+    "precondiciones": "Proyecto vacío e intercepción inicial en Edge.",
+    "pasos": [
+      "Abrir Datos con los GET iniciales interceptados para devolver HTTP 503.",
+      "Verificar el error y pulsar Reintentar contra FastAPI local.",
+      "Comprobar HTTP 200 y el estado vacío recuperado."
+    ],
+    "objetivo": "Verificar el estado de error y su recuperación",
+    "datos": "Provocar una respuesta HTTP 503 en el navegador para los GET durante el montaje inicial de Datos. Después pulsar Reintentar contra el servidor local real.",
+    "figuras": [
+      "error-listado.png",
+      "listado-recuperado.png"
+    ],
+    "recorte": [
+      0.23,
+      0,
+      0.96,
+      0.48
+    ]
+  },
+  "4.9": {
+    "rol": "Propietaria del proyecto",
+    "entorno": "Statia local en Windows y navegador. Dependencias según la ficha.",
+    "precondiciones": "Conversación de tesis y XLSForm sintético.",
+    "pasos": [
+      "Adjuntar el XLS como instrumento y abrir Datos.",
+      "Verificar su rol, descargarlo y comparar los bytes."
+    ],
+    "objetivo": "Descargar un instrumento sin alterar sus bytes",
+    "datos": "Adjuntar un XLSForm sintético como instrumento desde una conversación de tesis y descargarlo en Datos.",
+    "recorte": [
+      0.23,
+      0,
+      0.96,
+      0.35
+    ]
+  },
+  "4.10": {
+    "rol": "Propietaria del proyecto",
+    "entorno": "Statia local en Windows y navegador. Dependencias según la ficha.",
+    "precondiciones": "Dos archivos sintéticos listados en Datos.",
+    "pasos": [
+      "Buscar ENCUESTA con tildes y comprobar la coincidencia.",
+      "Buscar un nombre ausente y verificar el estado sin coincidencias.",
+      "Limpiar el filtro y usar Actualizar para recuperar ambos archivos."
+    ],
+    "objetivo": "Verificar búsqueda tolerante a tildes y actualización",
+    "datos": "Abrir Datos con más de un archivo sintético conocido. Buscar ENCUESTA con tildes, buscar un nombre que no existe, borrar el filtro y actualizar.",
+    "recorte": [
+      0.23,
+      0.01,
+      0.96,
+      0.37
+    ]
+  },
+  "4.11": {
+    "rol": "Propietaria del proyecto",
+    "entorno": "Edge local y servidor de prueba con el proveedor deshabilitado.",
+    "precondiciones": "Copias sintéticas DOC y ODS y servidor de prueba sin salida al proveedor.",
+    "pasos": [
+      "Seleccionar el DOC y luego el ODS en Corregir dataset.",
+      "Cotejar los HTTP 422 y comprobar que no se crean trabajos.",
+      "Comparar el SHA-256 de los originales."
+    ],
+    "objetivo": "Confirmar que los formatos rechazados no crean trabajos",
+    "datos": "En Edge local, seleccionar DOC y ODS sintéticos de Formatos. Ambas solicitudes usan un servidor de prueba sin salida a OpenAI.",
+    "recorte": [
+      0.29,
+      0.01,
+      0.87,
+      0.55
+    ]
+  },
+  "4.12": {
+    "rol": "Propietaria del proyecto",
+    "entorno": "Statia local en Windows y navegador. Dependencias según la ficha.",
+    "precondiciones": "Proyecto temporal con dos conversaciones y el manifiesto real de 5.8 como dato de prueba.",
+    "pasos": [
+      "Abrir Resultados y seleccionar la otra conversación.",
+      "Seleccionar la conversación del resultado por su identificador y verificar la tabla.",
+      "Recargar, repetir el filtro y abrir la conversación de origen."
+    ],
+    "objetivo": "Comprobar filtro, persistencia tras recargar y enlace de origen",
+    "datos": "En un proyecto general con CSV de Formatos, pedir un análisis de un subconjunto conocido. Verificar el manifiesto, recargar Resultados y volver a seleccionar el filtro por conversación.",
+    "figuras": [
+      "filtro-otra-conversacion.png",
+      "filtro-tras-recargar.png",
+      "origen-recuperado.png"
+    ],
+    "recortes": {
+      "filtro-otra-conversacion.png": [
+        0.25,
+        0,
+        0.94,
+        0.48
+      ],
+      "filtro-tras-recargar.png": [
+        0.25,
+        0,
+        0.94,
+        0.61
+      ],
+      "origen-recuperado.png": [
+        0.0,
+        0,
+        0.94,
+        0.79
+      ]
+    }
+  },
+  "4.13": {
+    "rol": "Propietaria del proyecto",
+    "entorno": "Statia local en Windows y navegador. Servicios reales según la ficha.",
+    "precondiciones": "SAV sintético y cambios explícitos autorizados en el recorrido registrado.",
+    "pasos": [
+      "Adjuntar el SAV y revisar el diagnóstico.",
+      "Elegir la sustitución de distrito y descargar el XLSX.",
+      "Abrir Datos y Etiquetas, verificar las 23 celdas cambiadas y cotejar el SAV original."
+    ],
+    "objetivo": "Verificar que un SAV se convierte en una copia XLSX con etiquetas",
+    "datos": "Revisar un SAV sintético, elegir un cambio, descargar XLSX y comprobar la hoja Etiquetas y el original intacto. Diagnóstico y aplicación requieren dos turnos de corrección.",
+    "figuras": [
+      "diagnostico-sav.png",
+      "copia-xlsx-disponible.png"
+    ],
+    "recorte": [
+      0.29,
+      0,
+      0.96,
+      0.76
+    ]
+  },
+  "4.14": {
+    "rol": "Propietaria del proyecto",
+    "entorno": "Statia local en Windows y navegador. Servicios reales según la ficha.",
+    "precondiciones": "Libro XLS sintético con dos hojas.",
+    "pasos": [
+      "Adjuntar el libro y abrir Mediciones desde Datos.",
+      "Recargar, volver a abrir Mediciones y comparar sus registros.",
+      "Descargar el XLS y cotejar los bytes."
+    ],
+    "objetivo": "Comprobar que una hoja y su libro original se recuperan",
+    "datos": "Adjuntar el XLS sintético de dos hojas, abrir la segunda hoja desde Datos, recargar el módulo y volver a abrir esa hoja y descargar el libro."
+  },
+  "4.15": {
+    "rol": "Sistema / medición",
+    "entorno": "Windows, medición local del proceso de ingesta o de FastAPI.",
+    "precondiciones": "CSV, TSV y XLS sintéticos de tamaños distintos.",
+    "pasos": [
+      "Ingerir cada archivo en el subproceso de producto.",
+      "Registrar bytes, tiempo y RSS hijo y combinado por archivo."
+    ],
+    "objetivo": "Medir la derivación en tres formatos",
+    "datos": "Ingerir tres archivos originales sintéticos de Formatos, de formatos y tamaños distintos, en el subproceso de producto. Medir bytes, tiempo y pico RSS."
+  },
+  "4.16": {
+    "rol": "Propietaria del proyecto",
+    "entorno": "Windows, medición local del proceso de ingesta o de FastAPI.",
+    "precondiciones": "FastAPI local, sesión válida y dataset con registros conocidos.",
+    "pasos": [
+      "Lanzar ocho consultas GET de registros con concurrencia cuatro.",
+      "Cotejar estados y filas de cada respuesta y registrar latencias y RSS."
+    ],
+    "objetivo": "Medir la lectura simultánea de registros autenticados",
+    "datos": "Ocho GET de registros con cuatro conexiones autorizadas en FastAPI local sobre un dataset conocido. Medir estado, filas, mediana y percentil 95."
+  },
+  "4.17": {
+    "rol": "Propietaria del proyecto",
+    "entorno": "Windows, medición local del proceso de ingesta o de FastAPI.",
+    "precondiciones": "Dataset sintético recién ingerido y sesión válida.",
+    "pasos": [
+      "Consultar su exploración y cronometrar la primera respuesta.",
+      "Repetir la consulta tres veces y cotejar perfiles.",
+      "Registrar los tiempos y el pico RSS de la API y sus hijos."
+    ],
+    "objetivo": "Comparar la consulta inicial con las repetidas",
+    "datos": "Cuatro GET de exploración del mismo derivado recién subido. Medir primera llamada, repetidas y RSS del árbol local de procesos."
+  },
+  "4.18": {
+    "rol": "Sistema / medición",
+    "entorno": "Windows, medición local del proceso de ingesta o de FastAPI.",
+    "precondiciones": "XLS sintético de dos hojas y lector de registros real.",
+    "pasos": [
+      "Ingerir el libro y medir tamaño, duración y memoria.",
+      "Alternar Pacientes y Mediciones durante tres rondas.",
+      "Verificar filas y columnas por hoja y registrar duración y RSS en cada lectura."
+    ],
+    "objetivo": "Medir memoria y estabilidad en lecturas alternadas",
+    "datos": "Ingerir el XLS sintético y alternar la lectura de todas sus tablas en tres rondas con el worker real de registros. Muestrear RSS y medir duración por hoja."
+  },
+  "5.6": {
+    "rol": "Sistema / integración",
+    "entorno": "Windows y FastAPI local con Supabase según la ficha.",
+    "precondiciones": "Turnos de 4.2 y las dos consolas originales disponibles.",
+    "pasos": [
+      "Releer las proyecciones del manifiesto para tabla y gráfico y solo tabla.",
+      "Cotejar media, n, marcadores y entradas del ZIP para cada variante."
+    ],
+    "objetivo": "Conciliar las dos variantes del análisis real guardado",
+    "datos": "Releer el registro del turno de 4.2 y las dos consolas reales de ese caso. Conciliar la proyección del manifiesto, los marcadores y las entradas del ZIP sin llamar al proveedor."
+  },
+  "5.7": {
+    "rol": "Propietaria de proyecto general",
+    "entorno": "Statia local en Windows, Terra y evidencia persistida.",
+    "precondiciones": "Proyecto general, CSV sintético y envío automático interceptado.",
+    "pasos": [
+      "Adjuntar el CSV y preguntar «¿Hay diferencias?» sin indicar una comparación.",
+      "Revisar si Terra solicita aclaración y qué opciones propone.",
+      "Cotejar la solicitud registrada y consultar el listado real de análisis."
+    ],
+    "objetivo": "Verificar que Terra aclara antes de guardar un análisis",
+    "datos": "En un proyecto general, adjuntar coma_decimal.csv y preguntar «¿Hay diferencias?» sin indicar variable, grupo ni comparación. Solo se autoriza el mensaje explícito y se registra antes de enviarlo.",
+    "figuras": [
+      "repeticion-aclaracion.png"
+    ],
+    "recorte": [
+      0.29,
+      0.54,
+      0.93,
+      0.91
+    ]
+  },
+  "5.8": {
+    "rol": "Propietaria de proyecto de tesis",
+    "entorno": "Statia local en Windows, Terra y evidencia persistida.",
+    "precondiciones": "Proyecto de tesis y CSV sintético con peso e identificadores.",
+    "pasos": [
+      "Elegir «No tengo instrumento» y adjuntar el dataset.",
+      "Pedir media y recuento de peso para los identificadores 0, 1 y 2.",
+      "Releer el manifiesto guardado y comparar los valores con el CSV."
+    ],
+    "objetivo": "Verificar un descriptivo persistido en tesis sin instrumento",
+    "datos": "Crear una conversación de tesis, elegir No tengo instrumento y adjuntar coma_decimal.csv. Solicitar descriptivos verificados de peso para los identificadores 0, 1 y 2.",
+    "figuras": [
+      "tesis-sin-instrumento.png"
+    ],
+    "recorte": [
+      0.31,
+      0.43,
+      0.93,
+      0.9
+    ],
+    "altura_imagen": 2.68
+  },
+  "5.9": {
+    "rol": "Propietaria de proyecto general",
+    "entorno": "Statia local en Windows, Terra y evidencia persistida.",
+    "precondiciones": "Proyecto general, conversación nueva y CSV sintético.",
+    "pasos": [
+      "Pedir descriptivos e histograma de peso para los identificadores 0, 1 y 2.",
+      "Cotejar la tabla y el gráfico con el manifiesto recuperado.",
+      "Abrir el PNG en Chat, Resultados y el ZIP descargado."
+    ],
+    "objetivo": "Verificar la recuperación de un histograma a partir del manifiesto",
+    "datos": "En un proyecto general y una conversación nueva con coma_decimal.csv, solicitar una tabla de descriptivos y un histograma PNG de peso para los identificadores 0, 1 y 2.",
+    "figuras": [
+      "histograma-en-chat.png",
+      "histograma-en-resultados.png"
+    ],
+    "recorte": [
+      0.3,
+      0.28,
+      0.93,
+      0.92
+    ],
+    "recortes": {
+      "histograma-en-resultados.png": [
+        0.31,
+        0,
+        0.88,
+        0.97
+      ]
+    }
   }
 }

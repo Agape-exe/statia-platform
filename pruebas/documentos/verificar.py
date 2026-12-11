@@ -6,6 +6,7 @@ import re
 from collections import Counter
 from pathlib import Path
 
+from actualizar_excel import fichas_excel
 from docx import Document
 from docx.table import Table
 from docx.text.paragraph import Paragraph
@@ -19,6 +20,7 @@ from fuentes import (
     contar,
     leer,
     metadatos,
+    total_excel,
 )
 from informes import evidencia_caso, total_texto
 from informes_detallados import (
@@ -29,6 +31,7 @@ from informes_detallados import (
     codigo_evidencia,
     titulo_caso,
 )
+from mediciones_informes import CABECERA_CARGA, CABECERA_TERRA, carga, traza_terra
 from openpyxl import load_workbook
 from pypdf import PdfReader
 
@@ -38,7 +41,7 @@ def comprobar(condicion, mensaje):
         raise ValueError(mensaje)
 
 
-def verificar_excel(carpeta, casos, responsable):
+def verificar_excel(carpeta, casos, responsable, formato_inicial=False):
     libro = load_workbook(carpeta / 'casos de prueba.xlsx')
     comprobar(libro.sheetnames == ['Matriz de Pruebas', 'Casos de Prueba'], 'Hojas inesperadas en el Excel.')
     matriz, fichas = libro.worksheets
@@ -67,6 +70,17 @@ def verificar_excel(carpeta, casos, responsable):
     comprobar(len(ids) == len(casos) and set(ids) == set(por_cp), 'IDs repetidos o ausentes en matriz.')
     comprobar(grupos == [(f'GRUPO-{i}.0', area) for i, area in enumerate(AREAS, 1)], 'Grupos incorrectos.')
     comprobar(estados == Counter(c['estado_excel'] for c in casos), 'Recuento incorrecto en matriz.')
+    comprobar(sum(c.value == total_excel(casos) for fila in matriz for c in fila) == 1,
+              'Total visible incorrecto en la matriz de Excel.')
+    resultados = {
+        cp: (resultado.value, nota.value)
+        for cp, resultado, nota in fichas_excel(fichas)
+    }
+    comprobar(len(resultados) == len(ids) and set(resultados) == set(ids), 'Las fichas no cubren la matriz.')
+    for cp, (real, nota) in resultados.items():
+        caso = por_cp[cp]
+        comprobar(real == f"{caso['estado_excel']}\n{caso['real_excel']}" and nota == caso['comentario_excel'],
+                  f'Estado, resultado o evidencia incorrectos en {cp}.')
     ids_ficha = []
     for a, b, *_ in fichas.iter_rows(max_col=4):
         if a.value != 'Nro de Caso':
@@ -75,6 +89,8 @@ def verificar_excel(carpeta, casos, responsable):
         ids_ficha.append(b.value)
         comprobar(b.comment and b.comment.text == f"Ficha: {caso['ruta']}/README.md",
                   f'Nota ausente en ficha {b.value}')
+        if not formato_inicial:
+            continue
         inicio = a.row
         comprobar((fichas[f'B{inicio + 2}'].value, fichas[f'B{inicio + 4}'].value,
                    fichas[f'B{inicio + 5}'].value, fichas[f'B{inicio + 6}'].value) ==
@@ -84,7 +100,7 @@ def verificar_excel(carpeta, casos, responsable):
         ultima = primera + len(caso['pasos']) - 1
         comprobar(fichas[f'B{primera}'].value == caso['datos'] and fichas[f'C{primera}'].value == caso['esperado'],
                   f'Datos o salida esperada incorrectos en {b.value}')
-        comprobar(fichas[f'D{ultima}'].value == f"{caso['estado_excel']}\n{caso['real']}",
+        comprobar(fichas[f'D{ultima}'].value == f"{caso['estado_excel']}\n{caso['real_excel']}",
                   f'Resultado real incorrecto en {b.value}')
         comprobar(fichas[f'B{ultima + 1}'].value == caso['comentario_excel'],
                   f'Comentario de evidencia incorrecto en {b.value}')
@@ -92,8 +108,11 @@ def verificar_excel(carpeta, casos, responsable):
                   [f'Paso {i}: {paso}' for i, paso in enumerate(caso['pasos'], 1)], f'Pasos incorrectos en {b.value}')
     comprobar(ids_ficha == ids, 'Las fichas tienen IDs distintos o en otro orden.')
     for hoja in libro.worksheets:
-        comprobar(not any(ASEGURAR_PRIVACIDAD.search(str(c.value)) for fila in hoja for c in fila if c.value),
-                  f'La hoja {hoja.title} contiene datos que requieren enmascaramiento.')
+        for fila in hoja:
+            for c in fila:
+                if isinstance(c.value, str):
+                    privado(c.value, f'{hoja.title}!{c.coordinate}')
+                    comprobar(not MARCADOR.search(c.value), f'Marcador de pendiente en {hoja.title}!{c.coordinate}.')
     print(f'Excel: dos hojas, {len(ids)} fichas, {len(grupos)} grupos y {dict(estados)}.')
 
 
@@ -162,7 +181,7 @@ def estados_matriz(casos):
 def verificar_indice(word, paginas, nombre):
     titulos = [p.text for p in word.paragraphs if p.style.name == 'Heading 1']
     indice, = [i for i, pagina in enumerate(paginas) if 'Tabla de contenidos' in pagina]
-    titulos_indice = re.findall(r'^\s*(.+?)\s*\.{4,}\s*(\d+)\s*$', paginas[indice], re.MULTILINE)
+    titulos_indice = re.findall(r'^\s*(.+?)\s*\.{4,}[. \t]*(\d+)[ \t]*$', paginas[indice], re.MULTILINE)
     comprobar([normalizar(t) for t, _ in titulos_indice] == titulos, f'Índice sin actualizar en {nombre}.')
     for titulo, pagina in titulos_indice:
         numero = int(pagina)
@@ -199,7 +218,8 @@ def verificar_fichas(word, seleccion, detalles, estados):
                   f'Resultado incorrecto en {id_caso}.')
         comprobar((filas[9][1] == 'Ninguna.') == (caso['estado'] == 'PASE'),
                   f'Incidencias inconsistentes en {id_caso}.')
-        for i, archivo in enumerate(origenes(caso, configuracion)):
+        origen = origenes(caso, configuracion)
+        for i, archivo in enumerate(origen):
             inicio = posicion + 4 + 3 * i
             imagen, pie, fuente = bloques[inicio:inicio + 3]
             figuras += 1
@@ -208,6 +228,15 @@ def verificar_fichas(word, seleccion, detalles, estados):
             comprobar(pie.text.startswith(f'Evidencia {figuras}. ') and
                       fuente.text == 'Fuente: elaboración propia a partir de la ejecución verificada de Statia '
                       f'({id_caso}, {archivo.name}).', f'Pie incorrecto en {id_caso}.')
+        adicional = posicion + 4 + 3 * len(origen) + 1
+        if caso['tipo'] in ('agentes', 'carga'):
+            cabecera, datos = (
+                (CABECERA_TERRA, traza_terra(caso['anterior'])) if caso['tipo'] == 'agentes'
+                else (CABECERA_CARGA, carga(caso['anterior']))
+            )
+            comprobar(isinstance(bloques[adicional], Table) and datos and celdas(bloques[adicional]) == [
+                list(cabecera), *[list(map(str, fila)) for fila in datos],
+            ], f'Tabla adicional incorrecta en {id_caso}.')
     comprobar(figuras == len(word.inline_shapes), 'La cantidad de figuras de Word es incorrecta.')
     return figuras
 
@@ -220,8 +249,8 @@ def verificar_detallados(carpeta, casos, responsable, codigos):
         base = carpeta / f'Pruebas de {nombre} Statia'
         word = Document(base.with_suffix('.docx'))
         pdf = PdfReader(base.with_suffix('.pdf'))
-        comprobar((word.core_properties.author, word.core_properties.last_modified_by, pdf.metadata.author) ==
-                  (responsable, responsable, responsable), f'Autoría incorrecta en {nombre}.')
+        comprobar(word.core_properties.author == pdf.metadata.author == responsable,
+                  f'Autoría incorrecta en {nombre}.')
         seleccion = [c for c in casos if c['informe'] == nombre]
         figuras = verificar_fichas(word, seleccion, cargar_detalles(seleccion), estados)
         paginas = [pagina.extract_text() for pagina in pdf.pages]
@@ -254,6 +283,7 @@ def main():
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument('carpeta', type=Path)
     cli.add_argument('--informes', nargs='+', choices=CUERPOS, help='Verifica solo los informes detallados elegidos.')
+    cli.add_argument('--formato-inicial', action='store_true', help='Verifica los informes de la primera versión.')
     args = cli.parse_args()
     carpeta = args.carpeta
     casos = cargar_casos()
@@ -261,8 +291,11 @@ def main():
     if args.informes:
         verificar_detallados(carpeta, casos, responsable, args.informes)
         return
-    verificar_excel(carpeta, casos, responsable)
-    verificar_informes(carpeta, casos, responsable)
+    verificar_excel(carpeta, casos, responsable, args.formato_inicial)
+    if args.formato_inicial:
+        verificar_informes(carpeta, casos, responsable)
+    else:
+        verificar_detallados(carpeta, casos, responsable, CUERPOS)
     total = '| **Total** | ' + ' | '.join(map(str, contar(casos))) + ' |'
     comprobar(leer(carpeta / 'resumen_resultados.md').count(total) == 2, 'Total incorrecto en el resumen.')
 

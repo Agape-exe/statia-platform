@@ -31,7 +31,7 @@ try {
     if ($LASTEXITCODE) { throw 'Falló la generación de Excel.' }
     if (-not $SoloEditables) {
         & (Join-Path $PSScriptRoot 'exportar_office.ps1') -Carpeta $trabajo
-        & $python -B (Join-Path $PSScriptRoot 'verificar.py') $trabajo
+        & $python -B (Join-Path $PSScriptRoot 'verificar.py') $trabajo --formato-inicial
         if ($LASTEXITCODE) { throw 'Falló la verificación de los entregables.' }
     }
     New-Item -ItemType Directory -Path $destino -Force | Out-Null
