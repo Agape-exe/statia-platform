@@ -6,7 +6,21 @@ Los generadores usan las fichas y evidencias de `pruebas/` y funcionan sin abrir
 
 ### Informes con fichas ilustradas
 
-`informes_detallados.py` genera Humo (`HU`), Unitarias y caja blanca (`UB`), Caja negra (`CN`), E2E y funcional (`EF`), Integración y Agentes (`IT`) y Carga (`CA`). La plantilla común utiliza los ID del plan, conserva el estado de la ficha y coloca las imágenes de evidencia dentro del caso. Word actualiza el índice y la paginación durante la exportación.
+`informes_detallados.py` genera nueve informes en Word. Los códigos siguientes seleccionan los documentos durante la generación, exportación y verificación.
+
+| Código | Nombre del archivo, sin extensión | Casos |
+| --- | --- | ---: |
+| `HU` | Pruebas de Humo Statia | 8 |
+| `E2E` | Pruebas E2E Statia | 8 |
+| `FU` | Pruebas Funcionales Statia | 16 |
+| `UN` | Pruebas Unitarias Statia | 12 |
+| `CB` | Pruebas de Caja blanca Statia | 10 |
+| `CN` | Pruebas de Caja negra Statia | 18 |
+| `CA` | Pruebas de Carga Statia | 6 |
+| `IN` | Pruebas de Integración Statia | 10 |
+| `AG` | Pruebas de Agentes (Terra) Statia | 8 |
+
+Los ID históricos se conservan. Unitarias y Caja blanca comparten el prefijo de caso `UB`. E2E y Funcionales comparten `EF`. Integración y Agentes comparten `IT`. Cada informe empieza su propia numeración de evidencias. Si una ficha tiene varias capturas o extractos, se reúnen en una sola figura con todos los archivos citados en el pie. Word actualiza el índice y la paginación durante la exportación.
 
 Desde la raíz, define `$python` con el ejecutable de Python del runtime. Usa una carpeta local de revisión fuera del repositorio.
 
@@ -21,7 +35,7 @@ Revisa visualmente todos los PNG antes de continuar. Se priorizan las capturas d
 
 ```powershell
 & $python pruebas/documentos/informes_detallados.py $salida --imagenes $imagenes
-.\pruebas\documentos\exportar_office.ps1 -Carpeta $salida -Informes HU,EF,UB,CN,CA,IT
+.\pruebas\documentos\exportar_office.ps1 -Carpeta $salida -Informes HU,E2E,FU,UN,CB,CN,CA,IN,AG
 & $python pruebas/documentos/actualizar_excel.py $libroAprobado (Join-Path $salida 'casos de prueba.xlsx')
 & $python pruebas/documentos/verificar.py $salida
 ```
@@ -30,7 +44,7 @@ Define `$libroAprobado` con la ruta del Excel vigente. El actualizador conserva 
 
 Completa `casos_informes.json` por ID de `matriz.json` con objetivo, rol, entorno, precondiciones, entradas y pasos observables. Usa `incidencias` para un estado distinto de PASE, `figuras` para elegir las evidencias adjuntas, `recorte` o `recortes` con coordenadas relativas y `consolas` para elegir registros cuando la ficha carezca de capturas. `mediciones_informes.py` usa las consolas de carga y coteja los turnos de las trazas de agentes con `pruebas/turnos.jsonl`.
 
-Todos los informes usan las diez filas del modelo de Humo, títulos azules, evidencias numeradas e índice paginado. E2E usa el esquema de recorridos de ChemicalLab y separa las fichas funcionales. Carga conserva el papel A4 y las tablas por escenario y muestra tiempos y RSS de los registros de Statia. Integración y Agentes usa el esquema de Humo y agrega una tabla de turnos, herramientas y resultados por caso de Terra.
+Todos los informes usan las diez filas del modelo de Humo, títulos azules, evidencias numeradas e índice paginado. Carga conserva el papel A4 y las tablas por escenario y muestra tiempos y RSS de los registros de Statia. Agentes incluye una tabla de turnos, herramientas y resultados por conversación.
 
 ### Generación integral de la primera versión
 
