@@ -33,7 +33,7 @@ from test_chat_api import (
     reply,
     turn,
 )
-from test_provider_rollback import archived_backend
+from test_provider_rollback import archived_backend, backend_reference_env
 from test_statistics import fixture_job, job_for
 
 from app.core.auth import Identity, authenticated
@@ -60,6 +60,7 @@ def run_backend(root, requests):
     process = subprocess.run(
         [sys.executable, str(HELPER), str(root)],
         input=json.dumps(requests, ensure_ascii=True).encode("ascii"),
+        env=backend_reference_env(),
         capture_output=True,
         timeout=1200,  # Un proceso de ingesta por perfil y uno lector por tabla.
         check=False,

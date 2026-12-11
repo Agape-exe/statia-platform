@@ -340,6 +340,7 @@ def test_failed_provider_preserves_user_history_and_retries_without_duplicate(ap
 
 def test_incomplete_proposal_is_corrected_in_the_same_turn(api, monkeypatch):
     import json
+
     from test_gemini import SDKDouble
     client, store, _ = api
     path = new(client, store)
@@ -359,6 +360,7 @@ def test_incomplete_proposal_is_corrected_in_the_same_turn(api, monkeypatch):
 @pytest.mark.parametrize('failure', ['schema_400', 'invalid_json'])
 def test_structured_failure_never_persists_plan_and_retry_is_idempotent(api, monkeypatch, failure):
     import json
+
     from google.genai import errors
     from test_gemini import SDKDouble
     client, store, _ = api
@@ -422,9 +424,12 @@ def test_project_isolation_rename_delete_reuse_validation_and_compensation(api):
 
 
 def test_auth_required_and_client_cannot_assign_identity():
-    client = TestClient(create_app(Settings(_env_file=None)))
-    assert client.get(f'/projects/{uuid4()}/conversations').status_code == 401
-    assert client.get(f'/projects/{uuid4()}/conversations', headers={'Authorization': 'Bearer inventado'}).status_code == 503
+    settings = Settings(_env_file=None, supabase_url='', supabase_publishable_key='')
+    with TestClient(create_app(settings)) as client:
+        assert client.get(f'/projects/{uuid4()}/conversations').status_code == 401
+        assert client.get(
+            f'/projects/{uuid4()}/conversations', headers={'Authorization': 'Bearer inventado'}
+        ).status_code == 503
 
 
 def test_paged_history_and_acceptance_revalidates_stored_columns(api):

@@ -21,8 +21,8 @@ from app.services import gemini
 api = test_chat_api.api
 
 
-def provider():
-    return gemini.GeminiProvider(Settings(_env_file=None, gemini_api_key="clave-ficticia"))
+def provider(**settings):
+    return gemini.GeminiProvider(Settings(_env_file=None, gemini_api_key="clave-ficticia", **settings))
 
 
 def test_single_retry_jitter_is_bounded_and_keeps_identical_request(monkeypatch):
@@ -150,7 +150,7 @@ def test_official_sdk_has_no_hidden_retries_and_preserves_upstream_status(monkey
         monkeypatch.setattr(gemini.asyncio, "sleep", AsyncMock())
         try:
             with pytest.raises(HTTPException) as caught:
-                await provider().generate({"stage": "goal"})
+                await provider(gemini_timeout_seconds=35).generate({"stage": "goal"})
             assert caught.value.headers["X-Gemini-Status"] == str(code)
             assert len(requests) == attempts
         finally:

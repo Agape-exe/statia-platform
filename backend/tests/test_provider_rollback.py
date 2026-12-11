@@ -131,13 +131,23 @@ def seed(client, provider="openai"):
     return project, cid, str(uuid4())
 
 
+def backend_reference_env():
+    """Cada referencia usa sus propios valores de Settings, incluidas las cotas de datos."""
+    settings_names = {name.upper() for name in Settings.model_fields}
+    env = {
+        k: v
+        for k, v in os.environ.items()
+        if k.upper() not in settings_names and not k.upper().startswith(("GEMINI_", "OPENAI_", "SUPABASE_"))
+    }
+    env.update(LEGACY_CHAT="true", PYTHONIOENCODING="utf-8")
+    return env
+
+
 def run_local_python(command, tmp_path):
-    env = {k: v for k, v in os.environ.items() if not k.startswith(("GEMINI_", "OPENAI_", "SUPABASE_"))}
-    env["PYTHONIOENCODING"] = "utf-8"
     process = subprocess.Popen(
         command,
         cwd=tmp_path,
-        env=env,
+        env=backend_reference_env(),
         text=True,
         encoding="utf-8",
         stdout=subprocess.PIPE,

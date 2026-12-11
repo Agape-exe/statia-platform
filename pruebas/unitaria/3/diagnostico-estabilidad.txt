@@ -1,0 +1,56 @@
+Selecciones de diagnóstico en Windows con Python 3.12.10. Sin solicitudes a OpenAI.
+
+Reproducción previa a los cambios
+
+Se ejecutaron dos pruebas de gráficos en orden Terra → estadísticas, las cinco variantes
+del SDK de Gemini, una prueba con el backend archivado y una de narración.
+Variables de prueba: MAX_ROWS=200000, MAX_COLUMNS=1000, GEMINI_TIMEOUT_SECONDS=45.
+Resultado: 7 fallos, 2 aprobaciones en 58,40 s.
+- test_chat_terra.py::test_setup_description_execution_and_saved_answer pasó.
+- test_statistics.py::test_penguins_adelie_welch_filters_effect_and_interval falló con
+  AttributeError: 'PathPatch' object has no attribute 'get_ydata'.
+- Las cinco variantes de test_official_sdk_has_no_hidden_retries_and_preserves_upstream_status
+  recibieron 45000 ms en HttpOptions ante los 35000 ms que afirma la prueba.
+- test_legacy_gemini_remains_compatible[007] falló al construir Settings del archivo:
+  sus máximos eran 100000 filas y 300 columnas.
+- test_result_narration.py::test_duplicate_markers_are_rejected pasó en esa selección.
+
+Selección posterior con las mismas variables de prueba
+
+Se repitieron los dos casos de gráficos, las cinco variantes de Gemini y el caso
+archivado. Se añadió test_auth_required_and_client_cannot_assign_identity, que afirma
+HTTP 401 sin token y 503 con token cuando Supabase está sin configurar.
+Resultado: 9 aprobaciones en 49,89 s.
+
+Preparación de narración y memoria
+
+En suite-completa.txt, 5 errores vienen del fixture result_client, compartido por
+conversación y selección de proveedor. La preparación o su aclaración devuelve 413.
+Los otros 24 vienen de described en test_result_narration.py: el POST de cálculo
+usado para armar el resultado narrable devuelve 413 durante el setup.
+Los dobles locales de Auth, REST y Storage ya habían entregado el dataset sintético.
+
+Se observaron los RSS que consulta el ejecutor mediante instrumentación temporal
+de la prueba. La lectura devolvió los valores reales del sistema sin cambiar los
+umbrales. Las columnas contienen los máximos de pytest, del árbol hijo y del
+conjunto en MiB.
+
+Selección                                                   pytest / hijo / conjunto
+Recolectar todos los módulos, ejecutar solo tres pruebas     234,3 / 159,2 / 392,5
+Dos de narración en su módulo                               190,3 / 155,9 / 346,2
+Cambio de proveedor en su módulo                            186,9 / 156,8 / 343,6
+Dos casos de datasets grandes en su módulo                   191,3 / 112,5 / 303,7
+
+La primera selección aprobó test_duplicate_markers_are_rejected,
+test_run_without_result_cannot_be_narrated y
+test_switch_after_python_results_preserves_artifacts_and_numeric_validation,
+con 1045 pruebas deseleccionadas de las 1048 recolectadas (67,73 s).
+Se repitieron las dos primeras juntas (40,50 s) y la tercera por separado (50,47 s).
+Las dos pruebas de datasets, test_large_csv_beyond_previous_caps_profiles_pages_and_executes
+y test_used_cells_cap_replaces_whole_file_cap, aprobaron en 36,70 s.
+
+La recolección conjunta ya aumentaba el RSS de pytest antes de ejecutar otros
+casos. Estas selecciones no cruzaron la barrera combinada de 450 MiB ni la del
+hijo de 320 MiB. El registro original sigue sin distinguir la barrera concreta
+que se alcanzó en cada HTTP 413. La ejecución oficial limita lo importado y
+retenido por pytest a un módulo por proceso.

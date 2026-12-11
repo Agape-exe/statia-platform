@@ -1,7 +1,8 @@
 {
-  "estado": "OBSERVADO",
-  "detalle": "Una sola ejecución en 53 min 57 s: 942 aprobadas, 76 fallidas, 29 errores y 1 omisión declarada. Hubo rechazos HTTP 413 por el límite de memoria, un cambio de estilo compartido que rompió los gráficos históricos y configuraciones incompatibles con los backends archivados. Los tres fallos originales pasaron en una selección separada.",
+  "estado": "PASE",
+  "detalle": "Una invocación de la suite con módulos en procesos secuenciales en 83 min 59 s. 1048 pruebas contabilizadas, 1047 aprobadas, 0 fallos, 0 errores y 1 omisiones. La omisión declarada corresponde a STATIA_WELCH_CSV.",
   "evidencia": [
+    "suite-estabilizada.txt",
     "suite-completa.txt",
     "diagnostico-repeticion.txt",
     "consola.txt",
