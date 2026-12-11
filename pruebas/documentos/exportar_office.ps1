@@ -1,13 +1,56 @@
 param(
     [Parameter(Mandatory = $true)][string]$Carpeta,
-    [switch]$Manuales
+    [switch]$Manuales,
+    [ValidateSet('HU', 'UB', 'CN', 'EF', 'CA', 'IT')][string[]]$Informes
 )
 
 $ErrorActionPreference = 'Stop'
+
+function Conservar-Autoria([string]$Ruta) {
+    $paquete = [System.IO.Compression.ZipFile]::Open($Ruta, [System.IO.Compression.ZipArchiveMode]::Update)
+    try {
+        $flujo = $paquete.GetEntry('docProps/core.xml').Open()
+        try {
+            $propiedades = [System.Xml.XmlDocument]::new()
+            $propiedades.Load($flujo)
+            $ns = [System.Xml.XmlNamespaceManager]::new($propiedades.NameTable)
+            $ns.AddNamespace('dc', 'http://purl.org/dc/elements/1.1/')
+            $ns.AddNamespace('cp', 'http://schemas.openxmlformats.org/package/2006/metadata/core-properties')
+            $autor = $propiedades.SelectSingleNode('/cp:coreProperties/dc:creator', $ns)
+            $ultimaEdicion = $propiedades.SelectSingleNode('/cp:coreProperties/cp:lastModifiedBy', $ns)
+            $ultimaEdicion.InnerText = $autor.InnerText
+            $flujo.SetLength(0)
+            $flujo.Position = 0
+            $propiedades.Save($flujo)
+        } finally {
+            $flujo.Dispose()
+        }
+    } finally {
+        $paquete.Dispose()
+    }
+}
+
 $ruta = (Resolve-Path -LiteralPath $Carpeta).Path
-$filtro = if ($Manuales) { 'Manual de * de Statia.docx' } else { 'Pruebas de * Statia.docx' }
-$esperados = if ($Manuales) { 2 } else { 6 }
-$archivos = @(Get-ChildItem -LiteralPath $ruta -File -Filter $filtro)
+if ($Manuales -and $Informes) { throw 'Elige manuales o informes.' }
+if ($Informes) {
+    $nombres = @{
+        HU = 'Humo'
+        UB = 'Unitarias y caja blanca'
+        CN = 'Caja negra'
+        EF = 'E2E y funcional'
+        CA = 'Carga'
+        IT = 'Integración y Agentes (Terra)'
+    }
+    $codigos = @($Informes | Select-Object -Unique)
+    $esperados = $codigos.Count
+    $archivos = @(foreach ($codigo in $codigos) {
+        Get-Item -LiteralPath (Join-Path $ruta ('Pruebas de ' + $nombres[$codigo] + ' Statia.docx'))
+    })
+} else {
+    $filtro = if ($Manuales) { 'Manual de * de Statia.docx' } else { 'Pruebas de * Statia.docx' }
+    $esperados = if ($Manuales) { 2 } else { 6 }
+    $archivos = @(Get-ChildItem -LiteralPath $ruta -File -Filter $filtro)
+}
 if ($archivos.Count -ne $esperados) { throw "Se esperaban $esperados documentos de Statia para exportar." }
 
 $word = New-Object -ComObject Word.Application
@@ -16,8 +59,16 @@ try {
     $word.DisplayAlerts = 0
     $word.AutomationSecurity = 3
     foreach ($archivo in $archivos) {
-        $documento = $word.Documents.Open($archivo.FullName, $false, $true, $false)
+        $documento = $word.Documents.Open($archivo.FullName, $false, (-not $Informes), $false)
         try {
+            if ($Informes) {
+                $null = $documento.Fields.Update()
+                $documento.Repaginate()
+                foreach ($indice in $documento.TablesOfContents) { $indice.Update() }
+                $documento.Repaginate()
+                foreach ($indice in $documento.TablesOfContents) { $indice.UpdatePageNumbers() }
+                $documento.Save()
+            }
             $pdf = Join-Path $ruta ($archivo.BaseName + '.pdf')
             # Exportar también las propiedades del documento, incluida la autoría.
             $documento.ExportAsFixedFormat($pdf, 17, $false, 0, 0, 1, 1, 0, $true)
@@ -25,12 +76,13 @@ try {
         } finally {
             $documento.Close(0)
         }
+        if ($Informes) { Conservar-Autoria $archivo.FullName }
     }
 } finally {
     $word.Quit(0)
 }
 
-if ($Manuales) { return }
+if ($Manuales -or $Informes) { return }
 
 $excel = New-Object -ComObject Excel.Application
 try {
