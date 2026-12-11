@@ -10,7 +10,7 @@ from docx.enum.text import WD_ALIGN_PARAGRAPH
 from docx.oxml import OxmlElement
 from docx.oxml.ns import qn
 from docx.shared import Inches, Pt, RGBColor
-from fuentes import INFORMES, PRUEBAS, TIPOS, contar, leer
+from fuentes import INFORMES, PRUEBAS, TIPOS, contar, leer, titulo_informe
 from PIL import Image
 
 AZUL = '2E74B5'
@@ -160,11 +160,11 @@ def configurar(doc, nombre, codigo):
     caption.paragraph_format.space_after = Pt(10)
 
     props = doc.core_properties
-    props.title = f'Pruebas de {nombre} Statia'
+    props.title = titulo_informe(nombre)
     props.subject = 'Taller integrador de Statia Platform'
     props.comments = ''
     if not carga and codigo != 'HU':
-        cabecera = seccion.header.paragraphs[0].add_run(f'STATIA PLATFORM  |  PRUEBAS DE {nombre.upper()}')
+        cabecera = seccion.header.paragraphs[0].add_run(f'STATIA PLATFORM  |  {props.title.removesuffix(" Statia").upper()}')
         cabecera.font.size = Pt(8)
         cabecera.font.bold = True
         cabecera.font.color.rgb = color(GRIS)
@@ -476,7 +476,7 @@ def total_texto(totales):
     return f'{cantidad} · {pase} PASE · {observado} OBSERVADO · {falla} FALLA · {no_ejecutado} NO EJECUTADO'
 
 
-def resumen(carpeta, casos, meta):
+def resumen(carpeta, casos, meta, informes=INFORMES):
     lineas = ['# Resumen de resultados de Statia Platform', '',
               f"{meta['fecha_estabilizacion']} · Taller integrador  ",
               f"Responsable de las pruebas: {meta['responsable']}  ",
@@ -487,7 +487,7 @@ def resumen(carpeta, casos, meta):
     lineas.extend(['## Recuento por tipo de prueba', '', *encabezado])
     lineas.extend(fila(nombre, contar(c for c in casos if c['tipo'] == tipo)) for tipo, nombre in TIPOS.items())
     lineas.extend([fila('**Total**', contar(casos)), '', '## Recuento por informe', '', *encabezado])
-    for nombre, _, _ in INFORMES:
+    for nombre, _, _ in informes:
         lineas.append(fila(nombre, contar(c for c in casos if c['informe'] == nombre)))
     lineas.extend([fila('**Total**', contar(casos)), '', '## Observaciones y hallazgos documentados', ''])
     hallazgos = {
@@ -522,7 +522,7 @@ def resumen(carpeta, casos, meta):
                    'El Excel presenta OBSERVADO como PASE CON OBSERVACIÓN y NO EJECUTADO como NO EJECUTADA. Las fichas e informes conservan el estado registrado.',
                    'Los lotes HTTP del Chat 2 miden FastAPI local con Supabase. La latencia y el consumo del dyno Basic en el despliegue permanecen pendientes.',
                    '', '## Archivos', '', '- [Matriz y fichas en Excel](casos%20de%20prueba.xlsx)'])
-    for nombre, _, _ in INFORMES:
-        base = quote(f'Pruebas de {nombre} Statia')
+    for nombre, _, _ in informes:
+        base = quote(titulo_informe(nombre))
         lineas.append(f'- {nombre} · [Word]({base}.docx) · [PDF]({base}.pdf)')
     (carpeta / 'resumen_resultados.md').write_text('\n'.join(lineas) + '\n', encoding='utf-8')

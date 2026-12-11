@@ -3,6 +3,7 @@
 
 import argparse
 import json
+from io import BytesIO
 from pathlib import Path
 
 from docx import Document
@@ -12,12 +13,19 @@ from docx.oxml import OxmlElement
 from docx.oxml.ns import qn
 from docx.shared import Inches, Pt
 from evidencias_informes import imagen_local, origenes, preparar_imagenes, privado
-from fuentes import INFORMES, PRUEBAS, cargar_casos, contar, leer, metadatos
+from fuentes import (
+    INFORMES,
+    PRUEBAS,
+    cargar_casos,
+    contar,
+    leer,
+    metadatos,
+    titulo_informe,
+)
 from informes import (
     AZUL,
     GRIS,
     OSCURO,
-    PERFILES,
     color,
     configurar,
     particiones,
@@ -25,6 +33,9 @@ from informes import (
     sombrear,
     tabla,
     total_texto,
+)
+from informes import (
+    PERFILES as PERFILES_COMUNES,
 )
 from mediciones_informes import CABECERA_CARGA, CABECERA_TERRA, carga, traza_terra
 from PIL import Image
@@ -35,6 +46,68 @@ FILAS = (
     'Caso de uso asociado', 'Objetivo', 'Tipo de prueba', 'Entorno', 'Precondiciones',
     'Datos de entrada', 'Pasos', 'Resultado esperado', 'Resultado real', 'Incidencias',
 )
+PERFILES = {
+    **PERFILES_COMUNES,
+    'UN': {
+        'alcance': 'Verificar unidades de frontend y backend, desde componentes y servicios hasta contratos de FastAPI.',
+        'sistema': 'Componentes, páginas y servicios de React y TypeScript, contratos ASGI y servicios Python de perfilado, instrumentos y exportación.',
+        'metodo': 'Vitest y pytest ejecutan selecciones aisladas con jsdom y dobles. En Windows, la suite completa del backend corrió en procesos secuenciales por módulo.',
+        'criterio': 'Cada selección cumple sus aserciones. La suite completa contabiliza las 1.048 pruebas de referencia, con la omisión declarada por falta de STATIA_WELCH_CSV.',
+        'cierre': 'La suite de backend completó 49 módulos en procesos aislados. Pasaron 1.047 pruebas, con cero fallos, cero errores y una omisión declarada. Vitest aprobó las 131 pruebas de la suite del frontend.',
+        'hallazgos': (
+            ('3', 'Estabilización de la suite', 'La estabilización restauró la configuración de Matplotlib y cerró las figuras al terminar cada caso. Los procesos secuenciales por módulo y la recolección de ciclos redujeron el RSS acumulado que cuenta hacia la barrera del ejecutor estadístico. La ficha conserva el diagnóstico de la ejecución anterior. Las selecciones unitarias pueden formar parte de las suites completas, por lo que sus recuentos no se suman.'),
+        ),
+    },
+    'CB': {
+        'alcance': 'Registrar la cobertura instrumentada de líneas y ramas en autenticación, configuración, contexto, lectura, ingesta, perfilado, instrumentos y servicios del backend.',
+        'sistema': 'Módulos Python de FastAPI, servicios de Statia y proceso lector de ingesta.',
+        'metodo': 'Coverage.py mide las selecciones registradas. Las fichas conservan la base de comparación donde está disponible y distinguen la medición directa del proceso lector.',
+        'criterio': 'Cada ficha registra los valores observados con el denominador de la selección correspondiente.',
+        'cierre': 'Las diez fichas registran la cobertura de sus selecciones. La medición del lector de ingesta usa su propio conjunto de módulos.',
+        'hallazgos': (
+            ('3.1', 'Mediciones de cobertura', 'La selección de pytest registró 39% de líneas y ramas. La medición directa del proceso lector registró 64% entre perfilado y lectura, con un denominador limitado a esos dos módulos.'),
+        ),
+    },
+    'E2E': {
+        'alcance': 'Documentar recorridos completos de alta, reingreso, trabajo con archivos, chat y recuperación de resultados.',
+        'sistema': 'La interfaz web enlaza los recorridos con Supabase Auth, FastAPI, Storage y los resultados de Terra según el escenario.',
+        'metodo': 'Los recorridos automatizados comprueban pantallas, respuestas y recuperación de datos. En el alta manual se abrió el enlace de confirmación recibido en el buzón.',
+        'criterio': 'El recorrido alcanza la salida registrada y confirma la persistencia, descarga o integridad del original donde lo exige la ficha.',
+        'cierre': 'El alta llegó al panel tras incorporar el destino local a Redirect URLs. La conversión generó una copia XLSX y conservó el SAV original.',
+        'hallazgos': (('1.4', 'Hallazgo de configuración', None),),
+    },
+    'FU': {
+        'alcance': 'Verificar acceso, proyectos y contexto, asociación de archivos, consulta y corrección de Datos, y comportamiento de Resultados.',
+        'sistema': 'Formularios, vistas y acciones del frontend de Statia y sus respuestas observables.',
+        'metodo': 'Se comprueban controles, validaciones y persistencia en la interfaz. La ficha del reintento identifica la respuesta 503 inyectada y el GET real posterior.',
+        'criterio': 'Cada función cumple el comportamiento esperado de su ficha. La corrección explícita genera una copia y conserva íntegro el original.',
+        'cierre': 'Se verificaron las acciones y los estados esperados de los 16 escenarios. El filtro por identificador recuperó el análisis y abrió la conversación de origen.',
+        'hallazgos': (
+            ('4.12', 'Hallazgo del selector', None),
+            ('4.1', 'Texto de la lista de cambios', 'La copia se descargó y el original quedó intacto. La lista de cambios mostró «1 celdas» para una sola celda.'),
+        ),
+    },
+    'IN': {
+        'alcance': 'Comprobar los contratos entre FastAPI, Supabase Auth, REST, Storage, PostgreSQL y Code Interpreter en los casos de integración.',
+        'sistema': 'FastAPI valida la sesión y coordina el acceso a datos, archivos y resultados. PostgreSQL aplica las migraciones y las políticas de aislamiento.',
+        'metodo': 'Comparar acceso propio, ajeno y anónimo, cotejar migraciones y políticas locales y recuperar los objetos y manifiestos registrados.',
+        'criterio': 'Cada servicio responde según su contrato, se mantiene el aislamiento y el manifiesto verificado se puede recuperar en los escenarios correspondientes.',
+        'cierre': 'El aislamiento se verificó en ambos sentidos. La credencial inválida recibió HTTP 401 y FastAPI recuperó los manifiestos verificados.',
+        'hallazgos': (('1.20', 'Validación de la sesión', 'La repetición corrigió el HTTP 403 inicial. La credencial inválida recibió HTTP 401 y la sesión válida recibió HTTP 200.'),),
+    },
+    'AG': {
+        'alcance': 'Verificar el comportamiento de Terra ante adjuntos, instrumentos, pedidos de análisis, ambigüedad y gráficos.',
+        'sistema': 'Terra usa Code Interpreter. Statia muestra las respuestas y los resultados verificados que FastAPI recupera para la conversación.',
+        'metodo': 'Cotejar la respuesta visible, el registro de turnos, las solicitudes al proveedor y los manifiestos o listados de cada conversación.',
+        'criterio': 'La respuesta cumple las condiciones de aclaración, descripción, instrumento, lectura o gráfico establecidas en cada ficha.',
+        'cierre': 'Terra pidió aclarar la comparación ambigua y quedaron cero análisis guardados. Los casos con resultados verificaron las salidas persistidas según sus fichas.',
+        'hallazgos': (
+            ('5.1', 'Observación operativa', None),
+            ('5.7', 'Aclaración de una petición ambigua', 'En la repetición, Terra pidió aclarar qué comparar. La traza registró una solicitud de decisión y FastAPI devolvió cero análisis guardados.'),
+        ),
+    },
+}
+PREFIJOS_COMPARTIDOS = {'UN': 'UB', 'CB': 'UB', 'E2E': 'EF', 'FU': 'EF', 'IN': 'IT', 'AG': 'IT'}
 ENTORNOS = {
     'HU': (
         ('Sistema operativo', 'Windows', 'Ejecución local de las comprobaciones'),
@@ -50,21 +123,36 @@ ENTORNOS = {
         ('Base de datos', 'Supabase Auth y dobles de almacenamiento', 'Autenticación o registro de escritura según la ficha'),
         ('Navegador', 'Microsoft Edge y Playwright', 'Entradas de formularios y observación del tráfico'),
     ),
-    'UB': (
+    'UN': (
         ('Sistema operativo', 'Windows', 'Ejecución de las suites registradas'),
-        ('Python', 'pytest, TestClient y Coverage.py', 'Unidades, contratos y cobertura de ramas'),
+        ('Python', 'pytest y TestClient', 'Unidades y contratos'),
         ('Node.js / npm', 'Vitest y jsdom', 'Pruebas de componentes y servicios de frontend'),
         ('Aislamiento', 'Dobles de servicios y entradas de prueba', 'Comprobaciones por selección'),
     ),
-    'EF': (
+    'CB': (
+        ('Sistema operativo', 'Windows', 'Ejecución de las selecciones registradas'),
+        ('Instrumentación', 'pytest y Coverage.py', 'Cobertura de líneas y ramas'),
+        ('Proceso hijo', 'Lector de ingesta', 'Medición directa del lector'),
+    ),
+    'E2E': (
         ('Navegador', 'Edge, Playwright y alta manual', 'Acceso, recorridos y persistencia'),
         ('Aplicación local', 'Vite y FastAPI', 'Proyectos, Datos, chat, corrección y resultados'),
         ('Servicios', 'Supabase y Terra según la ficha', 'Sesión, Storage y resultados verificados'),
     ),
-    'IT': (
+    'FU': (
+        ('Navegador', 'Edge y Playwright', 'Controles y estados de la interfaz'),
+        ('Aplicación local', 'Vite y FastAPI', 'Proyectos, Datos y Resultados'),
+        ('Servicios', 'Supabase y Terra según la ficha', 'Sesión y persistencia'),
+    ),
+    'IN': (
         ('Servicios locales', 'FastAPI y PGlite', 'Validación de sesión, migraciones y políticas'),
         ('Servicios conectados', 'Supabase Auth, REST, Storage y Terra', 'Aislamiento y manifiestos de Code Interpreter'),
-        ('Registro', 'Fichas, consolas y turnos.jsonl', 'Conciliación de resultados persistidos'),
+        ('Registro', 'Fichas y consolas', 'Conciliación de servicios y resultados persistidos'),
+    ),
+    'AG': (
+        ('Aplicación local', 'Vite y FastAPI', 'Interfaz de chat y resultados de la conversación'),
+        ('Agente', 'Terra y Code Interpreter', 'Respuestas y manifiestos registrados'),
+        ('Registro', 'Fichas, consolas y turnos.jsonl', 'Trazas por conversación'),
     ),
     'CA': (
         ('Equipo', 'Windows 11 · 8 procesadores lógicos · 15,9 GiB', 'Medición local'),
@@ -75,9 +163,12 @@ ENTORNOS = {
 FUENTES = {
     'HU': ('pruebas/vivo.py', 'pruebas/taller_ampliacion.py', 'pruebas/taller_navegador.py', 'backend/app/main.py'),
     'CN': ('pruebas/bordes.py', 'pruebas/taller_caja_negra.py', 'pruebas/taller_navegador.py', 'frontend/src/pages/AuthPage.tsx'),
-    'UB': ('backend/tests/', 'frontend/src/test/', 'pruebas/taller_caja_blanca.py', 'pruebas/caja-blanca/3.1/lectores.py'),
-    'EF': ('pruebas/vivo.py', 'pruebas/taller_chat2.py', 'pruebas/taller_chat3.py'),
-    'IT': ('pruebas/taller_chat2.py', 'pruebas/taller_chat3.py', 'pruebas/turnos.jsonl'),
+    'UN': ('backend/tests/', 'frontend/src/test/', 'pruebas/unitaria/3/suite-estabilizada.txt'),
+    'CB': ('pruebas/taller_caja_blanca.py', 'pruebas/caja-blanca/3.1/lectores.py'),
+    'E2E': ('pruebas/e2e/', 'pruebas/vivo.py', 'pruebas/taller_chat2.py'),
+    'FU': ('pruebas/funcional/', 'pruebas/vivo.py', 'pruebas/taller_chat2.py'),
+    'IN': ('pruebas/integracion/', 'pruebas/taller_chat2.py'),
+    'AG': ('pruebas/agentes/', 'pruebas/taller_chat2.py', 'pruebas/taller_chat3.py', 'pruebas/turnos.jsonl'),
     'CA': ('pruebas/carga/4.3/medicion-repetida.txt', 'pruebas/carga/4.3/aviso-y-descarga.txt',
            'pruebas/carga/4.3/limpieza-verificada.txt', 'pruebas/taller_chat2.py'),
 }
@@ -103,7 +194,7 @@ def seleccionar(casos, informe):
 
 
 def codigo_evidencia(caso):
-    return 'EV-' + caso['id_informe'].split('-')[1]
+    return f'EV-{caso["numero_evidencia"]:02}'
 
 
 def titulo_caso(caso):
@@ -151,6 +242,48 @@ def separador(doc):
     p.paragraph_format.keep_with_next = True
 
 
+def insertar_figura(doc, ruta, altura, numero, leyenda, id_caso, archivos):
+    p = doc.add_paragraph()
+    p.alignment = WD_ALIGN_PARAGRAPH.CENTER
+    p.paragraph_format.space_before = Pt(10)
+    p.paragraph_format.space_after = Pt(2)
+    p.paragraph_format.keep_with_next = True
+    with Image.open(ruta) as imagen:
+        razon = imagen.width / imagen.height
+    seccion = doc.sections[0]
+    maximo = (seccion.page_width - seccion.left_margin - seccion.right_margin) / Inches(1)
+    ancho = min(maximo, 6.48, altura * razon)
+    figura = p.add_run().add_picture(str(ruta) if isinstance(ruta, Path) else ruta, width=Inches(ancho))
+    figura._inline.docPr.set('descr', f'{id_caso}. {leyenda}')
+    caption = doc.add_paragraph(f'Evidencia {numero}. {leyenda}', 'Caption')
+    caption.paragraph_format.keep_with_next = True
+    caption.alignment = WD_ALIGN_PARAGRAPH.CENTER
+    fuente = doc.add_paragraph(
+        f'Fuente: elaboración propia a partir de la ejecución verificada de Statia '
+        f'({id_caso}, {", ".join(archivos)}).', 'Fuente de evidencia'
+    )
+    fuente.alignment = WD_ALIGN_PARAGRAPH.CENTER
+
+
+def figura_compuesta(rutas):
+    paneles = []
+    for ruta in rutas:
+        with Image.open(ruta) as imagen:
+            paneles.append(imagen.convert('RGB'))
+    ancho = max(panel.width for panel in paneles)
+    separacion = 14
+    altura = sum(panel.height for panel in paneles) + separacion * (len(paneles) - 1)
+    conjunto = Image.new('RGB', (ancho, altura), 'white')
+    y = 0
+    for panel in paneles:
+        conjunto.paste(panel, ((ancho - panel.width) // 2, y))
+        y += panel.height + separacion
+    datos = BytesIO()
+    conjunto.save(datos, format='PNG')
+    datos.seek(0)
+    return datos
+
+
 def ficha(doc, caso, detalle, imagenes, numero, nueva_pagina):
     titulo = doc.add_heading(titulo_caso(caso), 3)
     titulo.paragraph_format.page_break_before = nueva_pagina
@@ -168,37 +301,25 @@ def ficha(doc, caso, detalle, imagenes, numero, nueva_pagina):
     )
     privado('\n'.join(valores), caso['id_informe'])
     tabla_caso(doc, list(zip(FILAS, valores)), (111.6, 356.4), ('E8EEF5', 'FFFFFF'))
-    origen = origenes(caso, detalle)
-    for indice, archivo in enumerate(origen, 1):
-        ruta = imagen_local(imagenes, caso, indice)
-        if not ruta.is_file():
-            raise ValueError(f'Falta la imagen revisada de {caso["id_informe"]}: {ruta.name}')
-        numero += 1
-        p = doc.add_paragraph()
-        p.alignment = WD_ALIGN_PARAGRAPH.CENTER
-        p.paragraph_format.space_before = Pt(10)
-        p.paragraph_format.space_after = Pt(2)
-        p.paragraph_format.keep_with_next = True
-        with Image.open(ruta) as imagen:
-            razon = imagen.width / imagen.height
-        altura = detalle.get('altura_imagen', 3.35 if len(origen) == 1 else 2.30)
-        seccion = doc.sections[0]
-        maximo = (seccion.page_width - seccion.left_margin - seccion.right_margin) / Inches(1)
-        ancho = min(maximo, 6.48, altura * razon)
-        figura = p.add_run().add_picture(str(ruta), width=Inches(ancho))
-        leyenda = leyenda_evidencia(archivo)
-        figura._inline.docPr.set('descr', f'{caso["id_informe"]}. {leyenda}')
-        caption = doc.add_paragraph(f'Evidencia {numero}. {leyenda}', 'Caption')
-        caption.paragraph_format.keep_with_next = True
-        caption.alignment = WD_ALIGN_PARAGRAPH.CENTER
-        fuente = doc.add_paragraph(
-            f'Fuente: elaboración propia a partir de la ejecución verificada de Statia '
-            f'({caso["id_informe"]}, {archivo.name}).', 'Fuente de evidencia'
-        )
-        fuente.alignment = WD_ALIGN_PARAGRAPH.CENTER
     if caso['tipo'] == 'agentes':
         bloque(doc, 'Traza de la conversación', nivel=4)
         tabla(doc, CABECERA_TERRA, traza_terra(caso['anterior']), [.20, .47, .33], entera=True)
+    origen = origenes(caso, detalle)
+    rutas = [imagen_local(imagenes, caso, indice) for indice in range(1, len(origen) + 1)]
+    for ruta in rutas:
+        if not ruta.is_file():
+            raise ValueError(f'Falta la imagen revisada de {caso["id_informe"]}: {ruta.name}')
+    numero += 1
+    if len(rutas) == 1:
+        ruta = rutas[0]
+        altura = detalle.get('altura_imagen', 3.35)
+        if caso['tipo'] == 'agentes':
+            altura = min(altura, 2.65)
+    else:
+        ruta = figura_compuesta(rutas)
+        altura = 7.5
+    leyenda = ' / '.join(leyenda_evidencia(archivo) for archivo in origen)
+    insertar_figura(doc, ruta, altura, numero, leyenda, caso['id_informe'], [a.name for a in origen])
     if caso['tipo'] == 'carga':
         bloque(doc, 'Métricas registradas', nivel=4)
         tabla(doc, CABECERA_CARGA, carga(caso['anterior']), [.22, .13, .10, .15, .24, .16],
@@ -275,17 +396,17 @@ def estilo(doc, nombre, codigo):
     fuente.font.color.rgb = color(GRIS)
 
 
-def portada(doc, nombre, codigo, meta, casos, detalles):
+def portada(doc, nombre, codigo, meta, casos):
     pases, observados, _, _, total = contar(casos)
     subtitulos = {
         'HU': 'Arranque y disponibilidad de servicios',
-        'UB': 'Unidades de frontend y backend y cobertura de ramas',
+        'UN': 'Unidades de frontend y backend',
         'CN': 'Clases de equivalencia y valores límite',
     }
-    titulos = {'HU': 'PRUEBAS DE\nHUMO', 'UB': 'PRUEBAS UNITARIAS\nY CAJA BLANCA', 'CN': 'PRUEBAS DE\nCAJA NEGRA'}
+    titulos = {'HU': 'PRUEBAS DE\nHUMO', 'CN': 'PRUEBAS DE\nCAJA NEGRA'}
     encabezados = (
         ('INFORME TÉCNICO DE CALIDAD', 10, AZUL, True, 102, 12),
-        (titulos.get(codigo, f'PRUEBAS DE {nombre.upper()}'), 28, OSCURO, True, 0, 8),
+        (titulos.get(codigo, titulo_informe(nombre).removesuffix(' Statia').upper()), 28, OSCURO, True, 0, 8),
         ('Statia Platform', 20, AZUL, True, 0, 10),
         (subtitulos.get(codigo, 'Taller integrador'), 13, GRIS, False, 0, 27),
     )
@@ -298,11 +419,10 @@ def portada(doc, nombre, codigo, meta, casos, detalles):
         r.font.size, r.font.color.rgb, r.bold = Pt(puntos), color(rgb), negrita
     cifras = [(total, 'casos ejecutados'), (pases, 'con estado PASE'), (observados, 'con estado OBSERVADO')]
     if codigo == 'CN':
-        figuras = sum(len(origenes(caso, detalles[caso['anterior']])) for caso in casos)
-        cifras = [(total, 'casos del plan trazados'), (pases, 'escenarios aprobados'), (figuras, 'evidencias incorporadas')]
+        cifras = [(total, 'casos del plan trazados'), (pases, 'escenarios aprobados'), (total, 'figuras incorporadas')]
     franja(doc, cifras, ('E8EEF5', 'E2F0D9', 'FFF2CC' if observados else 'E8EEF5'))
     p = doc.add_paragraph(
-        f'Responsable: {meta["responsable"]}\nVersión: {"2.1" if codigo == "UB" else "2.0"}\n'
+        f'Responsable: {meta["responsable"]}\nVersión: {"2.1" if codigo == "UN" else "2.0"}\n'
         f'Fecha del plan: {meta["fecha"]}'
     )
     p.alignment = WD_ALIGN_PARAGRAPH.CENTER
@@ -312,14 +432,13 @@ def portada(doc, nombre, codigo, meta, casos, detalles):
 def preliminares(doc, nombre, codigo, casos, perfil, meta):
     bloque(doc, 'Control del documento', pagina=True)
     campos = [
-        ('Documento', f'Pruebas de {nombre} Statia'), ('Proyecto', 'Statia Platform'),
-        ('Código documental', f'ST-{codigo}'), ('Versión', '2.1' if codigo == 'UB' else '2.0'), ('Estado', 'Final'),
+        ('Documento', titulo_informe(nombre)), ('Proyecto', 'Statia Platform'),
+        ('Código documental', f'ST-{codigo}'), ('Versión', '2.1' if codigo == 'UN' else '2.0'), ('Estado', 'Final'),
         ('Responsable', meta['responsable']), ('Fecha', meta['fecha']),
     ]
     if codigo != 'CN':
         campos.append(('Repositorio evaluado', f'Agape-exe/statia-platform · {meta["rama"]}'))
-    if codigo != 'UB':
-        campos.append(('Alcance', perfil['alcance']))
+    campos.append(('Alcance', perfil['alcance']))
     tabla(doc, ['Campo', 'Detalle'], campos, [.28, .72])
     bloque(doc, 'Historial de revisiones', nivel=2)
     revisiones = [
@@ -327,14 +446,14 @@ def preliminares(doc, nombre, codigo, casos, perfil, meta):
         ('2.0', meta['fecha_repeticion'], meta['responsable'],
          'Formato de fichas con evidencias integradas. Resultados actualizados según la matriz del taller.'),
     ]
-    if codigo == 'UB':
+    if codigo == 'UN':
         revisiones.append(('2.1', meta['fecha_estabilizacion'], meta['responsable'],
                            'Pase de la suite completa en procesos aislados por módulo.'))
     tabla(doc, ['Versión', 'Fecha', 'Responsable', 'Descripción'], revisiones, [.12, .23, .22, .43])
     bloque(doc, 'Resumen ejecutivo', pagina=codigo == 'HU')
     doc.add_paragraph(total_texto(contar(casos)) + '.')
     doc.add_paragraph(perfil['alcance'])
-    doc.add_paragraph(conclusion(codigo, casos))
+    doc.add_paragraph(perfil['cierre'])
     doc.add_paragraph('Tabla de contenidos', 'Título del índice')
     p = doc.add_paragraph()
     campo = OxmlElement('w:fldSimple')
@@ -346,30 +465,31 @@ def preliminares(doc, nombre, codigo, casos, perfil, meta):
 
 
 def introduccion(doc, codigo, perfil):
-    titulo = '1. Introducción' if codigo == 'UB' else '1. Introducción y objetivo'
-    bloque(doc, titulo, perfil['alcance'], pagina=True)
-    if codigo == 'UB':
-        bloque(doc, '1.1 Propósito', 'Comprobar las aserciones unitarias y registrar las rutas del código cubiertas en las selecciones medidas.', 2)
-        bloque(doc, '1.2 Alcance', perfil['sistema'], 2)
-        bloque(doc, '1.3 Fuera del alcance', 'Los recorridos completos con servicios reales y las pruebas de carga se documentan en sus propios informes.', 2)
-    else:
-        bloque(doc, '1.1 Alcance', perfil['alcance'], 2)
-        fuera = {
-            'HU': 'La cobertura funcional exhaustiva, las pruebas de carga y los análisis de Terra pertenecen a otras suites del taller.',
-            'CN': 'La cobertura del código, las pruebas de carga y los recorridos integrales pertenecen a otros informes del taller.',
-        }
-        bloque(doc, '1.2 Fuera del alcance', perfil.get('fuera_alcance', fuera.get(codigo)), 2)
-        bloque(doc, '1.3 Criterio de aprobación', perfil['criterio'], 2)
+    bloque(doc, '1. Introducción y objetivo', perfil['alcance'], pagina=True)
+    bloque(doc, '1.1 Alcance', perfil['alcance'], 2)
+    fuera = {
+        'HU': 'La cobertura funcional exhaustiva, las pruebas de carga y los análisis de Terra pertenecen a otras suites del taller.',
+        'CN': 'La cobertura del código, las pruebas de carga y los recorridos integrales pertenecen a otros informes del taller.',
+    }
+    if codigo not in PREFIJOS_COMPARTIDOS:
+        bloque(doc, '1.2 Fuera del alcance', fuera.get(codigo), 2)
+    bloque(doc, '1.3 Criterio de aprobación' if codigo not in PREFIJOS_COMPARTIDOS
+           else '1.2 Criterio de aprobación', perfil['criterio'], 2)
     if codigo == 'HU':
         bloque(doc, '1.4 Cómo leer la evidencia', 'La cabecera vincula el ID del caso con EV-nn. El inventario indica la figura y los archivos de respaldo.', 2)
     bloque(doc, '2. Sistema bajo prueba', perfil['sistema'])
+    if codigo not in PREFIJOS_COMPARTIDOS:
+        componentes(doc)
+    bloque(doc, '3. Entorno de pruebas')
+    tabla(doc, ['Elemento', 'Configuración utilizada', 'Propósito'], ENTORNOS[codigo], [.22, .38, .40])
+
+
+def componentes(doc):
     tabla(doc, ['Componente', 'Responsabilidad verificada', 'Tecnología'], [
         ('Interfaz de Statia', 'Acceso, proyectos y presentación de resultados según el alcance.', 'React y TypeScript'),
         ('Backend de Statia', 'Salud, rutas y servicios de lectura o exportación incluidos en la selección.', 'FastAPI'),
         ('Persistencia y sesión', 'Autenticación y listados, o respuestas controladas en las pruebas aisladas.', 'Supabase y dobles'),
     ], [.24, .54, .22])
-    bloque(doc, '3. Entorno y herramientas' if codigo == 'UB' else '3. Entorno de pruebas')
-    tabla(doc, ['Elemento', 'Configuración utilizada', 'Propósito'], ENTORNOS[codigo], [.22, .38, .40])
 
 
 def acceso(doc, titulo, casos, detalles):
@@ -386,17 +506,11 @@ def indice_casos(doc, casos):
     ], [.13, .53, .18, .16])
 
 
-def casos_detallados(doc, titulo, casos, detalles, imagenes, grupos=(), pagina=True):
+def casos_detallados(doc, titulo, casos, detalles, imagenes, pagina=True):
     bloque(doc, titulo, 'Cada ficha recoge el escenario ejecutado, la salida observada y su evidencia.', pagina=pagina)
-    grupos = grupos or [(None, None)]
     numero = 0
-    for grupo, (subtitulo, tipo) in enumerate(grupos):
-        if subtitulo:
-            bloque(doc, subtitulo, nivel=2, pagina=grupo > 0)
-        seleccion = [caso for caso in casos if tipo is None or caso['tipo'] == tipo]
-        for posicion, caso in enumerate(seleccion):
-            numero = ficha(doc, caso, detalles[caso['anterior']], imagenes, numero, posicion > 0)
-    return numero
+    for posicion, caso in enumerate(casos):
+        numero = ficha(doc, caso, detalles[caso['anterior']], imagenes, numero, posicion > 0)
 
 
 def consolidado(doc, casos, campo):
@@ -410,16 +524,6 @@ def consolidado(doc, casos, campo):
     filas.append(('Total', total, pases, observados, fallas, omitidos))
     tabla(doc, encabezado, filas, [.30, .13, .11, .15, .10, .21], entera=True)
     doc.add_paragraph(total_texto(contar(casos)) + '.')
-
-
-def conclusion(codigo, casos):
-    hallazgos = [c['id_informe'] for c in casos if c['estado'] == 'OBSERVADO']
-    if hallazgos and codigo == 'UB':
-        return (
-            f'La ejecución completa de backend conserva el estado OBSERVADO ({", ".join(hallazgos)}). '
-            'Las selecciones unitarias y las mediciones de cobertura se interpretan por separado.'
-        )
-    return PERFILES[codigo]['cierre']
 
 
 def observaciones(doc, titulo, casos, detalles):
@@ -440,17 +544,10 @@ def traza(doc, casos):
     ], [.17, .16, .16, .51])
 
 
-def inventario(doc, casos, detalles, tipos=()):
-    ordenados = sorted(casos, key=lambda c: tipos.index(c['tipo'])) if tipos else casos
-    figuras = {}
-    siguiente = 1
-    for caso in ordenados:
-        archivos = origenes(caso, detalles[caso['anterior']])
-        figuras[caso['id_informe']] = ', '.join(str(n) for n in range(siguiente, siguiente + len(archivos)))
-        siguiente += len(archivos)
+def inventario(doc, casos):
     tabla(doc, ['ID', 'Figuras', 'Archivos de evidencia', 'Estado'], [
-        (codigo_evidencia(c), figuras[c['id_informe']], '\n'.join(c['evidencias']), c['estado'])
-        for c in ordenados
+        (codigo_evidencia(c), str(c['numero_evidencia']), '\n'.join(c['evidencias']), c['estado'])
+        for c in casos
     ], [.15, .14, .51, .20])
 
 
@@ -471,11 +568,11 @@ def cuerpo_humo(doc, casos, detalles, imagenes):
     bloque(doc, '6. Resultado consolidado', pagina=True)
     consolidado(doc, casos, 'area')
     observaciones(doc, '6.1 Observaciones de consistencia', casos, detalles)
-    bloque(doc, '7. Conclusiones', conclusion('HU', casos))
+    bloque(doc, '7. Conclusiones', PERFILES['HU']['cierre'])
     bloque(doc, 'Anexo A. Matriz de trazabilidad', pagina=True)
     traza(doc, casos)
     bloque(doc, 'Anexo B. Inventario de evidencias')
-    inventario(doc, casos, detalles)
+    inventario(doc, casos)
     bloque(doc, 'Anexo C. Registro de consola del recorrido', pagina=True)
     tabla(doc, ['Caso', 'Registro', 'Resultado consignado'], [
         (c['id_informe'], 'consola.txt', c['real']) for c in casos
@@ -496,118 +593,60 @@ def cuerpo_negra(doc, casos, detalles, imagenes):
     bloque(doc, '7. Resultado consolidado', pagina=True)
     consolidado(doc, casos, 'area')
     observaciones(doc, '7.1 Observaciones de consistencia', casos, detalles)
-    bloque(doc, '8. Conclusiones', conclusion('CN', casos))
+    bloque(doc, '8. Conclusiones', PERFILES['CN']['cierre'])
     bloque(doc, 'Anexo A. Matriz de trazabilidad', pagina=True)
     bloque(doc, 'A.1 Casos de interfaz y de contrato', nivel=2)
     traza(doc, casos)
     bloque(doc, 'Anexo B. Inventario de evidencias')
-    inventario(doc, casos, detalles)
+    inventario(doc, casos)
     bloque(doc, 'Anexo C. Verificaciones técnicas complementarias')
     particiones(doc, casos)
     bloque(doc, 'Anexo D. Fuentes técnicas revisadas')
     reproduccion(doc, 'CN')
 
 
-def cuerpo_unitarias(doc, casos, detalles, imagenes):
-    bloque(doc, '4. Estrategia de pruebas unitarias', PERFILES['UB']['metodo'])
-    bloque(doc, '4.1 Enfoque de caja blanca', 'Las selecciones instrumentadas registran líneas y ramas por archivo. Las fichas conservan la referencia base cuando se comparó con una selección ampliada.', 2)
-    bloque(doc, '4.2 Patrón de ejecución', 'Preparar los datos y dobles, ejecutar la unidad o selección instrumentada y revisar las aserciones y la salida registrada.', 2)
-    bloque(doc, '4.3 Dobles y mecanismos de aislamiento', 'jsdom, dobles de transporte y persistencia, TestClient en ASGI y entradas de prueba temporales según la selección.', 2)
-    bloque(doc, '5. Inventario de suites')
-    unitarias = [c for c in casos if c['tipo'] == 'unitaria']
-    grupos = ('Backend', 'Frontend')
-    for i, entorno in enumerate(grupos, 1):
-        bloque(doc, f'5.{i} {entorno} - pruebas unitarias', nivel=2)
-        indice_casos(doc, [c for c in unitarias if entorno.lower() in detalles[c['anterior']]['rol'].lower()
-                           or (entorno == 'Backend' and detalles[c['anterior']]['rol'] == 'Sistema / API')])
-    bloque(doc, '5.3 Resumen cuantitativo', nivel=2)
-    consolidado(doc, casos, 'clase')
-    bloque(doc, '6. Cobertura funcional verificada',
-           'La cobertura funcional corresponde a las áreas representadas por las fichas. Las cifras de líneas y ramas se indican en las mediciones instrumentadas.')
-    for i, area in enumerate(dict.fromkeys(c['area'] for c in casos), 1):
-        bloque(doc, f'6.{i} {area}', ', '.join(c['id_informe'] for c in casos if c['area'] == area) + '.', 2)
-    bloque(doc, '7. Ejecución y resultados')
-    bloque(doc, '7.1 Comandos utilizados',
-           'Los registros se obtuvieron con pytest, Vitest y Coverage.py según la ficha. El anexo C reúne las rutas para repetir la ejecución.', 2)
-    for i, (titulo, anterior) in enumerate((('backend', '3'), ('frontend', '2')), 2):
-        caso = next(c for c in casos if c['anterior'] == anterior)
-        bloque(doc, f'7.{i} Resultado del {titulo}', f'{caso["id_informe"]} · {caso["estado"]}. {caso["real"]}', 2)
-    bloque(doc, '7.4 Inventario de resultados', nivel=2, pagina=True)
-    indice_casos(doc, casos)
-    casos_detallados(doc, '8. Casos detallados y evidencia de ejecución', casos, detalles, imagenes, (
-        ('8.1 Pruebas unitarias', 'unitaria'), ('8.2 Pruebas de caja blanca', 'caja-blanca'),
-    ))
-    bloque(doc, '9. Hallazgos y limitaciones', pagina=True)
-    observaciones(doc, '9.1 Hallazgos verificables', casos, detalles)
-    doc.add_paragraph(
-        'La estabilización restauró la configuración de Matplotlib y cerró las figuras al terminar cada caso. '
-        'Los procesos secuenciales por módulo y la recolección de ciclos redujeron el RSS acumulado que cuenta '
-        'hacia la barrera del ejecutor estadístico. La ficha UB-02 conserva el diagnóstico de la ejecución anterior.'
-    )
-    bloque(doc, '9.2 Limitaciones documentadas', nivel=2)
-    tabla(doc, ['Límite', 'Alcance'], [
-        ('Entorno', 'El barrido completo registrado corresponde a Windows.'),
-        ('Cobertura', 'Las mediciones corresponden a las selecciones de código y se leen con su denominador.'),
-        ('Solapamiento', 'Las unidades seleccionadas pueden ser parte de la suite completa y sus recuentos no se suman.'),
-        ('Evidencia privada', 'La omisión declarada en la suite completa se explica en UB-02.'),
-    ], [.27, .73])
-    bloque(doc, '10. Conclusiones', conclusion('UB', casos))
-    bloque(doc, 'Anexo A. Suites de integración separadas', pagina=True)
-    doc.add_paragraph('Las fichas de integración se conservan bajo pruebas/integracion/ y se informan en su documento. Su estado no se suma a las unidades ni a la cobertura de caja blanca.')
-    bloque(doc, 'Anexo B. Trazabilidad de evidencias')
-    bloque(doc, 'B.1 Correspondencia de casos y fichas', nivel=2)
-    traza(doc, casos)
-    bloque(doc, 'B.2 Inventario de figuras y registros', nivel=2, pagina=True)
-    inventario(doc, casos, detalles, ('unitaria', 'caja-blanca'))
-    bloque(doc, 'Anexo C. Rutas revisadas', pagina=True)
-    reproduccion(doc, 'UB')
-
-
-def anexos_detallados(doc, codigo, casos, detalles, tipos=()):
+def anexos_detallados(doc, codigo, casos):
     bloque(doc, 'Anexo A. Matriz de trazabilidad', pagina=True)
     traza(doc, casos)
-    bloque(doc, 'Anexo B. Inventario de evidencias')
-    inventario(doc, casos, detalles, tipos)
+    bloque(doc, 'Anexo B. Inventario de evidencias', pagina=codigo in PREFIJOS_COMPARTIDOS)
+    inventario(doc, casos)
     bloque(doc, 'Anexo C. Fuentes técnicas revisadas')
     reproduccion(doc, codigo)
 
 
-def cuerpo_e2e(doc, casos, detalles, imagenes):
-    bloque(doc, '4. Método de prueba', PERFILES['EF']['metodo'])
-    acceso(doc, '4.1 Datos de acceso utilizados', casos, detalles)
-    bloque(doc, '4.2 Datos utilizados en los escenarios',
-           'Los recorridos usan proyectos temporales y archivos de prueba. Las fichas identifican '
-           'los turnos, las respuestas interceptadas y los datos de resultados reutilizados.', 2)
+def cuerpo_individual(doc, codigo, casos, detalles, imagenes):
+    perfil = PERFILES[codigo]
+    bloque(doc, '4. Método de prueba', perfil['metodo'])
+    doc.add_paragraph(
+        f'El prefijo {PREFIJOS_COMPARTIDOS[codigo]} se comparte entre dos tipos de prueba por '
+        'trazabilidad histórica. Este informe conserva los IDs del plan y numera sus evidencias desde 1.'
+    )
+    if codigo in ('E2E', 'FU', 'IN', 'AG'):
+        acceso(doc, '4.1 Datos de acceso utilizados', casos, detalles)
+    if codigo == 'AG':
+        bloque(doc, '4.2 Lectura de las trazas',
+               'El registro de turnos cuenta envíos por caso. La consola describe las solicitudes internas '
+               'al proveedor. Los manifiestos y listados acreditan los resultados guardados. En las '
+               'ejecuciones históricas se indica el alcance de la traza disponible.', 2)
     bloque(doc, 'Índice de casos', nivel=2)
     indice_casos(doc, casos)
-    casos_detallados(doc, '5. Escenarios ejecutados', casos, detalles, imagenes, (
-        ('5.1 Pruebas de extremo a extremo', 'e2e'), ('5.2 Pruebas funcionales', 'funcional'),
-    ))
+    casos_detallados(doc, '5. Escenarios ejecutados', casos, detalles, imagenes)
     bloque(doc, '6. Resultado consolidado', pagina=True)
-    consolidado(doc, casos, 'clase')
-    for anterior, seccion in (('1.4', 'Hallazgo de configuración'), ('4.12', 'Hallazgo del selector')):
-        caso = next(c for c in casos if c['anterior'] == anterior)
-        bloque(doc, f'{seccion} · {caso["id_informe"]}', caso['notas'][seccion], 2)
-    bloque(doc, '7. Conclusiones', conclusion('EF', casos))
-    anexos_detallados(doc, 'EF', casos, detalles, ('e2e', 'funcional'))
+    consolidado(doc, casos, 'area')
+    bloque(doc, '7. Hallazgos')
+    por_id = {c['anterior']: c for c in casos}
+    for anterior, seccion, texto in perfil['hallazgos']:
+        caso = por_id[anterior]
+        bloque(doc, f'{seccion} · {caso["id_informe"]}', texto or caso['notas'][seccion], 2)
+    bloque(doc, '8. Conclusiones', perfil['cierre'])
+    anexos_detallados(doc, codigo, casos)
 
 
-def cuerpo_integracion(doc, casos, detalles, imagenes):
-    bloque(doc, '4. Método de prueba', PERFILES['IT']['metodo'])
-    acceso(doc, '4.1 Datos de acceso utilizados', casos, detalles)
-    bloque(doc, '4.2 Lectura de las trazas',
-           'El registro de turnos cuenta envíos por caso. La consola describe las solicitudes internas '
-           'al proveedor. Los manifiestos y listados de la ficha acreditan los resultados guardados. '
-           'En las ejecuciones históricas con evidencia parcial se indican los envíos registrados y el alcance de la traza.', 2)
-    bloque(doc, 'Índice de casos', nivel=2)
-    indice_casos(doc, casos)
-    casos_detallados(doc, '5. Escenarios ejecutados', casos, detalles, imagenes, (
-        ('5.1 Pruebas de integración', 'integracion'), ('5.2 Pruebas de agentes', 'agentes'),
-    ))
-    bloque(doc, '6. Resultado consolidado', pagina=True)
-    consolidado(doc, casos, 'clase')
-    bloque(doc, '7. Conclusiones', conclusion('IT', casos))
-    anexos_detallados(doc, 'IT', casos, detalles, ('integracion', 'agentes'))
+def numerar_tablas(doc):
+    for numero, estructura in enumerate(doc.tables, 1):
+        parrafo = doc.add_paragraph(f'Tabla {numero}.', 'Caption')
+        parrafo.paragraph_format.keep_with_next = True
+        estructura._tbl.addprevious(parrafo._p)
 
 
 def cuerpo_carga(doc, casos, detalles, imagenes):
@@ -624,15 +663,13 @@ def cuerpo_carga(doc, casos, detalles, imagenes):
            'Con 300 y 500 columnas, Datos generó perfil, registros y exploración. Con 1.000 columnas, '
            'Datos mostró el aviso de tabla demasiado ancha y descargó los 10.044.001 bytes originales '
            'sin cambios. El listado vacío y el GET con URL única confirmaron la limpieza posterior en Storage.', 2)
-    bloque(doc, '7. Conclusiones', conclusion('CA', casos))
+    bloque(doc, '7. Conclusiones', PERFILES['CA']['cierre'])
     bloque(doc, '8. Limitaciones', 'Las mediciones corresponden a Windows y FastAPI local. El plan carece de un SLA externo.')
-    anexos_detallados(doc, 'CA', casos, detalles)
+    anexos_detallados(doc, 'CA', casos)
 
 
-CUERPOS = {
-    'HU': cuerpo_humo, 'UB': cuerpo_unitarias, 'CN': cuerpo_negra,
-    'EF': cuerpo_e2e, 'IT': cuerpo_integracion, 'CA': cuerpo_carga,
-}
+CUERPOS = {'HU': cuerpo_humo, 'CN': cuerpo_negra, 'CA': cuerpo_carga}
+CODIGOS = [codigo for _, codigo, _ in INFORMES]
 
 
 def informe(carpeta, nombre, codigo, casos, meta, detalles, imagenes):
@@ -640,21 +677,25 @@ def informe(carpeta, nombre, codigo, casos, meta, detalles, imagenes):
     doc.core_properties.author = doc.core_properties.last_modified_by = meta['responsable']
     estilo(doc, nombre, codigo)
     perfil = PERFILES[codigo]
-    portada(doc, nombre, codigo, meta, casos, detalles)
+    portada(doc, nombre, codigo, meta, casos)
     preliminares(doc, nombre, codigo, casos, perfil, meta)
     introduccion(doc, codigo, perfil)
     if codigo == 'HU':
         bloque(doc, 'Índice de casos', nivel=2)
         indice_casos(doc, casos)
-    CUERPOS[codigo](doc, casos, detalles, imagenes)
-    doc.save(carpeta / f'Pruebas de {nombre} Statia.docx')
+    if codigo in CUERPOS:
+        CUERPOS[codigo](doc, casos, detalles, imagenes)
+    else:
+        cuerpo_individual(doc, codigo, casos, detalles, imagenes)
+        numerar_tablas(doc)
+    doc.save(carpeta / f'{titulo_informe(nombre)}.docx')
 
 
 def main():
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument('salida', type=Path)
     cli.add_argument('--imagenes', type=Path, required=True)
-    cli.add_argument('--informes', nargs='+', choices=CUERPOS, default=list(CUERPOS))
+    cli.add_argument('--informes', nargs='+', choices=CODIGOS, default=CODIGOS)
     cli.add_argument('--preparar-imagenes', action='store_true')
     args = cli.parse_args()
     for destino in (args.salida, args.imagenes):

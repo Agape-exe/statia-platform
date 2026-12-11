@@ -12,7 +12,7 @@ TIPOS = {
     "caja-blanca": "Caja blanca", "caja-negra": "Caja negra", "carga": "Carga",
     "integracion": "Integración", "agentes": "Agentes",
 }
-INFORMES = (
+INFORMES_INICIALES = (
     ("Humo", "HU", ("humo",)),
     ("E2E y funcional", "EF", ("e2e", "funcional")),
     ("Unitarias y caja blanca", "UB", ("unitaria", "caja-blanca")),
@@ -20,6 +20,23 @@ INFORMES = (
     ("Carga", "CA", ("carga",)),
     ("Integración y Agentes (Terra)", "IT", ("integracion", "agentes")),
 )
+INFORMES = (
+    ("Humo", "HU", ("humo",)),
+    ("E2E", "E2E", ("e2e",)),
+    ("Funcionales", "FU", ("funcional",)),
+    ("Unitarias", "UN", ("unitaria",)),
+    ("Caja blanca", "CB", ("caja-blanca",)),
+    ("Caja negra", "CN", ("caja-negra",)),
+    ("Carga", "CA", ("carga",)),
+    ("Integración", "IN", ("integracion",)),
+    ("Agentes (Terra)", "AG", ("agentes",)),
+)
+
+
+def titulo_informe(nombre):
+    preposicion = "" if nombre in ("E2E", "Funcionales", "Unitarias") else " de"
+    return f"Pruebas{preposicion} {nombre} Statia"
+
 ESTADOS = {
     "PASE": "PASE", "OBSERVADO": "PASE CON OBSERVACIÓN", "FALLA": "FALLA", "NO EJECUTADO": "NO EJECUTADA",
 }
@@ -154,11 +171,13 @@ def metadatos():
     }
 
 
-def cargar_casos():
+def cargar_casos(informes=INFORMES):
     casos = []
     por_area = Counter()
     por_informe = Counter()
-    por_tipo = {tipo: (nombre, prefijo) for nombre, prefijo, tipos in INFORMES for tipo in tipos}
+    por_tipo_evidencia = Counter()
+    por_tipo = {tipo: nombre for nombre, _, tipos in informes for tipo in tipos}
+    prefijos = {tipo: prefijo for _, prefijo, tipos in INFORMES_INICIALES for tipo in tipos}
     identificadores = set()
     for anterior, tipo, area, titulo, severidad, _, _ in json.loads(leer(PRUEBAS / "matriz.json")):
         if anterior in identificadores:
@@ -192,9 +211,10 @@ def cargar_casos():
         notas = {titulo: texto(contenido) for titulo, contenido in secciones.items() if titulo not in (
             "Escenario, datos de entrada y entorno", "Salida esperada", "Resultado y estado final", "Procedimiento",
         )}
-        informe, prefijo = por_tipo[tipo]
+        informe, prefijo = por_tipo[tipo], prefijos[tipo]
         por_area[area] += 1
         por_informe[prefijo] += 1
+        por_tipo_evidencia[tipo] += 1
         resultado = texto(real)
         ruta = carpeta.relative_to(PRUEBAS.parent).as_posix()
         frase = RESUMENES_EXCEL.get(anterior, re.split(r"\. (?=[A-ZÁÉÍÓÚÑ])", resultado, maxsplit=1)[0])
@@ -207,7 +227,7 @@ def cargar_casos():
         casos.append({
             "anterior": anterior, "cp": f"CP-{AREAS.index(area) + 1}.{por_area[area]}",
             "id_informe": f"{prefijo}-{por_informe[prefijo]:02}", "informe": informe,
-            "tipo": tipo, "clase": TIPOS[tipo], "area": area, "titulo": texto(titulo),
+            "numero_evidencia": por_tipo_evidencia[tipo], "tipo": tipo, "clase": TIPOS[tipo], "area": area, "titulo": texto(titulo),
             "severidad": severidad, "estado": estado, "estado_excel": ESTADOS[estado],
             "datos": texto(secciones["Escenario, datos de entrada y entorno"]),
             "esperado": texto(secciones["Salida esperada"]), "real": resultado,

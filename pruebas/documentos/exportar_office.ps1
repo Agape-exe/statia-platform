@@ -1,7 +1,7 @@
 param(
     [Parameter(Mandatory = $true)][string]$Carpeta,
     [switch]$Manuales,
-    [ValidateSet('HU', 'UB', 'CN', 'EF', 'CA', 'IT')][string[]]$Informes
+    [ValidateSet('HU', 'UN', 'CB', 'CN', 'E2E', 'FU', 'CA', 'IN', 'AG')][string[]]$Informes
 )
 
 $ErrorActionPreference = 'Stop'
@@ -34,17 +34,20 @@ $ruta = (Resolve-Path -LiteralPath $Carpeta).Path
 if ($Manuales -and $Informes) { throw 'Elige manuales o informes.' }
 if ($Informes) {
     $nombres = @{
-        HU = 'Humo'
-        UB = 'Unitarias y caja blanca'
-        CN = 'Caja negra'
-        EF = 'E2E y funcional'
-        CA = 'Carga'
-        IT = 'Integración y Agentes (Terra)'
+        HU = 'Pruebas de Humo Statia'
+        UN = 'Pruebas Unitarias Statia'
+        CB = 'Pruebas de Caja blanca Statia'
+        CN = 'Pruebas de Caja negra Statia'
+        E2E = 'Pruebas E2E Statia'
+        FU = 'Pruebas Funcionales Statia'
+        CA = 'Pruebas de Carga Statia'
+        IN = 'Pruebas de Integración Statia'
+        AG = 'Pruebas de Agentes (Terra) Statia'
     }
     $codigos = @($Informes | Select-Object -Unique)
     $esperados = $codigos.Count
     $archivos = @(foreach ($codigo in $codigos) {
-        Get-Item -LiteralPath (Join-Path $ruta ('Pruebas de ' + $nombres[$codigo] + ' Statia.docx'))
+        Get-Item -LiteralPath (Join-Path $ruta ($nombres[$codigo] + '.docx'))
     })
 } else {
     $filtro = if ($Manuales) { 'Manual de * de Statia.docx' } else { 'Pruebas de * Statia.docx' }
