@@ -6,8 +6,11 @@ import os
 import re
 import subprocess
 import sys
+from collections import Counter
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from time import monotonic
+from xml.etree import ElementTree
 
 import psutil
 from registro import MATRIZ, RAIZ, REPO, carpeta, generar, guardar, redactar
@@ -36,7 +39,7 @@ def comando(args, cwd=BACKEND, env=ENV_AISLADO, timeout=300):
         try:
             salida, _ = proceso.communicate(timeout=timeout)
             return proceso.returncode, redactar(salida)
-        except subprocess.TimeoutExpired:
+        except (subprocess.TimeoutExpired, KeyboardInterrupt) as error:
             # En Windows el lanzador del entorno virtual tiene un Python hijo.
             # Terminar el árbol propio evita que sobreviva con el pipe abierto.
             try:
@@ -50,6 +53,8 @@ def comando(args, cwd=BACKEND, env=ENV_AISLADO, timeout=300):
                     continue
             proceso.kill()
             salida, _ = proceso.communicate(timeout=15)
+            if isinstance(error, KeyboardInterrupt):
+                raise
             return 124, redactar(salida) + f"\nTiempo agotado a los {timeout} s.\n"
 
 
@@ -71,21 +76,76 @@ def evidencia_comando(caso, args, cwd, detalle, timeout=300):
 
 
 def backend():
-    args = ["-m", "pytest", "-q", "-rfsE", "--durations=12"]
-    # Una sola suite, sin procesos de pytest que compitan con los workers del producto.
-    codigo, salida = comando([PYTHON, *args], timeout=5_400)
-    log = carpeta("3") / "suite-completa.txt"
-    log.write_text(f"$ python {' '.join(args)}\n{salida.rstrip()}\nSalida {codigo}\n", encoding="utf-8")
-    resumen = next((linea.strip("= ") for linea in reversed(salida.splitlines())
-                    if re.search(r"\d+ (?:passed|failed|errors?)\b", linea)), None)
-    fallos = [linea.split(" - ", 1)[0] for linea in salida.splitlines() if linea.startswith(("FAILED ", "ERROR "))]
-    detalle = "Una sola ejecución de pytest. " + (resumen or f"Salida {codigo}.")
-    if fallos:
-        detalle += " " + "; ".join(fallos) + "."
-    if codigo == 124:
-        detalle += " Se agotaron los 5400 s asignados al proceso completo."
-    guardar("3", "PASE" if codigo == 0 else "OBSERVADO", detalle,
-            [log.name, "consola.txt", "repeticiones.txt", "repeticion-datasets-grandes.txt"])
+    modulos = sorted((BACKEND / "tests").rglob("test_*.py"))
+    log = carpeta("3") / "suite-estabilizada.txt"
+    totales = Counter()
+    omisiones_admitidas = 0
+    incompletos = []
+    inicio = monotonic()
+    entorno = {**ENV_AISLADO, "MPLBACKEND": "Agg", "PYTEST_ADDOPTS": ""}
+    with TemporaryDirectory(prefix="statia-suite-") as temporal, log.open("w", encoding="utf-8") as evidencia:
+        reporte = Path(temporal) / "reporte.xml"
+        evidencia.write("$ backend/.venv/Scripts/python.exe pruebas/unitaria/3/ejecutar.py\n")
+        for modulo in modulos:
+            nombre = modulo.relative_to(BACKEND).as_posix()
+            restante = 5_400 - (monotonic() - inicio)
+            if restante <= 0:
+                incompletos.append(f"{nombre} y los módulos siguientes (90 min agotados)")
+                break
+            print(f"pytest · {nombre}", flush=True)
+            reporte.unlink(missing_ok=True)
+            args = ["-m", "pytest", "-q", "--tb=short", "-rfEs", str(modulo), f"--junitxml={reporte}"]
+            # El RSS de pytest entra en la barrera del ejecutor. Cada módulo empieza en un intérprete nuevo.
+            # El directorio temporal también evita cargar el .env del backend.
+            codigo, salida = comando([PYTHON, *args], cwd=temporal, env=entorno, timeout=restante)
+            salida = salida.replace(str(BACKEND), "<backend>").replace(temporal, "<temporal>")
+            evidencia.write(f"\n{nombre}\n{salida.rstrip()}\nSalida {codigo}\n")
+            evidencia.flush()
+            if codigo or not reporte.is_file():
+                incompletos.append(nombre)
+            if not reporte.is_file():
+                continue
+            for caso in ElementTree.parse(reporte).iter("testcase"):
+                omision = caso.find("skipped")
+                if omision is not None:
+                    totales["omitidas"] += 1
+                    if (
+                        caso.get("name") == "test_original_csv_full_welch_flow"
+                        and "STATIA_WELCH_CSV" in omision.get("message", "")
+                    ):
+                        omisiones_admitidas += 1
+                elif caso.find("error") is not None:
+                    totales["errores"] += 1
+                elif caso.find("failure") is not None:
+                    totales["fallos"] += 1
+                else:
+                    totales["aprobadas"] += 1
+        total = totales.total()
+        duracion = round(monotonic() - inicio)
+        minutos, segundos = divmod(duracion, 60)
+        detalle = (
+            f"Una invocación de la suite con módulos en procesos secuenciales en {minutos} min {segundos} s. "
+            f"{total} pruebas contabilizadas, {totales['aprobadas']} aprobadas, {totales['fallos']} fallos, "
+            f"{totales['errores']} errores y {totales['omitidas']} omisiones."
+        )
+        if total < 1_048:
+            detalle += " El total quedó por debajo de las 1.048 pruebas de referencia."
+        if omisiones_admitidas:
+            detalle += " La omisión declarada corresponde a STATIA_WELCH_CSV."
+        if incompletos:
+            detalle += f" Módulos con salida fallida o incompleta: {', '.join(incompletos)}."
+        pase = (
+            not incompletos
+            and total >= 1_048
+            and not totales["fallos"]
+            and not totales["errores"]
+            and totales["omitidas"] == omisiones_admitidas
+        )
+        evidencia.write(f"\n{detalle}\nSalida final {int(not pase)}\n")
+    guardar("3", "PASE" if pase else "OBSERVADO", detalle,
+            [log.name, "suite-completa.txt", "diagnostico-repeticion.txt", "consola.txt",
+             "repeticiones.txt", "repeticion-datasets-grandes.txt"])
+    return int(not pase)
 
 
 def cobertura():
@@ -180,7 +240,7 @@ def carga(reutilizar_medicion=False):
 
 def aislado(caso):
     if caso == "3":
-        backend()
+        return backend()
     elif caso == "3.1":
         cobertura()
     elif caso == "4.3":
@@ -221,11 +281,16 @@ def main(args=None):
         sys.path.insert(0, str(DEPENDENCIAS))
         from vivo import ejecutar_vivo
         ejecutar_vivo(set(elegidos) & VIVOS if elegidos else VIVOS)
+    resultado_backend = 0
     for caso in elegidos:
         if caso not in VIVOS:
-            aislado(caso)
+            resultado_backend = aislado(caso) or resultado_backend
     # 4.3 tiene un ejecutor propio que comprueba el aviso y la descarga en el navegador.
-    generar([caso for caso in (elegidos or (VIVOS if opciones.vivo else ())) if caso != "4.3"])
+    fichas = [caso for caso in (elegidos or (VIVOS if opciones.vivo else ())) if caso not in {"3", "4.3"}]
+    if fichas or "3" not in elegidos:
+        generar(fichas)
+    if resultado_backend:
+        raise SystemExit(resultado_backend)
 
 
 if __name__ == "__main__":
