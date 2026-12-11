@@ -21,7 +21,7 @@ DIRECTORIO_PERSONAL = re.compile(r'(?i)\b[A-Z]:[/\\]Users[/\\][^/\\\s]+')
 RESULTADO = re.compile(
     r'\b\d+ (?:passed|failed|errors?|skipped)\b|(?:Test Files|^\s*Tests\s+)\s*'
     r'|\b(?:TOTAL|HTTP|PASSED|SKIPPED)\b|Salida \d|[Rr]echaz|[Aa]probadas|líneas \d|→|422:'
-    r'|original intacto|AttributeError.*PathPatch'
+    r'|original intacto|AttributeError.*PathPatch|RSS|latencias|\bfilas\b|\bpolítica\b|^ℹ (?:tests|pass|fail)'
 )
 RESULTADO_PRINCIPAL = re.compile(r'\b\d+ (?:passed|failed|errors?|skipped)\b|^\s*TOTAL\b|líneas \d|HTTP 413')
 
@@ -33,6 +33,11 @@ def privado(texto, campo):
 
 def origenes(caso, detalle):
     carpeta = PRUEBAS.parent / caso['ruta']
+    if 'figuras' in detalle:
+        archivos = detalle['figuras']
+        if not archivos or any(nombre not in caso['evidencias'] for nombre in archivos):
+            raise ValueError(f'{caso["id_informe"]} tiene una figura sin evidencia registrada.')
+        return [carpeta / nombre for nombre in archivos]
     capturas = [
         carpeta / nombre for nombre in caso['evidencias']
         if Path(nombre).suffix.lower() in EXTENSIONES
@@ -72,10 +77,14 @@ def copiar_captura(origen, destino, recorte):
 
 def extracto(origen):
     lineas = [linea.rstrip() for linea in leer(origen).expandtabs(4).splitlines() if linea.strip()]
-    if len(lineas) > 10 or any(len(linea) > 240 for linea in lineas):
+    if origen.name == 'suite-estabilizada.txt':
+        lineas = lineas[-2:]
+    elif len(lineas) > 10 or any(len(linea) > 240 for linea in lineas):
         comandos = [i for i, linea in enumerate(lineas) if re.match(r'^(?:\$ |> (?:npm|vitest)\b)', linea)][:2]
         registros = [i for i, linea in enumerate(lineas) if RESULTADO.search(linea) and len(linea) <= 240]
         principales = [i for i in registros if RESULTADO_PRINCIPAL.search(lineas[i])][-5:]
+        if not registros and not comandos:
+            registros = [i for i, linea in enumerate(lineas) if len(linea) <= 240]
         indices = set(comandos + registros[:4] + principales + registros[-3:])
         if origen.name == 'diagnostico-repeticion.txt':
             for i in principales:
@@ -86,6 +95,7 @@ def extracto(origen):
         lineas = [lineas[i] for i in sorted(indices)]
     limpias = []
     for linea in lineas:
+        linea = linea.replace('ℹ ', 'INFO ').replace('✔ ', 'OK ')
         linea = DIRECTORIO_PERSONAL.sub('[usuario local]', linea)
         linea = ASEGURAR_PRIVACIDAD.sub('[dato enmascarado]', linea)
         linea = SECRETOS.sub('[dato enmascarado]', linea)
@@ -128,6 +138,7 @@ def preparar_imagenes(carpeta, casos, detalles):
             destino = imagen_local(carpeta, caso, i)
             destino.parent.mkdir(parents=True, exist_ok=True)
             if origen.suffix.lower() in EXTENSIONES:
-                copiar_captura(origen, destino, detalle.get('recorte'))
+                recorte = detalle.get('recortes', {}).get(origen.name, detalle.get('recorte'))
+                copiar_captura(origen, destino, recorte)
             else:
                 panel_consola(origen, destino, caso)
