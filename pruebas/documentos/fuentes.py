@@ -61,7 +61,7 @@ RESUMENES_EXCEL = {
     "1.16": "La selección cubrió las 28 líneas y las 4 ramas de auth.py",
     "1.17": "La selección cubrió las 50 líneas y las 4 ramas de config.py",
     "1.18": "La ruta exigió iniciar sesión y luego recuperó la conversación con su título",
-    "1.20": "El token inválido recibió HTTP 403 en lugar de 401 y la sesión válida recibió 200",
+    "1.20": "FastAPI devolvió HTTP 401 con el token inválido y HTTP 200 con la sesión válida",
     "2": "Vitest aprobó las 131 pruebas de los 18 archivos ejecutados",
     "2.2": "La comprobación local de bordes aprobó el caso seleccionado",
     "2.3": "El navegador admitió 100.000 bytes, rechazó 100.001 y recuperó el contexto guardado al recargar",
@@ -74,7 +74,7 @@ RESUMENES_EXCEL = {
     "2.18": "El tipo quedó bloqueado en la interfaz y el proyecto conservó el modo general",
     "2.20": "El chat recuperó el contexto de tesis y el manifiesto confirmó 58 observaciones y 2 perdidos",
     "2.22": "Aplicaron las 13 migraciones y reaplicar la última conservó las restricciones y la privacidad",
-    "3": "La suite registró 1.023 aprobaciones iniciales, con tres fallos resueltos por separado y un tiempo de espera agotado en datasets grandes",
+    "3": "En Windows, 49 módulos en procesos secuenciales sumaron 1.047 aprobadas, 0 fallos, 0 errores y una omisión por falta de STATIA_WELCH_CSV",
     "3.1": "El lector registró 39 % de cobertura en la selección y 64 % en la medición directa de perfilado y lectura",
     "3.2": "Pasaron las tres comprobaciones locales de bordes seleccionadas",
     "3.3": "Pasaron las cinco comprobaciones locales de bordes seleccionadas",
@@ -94,7 +94,7 @@ RESUMENES_EXCEL = {
     "3.19": "La lectura perfiló dos filas y rechazó la tercera con HTTP 422",
     "3.21": "Storage devolvió el original a la propietaria y rechazó tanto la cuenta ajena como la lectura pública",
     "4": "Datos mostró el puntaje y la descarga coincidió con el original byte a byte",
-    "4.3": "Tres tamaños permitieron explorar la última página y el caso de 1.000 columnas no se leyó como tabla",
+    "4.3": "Cinco CSV permitieron explorar los registros. Para 1.000 columnas, Datos mostró el aviso y descargó los 10.044.001 bytes originales",
     "4.4": "La carga concurrente registró 15 respuestas HTTP 200 y 15 respuestas HTTP 401",
     "4.5": "Pasó la comprobación aislada del contrato de resultados",
     "4.6": "Se midió la cobertura de líneas y ramas de las exportaciones de chat y análisis",
@@ -109,7 +109,7 @@ RESUMENES_EXCEL = {
     "5.1": "Terra describió el dataset al adjuntarlo y ambas descripciones dejaron cero análisis guardados",
     "5.2": "La cifra coincidió con el manifiesto y la respuesta omitió el código Python solicitado",
     "5.6": "Las dos variantes registradas coincidieron en media, tamaño muestral, marcadores y contenido del ZIP",
-    "5.7": "Terra guardó un descriptivo de diez casos antes de pedir que se precisara la comparación",
+    "5.7": "Terra pidió aclarar la comparación y el listado confirmó cero análisis guardados en la repetición",
     "5.8": "La tesis usó un dataset sin instrumento y confirmó tres observaciones con media 61,5",
     "5.9": "El histograma se vio en Chat y Resultados y se abrió desde el ZIP descargado",
 }
@@ -137,6 +137,7 @@ def metadatos():
         "base": texto(campos["Base"]),
         "rama": texto(campos.get("Rama del taller") or campos["Rama"]),
         "fecha_repeticion": campos.get("Repetición", campos["Fecha"]).split(",", 1)[0],
+        "fecha_estabilizacion": campos["Estabilización del caso 3"].split(",", 1)[0],
     }
 
 
@@ -209,3 +210,11 @@ def cargar_casos():
 def contar(casos):
     estados = Counter(caso["estado"] for caso in casos)
     return [estados[estado] for estado in ESTADOS] + [sum(estados.values())]
+
+
+def total_excel(casos):
+    pase, observado, falla, no_ejecutado, total = contar(casos)
+    return (
+        f'{total} casos · {pase} PASE · {observado} PASE CON OBSERVACIÓN · '
+        f'{falla} FALLA · {no_ejecutado} NO EJECUTADA'
+    )

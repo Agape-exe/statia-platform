@@ -1,12 +1,12 @@
 # Generación de entregables de pruebas de Statia
 
-`generar.ps1` produce la matriz Excel, los seis informes en Word y PDF y `resumen_resultados.md`. Usa las fichas y evidencias de `pruebas/` y funciona sin abrir una sesión en Statia ni llamar a servicios externos. Las referencias del ciclo anterior se usaron para definir el formato de las salidas.
+Los generadores usan las fichas y evidencias de `pruebas/` y funcionan sin abrir una sesión en Statia ni llamar a servicios externos. Las referencias de ChemicalLab definen el formato de los informes.
 
 ## Repetir la generación
 
 ### Informes con fichas ilustradas
 
-`informes_detallados.py` genera los informes de Humo (`HU`), Unitarias y caja blanca (`UB`) y Caja negra (`CN`). La plantilla común utiliza los ID del plan, conserva el estado de la ficha y coloca las imágenes de evidencia dentro del caso. Word actualiza el índice y la paginación durante la exportación.
+`informes_detallados.py` genera Humo (`HU`), Unitarias y caja blanca (`UB`), Caja negra (`CN`), E2E y funcional (`EF`), Integración y Agentes (`IT`) y Carga (`CA`). La plantilla común utiliza los ID del plan, conserva el estado de la ficha y coloca las imágenes de evidencia dentro del caso. Word actualiza el índice y la paginación durante la exportación.
 
 Desde la raíz, define `$python` con el ejecutable de Python del runtime. Usa una carpeta local de revisión fuera del repositorio.
 
@@ -14,22 +14,23 @@ Desde la raíz, define `$python` con el ejecutable de Python del runtime. Usa un
 $trabajo = Join-Path $env:TEMP 'statia-informes'
 $salida = Join-Path $trabajo 'entrega'
 $imagenes = Join-Path $trabajo 'evidencias'
-& $python pruebas/documentos/informes_detallados.py $salida --imagenes $imagenes --informes HU UB CN --preparar-imagenes
+& $python pruebas/documentos/informes_detallados.py $salida --imagenes $imagenes --preparar-imagenes
 ```
 
 Revisa visualmente todos los PNG antes de continuar. Se priorizan las capturas de la ficha. Para los casos con salida de consola se ilustran líneas del registro original, con el título y el estado como rótulo. Conserva en `$imagenes` solo las versiones revisadas y enmascara allí cualquier dato privado antes de generar los documentos.
 
 ```powershell
-& $python pruebas/documentos/informes_detallados.py $salida --imagenes $imagenes --informes HU UB CN
-.\pruebas\documentos\exportar_office.ps1 -Carpeta $salida -Informes HU,UB,CN
-& $python pruebas/documentos/verificar.py $salida --informes HU UB CN
+& $python pruebas/documentos/informes_detallados.py $salida --imagenes $imagenes
+.\pruebas\documentos\exportar_office.ps1 -Carpeta $salida -Informes HU,EF,UB,CN,CA,IT
+& $python pruebas/documentos/actualizar_excel.py $libroAprobado (Join-Path $salida 'casos de prueba.xlsx')
+& $python pruebas/documentos/verificar.py $salida
 ```
 
-Con `-Informes`, la exportación abre únicamente los Word seleccionados. El verificador coteja los estados de las fichas con el índice de la matriz, las dos tablas y las fuentes de cada caso, el número de imágenes en ambos formatos y la página de cada entrada del índice. Renderiza los PDF y revisa márgenes, legibilidad y posición de las figuras y sus pies antes de publicar. Conserva los originales del destino en `anteriores` con sufijo ` (v1)` antes de sustituirlos.
+Define `$libroAprobado` con la ruta del Excel vigente. El actualizador conserva la estructura, los estilos, los ID y las filas de grupo de SevenToy. Modifica las celdas de estado, resultados, comentarios de evidencia y totales que difieran. Con `-Informes`, la exportación abre únicamente los Word seleccionados. El verificador coteja las dos tablas de cada caso, las imágenes, las métricas de carga, las trazas de Terra, las páginas del índice, los estados del Excel y el total del resumen con la matriz. Renderiza los PDF y revisa márgenes, figuras y pies antes de publicar. Conserva los originales del destino en `anteriores` con el siguiente sufijo de versión disponible antes de sustituirlos.
 
-Para incorporar otro tipo, completa `casos_informes.json` por ID de `matriz.json` con objetivo, rol, entorno, precondiciones, entradas y pasos observables. Usa `incidencias` para el resultado distinto de PASE, `recorte` con cuatro coordenadas relativas para las capturas y `consolas` para elegir registros adicionales cuando la ficha carezca de capturas. Registra el cuerpo del informe en `CUERPOS` y añade el entorno y las fuentes de su referencia en `informes_detallados.py`. Reutiliza `casos_detallados`, `consolidado` e `inventario` para mantener una sola plantilla de caso.
+Completa `casos_informes.json` por ID de `matriz.json` con objetivo, rol, entorno, precondiciones, entradas y pasos observables. Usa `incidencias` para un estado distinto de PASE, `figuras` para elegir las evidencias adjuntas, `recorte` o `recortes` con coordenadas relativas y `consolas` para elegir registros cuando la ficha carezca de capturas. `mediciones_informes.py` usa las consolas de carga y coteja los turnos de las trazas de agentes con `pruebas/turnos.jsonl`.
 
-Las referencias de Humo, Unitarias y caja blanca y Caja negra de ChemicalLab comparten papel Carta, títulos azules, tablas con etiquetas sombreadas y evidencias numeradas. Caja negra usa sus apartados de casos de uso y verificación complementaria. Unitarias conserva su inventario, medición, hallazgos y anexos, con apartados separados para los dos tipos. Sus fichas y las de Caja negra adoptan las diez filas del modelo de Humo. Se incluye un índice paginado en los tres informes.
+Todos los informes usan las diez filas del modelo de Humo, títulos azules, evidencias numeradas e índice paginado. E2E usa el esquema de recorridos de ChemicalLab y separa las fichas funcionales. Carga conserva el papel A4 y las tablas por escenario y muestra tiempos y RSS de los registros de Statia. Integración y Agentes usa el esquema de Humo y agrega una tabla de turnos, herramientas y resultados por caso de Terra.
 
 ### Generación integral de la primera versión
 
@@ -50,7 +51,7 @@ El script construye los archivos en una carpeta temporal, abre los editables con
 3. Actualizar `CUENTAS` o `SIN_SESION` en `fuentes.py` cuando un caso nuevo use cuenta de pruebas o navegación anónima. Los demás casos se presentan sin login aplicable.
 4. Ejecutar el generador, comprobar la nueva distribución y revisar los perfiles de alcance de `informes.py` si cambió el método de un tipo.
 
-El número `CP-x.y` sigue el orden de la matriz dentro de cada área. Los comentarios de ambas hojas incluyen el tipo, un resultado breve y la ruta de las evidencias. Las notas de Excel enlazan la ficha por su ruta. Word y PDF conservan su anexo de trazabilidad. El estado oficial se conserva en la fuente y el Excel aplica el vocabulario del modelo como equivalencia de presentación. El resumen lee la cantidad real de turnos del registro y muestra el tope acumulado de 27.
+El número `CP-x.y` sigue el orden de la matriz dentro de cada área. Los comentarios de ambas hojas incluyen el tipo, un resultado breve y la ruta de las evidencias. Las notas de Excel enlazan la ficha por su ruta. Word y PDF conservan su anexo de trazabilidad. El índice en `pruebas/README.md` y el resultado de cada ficha registran el estado del caso planificado en `matriz.json`. Excel aplica el vocabulario del modelo. El resumen cuenta las entradas de `turnos.jsonl` y usa el límite de 29 turnos de la repetición.
 
 ## Generar los manuales
 

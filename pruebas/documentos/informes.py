@@ -35,15 +35,15 @@ PERFILES = {
         'entorno': 'Windows 11, Edge 158.0.4370.61 con Playwright 1.65.3 para los recorridos automatizados, Vite y FastAPI locales. El alta manual se hizo en http://localhost:5173. Supabase y Terra se usaron en los recorridos registrados que los requieren.',
         'metodo': 'Los recorridos automatizados comprueban pantallas, respuestas y persistencia. En el alta histórica, la usuaria abrió el enlace de su buzón. Se usan cuentas de pruebas y entradas sintéticas. La ficha del reintento identifica la respuesta 503 inyectada y el GET real que la siguió.',
         'criterio': 'El recorrido alcanza la salida esperada registrada en su ficha. Los casos de persistencia requieren comprobar el dato al volver a abrirlo. Corrección exige descargar una copia y comprobar la integridad del original.',
-        'cierre': 'El registro conserva el ajuste de Redirect URLs de Supabase Auth y la observación «1 celdas» de la corrección histórica. Las fichas de ampliación registran las comprobaciones de recarga y la salida real del recorrido de conversión y descarga.',
+        'cierre': 'El alta llegó al panel tras incorporar el destino local a Redirect URLs. El filtro por identificador recuperó el análisis cuando el selector mostraba dos opciones llamadas «Nueva conversación». La conversión descargó una copia XLSX y conservó el SAV original.',
     },
     'UB': {
         'sistema': 'El frontend usa React y TypeScript. Las unidades de Python incluyen perfilado, lectura, formatos, instrumentos, contexto y exportación de resultados de FastAPI.',
         'alcance': 'Documentar las suites históricas, los recuentos por módulo de frontend y backend, y la cobertura medida de líneas y ramas por archivo.',
         'entorno': 'Windows 11, Node 24.13.0, Vitest 5.1.1 con jsdom, Python 3.12.10, pytest 9.2.0 y Coverage.py 7.18.0.',
         'metodo': 'Vitest y pytest ejecutan selecciones sin proveedores. Coverage.py conserva por archivo la selección base y la ampliada, incluyendo el lector de ingesta en proceso hijo. Las pruebas históricas habilitan LEGACY_CHAT en conftest.',
-        'criterio': 'Las selecciones deben completar sus aserciones y producir registros. La cobertura se comunica con su denominador. Las repeticiones aisladas complementan la evidencia del barrido original.',
-        'cierre': 'El barrido histórico de backend conserva la observación por fallos y timeout. Las fichas nuevas documentan las selecciones ejecutadas y los denominadores de cobertura de cada archivo.',
+        'criterio': 'Las selecciones deben completar sus aserciones y producir registros. La cobertura se acompaña de su denominador. La suite completa debe contabilizar las 1.048 pruebas de referencia, sin fallos ni errores y con la omisión de Welch declarada.',
+        'cierre': 'La suite de backend completó 49 módulos secuenciales en procesos aislados. Pasaron 1.047 pruebas con cero fallos, cero errores y una omisión declarada. Las mediciones de líneas y ramas conservan sus selecciones y denominadores.',
     },
     'CN': {
         'sistema': 'Los puntos observables son los formularios de autenticación, el contrato HTTP de contexto, el lector de archivos y el límite del flujo de carga.',
@@ -59,7 +59,7 @@ PERFILES = {
         'entorno': 'Windows 11, 8 procesadores lógicos y 15,9 GiB de RAM. Python 3.12.10, medidor de Statia y cliente HTTPX contra Uvicorn local para la concurrencia.',
         'metodo': 'Los ejecutores usan archivos sintéticos y originales de prueba, registran tiempos y muestrean RSS. Los lotes HTTP incluyen el contraste histórico entre salud y acceso anónimo, y consultas autenticadas de registros y exploración.',
         'criterio': 'Los resultados se comparan con las salidas esperadas por escenario. Los tiempos y los picos RSS se interpretan en el entorno local, sin un SLA externo.',
-        'cierre': 'El caso de tabla ancha conserva la observación por ausencia de vista previa. Cada ficha nueva documenta sus métricas, el alcance de la lectura y su resultado observado.',
+        'cierre': 'La ingesta completó los escenarios medidos. Datos ofreció perfil y vista previa hasta 500 columnas en la muestra. En el escenario de 1.000 columnas avisó del límite de la vista previa y permitió descargar el original intacto.',
     },
     'IT': {
         'sistema': 'Supabase aporta Auth, REST, Storage y RLS. FastAPI valida el JWT y persiste los manifiestos verificados producidos por Terra con Code Interpreter. El navegador muestra los resultados guardados.',
@@ -67,7 +67,7 @@ PERFILES = {
         'entorno': 'Windows 11. PGlite para migraciones y políticas locales. Supabase con cuentas de pruebas, Edge con Playwright y backend local en los flujos registrados. Terra y Code Interpreter se documentan con evidencia de la ejecución original.',
         'metodo': 'Comparar acceso propio, ajeno y anónimo desde REST, FastAPI y Storage, ejecutar migraciones y políticas en PostgreSQL local y contrastar estados y salidas guardadas de Terra.',
         'criterio': 'Se preserva el aislamiento y se recupera el manifiesto validado. Las respuestas cumplen las condiciones de aclaración, descripción, instrumento, ajuste de lectura o gráfico según cada ficha.',
-        'cierre': 'El aislamiento se verificó en ambos sentidos. El turno compartido con el recorrido de resultados respaldó la persistencia del manifiesto. La descripción automática al adjuntar conserva su observación.',
+        'cierre': 'El aislamiento se verificó en ambos sentidos y la credencial inválida recibió HTTP 401. FastAPI recuperó los manifiestos verificados. En la repetición de la petición ambigua, Terra pidió aclarar la comparación y quedaron cero análisis guardados.',
     },
 }
 
@@ -477,7 +477,8 @@ def total_texto(totales):
 
 
 def resumen(carpeta, casos, meta):
-    lineas = ['# Resumen de resultados de Statia Platform', '', f"{meta['fecha']} · Taller integrador  ",
+    lineas = ['# Resumen de resultados de Statia Platform', '',
+              f"{meta['fecha_estabilizacion']} · Taller integrador  ",
               f"Responsable de las pruebas: {meta['responsable']}  ",
               f"Rama `{meta['rama']}` · Base `{meta['base']}`", '', f"**{total_texto(contar(casos))}**", '']
     encabezado = ['| Tipo | PASE | OBSERVADO | FALLA | NO EJECUTADO | Total |', '| --- | ---: | ---: | ---: | ---: | ---: |']
@@ -489,14 +490,35 @@ def resumen(carpeta, casos, meta):
     for nombre, _, _ in INFORMES:
         lineas.append(fila(nombre, contar(c for c in casos if c['informe'] == nombre)))
     lineas.extend([fila('**Total**', contar(casos)), '', '## Observaciones y hallazgos documentados', ''])
-    for c in casos:
-        if c['estado'] != 'PASE' or c['notas'] or c['anterior'] in ('3.1', '4.1', '4.2', '4.4', '4.12', '4.13'):
-            lineas.append(f"- **{c['cp']} · {c['titulo']} ({c['estado']}).** {c['real']} Ficha `{c['ruta']}/README.md`.")
-            lineas.extend(f"  - **{etiqueta}.** {nota}" for etiqueta, nota in c['notas'].items())
-    lineas.append('- **Storage privado.** El borrado de un proyecto puede conservar originales y derivados en el bucket. El traspaso del taller registra la limpieza de los objetos exactos de las ejecuciones con el JWT de la propietaria.')
+    hallazgos = {
+        '1.4': 'Se incorporó http://localhost:5173/dashboard a Redirect URLs de Supabase Auth. El enlace confirmó el alta y abrió el panel.',
+        '1.20': 'La repetición corrigió el HTTP 403 inicial. FastAPI devolvió HTTP 401 con el token inválido, '
+                'mostró el mensaje de sesión vencida y devolvió HTTP 200 con la sesión válida.',
+        '3': 'En Windows, una invocación ejecutó 49 módulos en procesos de pytest secuenciales y aislados '
+             'en 83 min 59 s. De 1.048 pruebas, 1.047 pasaron, con cero fallos, cero errores y una omisión '
+             'por falta de STATIA_WELCH_CSV. La estabilización restauró el estado de gráficos compartido '
+             'y redujo el RSS acumulado que cuenta hacia la barrera de memoria del ejecutor estadístico.',
+        '4.3': 'Las tablas de 300 y 500 columnas generaron vista previa con ingestas de 7,2 y 17,6 s. '
+               'La de 1.000 columnas conservó el original en 7,7 s. Datos mostró el aviso de tabla '
+               'demasiado ancha y permitió descargar los 10.044.001 bytes idénticos al original.',
+        '4.12': 'El selector mostró dos opciones llamadas «Nueva conversación». El filtro por ID '
+                'recuperó el resultado después de recargar y abrió su conversación de origen. '
+                'Se reutilizó el manifiesto de 5.8 como dato de prueba, con cero turnos nuevos.',
+        '5.7': 'Terra pidió aclarar qué comparar antes de analizar. En la repetición, la traza registró '
+               'una solicitud de decisión y el listado de FastAPI devolvió cero análisis guardados.',
+    }
+    por_id = {c['anterior']: c for c in casos}
+    for anterior, hallazgo in hallazgos.items():
+        c = por_id[anterior]
+        lineas.append(f"- **{anterior} · {c['titulo']} ({c['estado']}).** {hallazgo} Ficha `{c['ruta']}/README.md`.")
+    lineas.append(
+        '- **Storage privado.** Tras borrar proyectos temporales desde la interfaz, se eliminaron sus objetos '
+        'con la sesión propietaria. En 4.3 el listado quedó vacío. El GET directo inicial devolvió 200 '
+        'tras la descarga y, al repetirlo con una URL única y sin caché, devolvió 400 para los dos objetos.'
+    )
     turnos = sum(bool(linea.strip()) for linea in leer(PRUEBAS / 'turnos.jsonl').splitlines())
     lineas.extend(['', '## Alcance de la generación', '',
-                   f'La generación usa evidencias registradas y suma cero turnos. El acumulado del taller es {turnos} de 27.',
+                   f'La generación usa evidencias registradas y suma cero turnos. El consumo acumulado de OpenAI es {turnos} de 29 turnos.',
                    'El Excel presenta OBSERVADO como PASE CON OBSERVACIÓN y NO EJECUTADO como NO EJECUTADA. Las fichas e informes conservan el estado registrado.',
                    'Los lotes HTTP del Chat 2 miden FastAPI local con Supabase. La latencia y el consumo del dyno Basic en el despliegue permanecen pendientes.',
                    '', '## Archivos', '', '- [Matriz y fichas en Excel](casos%20de%20prueba.xlsx)'])
