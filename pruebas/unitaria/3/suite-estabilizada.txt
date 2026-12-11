@@ -1,0 +1,474 @@
+$ backend/.venv/Scripts/python.exe pruebas/unitaria/3/ejecutar.py
+
+tests/test_analysis_api.py
+........                                                                 [100%]
+============================== warnings summary ===============================
+..\..\..\..\..\..\..\..\..\..\proyectos\statia-platform\backend\.venv\Lib\site-packages\fastapi\testclient.py:1
+  <backend>\.venv\Lib\site-packages\fastapi\testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+8 passed, 1 warning in 59.17s
+Salida 0
+
+tests/test_app.py
+..........                                                               [100%]
+============================== warnings summary ===============================
+..\..\..\..\..\..\..\..\..\..\proyectos\statia-platform\backend\.venv\Lib\site-packages\fastapi\testclient.py:1
+  <backend>\.venv\Lib\site-packages\fastapi\testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+10 passed, 1 warning in 5.03s
+Salida 0
+
+tests/test_assistant_natural.py
+.................................                                        [100%]
+============================== warnings summary ===============================
+..\..\..\..\..\..\..\..\..\..\proyectos\statia-platform\backend\.venv\Lib\site-packages\fastapi\testclient.py:1
+  <backend>\.venv\Lib\site-packages\fastapi\testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+33 passed, 1 warning in 145.42s (0:02:25)
+Salida 0
+
+tests/test_automatic_preparation.py
+.....................................                                    [100%]
+============================== warnings summary ===============================
+..\..\..\..\..\..\..\..\..\..\proyectos\statia-platform\backend\.venv\Lib\site-packages\fastapi\testclient.py:1
+  <backend>\.venv\Lib\site-packages\fastapi\testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+37 passed, 1 warning in 198.88s (0:03:18)
+Salida 0
+
+tests/test_catalog_conversation.py
+.....                                                                    [100%]
+============================== warnings summary ===============================
+..\..\..\..\..\..\..\..\..\..\proyectos\statia-platform\backend\.venv\Lib\site-packages\fastapi\testclient.py:1
+  <backend>\.venv\Lib\site-packages\fastapi\testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+5 passed, 1 warning in 154.00s (0:02:33)
+Salida 0
+
+tests/test_chart_shape.py
+............                                                             [100%]
+============================== warnings summary ===============================
+..\..\..\..\..\..\..\..\..\..\proyectos\statia-platform\backend\.venv\Lib\site-packages\fastapi\testclient.py:1
+  <backend>\.venv\Lib\site-packages\fastapi\testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+12 passed, 1 warning in 92.82s (0:01:32)
+Salida 0
+
+tests/test_chat_api.py
+............                                                             [100%]
+============================== warnings summary ===============================
+..\..\..\..\..\..\..\..\..\..\proyectos\statia-platform\backend\.venv\Lib\site-packages\fastapi\testclient.py:1
+  <backend>\.venv\Lib\site-packages\fastapi\testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+12 passed, 1 warning in 31.32s
+Salida 0
+
+tests/test_chat_terra.py
+..............                                                           [100%]
+============================== warnings summary ===============================
+..\..\..\..\..\..\..\..\..\..\proyectos\statia-platform\backend\.venv\Lib\site-packages\fastapi\testclient.py:1
+  <backend>\.venv\Lib\site-packages\fastapi\testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+14 passed, 1 warning in 47.80s
+Salida 0
+
+tests/test_conversation_scope.py
+........                                                                 [100%]
+============================== warnings summary ===============================
+..\..\..\..\..\..\..\..\..\..\proyectos\statia-platform\backend\.venv\Lib\site-packages\fastapi\testclient.py:1
+  <backend>\.venv\Lib\site-packages\fastapi\testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+8 passed, 1 warning in 42.09s
+Salida 0
+
+tests/test_correction_api.py
+..........                                                               [100%]
+============================== warnings summary ===============================
+..\..\..\..\..\..\..\..\..\..\proyectos\statia-platform\backend\.venv\Lib\site-packages\fastapi\testclient.py:1
+  <backend>\.venv\Lib\site-packages\fastapi\testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+10 passed, 1 warning in 40.22s
+Salida 0
+
+tests/test_correction_functions.py
+........................                                                 [100%]
+24 passed in 12.37s
+Salida 0
+
+tests/test_deployment.py
+.....                                                                    [100%]
+============================== warnings summary ===============================
+..\..\..\..\..\..\..\..\..\..\proyectos\statia-platform\backend\.venv\Lib\site-packages\fastapi\testclient.py:1
+  <backend>\.venv\Lib\site-packages\fastapi\testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+5 passed, 1 warning in 6.84s
+Salida 0
+
+tests/test_direct_conversation.py
+.........                                                                [100%]
+============================== warnings summary ===============================
+..\..\..\..\..\..\..\..\..\..\proyectos\statia-platform\backend\.venv\Lib\site-packages\fastapi\testclient.py:1
+  <backend>\.venv\Lib\site-packages\fastapi\testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+9 passed, 1 warning in 52.12s
+Salida 0
+
+tests/test_excel_automatico.py
+.....                                                                    [100%]
+============================== warnings summary ===============================
+..\..\..\..\..\..\..\..\..\..\proyectos\statia-platform\backend\.venv\Lib\site-packages\fastapi\testclient.py:1
+  <backend>\.venv\Lib\site-packages\fastapi\testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+5 passed, 1 warning in 37.08s
+Salida 0
+
+tests/test_excel_multihoja.py
+.......................                                                  [100%]
+============================== warnings summary ===============================
+..\..\..\..\..\..\..\..\..\..\proyectos\statia-platform\backend\.venv\Lib\site-packages\fastapi\testclient.py:1
+  <backend>\.venv\Lib\site-packages\fastapi\testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+23 passed, 1 warning in 140.56s (0:02:20)
+Salida 0
+
+tests/test_excel_relaciones.py
+...........................................                              [100%]
+============================== warnings summary ===============================
+test_excel_relaciones.py::test_header_row_can_be_corrected_until_results_exist
+  <backend>\.venv\Lib\site-packages\fastapi\testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+43 passed, 1 warning in 211.05s (0:03:31)
+Salida 0
+
+tests/test_excel_todas_las_hojas.py
+...................                                                      [100%]
+============================== warnings summary ===============================
+..\..\..\..\..\..\..\..\..\..\proyectos\statia-platform\backend\.venv\Lib\site-packages\fastapi\testclient.py:1
+  <backend>\.venv\Lib\site-packages\fastapi\testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+19 passed, 1 warning in 122.48s (0:02:02)
+Salida 0
+
+tests/test_execution_uncertainty.py
+............                                                             [100%]
+============================== warnings summary ===============================
+..\..\..\..\..\..\..\..\..\..\proyectos\statia-platform\backend\.venv\Lib\site-packages\fastapi\testclient.py:1
+  <backend>\.venv\Lib\site-packages\fastapi\testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+12 passed, 1 warning in 182.95s (0:03:02)
+Salida 0
+
+tests/test_exploration.py
+.........                                                                [100%]
+============================== warnings summary ===============================
+..\..\..\..\..\..\..\..\..\..\proyectos\statia-platform\backend\.venv\Lib\site-packages\fastapi\testclient.py:1
+  <backend>\.venv\Lib\site-packages\fastapi\testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+9 passed, 1 warning in 64.13s (0:01:04)
+Salida 0
+
+tests/test_formats.py
+..................                                                       [100%]
+============================== warnings summary ===============================
+..\..\..\..\..\..\..\..\..\..\proyectos\statia-platform\backend\.venv\Lib\site-packages\fastapi\testclient.py:1
+  <backend>\.venv\Lib\site-packages\fastapi\testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+18 passed, 1 warning in 98.85s (0:01:38)
+Salida 0
+
+tests/test_frequency_contract.py
+...................                                                      [100%]
+============================== warnings summary ===============================
+..\..\..\..\..\..\..\..\..\..\proyectos\statia-platform\backend\.venv\Lib\site-packages\fastapi\testclient.py:1
+  <backend>\.venv\Lib\site-packages\fastapi\testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+19 passed, 1 warning in 120.38s (0:02:00)
+Salida 0
+
+tests/test_gemini.py
+.........................................                                [100%]
+41 passed in 57.87s
+Salida 0
+
+tests/test_gemini_diagnostic.py
+..........                                                               [100%]
+10 passed in 41.22s
+Salida 0
+
+tests/test_gemini_resilience.py
+......................                                                   [100%]
+============================== warnings summary ===============================
+..\..\..\..\..\..\..\..\..\..\proyectos\statia-platform\backend\.venv\Lib\site-packages\fastapi\testclient.py:1
+  <backend>\.venv\Lib\site-packages\fastapi\testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+22 passed, 1 warning in 34.64s
+Salida 0
+
+tests/test_heterogeneous_planning.py
+....................                                                     [100%]
+============================== warnings summary ===============================
+..\..\..\..\..\..\..\..\..\..\proyectos\statia-platform\backend\.venv\Lib\site-packages\fastapi\testclient.py:1
+  <backend>\.venv\Lib\site-packages\fastapi\testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+20 passed, 1 warning in 73.80s (0:01:13)
+Salida 0
+
+tests/test_hotfix_final.py
+............                                                             [100%]
+============================== warnings summary ===============================
+..\..\..\..\..\..\..\..\..\..\proyectos\statia-platform\backend\.venv\Lib\site-packages\fastapi\testclient.py:1
+  <backend>\.venv\Lib\site-packages\fastapi\testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+12 passed, 1 warning in 48.20s
+Salida 0
+
+tests/test_inferential_products.py
+....................                                                     [100%]
+============================== warnings summary ===============================
+..\..\..\..\..\..\..\..\..\..\proyectos\statia-platform\backend\.venv\Lib\site-packages\fastapi\testclient.py:1
+  <backend>\.venv\Lib\site-packages\fastapi\testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+20 passed, 1 warning in 65.76s (0:01:05)
+Salida 0
+
+tests/test_instruments.py
+.................................................                        [100%]
+49 passed in 5.23s
+Salida 0
+
+tests/test_integral_execution.py
+...............                                                          [100%]
+============================== warnings summary ===============================
+..\..\..\..\..\..\..\..\..\..\proyectos\statia-platform\backend\.venv\Lib\site-packages\fastapi\testclient.py:1
+  <backend>\.venv\Lib\site-packages\fastapi\testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+15 passed, 1 warning in 213.18s (0:03:33)
+Salida 0
+
+tests/test_large_datasets.py
+................                                                         [100%]
+============================== warnings summary ===============================
+..\..\..\..\..\..\..\..\..\..\proyectos\statia-platform\backend\.venv\Lib\site-packages\fastapi\testclient.py:1
+  <backend>\.venv\Lib\site-packages\fastapi\testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+16 passed, 1 warning in 663.62s (0:11:03)
+Salida 0
+
+tests/test_openai_provider.py
+....................................                                     [100%]
+36 passed in 3.92s
+Salida 0
+
+tests/test_plan_capabilities.py
+.............                                                            [100%]
+============================== warnings summary ===============================
+..\..\..\..\..\..\..\..\..\..\proyectos\statia-platform\backend\.venv\Lib\site-packages\fastapi\testclient.py:1
+  <backend>\.venv\Lib\site-packages\fastapi\testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+13 passed, 1 warning in 81.35s (0:01:21)
+Salida 0
+
+tests/test_planning.py
+.......................................................                  [100%]
+============================== warnings summary ===============================
+..\..\..\..\..\..\..\..\..\..\proyectos\statia-platform\backend\.venv\Lib\site-packages\fastapi\testclient.py:1
+  <backend>\.venv\Lib\site-packages\fastapi\testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+55 passed, 1 warning in 188.25s (0:03:08)
+Salida 0
+
+tests/test_planning_stability.py
+......................s...                                               [100%]
+============================== warnings summary ===============================
+..\..\..\..\..\..\..\..\..\..\proyectos\statia-platform\backend\.venv\Lib\site-packages\fastapi\testclient.py:1
+  <backend>\.venv\Lib\site-packages\fastapi\testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ===========================
+SKIPPED [1] ..\..\..\..\..\..\..\..\..\..\proyectos\statia-platform\backend\tests\test_planning_stability.py:371: La evidencia privada de E2E-05 se proporciona con STATIA_WELCH_CSV.
+25 passed, 1 skipped, 1 warning in 92.34s (0:01:32)
+Salida 0
+
+tests/test_profiling.py
+.......................................                                  [100%]
+39 passed in 91.58s (0:01:31)
+Salida 0
+
+tests/test_provider_rollback.py
+..........                                                               [100%]
+10 passed in 124.75s (0:02:04)
+Salida 0
+
+tests/test_provider_selection.py
+.....................                                                    [100%]
+============================== warnings summary ===============================
+..\..\..\..\..\..\..\..\..\..\proyectos\statia-platform\backend\.venv\Lib\site-packages\fastapi\testclient.py:1
+  <backend>\.venv\Lib\site-packages\fastapi\testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+21 passed, 1 warning in 49.18s
+Salida 0
+
+tests/test_real_planning_contract.py
+.................................                                        [100%]
+33 passed in 39.11s
+Salida 0
+
+tests/test_requested_scope.py
+............................                                             [100%]
+============================== warnings summary ===============================
+..\..\..\..\..\..\..\..\..\..\proyectos\statia-platform\backend\.venv\Lib\site-packages\fastapi\testclient.py:1
+  <backend>\.venv\Lib\site-packages\fastapi\testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+28 passed, 1 warning in 56.95s
+Salida 0
+
+tests/test_research_context.py
+.....                                                                    [100%]
+============================== warnings summary ===============================
+..\..\..\..\..\..\..\..\..\..\proyectos\statia-platform\backend\.venv\Lib\site-packages\fastapi\testclient.py:1
+  <backend>\.venv\Lib\site-packages\fastapi\testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+5 passed, 1 warning in 4.77s
+Salida 0
+
+tests/test_result_conversation.py
+.....                                                                    [100%]
+============================== warnings summary ===============================
+..\..\..\..\..\..\..\..\..\..\proyectos\statia-platform\backend\.venv\Lib\site-packages\fastapi\testclient.py:1
+  <backend>\.venv\Lib\site-packages\fastapi\testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+5 passed, 1 warning in 147.06s (0:02:27)
+Salida 0
+
+tests/test_result_narration.py
+.............................                                            [100%]
+============================== warnings summary ===============================
+..\..\..\..\..\..\..\..\..\..\proyectos\statia-platform\backend\.venv\Lib\site-packages\fastapi\testclient.py:1
+  <backend>\.venv\Lib\site-packages\fastapi\testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+29 passed, 1 warning in 318.95s (0:05:18)
+Salida 0
+
+tests/test_session6.py
+..................                                                       [100%]
+============================== warnings summary ===============================
+..\..\..\..\..\..\..\..\..\..\proyectos\statia-platform\backend\.venv\Lib\site-packages\fastapi\testclient.py:1
+  <backend>\.venv\Lib\site-packages\fastapi\testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+18 passed, 1 warning in 173.47s (0:02:53)
+Salida 0
+
+tests/test_session6b.py
+..................                                                       [100%]
+============================== warnings summary ===============================
+..\..\..\..\..\..\..\..\..\..\proyectos\statia-platform\backend\.venv\Lib\site-packages\fastapi\testclient.py:1
+  <backend>\.venv\Lib\site-packages\fastapi\testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+18 passed, 1 warning in 102.62s (0:01:42)
+Salida 0
+
+tests/test_statistics.py
+...........................                                              [100%]
+27 passed in 45.72s
+Salida 0
+
+tests/test_statistics_additional.py
+........                                                                 [100%]
+8 passed in 28.59s
+Salida 0
+
+tests/test_terra_diagnostic.py
+........................................................................ [ 72%]
+...........................                                              [100%]
+99 passed in 217.95s (0:03:37)
+Salida 0
+
+tests/test_thesis_stability.py
+.................................                                        [100%]
+============================== warnings summary ===============================
+..\..\..\..\..\..\..\..\..\..\proyectos\statia-platform\backend\.venv\Lib\site-packages\fastapi\testclient.py:1
+  <backend>\.venv\Lib\site-packages\fastapi\testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+33 passed, 1 warning in 90.79s (0:01:30)
+Salida 0
+
+tests/test_variable_typing.py
+.....                                                                    [100%]
+5 passed in 6.92s
+Salida 0
+
+Una invocación de la suite con módulos en procesos secuenciales en 83 min 59 s. 1048 pruebas contabilizadas, 1047 aprobadas, 0 fallos, 0 errores y 1 omisiones. La omisión declarada corresponde a STATIA_WELCH_CSV.
+Salida final 0

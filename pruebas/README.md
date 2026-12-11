@@ -6,8 +6,9 @@
 - **Base** · `55bc612` de `develop`
 - **Rama del taller** · `test/taller-integrador`
 - **Repetición** · 10 de diciembre de 2026, `fix/observaciones-taller` desde `c7e5a32`
+- **Estabilización del caso 3** · 11 de diciembre de 2026, `fix/estabilidad-suite-backend` desde `bb30a87`
 
-**96 casos** · 95 PASE, 1 OBSERVADO, 0 FALLA, 0 NO EJECUTADO.
+**96 casos** · 96 PASE, 0 OBSERVADO, 0 FALLA, 0 NO EJECUTADO.
 
 | Tipo | PASE | OBSERVADO | FALLA | NO EJECUTADO | Total |
 | --- | ---: | ---: | ---: | ---: | ---: |
@@ -15,7 +16,7 @@
 | caja-negra | 18 | 0 | 0 | 0 | 18 |
 | funcional | 16 | 0 | 0 | 0 | 16 |
 | e2e | 8 | 0 | 0 | 0 | 8 |
-| unitaria | 11 | 1 | 0 | 0 | 12 |
+| unitaria | 12 | 0 | 0 | 0 | 12 |
 | integracion | 10 | 0 | 0 | 0 | 10 |
 | caja-blanca | 10 | 0 | 0 | 0 | 10 |
 | carga | 6 | 0 | 0 | 0 | 6 |
@@ -37,7 +38,7 @@ Los identificadores continúan la numeración de los cinco grupos de la plantill
 | [2.3](funcional/2.3/README.md) | Importar, guardar y recuperar contexto de tesis | Proyectos y contexto | funcional | PASE | 1 | El navegador rechazó 100.001 bytes y aceptó 100.000. El contexto se guardó al confirmarlo y se recuperó al recargar. |
 | [2.4](integracion/2.4/README.md) | Aislamiento RLS entre dos cuentas | Proyectos y contexto | integracion | PASE | 1 | En ambos sentidos, REST mostró una fila a la propietaria y cero a la otra cuenta. Archivos, contexto y resultados: 200/404. |
 | [2.5](integracion/2.5/README.md) | Migraciones y políticas en PostgreSQL local | Proyectos y contexto | integracion | PASE | 1 | PostgreSQL local con PGlite. ℹ tests 11 · ℹ pass 11 · ℹ fail 0 |
-| [3](unitaria/3/README.md) | Suite de backend | Ingesta e instrumentos | unitaria | OBSERVADO | 1 | Una sola ejecución en 53 min 57 s: 942 aprobadas, 76 fallidas, 29 errores y 1 omisión declarada. Hubo rechazos HTTP 413 por el límite de memoria, un cambio de estilo compartido que rompió los gráficos históricos y configuraciones incompatibles con los backends archivados. Los tres fallos originales pasaron en una selección separada. |
+| [3](unitaria/3/README.md) | Suite de backend | Ingesta e instrumentos | unitaria | PASE | 1 | En Windows, una invocación en 83 min 59 s con 49 módulos en procesos secuenciales. De 1.048 pruebas, 1.047 aprobadas, 0 fallos, 0 errores y una omisión por falta de STATIA_WELCH_CSV. Los tres casos originales pasaron. |
 | [3.1](caja-blanca/3.1/README.md) | Cobertura de ramas de lectura y contexto | Ingesta e instrumentos | caja-blanca | PASE | 2 | Cobertura de líneas y ramas 39% con la selección de pytest. Medición directa del proceso de ingesta: 64% en perfilado y lectura. |
 | [3.2](caja-negra/3.2/README.md) | Lectura tolerante de CSV | Ingesta e instrumentos | caja-negra | PASE | 2 | Comprobación de bordes local sin red. ================= 3 passed, 7 deselected, 1 warning in 11.20s ================= |
 | [3.3](caja-negra/3.3/README.md) | Formatos estadísticos y no admitidos | Ingesta e instrumentos | caja-negra | PASE | 2 | Comprobación de bordes local sin red. ================= 5 passed, 5 deselected, 1 warning in 13.78s ================= |
@@ -128,4 +129,4 @@ Las pruebas se ejecutan en Windows con Python 3.12, Node 24 y, para el navegador
 
 Desde la raíz, ejecutar el `ejecutar.py` de la ficha con `backend/.venv/Scripts/python.exe`. La ampliación del primer bloque admite `pruebas/taller_ampliacion.py <caso>` y `pruebas/taller_ampliacion.py --actualizar-fichas` para trasladar sus resultados al índice. Para el segundo bloque usar `pruebas/taller_chat2.py <caso>` y `--actualizar-fichas`. El cierre se ejecuta con `pruebas/taller_chat3.py 5.7 5.8 5.9 4.12 4.13 --autorizar-turno`. Para repetir filtro y recarga de 4.12 sin IA, usar `pruebas/taller_chat3.py 4.12 --completar-filtro`. El ejecutor reutiliza el manifiesto verificado de 5.8 como dato de prueba en un proyecto temporal. Los recorridos de IA requieren `--autorizar-turno` y consultan el presupuesto antes de enviar. Si Playwright está en `backend/.venv/taller-deps`, definir `$env:PYTHONPATH = (Resolve-Path backend/.venv/taller-deps).Path` desde PowerShell. Los runners de Node requieren sus dependencias instaladas. Para 3.1 y los casos en navegador, instalar `coverage`, `playwright` y `python-docx` en el entorno de pruebas o en `backend/.venv/taller-deps`. La opción `--vivo` inicia una API y un frontend efímeros y ejecuta los recorridos en navegador como grupo. Usa `STATIA_TEST_EMAIL` en el entorno o en `backend/.env` y `STATIA_TEST_PASSWORD` en ese archivo ignorado. Para 2.4 usa además `STATIA_RLS_EMAIL` y `STATIA_RLS_PASSWORD` en el mismo archivo. El registro acumulado contiene los envíos autorizados. Las consolas de cada ficha registran los intentos interceptados antes de FastAPI.
 
-Repetición de observaciones del taller. Ejecutar los guiones de las fichas 1.20, 3, 4.3 y 5.7. El caso 3 corre en una sola invocación. El caso 4.3 admite `--repetir-aviso` para comprobar Datos con la medición ya registrada. El caso 5.7 requiere `--autorizar-turno --repetir-5-7` y comprueba el tope acumulado de 29 antes de enviar.
+Repetición de observaciones del taller. Ejecutar los guiones de las fichas 1.20, 3, 4.3 y 5.7. El [caso 3](unitaria/3/README.md) se invoca una vez y ejecuta cada módulo del backend en un proceso de pytest separado y secuencial. El caso 4.3 admite `--repetir-aviso` para comprobar Datos con la medición ya registrada. El caso 5.7 requiere `--autorizar-turno --repetir-5-7` y comprueba el tope acumulado de 29 antes de enviar.

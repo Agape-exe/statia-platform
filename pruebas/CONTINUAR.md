@@ -1,5 +1,12 @@
 # Continuar el taller integrador
 
+## Estabilización de la suite del 11 de diciembre de 2026
+
+- El caso 3 quedó **PASE** en Windows. Una invocación en 83 min 59 s ejecutó 49 módulos y contabilizó las 1.048 pruebas de referencia. Pasaron 1.047, con 0 fallos, 0 errores y una omisión por falta de `STATIA_WELCH_CSV`. La [matriz](README.md) queda en **96 casos, 96 PASE, 0 OBSERVADO, 0 FALLA y 0 NO EJECUTADO**. [Salida completa](unitaria/3/suite-estabilizada.txt)
+- Rama `fix/estabilidad-suite-backend` desde `bb30a87` de `origin/develop`. El [caso 3](unitaria/3/README.md) se ejecuta con un solo comando y un proceso de pytest por módulo, en secuencia. Esta separación reduce el RSS de pytest que cuenta hacia la barrera del ejecutor estadístico.
+- El diagnóstico local usó archivos sintéticos y dobles de proveedores. La fixture restaura Matplotlib, cierra sus figuras y recolecta ciclos. Las pruebas de rollback respetan la configuración de cada revisión archivada. La prueba de transporte de Gemini fija sus 35 s explícitamente. [Diagnóstico](unitaria/3/diagnostico-estabilidad.txt)
+- Pasaron Ruff en los Python modificados, `scripts/check_analysis_quality.py`, `pip check`, TypeScript, lint y la compilación temporal del frontend. El diff de `backend/app` frente a `origin/develop` quedó vacío. La regeneración de Word, PDF y Excel de `EntregablesTaller` queda para otra sesión.
+
 ## Repetición de observaciones del 10 de diciembre de 2026
 
 - Rama `fix/observaciones-taller`, creada desde `c7e5a32` de `origin/develop`, con el PR #35 fusionado. La [matriz](README.md) queda en **96 casos, 95 PASE, 1 OBSERVADO, 0 FALLA y 0 NO EJECUTADO**.
