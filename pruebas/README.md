@@ -10,6 +10,8 @@
 
 **96 casos** · 96 PASE, 0 OBSERVADO, 0 FALLA, 0 NO EJECUTADO.
 
+La entrega incluye un informe en Word y PDF por cada tipo de prueba. Los [nombres de los nueve informes y sus instrucciones de generación](documentos/README.md#informes-con-fichas-ilustradas) están en la documentación de entregables.
+
 | Tipo | PASE | OBSERVADO | FALLA | NO EJECUTADO | Total |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | humo | 8 | 0 | 0 | 0 | 8 |
