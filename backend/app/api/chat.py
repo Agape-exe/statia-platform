@@ -20,6 +20,7 @@ from app.services.columnar import new_workdir, remove_tree
 from app.services.ingestion import effective, new_state, receive, start, status, visible
 from app.services.formats import DATASETS, INSTRUMENTS, MIMES, WORKBOOKS, check_format
 from app.services.profiling import instrument_limit, safe_name
+from app.services.project_files import purge_conversation
 from app.services.execution_preparation import EXECUTION_ACTIONS, normalized_preparation
 from app.services.titles import title_completed_activity
 
@@ -180,19 +181,8 @@ async def delete_conversation(project_id: UUID, conversation_id: UUID, user: Cur
     conversation = await conversation_for(user, project_id, conversation_id)
     if conversation.get('active_request_id'):
         raise HTTPException(409, 'Espera a que termine el turno antes de eliminar la conversación.')
-    await remove_charts(user, project_id, conversation_id)
+    await purge_conversation(user.store, user.user_id, str(project_id), str(conversation_id))
     await user.store.delete('conversations', {'id': str(conversation_id)})
-
-
-async def remove_charts(user, project_id, conversation_id):
-    """Los gráficos del chat se borran antes que la conversación: después RLS ya no los reconoce."""
-    from app.services.chat import BUCKET, chart_path, saved_analyses
-    try:
-        for analysis in await saved_analyses(user.store, str(conversation_id), limit=1000):
-            for number in range(1, len(analysis['manifest']['graficos']) + 1):
-                await user.store.remove_object(chart_path(user.user_id, project_id, conversation_id, analysis['id'], number), bucket=BUCKET)
-    except HTTPException:
-        logging.getLogger(__name__).warning('Quedaron gráficos de una conversación eliminada sin borrar de Storage.')
 
 
 @router.post('/conversations/{conversation_id}/turns', summary='Persistir y procesar un turno idempotente o una acción del flujo')
