@@ -494,6 +494,31 @@ describe('chat persistente y acciones', () => {
     )
   })
 
+  it('muestra en el diálogo el fallo al eliminar y permite reintentar', async () => {
+    vi.mocked(chatService.remove)
+      .mockRejectedValueOnce(new Error('La conversación se conserva.'))
+      .mockResolvedValueOnce(undefined)
+    chat()
+    const user = userEvent.setup()
+    await user.click(
+      await screen.findByRole('button', { name: 'Eliminar conversación' }),
+    )
+    const dialog = screen.getByRole('dialog')
+    const confirm = within(dialog).getByRole('button', {
+      name: 'Confirmar eliminación',
+    })
+    await user.click(confirm)
+    expect(
+      await within(dialog).findByText('La conversación se conserva.'),
+    ).toBeInTheDocument()
+
+    await user.click(confirm)
+    await waitFor(() =>
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument(),
+    )
+    expect(chatService.remove).toHaveBeenCalledTimes(2)
+  })
+
   it('adjunta múltiples archivos y presenta el perfil y la selección de hoja', async () => {
     detail.conversation.current_stage = 'upload_dataset'
     detail.files = [
