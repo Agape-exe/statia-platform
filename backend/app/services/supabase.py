@@ -136,6 +136,14 @@ class SupabaseStore:
     async def remove_object(self, path, *, bucket='project-files'):
         await self.request("DELETE", f"/storage/v1/object/{bucket}", json={"prefixes": [path]})
 
+    async def remove_objects(self, paths, *, bucket='project-files'):
+        await self.request("DELETE", f"/storage/v1/object/{bucket}", json={"prefixes": paths})
+
+    async def list_objects(self, folder, *, bucket='project-files', limit=1000, offset=0):
+        """Un nivel de la carpeta; las subcarpetas llegan sin ``id``."""
+        body = {"prefix": folder, "limit": limit, "offset": offset, "sortBy": {"column": "name", "order": "asc"}}
+        return (await self.request("POST", f"/storage/v1/object/list/{bucket}", json=body)).json()
+
     async def download(self, path, *, bucket='project-files', max_bytes=None):
         url = f"/storage/v1/object/authenticated/{bucket}/{quote(path, safe='/')}"
         if max_bytes is None:

@@ -405,7 +405,7 @@ El navegador conserva Supabase JS para Auth y CRUD de proyectos. `AuthProvider` 
 
 La migración `202611150002_chat.sql` añade `conversations`, `messages`, `project_files`, `conversation_files`, `analysis_proposals` y `chat_requests`. RLS protege las cuatro operaciones por propietario del proyecto; claves compuestas impiden asociar archivos entre proyectos, incluso del mismo usuario. Triggers impiden mover registros entre padres. Los mensajes tienen posición monotónica e historial paginado de 100 en 100.
 
-El bucket privado `project-files` usa `usuario/proyecto/uuid/nombre_seguro`, sin sobrescribir originales. Subir/registrar tienen compensación ante fallos; reutilizar solo crea relaciones. Eliminar chats conserva archivos. Eliminar proyectos borra metadatos por cascada, pero requiere limpieza de objetos físicos huérfanos desde Storage (ver SETUP).
+El bucket privado `project-files` usa `usuario/proyecto/uuid/nombre_seguro`, sin sobrescribir originales. Subir/registrar tienen compensación ante fallos; reutilizar solo crea relaciones. Eliminar chats conserva los datasets e instrumentos, pero antes vacía en `analysis-results` la carpeta de la conversación y la de cada `analysis_runs` que la cascada eliminará; si queda algún objeto, la conversación se conserva. Eliminar un proyecto vacía antes su carpeta `usuario/proyecto` en `project-files` y `analysis-results` mediante `DELETE /projects/{project_id}/files`, con el JWT del usuario; después el navegador borra la fila y la cascada elimina los metadatos. El orden es obligatorio porque las políticas de lectura de Storage exigen que el proyecto exista. La API vuelve a listar para confirmar el borrado: si queda algún objeto, o hay un turno o una ingesta en curso, la fila se conserva y la acción puede repetirse.
 
 Los RPC son `security invoker` y respetan RLS. `create_conversation` guarda bienvenida/etapa inicial. `begin_chat_turn` guarda el mensaje y adquiere una concesión de 180 s: UUID y payload deben coincidir al reintentar. `finish_chat_turn` guarda respuesta, propuestas, asociaciones y etapa atómicamente; `fail_chat_turn` conserva el mensaje y libera el turno. Una caída permite recuperar la concesión vencida. `decide_proposal` registra decisión y evento en una transacción.
 
@@ -437,6 +437,7 @@ OpenAPI en `/docs`. Rutas privadas bajo `/projects/{project_id}` con Bearer:
 
 | Método y ruta | Función |
 | --- | --- |
+| DELETE `files` | Vaciar los archivos privados antes de eliminar el proyecto |
 | GET / POST `conversations` | Listar / crear; `source_conversation_id` opcional para nueva finalidad confirmada |
 | GET / PATCH / DELETE `conversations/{id}` | Detalle / renombrar / eliminar |
 | GET `conversations/{id}/messages?before={position}` | Historial anterior |

@@ -92,6 +92,18 @@ class MemoryStore:
     async def remove_object(self, path, **kwargs):
         self.objects.pop(path, None)
 
+    async def list_objects(self, folder, offset=0, limit=1000, **kwargs):
+        entries = {}
+        for path in self.objects:
+            if path.startswith(folder + '/'):
+                name, _, rest = path.removeprefix(folder + '/').partition('/')
+                entries[name] = None if rest else name
+        return [{'name': name, 'id': oid} for name, oid in sorted(entries.items())][offset:offset + limit]
+
+    async def remove_objects(self, paths, **kwargs):
+        for path in paths:
+            self.objects.pop(path, None)
+
     async def download(self, path, **kwargs):
         return self.objects[path]
 

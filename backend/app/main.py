@@ -11,6 +11,7 @@ from app.api.chat_results import router as chat_results_router
 from app.api.chat_turns import router as chat_turns_router
 from app.api.correction import router as correction_router
 from app.api.health import router
+from app.api.projects import router as projects_router
 from app.api.research_context import router as context_router
 from app.core.config import Settings
 from app.core.http import HttpsOnly, ResponseDeadline
@@ -82,6 +83,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     # Más externo que CORS: HTTP nunca se atiende y todas las respuestas HTTPS llevan HSTS.
     app.add_middleware(HttpsOnly)
     app.include_router(router)
+    app.include_router(projects_router)
     app.include_router(chat_router)
     app.include_router(chat_turns_router)
     app.include_router(chat_results_router)
