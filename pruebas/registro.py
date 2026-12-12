@@ -8,7 +8,7 @@ from pathlib import Path
 RAIZ = Path(__file__).resolve().parent
 REPO = RAIZ.parent
 MATRIZ = {f[0]: f for f in json.loads((RAIZ / "matriz.json").read_text(encoding="utf-8"))}
-FECHA = "9 de diciembre de 2026 (Lima)"
+FECHA = "9 de diciembre de 2026"
 PENDIENTE = "Sin ejecución registrada."
 
 
