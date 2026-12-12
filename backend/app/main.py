@@ -13,7 +13,7 @@ from app.api.correction import router as correction_router
 from app.api.health import router
 from app.api.research_context import router as context_router
 from app.core.config import Settings
-from app.core.http import ResponseDeadline
+from app.core.http import HttpsOnly, ResponseDeadline
 from app.services.chat import Chat
 from app.services.code_interpreter import CodeInterpreter
 from app.services.correction import Corrections
@@ -79,6 +79,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             "Retry-After",
         ],
     )
+    # Más externo que CORS: HTTP nunca se atiende y todas las respuestas HTTPS llevan HSTS.
+    app.add_middleware(HttpsOnly)
     app.include_router(router)
     app.include_router(chat_router)
     app.include_router(chat_turns_router)
