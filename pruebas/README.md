@@ -1,7 +1,7 @@
 # Matriz de pruebas de Statia Platform
 
 - **Plan** · Taller integrador, sprint de validación
-- **Fecha** · 9 de diciembre de 2026 (Lima)
+- **Fecha** · 9 de diciembre de 2026
 - **Autoría del repositorio** · Diego Valverde (devdeox)
 - **Base** · `55bc612` de `develop`
 - **Rama del taller** · `test/taller-integrador`
