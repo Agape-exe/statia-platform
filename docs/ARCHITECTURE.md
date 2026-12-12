@@ -449,7 +449,7 @@ OpenAPI en `/docs`. Rutas privadas bajo `/projects/{project_id}` con Bearer:
 
 Acciones: `message`, `reuse` (`file_ids` opcionales), `new_files`, `instrument_yes`, `instrument_no`, `instruments_done`, `files_ready`, `keep_goal`. Una carga múltiple solicita una comprensión al terminar; se espera si faltan elegir hojas. HTTP: 401 sesión, 403 permisos del usuario, 404 recurso ajeno/inexistente, 409 conflicto/ocupado, 413 límites, 422 formato/acción, 429 cuota, 502 proveedor/persistencia, 503 configuración o servicio Gemini no disponible, 504 timeout local o del proveedor. Credenciales/permisos del proveedor usan 502 con diagnóstico propio para no confundirlos con la sesión Supabase.
 
-Sin Redis, colas ni arquitectura multiagente. Sesión 04 prepara Render con Python 3.12/un worker, Vercel con fallback SPA y validación de configuración pública, y CORS exacto. Los despliegues y redirects Auth los configura manualmente el usuario: [DEPLOYMENT](DEPLOYMENT.md). No se modificaron cuentas remotas.
+La API redirige HTTP a HTTPS y envía HSTS cuando `X-Forwarded-Proto` lo indica (middleware `HttpsOnly`, el más externo, también sobre CORS). Sin Redis, colas ni arquitectura multiagente. Sesión 04 prepara Render con Python 3.12/un worker, Vercel con fallback SPA y validación de configuración pública, y CORS exacto. Los despliegues y redirects Auth los configura manualmente el usuario: [DEPLOYMENT](DEPLOYMENT.md). No se modificaron cuentas remotas.
 
 ## Ajustes finales del asistente
 

@@ -57,6 +57,8 @@ Comandos en el [README](../README.md#empezar-powershell). **Un solo worker**: lo
 
 En Linux, `cd backend` y `PORT=8000 sh start.sh` usan el mismo comando del `Procfile`. Para reproducir la configuración de Heroku, añade `INGEST_WAIT_SECONDS=0`, `HTTP_RESPONSE_TIMEOUT_SECONDS=25` y `API_DOCS_ENABLED=false`. `npm run build:production` exige las cuatro variables públicas de compilación, con orígenes HTTPS, y genera `dist/404.html` para Pages. `npm run dev` conserva la configuración local.
 
+La API redirige HTTP a HTTPS (308) y envía `Strict-Transport-Security` cuando el proxy indica el protocolo mediante `X-Forwarded-Proto`, como hace Heroku; sin esa cabecera (desarrollo local y pruebas) no cambia nada y no requiere configuración. Tras desplegar, comprueba con `curl -sI http://api.statia.me/health` que devuelve `308` hacia `https://` y con `curl -sI https://api.statia.me/health` que incluye `strict-transport-security`.
+
 ## 4. Límites
 
 | Qué | Límite |
