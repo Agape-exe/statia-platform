@@ -431,7 +431,10 @@ export function StatisticalChat({
               aria-label="Eliminar conversación"
               title="Eliminar conversación"
               disabled={disabled}
-              onClick={() => setRemoving(true)}
+              onClick={() => {
+                setError(null)
+                setRemoving(true)
+              }}
             >
               <Trash2 size={16} aria-hidden="true" />
             </button>
@@ -899,6 +902,7 @@ export function StatisticalChat({
             Se eliminarán «{visible(conversation?.title || '')}», sus mensajes y
             resultados. Los archivos seguirán disponibles en el proyecto.
           </p>
+          {error && <Alert>{error.message}</Alert>}
           <div className="form-actions">
             <button
               className="btn danger"

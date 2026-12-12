@@ -1,3 +1,4 @@
+import { api } from '../lib/api'
 import { getSupabase } from '../lib/supabase'
 import { validateProject } from '../lib/validation'
 import type { Project, ProjectInput } from '../types/project'
@@ -59,6 +60,9 @@ export const projectsService = {
     return data as Project
   },
   async remove(id: string, userId: string) {
+    // Primero los archivos: sin la fila, las políticas de Storage ya no permiten borrarlos.
+    // Si falla, el proyecto se conserva y se puede reintentar.
+    await api<void>(`/projects/${id}/files`, { method: 'DELETE' })
     const { data, error } = await getSupabase()
       .from('projects')
       .delete()

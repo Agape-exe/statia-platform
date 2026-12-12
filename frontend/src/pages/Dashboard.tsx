@@ -12,6 +12,7 @@ import {
 import { useAuth } from '../hooks/auth-context'
 import { projectsService } from '../services/projects'
 import { errorMessage } from '../lib/errors'
+import { ApiError } from '../lib/api'
 import type { Project, ProjectInput } from '../types/project'
 import { typeLabel } from '../types/project'
 import { AppHeader } from '../layouts/AppHeader'
@@ -110,7 +111,9 @@ export function Dashboard() {
       setModal(null)
       setMessage('Proyecto eliminado correctamente.')
     } catch (error) {
-      setActionError(errorMessage(error))
+      setActionError(
+        error instanceof ApiError ? error.message : errorMessage(error),
+      )
     } finally {
       setBusy(false)
     }
