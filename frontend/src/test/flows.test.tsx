@@ -224,13 +224,19 @@ describe('espacio de trabajo', () => {
       </Routes>
     )
   }
-  it('ofrece los cuatro módulos de tesis', async () => {
+  it('ofrece todos los módulos de tesis', async () => {
     vi.mocked(projectsService.get).mockResolvedValue(project)
     wrapper(workspace(), '/proyectos/project-a/asistente')
     expect(
       await screen.findByRole('link', { name: 'Contexto' }),
     ).toBeInTheDocument()
-    for (const name of ['Datos', 'Corregir dataset', 'Resultados', 'Asistente'])
+    for (const name of [
+      'Datos',
+      'Corregir dataset',
+      'Resultados',
+      'Notebooks',
+      'Asistente',
+    ])
       expect(screen.getByRole('link', { name })).toBeInTheDocument()
   })
   it('bloquea Contexto por URL en proyectos generales', async () => {

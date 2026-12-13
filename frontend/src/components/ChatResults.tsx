@@ -27,6 +27,62 @@ const sources = (item: ChatResultItem) =>
     ),
   ].join('; ')
 
+/** Método, tablas, gráficos y limitaciones que guardó el servidor. */
+export function SavedResult({
+  projectId,
+  conversationId,
+  id,
+  manifest,
+}: {
+  projectId: string
+  conversationId: string
+  id: string
+  manifest: ChatResult['manifest']
+}) {
+  return (
+    <>
+      <dl className="chat-result-facts">
+        <dt>Método</dt>
+        <dd>{manifest.metodo}</dd>
+        {manifest.variables.length > 0 && (
+          <>
+            <dt>Variables</dt>
+            <dd>{manifest.variables.join(', ')}</dd>
+          </>
+        )}
+        {manifest.exclusiones.length > 0 && (
+          <>
+            <dt>Casos excluidos</dt>
+            <dd>{manifest.exclusiones.join('; ')}</dd>
+          </>
+        )}
+      </dl>
+      {manifest.tablas.map((table, index) => (
+        <ResultTable key={index} table={table} />
+      ))}
+      {manifest.graficos.map((chart, index) => (
+        <ResultChart
+          key={index}
+          title={chart.titulo}
+          load={() =>
+            chatService.chart(projectId, conversationId, id, index + 1)
+          }
+        />
+      ))}
+      {manifest.limitaciones.length > 0 && (
+        <>
+          <h3>Limitaciones</h3>
+          <ul>
+            {manifest.limitaciones.map((text) => (
+              <li key={text}>{text}</li>
+            ))}
+          </ul>
+        </>
+      )}
+    </>
+  )
+}
+
 function ResultDetail({
   projectId,
   item,
@@ -72,52 +128,14 @@ function ResultDetail({
       </Alert>
     )
   if (!result) return <p role="status">Cargando resultado…</p>
-  const { manifest } = result
   return (
     <>
-      <dl className="chat-result-facts">
-        <dt>Método</dt>
-        <dd>{manifest.metodo}</dd>
-        {manifest.variables.length > 0 && (
-          <>
-            <dt>Variables</dt>
-            <dd>{manifest.variables.join(', ')}</dd>
-          </>
-        )}
-        {manifest.exclusiones.length > 0 && (
-          <>
-            <dt>Casos excluidos</dt>
-            <dd>{manifest.exclusiones.join('; ')}</dd>
-          </>
-        )}
-      </dl>
-      {manifest.tablas.map((table, index) => (
-        <ResultTable key={index} table={table} />
-      ))}
-      {manifest.graficos.map((chart, index) => (
-        <ResultChart
-          key={index}
-          title={chart.titulo}
-          load={() =>
-            chatService.chart(
-              projectId,
-              item.conversation_id,
-              item.id,
-              index + 1,
-            )
-          }
-        />
-      ))}
-      {manifest.limitaciones.length > 0 && (
-        <>
-          <h3>Limitaciones</h3>
-          <ul>
-            {manifest.limitaciones.map((text) => (
-              <li key={text}>{text}</li>
-            ))}
-          </ul>
-        </>
-      )}
+      <SavedResult
+        projectId={projectId}
+        conversationId={item.conversation_id}
+        id={item.id}
+        manifest={result.manifest}
+      />
       {zip.error && <Alert>{zip.error}</Alert>}
       <button
         className="btn secondary"

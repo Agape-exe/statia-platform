@@ -2034,6 +2034,48 @@ dialog::backdrop {
 .chat-result-facts dt {
   color: var(--muted);
 }
+.notebook-help {
+  margin-bottom: 8px;
+}
+.notebook-help summary,
+.notebook-analysis summary {
+  width: fit-content;
+  padding: 4px 0;
+  color: var(--plum);
+  font-weight: 600;
+  cursor: pointer;
+}
+.notebook-help :is(ul, ol) {
+  margin: 4px 0 12px;
+  padding-left: 20px;
+  line-height: 1.7;
+}
+.notebook-help ul {
+  list-style: disc;
+}
+.notebook-help ol {
+  list-style: decimal;
+}
+.notebook-analysis {
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+.chat-result-body .notebook-analysis h4 {
+  font-size: 15px;
+}
+.notebook-code {
+  max-height: 480px;
+  margin: 8px 0 12px;
+  padding: 12px;
+  overflow: auto;
+  border-radius: 10px;
+  background: var(--panel);
+  font-size: 12.5px;
+  line-height: 1.5;
+  overflow-wrap: normal;
+  tab-size: 4;
+}
 .result-row {
   display: flex;
   align-items: center;
