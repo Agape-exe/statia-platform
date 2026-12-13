@@ -22,12 +22,14 @@ from app.services.columnar import MIME, SCHEMA_VERSION, remove_tree
 from app.services.derivation import size_error
 from app.services.derived import table_entry
 from app.services.ingestion_worker import limits, log_preview_failure, read_progress
+from app.services.xlsform import has_data_sheets
 
 logger = logging.getLogger(__name__)
 STALE_SECONDS = 90
 ACTIVE = ("pendiente", "procesando")
 INTERRUPTED = "El procesamiento se interrumpió (por ejemplo, por un reinicio del servidor). Pulsa Reintentar."
 FORM = "Este libro parece un instrumento (formulario XLSForm de Kobo u ODK), no un dataset."
+FORM_AND_DATA = "Este libro incluye un formulario XLSForm de Kobo u ODK, además de otras hojas."
 MESSAGES = {
     "memory": "El archivo supera la memoria disponible para procesarlo en este servidor. Reduce filas o columnas, "
     "o divide el archivo.",
@@ -182,11 +184,14 @@ class Ingestion:
                 tables.append(table_entry(table, path))
             state = self.metadata["ingestion"]
             only = output["metadata"].get("original_only")
+            form = None
+            if output["metadata"].get("looks_like_instrument"):
+                form = FORM_AND_DATA if has_data_sheets(output["metadata"]) else FORM
             warning = " ".join(
                 filter(
                     None,
                     [
-                        FORM if output["metadata"].get("looks_like_instrument") else None,
+                        form,
                         skipped,
                         output["metadata"]["warnings"][0] if only else None,
                     ],

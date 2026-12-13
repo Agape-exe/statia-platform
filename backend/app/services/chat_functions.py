@@ -1,19 +1,25 @@
 """Módulo verificado del chat: se sube al contenedor de Code Interpreter y lo usa el código de Terra.
 
-Solo depende de pandas, numpy, scipy y matplotlib. Los datos llegan como CSV por hoja que exporta el
+Depende de pandas, numpy, scipy y matplotlib; para leer instrumentos, de pypdf, PyMuPDF y Tesseract. Los datos llegan como CSV por hoja que exporta el
 servidor desde el mismo derivado que la vista Datos: mismos encabezados, nombres y ausencias. Cada análisis
 registrado escribe un manifiesto JSON en /mnt/data; las tablas que ve el usuario salen de ahí.
 """
 
 import base64
 import glob
+import hashlib
 import io
 import json
 import math
 import os
+import random
+import re
+import subprocess
 import sys
 import traceback
 import types
+import zipfile
+from xml.etree import ElementTree
 
 DATA = "/mnt/data"
 TYPES = (
@@ -68,6 +74,8 @@ STYLE = {
     "boxplot.flierprops.markeredgecolor": COLOR,
 }
 STATE = {"index": None, "turn": None}
+# Semilla de todo cálculo con azar: la misma ejecución da siempre el mismo resultado.
+SEMILLA = 20260101
 
 
 def iniciar(indice, turno):
@@ -79,6 +87,9 @@ def iniciar(indice, turno):
                 del space[name]
     with open(indice, encoding="utf-8") as handle:
         STATE.update(index=json.load(handle), turn=turno)
+    if (reader := STATE["index"].get("lector_xls")) and reader not in sys.path:
+        sys.path.append(reader)  # xlrd comprimido: el entorno no lo trae y no tiene internet.
+    sembrar()
     import matplotlib
 
     matplotlib.use("Agg")
@@ -94,6 +105,23 @@ def iniciar(indice, turno):
             print(f"ERROR_STATIA {kind.__name__}: {error}\n{detail[-1200:]}")
 
         space["get_ipython"]().set_custom_exc((Exception,), show)
+
+
+def sembrar():
+    """Fija el azar de random, numpy, scipy y scikit-learn, también el de default_rng() sin semilla."""
+    import numpy as np
+
+    random.seed(SEMILLA)
+    np.random.seed(SEMILLA)
+    original = getattr(np.random.default_rng, "original", np.random.default_rng)
+    calls = iter(range(sys.maxsize))
+
+    def default_rng(seed=None):
+        # Cada generador sin semilla recibe la suya, para que dos muestras seguidas no salgan iguales.
+        return original([SEMILLA, next(calls)] if seed is None else seed)
+
+    default_rng.original = original
+    np.random.default_rng = default_rng
 
 
 def tablas():
@@ -113,26 +141,24 @@ def originales():
     for item in STATE["index"].get("originales", []):
         tables = [t["id"] for t in STATE["index"]["tablas"] if t.get("original") == item["ruta"]]
         where = f" → {', '.join(tables)}" if tables else ""
-        closed = "" if item["abrible"] else " (este entorno no puede abrir este formato)"
-        print(f"{item['archivo']} · {item['rol']} · {item['formato']}{where}: {item['ruta']}{closed}")
+        copied = " (copia XLSX completa, con las hojas «Datos» y «Etiquetas»)" if item["formato"] == "sav" else ""
+        print(f"{item['archivo']} · {item['rol']} · {item['formato']}{where}: {item['ruta']}{copied}")
 
 
 def cargar_original(tabla, hoja=None, fila_encabezado=None):
     """DataFrame leído del archivo original, con sus valores tal cual (texto), sin la preparación de la copia.
 
     Sirve para comprobar dudas: espacios, marcadores de ausencia, filas o columnas que la copia omitió.
-    `fila_encabezado` (desde 1) cambia la fila que se usa como nombres de columna.
+    `fila_encabezado` (desde 1) cambia la fila que se usa como nombres de columna. De un archivo de SPSS abre su
+    copia XLSX: hoja="Etiquetas" da las etiquetas y los perdidos declarados.
     """
     import pandas as pd
 
     table = find_table(tabla)
     if not table.get("original"):
-        raise ValueError(f"El original de {tabla} no está disponible; usa statia.cargar.")
+        advice = "dilo en la respuesta" if table.get("solo_original") else "usa statia.cargar"
+        raise ValueError(f"El original de {tabla} no está disponible ahora; {advice}.")
     kind, path = table["formato"], table["original"]
-    if kind == "xls":
-        raise ValueError("Este entorno no tiene xlrd y no puede abrir archivos .xls: usa statia.cargar.")
-    if kind == "sav":
-        raise ValueError("Este entorno no tiene pyreadstat y no puede abrir archivos .sav: usa statia.cargar.")
     header = (fila_encabezado or table.get("fila_encabezado") or 1) - 1
     if kind == "dta":
         frame = pd.read_stata(path, convert_categoricals=False)
@@ -176,15 +202,129 @@ def text_rows(path, table):
     return [row for row in csv.reader(io.StringIO(text, newline=""), delimiter=delimiter)]
 
 
+def is_xls(path):
+    with open(path, "rb") as handle:
+        return handle.read(8) == b"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1"
+
+
 def excel_rows(path, sheet):
     import openpyxl
 
-    book = openpyxl.load_workbook(path, read_only=True, data_only=True)
-    try:
+    if is_xls(path):
+        return xls_rows(path, sheet)
+    # Abierto como flujo: openpyxl rechaza por su nombre un XLSX guardado con extensión .xls.
+    with open(path, "rb") as handle:
+        book = openpyxl.load_workbook(handle, read_only=True, data_only=True)
         tab = book[sheet] if sheet else book.worksheets[0]
         return [list(row) for row in tab.iter_rows(min_row=1, values_only=True)]
+
+
+def xls_rows(path, sheet=None):
+    import xlrd
+
+    with open(os.devnull, "w") as silent:
+        book = xlrd.open_workbook(path, logfile=silent, on_demand=True)
+
+    def value(cell):
+        if cell.ctype == xlrd.XL_CELL_DATE and cell.value >= 1:
+            return xlrd.xldate_as_datetime(cell.value, book.datemode)
+        if cell.ctype == xlrd.XL_CELL_ERROR:
+            return xlrd.error_text_from_code.get(cell.value, "#N/A")
+        if cell.ctype == xlrd.XL_CELL_BOOLEAN:
+            return bool(cell.value)
+        if cell.ctype == xlrd.XL_CELL_NUMBER and cell.value.is_integer():
+            return int(cell.value)
+        return None if cell.value == "" else cell.value
+
+    try:
+        tab = book.sheet_by_name(sheet) if sheet else book.sheet_by_index(0)
+        return [[value(cell) for cell in tab.row(i)] for i in range(tab.nrows)]
     finally:
-        book.close()
+        book.release_resources()
+
+
+def sheet_names(path):
+    if is_xls(path):
+        import xlrd
+
+        with open(os.devnull, "w") as silent:
+            return xlrd.open_workbook(path, logfile=silent, on_demand=True).sheet_names()
+    import openpyxl
+
+    with open(path, "rb") as handle:
+        return openpyxl.load_workbook(handle, read_only=True).sheetnames
+
+
+def leer_instrumento(archivo):
+    """Texto completo de un cuestionario (PDF, DOCX o Excel) leído de su original, con OCR si está escaneado.
+
+    Deja constancia de lo leído para que el servidor acepte sus cifras en la respuesta.
+    """
+    found = [o for o in STATE["index"].get("originales", []) if o["archivo"] == archivo]
+    if not found:
+        names = [o["archivo"] for o in STATE["index"].get("originales", [])]
+        raise ValueError(f"No está disponible el original de «{archivo}». Disponibles: {names}")
+    kind, path = found[-1]["formato"], found[-1]["ruta"]
+    readers = {"pdf": pdf_text, "docx": docx_text, "xls": book_text, "xlsx": book_text}
+    if kind not in readers:
+        raise ValueError(f"«{archivo}» es un dataset {kind}: usa statia.cargar_original.")
+    name = f"{hashlib.md5(path.encode()).hexdigest()[:10]}.json"
+    if saved := glob.glob(f"{DATA}/lectura-*-{name}"):  # Ya se leyó: no se repite el OCR.
+        with open(saved[0], encoding="utf-8") as handle:
+            text = json.load(handle)["texto"]
+    else:
+        text = readers[kind](path)[:1_000_000]
+    with open(f"{DATA}/lectura-{STATE['turn']}-{name}", "w", encoding="utf-8") as handle:
+        json.dump({"archivo": archivo, "texto": text}, handle, ensure_ascii=False)
+    print(f"LEIDO «{archivo}»: {len(text)} caracteres")
+    return text
+
+
+def pdf_text(path):
+    from pypdf import PdfReader
+
+    pages = []
+    for number, page in enumerate(PdfReader(path).pages, 1):
+        text = (page.extract_text() or "").strip() or ocr(path, number)
+        pages.append(f"[Página {number}]\n{text}")
+    return "\n".join(pages)
+
+
+def ocr(path, number):
+    """Texto de una página escaneada con Tesseract, en español si está instalado."""
+    import fitz
+
+    languages = subprocess.run(["tesseract", "--list-langs"], capture_output=True, text=True, check=True)
+    spanish = ["-l", "spa"] if "spa" in languages.stdout.split() else []
+    with fitz.open(path) as document:
+        image = document[number - 1].get_pixmap(dpi=200).tobytes("png")
+    command = ["tesseract", "stdin", "stdout", *spanish]
+    return subprocess.run(command, input=image, capture_output=True, check=True).stdout.decode("utf-8").strip()
+
+
+def docx_text(path):
+    """Párrafos y celdas del documento en orden, con encabezados, pies y notas al final."""
+    lines = []
+    with zipfile.ZipFile(path) as archive:
+        others = sorted(n for n in archive.namelist() if re.fullmatch(r"word/(header|footer|footnotes)\d*\.xml", n))
+        for name in ["word/document.xml", *others]:
+            root = ElementTree.fromstring(archive.read(name))
+            space = root.tag.split("}")[0] + "}"
+            for paragraph in root.iter(space + "p"):
+                text = "".join(node.text or "" for node in paragraph.iter(space + "t")).strip()
+                if text:
+                    lines.append(text)
+    return "\n".join(lines)
+
+
+def book_text(path):
+    lines = []
+    for name in sheet_names(path):
+        lines.append(f"Hoja «{name}»")
+        for row in excel_rows(path, name):
+            if cells := [" ".join(str(v).split()) for v in row if v not in (None, "")]:
+                lines.append(" | ".join(cells))
+    return "\n".join(lines)
 
 
 def json_frame(path):

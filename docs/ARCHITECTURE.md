@@ -30,12 +30,22 @@ piden aclarar primero con opciones de las columnas y esperar antes de abrir Pyth
 **Datos.** `chat_export_worker.py` exporta en un proceso hijo cada hoja a CSV comprimido desde el mismo
 Parquet que la vista Datos: mismos encabezados, nombres y ausencias. Es la copia preparada y el camino
 principal: `statia.cargar` aplica siempre los filtros sobre la tabla completa. Junto a ella se sube una
-vez cada original intacto (datasets e instrumentos, con los límites de subida); `indice.json` lista
+vez cada original (datasets e instrumentos, con los límites de subida); `indice.json` lista
 sus rutas en `originales` y, por tabla, `original`, `formato`, `fila_encabezado`, `separador` y
 `codificacion`. `statia.cargar_original` lo lee tal cual para verificar dudas; si no coincide con la
 copia, manda el original. Una llamada real al contenedor (8-12-2026) confirmó pandas 2.2, openpyxl,
-python-docx, pypdf, pdfplumber, PyMuPDF y Tesseract, sin xlrd ni pyreadstat: abre CSV, TSV, JSON, XLSX,
-DTA, PDF y DOCX, pero no XLS ni SAV, y así se dice en las instrucciones (`chat_context.OPENABLE`).
+python-docx, pypdf, pdfplumber, PyMuPDF y Tesseract, sin xlrd, pyreadstat ni internet. Otra (13-12-2026) comprobó que
+así lee la última fila de XLSX, XLS, CSV, TSV, JSON, SAV y DTA, y enteros un DOCX largo y un PDF escaneado. Por eso:
+
+- **XLS**: con el original se sube `xlrd.zip`, hecho con los `.py` del xlrd instalado en el servidor (Python puro);
+  `iniciar()` lo añade a `sys.path` (`lector_xls` en el índice) y abre el original intacto.
+- **SAV**: se sube una copia XLSX completa, con las hojas «Datos» y «Etiquetas», hecha por `correction_convert.py` en un
+  proceso hijo (`correction_worker.py`, acción `convertir`, 120 s). Si no cabe en los límites, se usa la copia
+  preparada y no se vuelve a intentar hasta reiniciar la API. El archivo guardado del usuario nunca cambia.
+
+**Originales que fallan.** Cada descarga y cada subida se intenta tres veces (`attempted`). Si no se logra, el análisis
+sigue con la copia preparada y el servidor añade un aviso (`lost_notices`): una vez por conversación si la copia tiene
+todos los datos, y siempre que falte algo (un dataset sin copia o parte de un instrumento).
 
 **Ajustes declarados.** `chat_context.adjustments` describe lo que la copia interpreta respecto del
 original: notas de lectura (`layout`), marcadores convertidos en vacíos con su recuento, columnas vacías
@@ -59,21 +69,46 @@ registra en un manifiesto `/mnt/data/analisis-<intento>-NN.json` que el servidor
 (`models/chat_analysis.py`) y guarda en `chat_analyses` dentro de `finish_chat_turn`, con
 `analysis_type`, código y tablas; los PNG van a `analysis-results/{usuario}/{proyecto}/{conversación}/`.
 
-**Presentación.** Al adjuntar archivos, Terra solo los describe a partir del perfil, sin Python ni análisis
-guardado. Cada respuesta es un único mensaje: el modelo coloca marcadores `{{tabla:n.m}}` y
-`{{grafico:n.m}}`, el servidor los traduce a la posición de los análisis del mensaje (`placed`) y
+**Semilla.** `statia.iniciar()` fija `SEMILLA` en `random` y `numpy.random` (que usan scipy y scikit-learn por defecto) y
+hace que cada `default_rng()` sin semilla reciba una propia y repetible. Como todo el código guardado empieza con
+`iniciar()`, repetirlo con las mismas versiones da las mismas cifras. Una semilla explícita se respeta.
+
+**Presentación.** Al adjuntar archivos, Terra solo los describe a partir del perfil, sin análisis guardado. Solo se le
+ofrece Python si hay un instrumento y su texto, o la lista de columnas, no le llega entero. Cada respuesta es un único
+mensaje: el modelo coloca marcadores `{{tabla:n.m}}` y `{{grafico:n.m}}`, el servidor los traduce a la posición de los análisis del mensaje (`placed`) y
 `ChatAnswer.tsx` pinta ahí la tabla o el PNG guardados. `metadata.inline_results` distingue estas respuestas
 de las anteriores, que muestran sus resultados tras el texto. El código se guarda, pero la API no lo devuelve.
+
+**Qué se mostró.** El historial viaja sin marcadores, así que `chat_context.displayed` reconstruye con los mensajes y
+`chat_analyses` qué tablas y gráficos vio la persona en cada respuesta, y `shown_context` lo añade tras los resultados.
+Ahí el servidor resuelve «la tabla» y «el gráfico»: son los de la última respuesta que mostró ese tipo, y solo si
+mostró varios se pregunta cuál. `results_context` incluye los títulos de los gráficos y marca lo guardado sin mostrar.
 
 **Modo e instrumento.** `chat_context.instructions` cambia las reglas según `project_type`. En tesis, el modelo
 usa el contexto (opcional y releído en cada turno de todas las conversaciones), puede hacer hasta tres preguntas
 breves, señala contradicciones con los datos y sugiere una vez guardar en Contexto lo que falte; nunca lo escribe.
-En ambos modos relaciona el instrumento con las columnas y avisa si no corresponde, corresponde en parte o no se
-puede leer, sin bloquear el chat.
+En ambos modos relaciona el instrumento con las columnas y avisa si no corresponde o corresponde en parte, sin
+bloquear el chat.
+
+- **XLSForm adjunto como dataset**: `Chat.with_form` lee sus preguntas del original con el mismo extractor que un
+  instrumento (una vez por proceso) y llegan enteras desde el primer mensaje. Se reconoce por sus hojas `survey` y
+  `choices` y su encabezado real, aunque la ingesta tomara otra fila. Solo se oculta el detalle de las hojas propias del
+  formulario (`xlsform.SHEETS`); las demás hojas del libro se describen como datos y el aviso lo dice.
+- **Texto incompleto** (no cabe, páginas sin texto o documento escaneado): la descripción lo marca y el modelo debe leer
+  el archivo con `statia.leer_instrumento` (PDF, DOCX y Excel; OCR con Tesseract) antes de decir que algo falta. La
+  función deja `lectura-<intento>-*.json`, cuyo texto admite el servidor como fuente de cifras. Ya no se avisa a la
+  persona de que un instrumento es largo, porque no falta nada.
 
 **Cifras.** `chat_figures.py` comprueba que cada cifra del texto conste en los manifiestos, los
-archivos, el contexto o los mensajes. Si no, pide una corrección; si vuelve a fallar, se muestran las
-tablas con una explicación fija. Comprueba que la cifra exista, no que se atribuya a la variable correcta.
+archivos, el contexto o los mensajes. `chat_measures.py` comprueba además que media, mediana, mínimo, máximo,
+desviación, error estándar, varianza, moda, cuartiles y rango intercuartílico nombren la cifra que acompañan: rechaza solo
+si en los resultados consta únicamente como otra medida. Si algo falla, pide una corrección; si vuelve a fallar, se
+muestran las tablas con una explicación fija.
+
+No se detecta: la variable o el grupo equivocados; la cifra de otro grupo sin repetir la medida («la media de mujeres es
+62 y la de hombres 72»); «un promedio menor: 61»; sinónimos como «valor típico» o «la mitad gana menos de»; un
+«máximo» que coincide con el mayor valor de una columna que compara grupos; tablas con rótulos que no nombran la medida;
+cifras que por redondeo valen para ambas; y lo que cita la persona.
 
 ## Resultados
 
@@ -179,9 +214,9 @@ que no se admiten. La migración 013 aplica lo mismo en `project_files` y en el 
 - **Excel como instrumento** (`instruments.py`, `xlsform.py`): de un XLSForm salen variable, enunciado en todos sus
   idiomas y códigos; se omiten consentimiento, metadatos, ayudas y validaciones, y cada lista de opciones se escribe
   una vez. De otro Excel, el texto de sus hojas en orden. El rol lo decide dónde se adjunta; un XLSForm adjunto como
-  dataset lleva `looks_like_instrument` y el chat avisa.
+  dataset se usa también como instrumento en el chat, que lo avisa una vez.
 - **Texto para el modelo** (`chat_context.py`): `INSTRUMENT_CHARS` (80 000) se reparte y lo que no usa un instrumento
-  corto pasa a los largos. Si algo se corta, el servidor añade el aviso a la respuesta, una vez por conversación.
+  corto pasa a los largos. `COLUMNS_CHARS` (16 000) se reparte igual entre las tablas. Lo que no cabe se lee con Python.
 
 ## Corregir dataset (Terra con Code Interpreter)
 
