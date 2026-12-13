@@ -19,6 +19,7 @@ from app.core.config import Settings
 from app.services.chat_context import (
     INSTRUMENT_CHARS,
     files_context,
+    incomplete,
     notices,
     shared_instruments,
 )
@@ -208,9 +209,11 @@ def test_excel_role_depends_on_where_it_is_attached(ready, kind, write):
     ).json()
     assert file["file_role"] == "instrument" and file["metadata"]["xlsform"]
     _, context = dataset(client, path, f"form.{kind}", write(FORM))
-    assert "es un formulario XLSForm" in context
+    # Adjunto como dataset, sus preguntas llegan enteras desde el primer mensaje.
+    assert "formulario XLSForm adjunto como dataset; aquí están todas sus preguntas" in context
+    assert context.count("miembros (número entero): How many members? / ¿Cuántos miembros?") == 2
     reply = last(client, path)["content"]
-    assert f"«form.{kind}» parece un instrumento" in reply
+    assert f"«form.{kind}» parece un instrumento" in reply and "Uso sus preguntas" in reply
     remote.script = [{"respuesta": "Hola."}]
     assert send(client, path, "Hola")[0] == "completed"
     assert last(client, path)["content"] == "Hola."  # El aviso sale una sola vez.
@@ -246,15 +249,18 @@ def instrument(name, size, **metadata):
     }
 
 
-def test_instrument_budget_is_shared_and_cut_is_announced():
+def test_instrument_budget_is_shared_and_cut_is_marked():
     short, long = instrument("a", 1000), instrument("b", INSTRUMENT_CHARS - 1000)
     assert INSTRUMENT_CHARS == 80_000 and not notices([short, long])
     assert [limit for *_, limit in shared_instruments([long, short])] == [79_000, 1000]
     longer = instrument("c", 90_000)
     assert [limit for *_, limit in shared_instruments([short, longer])] == [1000, 79_000]
-    assert len(notices([short, longer])) == 1 and "«c.pdf» es demasiado largo" in notices([short, longer])[0]
-    assert "no cabe entero" in files_context([longer], [], [])
-    assert notices([instrument("d", 10, warnings=[TRUNCATED])])
+    # No falta nada que avisar a la persona: el modelo sabe que debe leer el archivo completo.
+    assert not notices([short, longer])
+    for cut in (longer, instrument("d", 10, warnings=[TRUNCATED]), instrument("e", 10, pages_failed=[2])):
+        assert incomplete([short, cut]) == [cut]
+        context = files_context([short, cut], [], [])
+        assert f'statia.leer_instrumento("{cut["original_name"]}")' in context and 'instrumento("a.pdf")' not in context
 
 
 @pytest.mark.parametrize("name", ["guia.doc", "datos.ods", "foto.png", "foto.jpeg"])

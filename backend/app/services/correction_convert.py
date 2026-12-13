@@ -1,5 +1,7 @@
 """Copia temporal en XLSX de los datasets que «Corregir dataset» no puede escribir en su formato original.
 
+El chat la usa también para SAV, que Code Interpreter no sabe abrir.
+
 Solo valores. Los de SPSS y Stata conservan sus códigos y añaden la hoja «Etiquetas», que no se corrige.
 """
 

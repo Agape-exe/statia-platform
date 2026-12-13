@@ -190,7 +190,11 @@ def main():
     try:
         job = json.loads(sys.stdin.buffer.read())
         declared = {}
-        if job["action"] == "revisar":
+        if job["action"] == "convertir":
+            from app.services.correction_convert import convert
+
+            convert(job["original"], job["kind"], job["source"], Settings(_env_file=None, **job["limits"]))
+        elif job["action"] == "revisar":
             settings = Settings(_env_file=None, **job["limits"])
             if job.get("original"):
                 from app.services.correction_convert import convert
