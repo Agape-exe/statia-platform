@@ -145,7 +145,7 @@ def ready_files(files, registry):
 
 async def attach_analyses(store, conversation_id, messages):
     """Análisis del chat junto al mensaje que los explica. Sin la migración 012 el historial sigue visible."""
-    from app.services.chat import saved_analyses
+    from app.services.chat import saved_analyses, visible
     answers = [m['id'] for m in messages if m['role'] == 'assistant']
     try:
         analyses = await saved_analyses(store, str(conversation_id), answers) if answers else []
@@ -154,7 +154,8 @@ async def attach_analyses(store, conversation_id, messages):
             raise
         analyses = []
     for message in messages:
-        if own := [{k: a[k] for k in ('id', 'title', 'manifest')} for a in analyses if a['message_id'] == message['id']]:
+        if own := [{'id': a['id'], 'title': a['title'], 'manifest': visible(a['manifest'])}
+                  for a in analyses if a['message_id'] == message['id']]:
             message['analyses'] = own
 
 

@@ -1,6 +1,6 @@
 # Arquitectura
 
-Vigente: las secciones del chat, Resultados, la capa columnar y «Corregir dataset», y la lectura tolerante
+Vigente: las secciones del chat, Resultados, Notebooks, la capa columnar y «Corregir dataset», y la lectura tolerante
 de Excel. Todo pasa por un solo worker de FastAPI con el JWT del usuario; los datos se envían a OpenAI al
 calcular en el chat y al corregir un dataset. Configuración, migraciones en orden, límites y costos en
 [SETUP](SETUP.md). **Desde «Excel multihoja inteligente», el texto describe sobre todo el motor anterior y
@@ -77,7 +77,7 @@ hace que cada `default_rng()` sin semilla reciba una propia y repetible. Como to
 ofrece Python si hay un instrumento y su texto, o la lista de columnas, no le llega entero. Cada respuesta es un único
 mensaje: el modelo coloca marcadores `{{tabla:n.m}}` y `{{grafico:n.m}}`, el servidor los traduce a la posición de los análisis del mensaje (`placed`) y
 `ChatAnswer.tsx` pinta ahí la tabla o el PNG guardados. `metadata.inline_results` distingue estas respuestas
-de las anteriores, que muestran sus resultados tras el texto. El código se guarda, pero la API no lo devuelve.
+de las anteriores, que muestran sus resultados tras el texto. El código se guarda, pero solo lo devuelve Notebooks.
 
 **Qué se mostró.** El historial viaja sin marcadores, así que `chat_context.displayed` reconstruye con los mensajes y
 `chat_analyses` qué tablas y gráficos vio la persona en cada respuesta, y `shown_context` lo añade tras los resultados.
@@ -115,10 +115,71 @@ cifras que por redondeo valen para ambas; y lo que cita la persona.
 `GET /projects/{id}/chat-analyses` (`api/chat_results.py`) lista `chat_analyses` del más reciente al más
 antiguo, de 50 en 50, con filtros por tipo y conversación y sin las tablas, que se piden al abrir cada
 resultado. `…/{id}/download` arma el ZIP en memoria (`services/chat_exports.py`): CSV con todos los
-decimales, PNG guardados y `resumen.md`. El código nunca sale de la API. `ChatResults.tsx` agrupa por
+decimales, PNG guardados y `resumen.md`, sin el código. `ChatResults.tsx` agrupa por
 `analysis_type` y reutiliza la tabla y el gráfico de `ChatAnswer.tsx`; el enlace
 `asistente?conversacion={id}` abre la conversación de origen. `AnalysisResults.tsx` conserva los del motor
 anterior como «Análisis anteriores» y no aparece si no hay ninguno.
+
+## Notebooks
+
+Permite volver a ejecutar lo que hizo el chat: cada conversación tiene un `.ipynb` para Google Colab con el mismo código
+Python. El servidor nunca lo ejecuta.
+
+`GET /projects/{id}/notebooks` (`api/notebooks.py`) lista las conversaciones con análisis; `…/{conversación}` devuelve
+el código, los resultados guardados y el estado de cada análisis, y `…/{conversación}/download`, el `.ipynb`.
+`Notebooks.tsx` muestra la vista de solo lectura. No hay migración.
+
+**Qué se guarda.** Desde este módulo, cada manifiesto lleva dos datos más dentro de su JSON. `entorno` lo escribe
+`statia.registrar` en el contenedor: versiones de Python y de las librerías, huella del módulo y semilla. `copias` lo
+escribe el servidor: por cada tabla que el código usa o cita (`tables_in`), el archivo, su SHA-256, la hoja, la fila de
+encabezado y la huella de la copia preparada (`copy_digest`). El chat y Resultados no los devuelven (`visible`).
+`statia.iniciar()` borra lo que quedó de ejecuciones anteriores y `registrar()` exige que se haya llamado en la misma
+ejecución, así que el código guardado ya no depende de mensajes anteriores.
+
+**Qué se puede repetir** (`notebooks.review`):
+
+| Estado | Cuándo |
+| --- | --- |
+| Se puede ejecutar | El código está completo y empieza con su bloque inicial. Si es anterior a este módulo, se usan las versiones medidas el 7-12-2026. |
+| Puede salir distinto | Usa el azar sin semilla guardada, falta la huella de un archivo, tiene un gráfico sin versión conocida, el módulo `statia` cambió después, empieza a mitad de una ejecución o lee un PDF que puede necesitar OCR. |
+| No se puede repetir | No hay código (motor anterior), está cortado a 60 000 caracteres, le falta el bloque inicial, o usa un archivo borrado cuya huella no consta. |
+
+Un archivo borrado cuya huella sí consta se puede usar con la copia de la persona. Si `code` reúne varias ejecuciones
+seguidas, se repiten en orden, incluidas las que fallaron. Si una ejecución registró varios análisis, se ejecuta una vez
+y cada uno muestra lo suyo.
+
+**El notebook** (`services/notebooks.py`) tiene solo estas partes, en este orden:
+
+1. Título, con los análisis de la conversación, y una descripción corta con el método de cada uno.
+2. Carga de datos. Nombra los archivos que usó el chat y los reconoce por su SHA-256, no por su nombre. Rechaza
+   cualquier otro, lo vuelve a pedir y, mientras falte uno, ninguna celda continúa.
+3. Los análisis, uno por uno, con el código íntegro del chat y sus tablas y gráficos debajo. Solo se le añade encima
+   `%%analisis n`. Si puede salir distinto o no se puede repetir, lo dice junto a ese análisis.
+4. La interpretación que guardó el chat, sin los marcadores ni los avisos que añadió el servidor (`interpretation`). Si
+   una respuesta explica varios análisis, va una vez e indica cuáles.
+5. La descarga de `resultados.zip`: una carpeta por análisis, con la estructura de la descarga de Resultados y solo con
+   lo calculado en el notebook.
+
+No compara nada ni lleva los resultados guardados en tablas; la interpretación sí cita las cifras que escribió el chat.
+Tampoco lleva los datos, claves, enlaces ni identificadores de la cuenta. Sí lleva el nombre de los archivos: conviene
+saberlo al compartirlo.
+
+**La celda de preparación** va plegada y se puede leer. Copia en archivos, literalmente, los módulos del servidor que leen
+los originales y preparan las copias (`support`), el módulo `statia` y `notebook_runtime.py`, que es lo único propio del
+notebook; `config.py` se sustituye por uno que solo tiene límites de lectura. Hace falta para que el código reciba lo
+mismo que en el chat: crea con `uv` un entorno aparte con las versiones del contenedor (no usa ni cambia las de Colab),
+reconstruye las copias y ejecuta cada código en un proceso nuevo con las mismas rutas `/mnt/data`. Si una copia no sale
+igual que la que leyó el chat, lo dice junto al análisis.
+
+**Límites.** Según el procesador puede variar el último dígito de una cifra. Las versiones medidas no prueban las de un
+análisis antiguo. El notebook usa el módulo `statia` actual: si cambió después del análisis, lo avisa. Lee cuestionarios
+DOCX, Excel y PDF con texto; el OCR de un PDF escaneado necesita Tesseract y no va incluido. Colab necesita internet para
+instalar las librerías.
+
+**Ejecutar en el navegador** queda fuera. Haría falta Pyodide (Python en WebAssembly), con decenas de megabytes de
+descarga y las versiones que publique, no las del contenedor, por lo que las cifras y los gráficos podrían variar. Habría
+que comprobar si DuckDB y pyreadstat, que leen los archivos, funcionan ahí o sustituirlos, y ejecutar el código en un
+*worker* aislado de la sesión de la persona, con los límites de memoria de una pestaña.
 
 ## Capa columnar para datasets grandes (Parquet + DuckDB)
 
@@ -482,6 +543,7 @@ OpenAPI en `/docs`. Rutas privadas bajo `/projects/{project_id}` con Bearer:
 | PUT `files/{id}/sheet` | Elegir hoja mediante `{title: nombre_hoja}` |
 | GET `files/{id}/profile` / `download` | Perfil / descarga privada |
 | PATCH `conversations/{id}/proposals/{proposal_id}` | Aceptar/rechazar sin ejecutar |
+| GET `notebooks`, `notebooks/{conversación}` y `…/download` | Código ejecutado por el chat y su notebook `.ipynb` |
 
 Acciones: `message`, `reuse` (`file_ids` opcionales), `new_files`, `instrument_yes`, `instrument_no`, `instruments_done`, `files_ready`, `keep_goal`. Una carga múltiple solicita una comprensión al terminar; se espera si faltan elegir hojas. HTTP: 401 sesión, 403 permisos del usuario, 404 recurso ajeno/inexistente, 409 conflicto/ocupado, 413 límites, 422 formato/acción, 429 cuota, 502 proveedor/persistencia, 503 configuración o servicio Gemini no disponible, 504 timeout local o del proveedor. Credenciales/permisos del proveedor usan 502 con diagnóstico propio para no confundirlos con la sesión Supabase.
 

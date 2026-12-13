@@ -3,6 +3,7 @@
 import json
 import re
 
+from app.services.chat_export_worker import missing_tokens, table_layout
 from app.services.conversation_text import ACTION_LABELS
 from app.services.correction import TEXT, schema
 from app.services.formats import WORKBOOKS
@@ -201,6 +202,13 @@ ONLY_NOTICE = (
     "original, sin modificarlo."
 )
 READ_NOTICE = "**Cómo preparé «{name}» para analizarlo:** {items} El archivo original no cambia."
+NOTICES = [
+    re.compile(re.sub(r"\\\{\w+\\\}", ".+", re.escape(text)))
+    for text in (
+        *(FORM_NOTICE, FORM_AND_DATA_NOTICE, ONLY_NOTICE, READ_NOTICE),
+        *(LOST_COPY, LOST_DATA, LOST_TEXT, LOST_PART),
+    )
+]
 RESTARTED = "El entorno de Python se reinició: no queda nada de ejecuciones anteriores. Vuelve a cargar los datos."
 
 
@@ -298,18 +306,8 @@ def original_tables(files, tables):
     ]
 
 
-def table_layout(table):
-    """Lectura guardada de una tabla: la de su hoja en un libro, o la del archivo."""
-    metadata = table["file"]["metadata"]
-    entry = next((e for e in metadata.get("sheet_profiles") or [] if e["sheet"] == table["sheet"]), None)
-    if entry is None and table["sheet"] == metadata.get("selected_sheet"):
-        entry = metadata
-    return (entry or {}).get("layout") or {}
-
-
 def adjustments(table):
     """Lo que la copia del chat interpreta o cambia respecto del original, en frases cortas y sin valores."""
-    from app.services.chat_export_worker import missing_tokens
     from app.services.sheet_layout import layout_notes
 
     layout = table_layout(table)
@@ -489,6 +487,11 @@ def notices(files, tables=(), only=()):
     for table in only:
         found.append(ONLY_NOTICE.format(name=table["file"]["original_name"], reason=table["reason"].rstrip(".")))
     return found + reading_notices([t for t in tables if not form_sheet(t)])
+
+
+def is_notice(paragraph):
+    """Si un párrafo de una respuesta guardada es un aviso que añadió el servidor."""
+    return any(pattern.fullmatch(paragraph.strip()) for pattern in NOTICES)
 
 
 def lost_notices(lost, files, tables, said):

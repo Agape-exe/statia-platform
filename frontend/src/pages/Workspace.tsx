@@ -23,6 +23,11 @@ const ChatResults = lazy(() =>
     default: module.ChatResults,
   })),
 )
+const Notebooks = lazy(() =>
+  import('../components/Notebooks').then((module) => ({
+    default: module.Notebooks,
+  })),
+)
 const ThesisContext = lazy(() =>
   import('../components/ThesisContext').then((module) => ({
     default: module.ThesisContext,
@@ -48,6 +53,10 @@ const modules: Record<string, { title: string; text?: string }> = {
     text: 'Revisa un archivo y descárgalo corregido. No se guarda en el proyecto.',
   },
   resultados: { title: 'Resultados' },
+  notebooks: {
+    title: 'Notebooks',
+    text: 'El código Python que calculó los resultados de cada chat. Descárgalo y ejecútalo en Google Colab para volver a calcularlos.',
+  },
 }
 
 export function Workspace() {
@@ -135,6 +144,8 @@ export function Workspace() {
             <ProjectData key={project.id} projectId={project.id} />
           ) : module === 'corregir-dataset' ? (
             <DatasetCorrection key={project.id} projectId={project.id} />
+          ) : module === 'notebooks' ? (
+            <Notebooks key={project.id} projectId={project.id} />
           ) : (
             <>
               <ChatResults key={`chat-${project.id}`} projectId={project.id} />

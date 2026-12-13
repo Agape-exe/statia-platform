@@ -47,6 +47,20 @@ class Chart(Closed):
     png: str
 
 
+class Copy(Closed):
+    """Archivo y lectura de los que salió una tabla, con sus huellas SHA-256."""
+
+    tabla: str
+    archivo: str
+    hoja: str | None
+    formato: str
+    original: str | None
+    bytes: Count | None
+    solo_original: bool
+    fila_encabezado: int | None
+    copia: str | None
+
+
 class Manifest(Closed):
     version: Literal[1]
     tipo: Literal[TYPES]
@@ -62,6 +76,9 @@ class Manifest(Closed):
     tablas: list[ResultTable] = Field(min_length=1, max_length=MAX_TABLES)
     graficos: list[Chart] = Field(max_length=MAX_CHARTS)
     limitaciones: list[Line]
+    # Lo necesario para repetir el análisis fuera del chat. Los análisis antiguos no lo tienen.
+    entorno: dict[str, Annotated[str, Field(max_length=80)]] = Field(default_factory=dict, max_length=40)
+    copias: list[Copy] = []
 
     @model_validator(mode="after")
     def bounded(self):

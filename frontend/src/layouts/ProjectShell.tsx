@@ -9,6 +9,7 @@ import {
   LogOut,
   Menu,
   MessageSquare,
+  NotebookText,
   PanelLeftClose,
   PanelLeftOpen,
   SquarePen,
@@ -31,6 +32,7 @@ const modules = [
   { path: 'datos', title: 'Datos', icon: Database },
   { path: 'corregir-dataset', title: 'Corregir dataset', icon: WandSparkles },
   { path: 'resultados', title: 'Resultados', icon: FileChartColumn },
+  { path: 'notebooks', title: 'Notebooks', icon: NotebookText },
 ]
 
 export type SidebarState = [collapsed: boolean, set: (value: boolean) => void]

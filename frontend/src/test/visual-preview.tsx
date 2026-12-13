@@ -10,6 +10,7 @@ import { AuthPage } from '../pages/AuthPage'
 import { projectsService } from '../services/projects'
 import { chatService } from '../services/chat'
 import { chatResultsService } from '../services/chat-results'
+import { notebooksService } from '../services/notebooks'
 import { correctionService } from '../services/correction'
 import { analysisService } from '../services/analysis'
 import { researchContextService } from '../services/research-context'
@@ -738,6 +739,7 @@ if (options.has('error')) {
   Object.assign(projectsService, { list: fail })
   Object.assign(chatService, { files: fail, exploration: fail })
   Object.assign(chatResultsService, { list: fail })
+  Object.assign(notebooksService, { list: fail })
   Object.assign(analysisService, { list: fail })
 }
 const item = {
@@ -754,6 +756,40 @@ if (!options.has('error'))
       has_more: false,
     }),
     get: async () => ({ ...item, manifest: analysis.manifest }),
+  })
+if (!options.has('error'))
+  Object.assign(notebooksService, {
+    list: async () =>
+      options.has('vacio')
+        ? []
+        : [
+            {
+              conversation_id: 'chat',
+              title: 'Bienestar estudiantil',
+              types: [item.analysis_type],
+              count: 1,
+              legacy_count: 0,
+              last_analysis: date,
+            },
+          ],
+    get: async () => ({
+      conversation_id: 'chat',
+      title: 'Bienestar estudiantil',
+      items: [
+        {
+          ...item,
+          manifest: analysis.manifest,
+          code: 'statia.comparar_grupos("T1", "bienestar", "participacion")',
+          number: 1,
+          status: 'repetible',
+          notes: [],
+          same_code_as: null,
+        },
+      ],
+      legacy: [],
+      files: ['respuestas_estudiantes.csv'],
+      downloadable: true,
+    }),
   })
 Object.assign(chatService, {
   chart: async () => (await localFetch(chartUrl)).blob(),

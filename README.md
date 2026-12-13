@@ -11,6 +11,7 @@ Plataforma para analizar datos de tesis e investigaciones conversando en españo
 | **Datos** | Archivos del proyecto, con exploración por columna y vista de registros. No usa IA. |
 | **Corregir dataset** | Revisa un dataset y entrega una copia con las correcciones elegidas (en XLSX si el original es XLS, JSON, SAV o DTA). No guarda nada en el proyecto ni cambia el original. |
 | **Resultados** | Análisis del chat agrupados por tipo, con filtros y descargas en CSV, PNG y ZIP. Los del motor anterior aparecen como «Análisis anteriores». |
+| **Notebooks** | Código Python que se ejecutó en cada chat, de solo lectura, y su notebook `.ipynb` para volver a ejecutarlo en Google Colab. |
 
 ## Formatos
 
