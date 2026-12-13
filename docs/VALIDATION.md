@@ -1,5 +1,20 @@
 # Validación — historial de sesiones
 
+## Notebooks (13 de diciembre de 2026)
+
+Los cuadernos se ejecutaron de principio a fin, como «Ejecutar todo», en un Ubuntu 24.04 (WSL) con una carpeta vacía,
+Jupyter con Python 3.12 y el entorno que crea el propio cuaderno (Python 3.13.5 y las versiones del contenedor). Solo se
+imitó `google.colab.files` (subir y descargar).
+
+- **Análisis nuevos**, hechos con Terra y Code Interpreter reales sobre datos ficticios: CSV, XLSX de dos hojas, XLS de
+  dos hojas, SAV con etiquetas y tres archivos en un mismo chat (CSV, XLSX y SAV). Los 8 análisis coinciden, con 6
+  gráficos, un intervalo por remuestreo y un agrupamiento k-medias. Las copias reconstruidas son idénticas a las del chat.
+- **Análisis anteriores** a este módulo: de 20 repetidos, coinciden todas las cifras. Un gráfico cambió de tamaño,
+  porque Statia actualizó después su estilo, y el cuaderno lo dice: «no coincide».
+- **Archivo equivocado** con el mismo nombre: lo rechaza, muestra las dos huellas y deja el análisis sin comprobar.
+- **Sin probar:** Google Colab real, que exige una cuenta de Google; OCR de un PDF escaneado dentro del cuaderno; y los
+  13 análisis anteriores cuyo archivo original no estaba en el equipo.
+
 ## Consultas de resultados y revisión de pendientes (16 de noviembre de 2026)
 
 - Backend: **264 pytest aprobadas**, 333,99 s; HTTP y cálculo Python reales con Auth/REST/Storage y proveedor controlados. Se comprueban consultas consecutivas con preparación PARTIALLY_READY y NEEDS_CLARIFICATION, conservación del estado, respuestas explícitas, incertidumbre, acceso por proyecto/conversación, agregados/frecuencias, privacidad y rechazo de cifras/inferencia inventadas. Una comprobación adicional identifica la agrupación realmente calculada.
