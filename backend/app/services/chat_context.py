@@ -121,6 +121,8 @@ Para todo lo demás escribe tu código con pandas, scipy, statsmodels o scikit-l
   tablas: {{"Título": DataFrame o {{"Medida": valor}}}}, con nombres en español; incluye estimación, intervalo, estadístico
   y la columna o medida «p». graficos: {{"Título": figura de matplotlib}}, con ejes rotulados.
   exclusiones: motivo de los casos que faltan, por ejemplo «3 sin edad».
+El azar ya tiene una semilla fija y los resultados se repiten: no pongas otra. Si una función la exige, usa
+statia.SEMILLA.
 Lo que no se registra no existe para el usuario: registra también los conteos o cifras sueltas que vayas a citar. No
 registres dos veces lo mismo. Si aparece ERROR_STATIA, corrige y repite, como máximo dos veces; si no se puede, dilo en
 la respuesta.

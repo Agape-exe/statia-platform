@@ -11,6 +11,7 @@ import io
 import json
 import math
 import os
+import random
 import sys
 import traceback
 import types
@@ -68,6 +69,8 @@ STYLE = {
     "boxplot.flierprops.markeredgecolor": COLOR,
 }
 STATE = {"index": None, "turn": None}
+# Semilla de todo cálculo con azar: la misma ejecución da siempre el mismo resultado.
+SEMILLA = 20260101
 
 
 def iniciar(indice, turno):
@@ -79,6 +82,7 @@ def iniciar(indice, turno):
                 del space[name]
     with open(indice, encoding="utf-8") as handle:
         STATE.update(index=json.load(handle), turn=turno)
+    sembrar()
     import matplotlib
 
     matplotlib.use("Agg")
@@ -94,6 +98,23 @@ def iniciar(indice, turno):
             print(f"ERROR_STATIA {kind.__name__}: {error}\n{detail[-1200:]}")
 
         space["get_ipython"]().set_custom_exc((Exception,), show)
+
+
+def sembrar():
+    """Fija el azar de random, numpy, scipy y scikit-learn, también el de default_rng() sin semilla."""
+    import numpy as np
+
+    random.seed(SEMILLA)
+    np.random.seed(SEMILLA)
+    original = getattr(np.random.default_rng, "original", np.random.default_rng)
+    calls = iter(range(sys.maxsize))
+
+    def default_rng(seed=None):
+        # Cada generador sin semilla recibe la suya, para que dos muestras seguidas no salgan iguales.
+        return original([SEMILLA, next(calls)] if seed is None else seed)
+
+    default_rng.original = original
+    np.random.default_rng = default_rng
 
 
 def tablas():
