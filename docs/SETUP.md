@@ -66,8 +66,8 @@ La API redirige HTTP a HTTPS (308) y envía `Strict-Transport-Security` cuando e
 | Archivo de datos | 25 MB (JSON: 10 MB) |
 | Tabla u hoja | 200 000 filas y 1000 columnas |
 | Libro de Excel | 30 hojas |
-| Instrumento PDF, DOCX o Excel | 10 MB, sin OCR |
-| Texto de instrumentos que recibe el modelo | 80 000 caracteres por conversación; si no cabe, el chat lo avisa |
+| Instrumento PDF, DOCX o Excel | 10 MB; un PDF escaneado se lee con OCR en el entorno de Python del chat |
+| Texto de instrumentos que recibe el modelo | 80 000 caracteres por conversación; si no cabe, lee el archivo completo con Python |
 | Archivos por conversación | 12 |
 | Respuesta del chat | 15 minutos y hasta 12 análisis |
 | Tabla de resultados | 200 filas y 30 columnas |
@@ -81,7 +81,7 @@ Estimados con datos sintéticos, sin contrastar con la factura. Revisar los prec
 | --- | --- |
 | Pregunta sin cálculo | Menos de US$0,01 |
 | Cada análisis | Cerca de US$0,01 en tokens |
-| Contenedor de Python | US$0,03 por cada 20 minutos de uso |
+| Contenedor de Python | US$0,03 por cada 20 minutos de uso; también al adjuntar un instrumento muy largo o escaneado |
 | Una revisión en «Corregir dataset» | US$0,04 a US$0,05 |
 
 Conviene fijar un límite mensual en la cuenta de OpenAI.
@@ -96,5 +96,6 @@ Conviene fijar un límite mensual en la cuenta de OpenAI.
 - **Falta una migración**: el mensaje indica el archivo; aplicarlo en el mismo proyecto de la URL.
 - **Terra deshabilitada o sin clave**: revisar `OPENAI_TERRA_ENABLED` y `OPENAI_API_KEY`, y reiniciar la API.
 - **Un dataset aparece «sin vista previa»**: Statia no supo interpretar ese CSV, TSV o JSON como tabla (el motivo aparece en Datos); el chat lo analiza desde el original. Exportarlo de nuevo como CSV UTF-8 o XLSX devuelve la vista previa.
+- **«No pude adjuntar el archivo original»** en el chat: tras tres intentos falló la descarga de Supabase o la subida a OpenAI, o un SAV era demasiado grande para convertirlo. Los análisis usan la copia preparada, con todas las filas y columnas.
 - **«Tabla demasiado ancha para la vista previa»**: para CSV o TSV con al menos 1000 columnas y 5000 filas bajo el encabezado, Statia conserva el archivo original tras validar sus límites y registros. Datos permite descargarlo y Terra lo analiza desde ese archivo.
 - **Objetos huérfanos en Storage**: eliminar un proyecto o una conversación desde Statia borra antes sus archivos, por lo que la API debe estar disponible y actualizada (publicarla antes o a la vez que el frontend). Los objetos que quedaron de proyectos o conversaciones borrados antes no se recuperan así: eliminarlos desde Storage, nunca desde `storage.objects`.
