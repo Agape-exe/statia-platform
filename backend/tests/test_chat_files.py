@@ -366,6 +366,25 @@ def test_instruments_are_read_from_every_format_and_scans_only_once(tmp_path, mo
 # 4. Medida mal nombrada
 
 
+def test_a_median_called_mean_is_corrected_once(api):
+    client, store, remote, path = api
+    attach(client, path)
+    code = 'statia.descriptivos("T1", ["peso"], filtros=[("sexo", "==", "F")])'
+    women = [60.5, 61, 62, 64, 65, 58]
+    median, mean = np.median(women), round(float(np.mean(women)), 2)
+    remote.script = [
+        "python",
+        (code, {"respuesta": f"La media del peso es {median}."}),
+        {"respuesta": f"La mediana del peso es {median} y la media, {mean}."},
+    ]
+    assert send(client, path, "Describe el peso de las mujeres")[0] == "completed"
+    assert f"{median} no es la media, sino la mediana" in remote.bodies[-1]["input"][-1]["content"]
+    assert last(client, path)["content"] == f"La mediana del peso es {median} y la media, {mean}."
+
+
+# 5. Semilla
+
+
 def test_random_calculations_repeat_in_every_execution(tmp_path):
     index = tmp_path / "indice.json"
     index.write_text('{"tablas": []}', encoding="utf-8")

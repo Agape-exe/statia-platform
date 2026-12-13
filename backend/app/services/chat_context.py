@@ -137,6 +137,7 @@ Para todo lo demás escribe tu código con pandas, scipy, statsmodels o scikit-l
   Con cada gráfico, registra en una tabla los valores que dibuja o su resumen, para poder explicarlo después.
 El azar ya tiene una semilla fija y los resultados se repiten: no pongas otra. Si una función la exige, usa
 statia.SEMILLA.
+Rotula cada cifra con su medida («Media», «Mediana»…) y llámala igual en la respuesta.
 Lo que no se registra no existe para el usuario: registra también los conteos o cifras sueltas que vayas a citar. No
 registres dos veces lo mismo. Si aparece ERROR_STATIA, corrige y repite, como máximo dos veces; si no se puede, dilo en
 la respuesta.

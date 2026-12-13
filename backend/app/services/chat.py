@@ -47,6 +47,7 @@ from app.services.chat_context import (
 )
 from app.services.chat_figures import unsupported
 from app.services.chat_functions import TYPES
+from app.services.chat_measures import mislabeled
 from app.services.code_interpreter import DATA, error_category
 from app.services.columnar import new_workdir, remove_tree
 from app.services.conversation_text import normalize
@@ -319,9 +320,10 @@ class Chat:
         reading = needs_reading(files, described)
         reply, found = await self.answer(job, tables, messages, workdir, files, only, reading)
         # Lo que dice la persona o sus archivos; un instrumento largo cuenta entero, aunque no quepa en la descripción.
-        sources = [described, job.turn.content, *(item["content"] for item in past)]
-        sources += [instrument_text(instrument_of(f)) for f in incomplete(files)]
-        reply, found = await self.checked(job, tables, messages, reply, found, saved, sources, workdir)
+        stated = [described, job.turn.content, *(item["content"] for item in past if item["role"] == "user")]
+        stated += [instrument_text(instrument_of(f)) for f in incomplete(files)]
+        sources = [*stated, *(item["content"] for item in past)]
+        reply, found = await self.checked(job, tables, messages, reply, found, saved, (sources, stated), workdir)
         said = "\n".join(row["content"] for row in rows)
         # Lo que interpretó la lectura se cuenta en la descripción de los archivos, una vez por archivo.
         described_tables = tables if job.action == "files_ready" else ()
@@ -614,10 +616,14 @@ class Chat:
         return list(found.values())[-MAX_ANALYSES:]
 
     async def checked(self, job, tables, messages, reply, found, saved, sources, workdir):
-        """Una corrección como máximo; después, las tablas con una explicación fija."""
+        """Una corrección como máximo; después, las tablas con una explicación fija.
+
+        `sources` son dos listas: textos cuyas cifras se admiten y los que además afirman la persona o sus archivos.
+        """
 
         def problem_of(reply, found):
-            return find_problem(reply, found, saved, [*sources, *job.readings.values()])
+            read = list(job.readings.values())
+            return find_problem(reply, found, saved, *([*texts, *read] for texts in sources))
 
         if not (problem := problem_of(reply, found)):
             return reply, found
@@ -755,21 +761,29 @@ async def attempted(action):
         await asyncio.sleep(wait)
 
 
-def find_problem(reply, found, saved, sources):
-    """Motivo para pedir una corrección, o None si todas las cifras del texto constan."""
+def find_problem(reply, found, saved, sources, stated=()):
+    """Motivo para pedir una corrección, o None si todas las cifras del texto constan con su nombre."""
     text = reply.get("respuesta")
     text = MARKER.sub("", text) if isinstance(text, str) else ""
     if not text.strip():
         return "La respuesta llegó vacía o sin el formato pedido. Escríbela de nuevo."
-    wrong = unsupported(text, [*saved, *(item["manifest"] for item in found)], sources)
-    if not wrong:
+    manifests = [*saved, *(item["manifest"] for item in found)]
+    wrong, renamed = unsupported(text, manifests, sources), mislabeled(text, manifests, stated)
+    if not wrong and not renamed:
         return None
-    logger.info("Cifras sin respaldo en una respuesta del chat: %d", len(wrong))
-    return (
-        f"Estas cifras no están en los resultados guardados: {'; '.join(wrong[:12])}. Reescribe la respuesta completa "
-        "sin ellas o con las cifras registradas. Si son necesarias y tienes Python, calcúlalas y regístralas. "
-        "No menciones esta corrección."
-    )
+    logger.info("Respuesta del chat por corregir: %d cifras sin respaldo, %d mal nombradas", len(wrong), len(renamed))
+    parts = []
+    if wrong:
+        parts.append(
+            f"Estas cifras no están en los resultados guardados: {'; '.join(wrong[:12])}. Quítalas o usa las "
+            "registradas. Si son necesarias y tienes Python, calcúlalas y regístralas."
+        )
+    if renamed:
+        parts.append(
+            f"Estas cifras llevan el nombre de otra medida: {'; '.join(renamed[:12])}. Llama a cada una por la medida "
+            "que es, o usa la cifra de la medida que nombras."
+        )
+    return " ".join([*parts, "Reescribe la respuesta completa. No menciones esta corrección."])
 
 
 def registered_number(name):
