@@ -1,28 +1,40 @@
-"""Notebook de una conversación: el código que ejecutó el chat, listo para repetirlo y compararlo en Google Colab.
+"""Notebook de una conversación: el código que ejecutó el chat, listo para ejecutarlo en Google Colab.
 
-Aquí nada se ejecuta: se ordena lo guardado, se dice qué se puede repetir y se escribe el .ipynb. El cuaderno lleva
-el código, los resultados guardados para comparar y el código de Statia que prepara las copias; nunca los datos,
-claves ni enlaces.
+Aquí nada se ejecuta: se ordena lo guardado, se dice qué se puede repetir y se escribe el .ipynb. El notebook lleva el
+código, la interpretación que escribió el chat y el código de Statia que lee los archivos; nunca los datos, los
+resultados guardados, claves ni enlaces.
 """
 
 import ast
-import base64
 import hashlib
 import json
 import re
 from functools import cache
 from importlib.metadata import version
 from pathlib import Path
+from pprint import pformat
+from textwrap import shorten
 
-from app.services.chat import source_of, tables_in, visible
-from app.services.chat_context import data_tables, original_tables
+from app.services.chat import (
+    FIXED,
+    FIXED_WITH_RESULTS,
+    source_of,
+    tables_in,
+)
+from app.services.chat_context import (
+    PLACED,
+    data_tables,
+    is_notice,
+    original_tables,
+)
 from app.services.chat_exports import NAMES, line
 from app.services.formats import STATISTICAL, WORKBOOKS
 from app.services.ingestion_worker import limits
-from app.services.notebook_runtime import SETUP, START, code_digest
+from app.services.notebook_runtime import SETUP, START
 
 ROOT = Path(__file__).resolve().parents[2]
 MODULE = "app/services/chat_functions.py"
+KIT, KIT_SOURCE = "statia_notebook.py", "app/services/notebook_runtime.py"
 # Contenedor del chat medido el 7 de diciembre de 2026 (docs/VIABILIDAD_CODE_INTERPRETER.md): los análisis
 # anteriores a este módulo no guardaron sus versiones.
 VERSIONS = {
@@ -39,42 +51,35 @@ VERSIONS = {
 VERSION = re.compile(r"\d[\w.+!-]{0,40}")
 PACKAGE = re.compile(r"[A-Za-z0-9][\w.-]{0,60}")
 CODE_LIMIT = 60_000
-# Imágenes que caben en un cuaderno sin que Colab deje de abrirlo.
-CHART_BYTES = 12 * 1024 * 1024
 CHANCE = re.compile(
     r"random|\.sample\(|shuffle|permut|bootstrap|resample|monte_?carlo|\.rvs\(|train_test_split|KMeans|GaussianMixture"
     r"|TSNE|MDS\(|IsolationForest|MLP|SGD",
     re.I,
 )
 READING = re.compile(r"statia\.leer_instrumento\(")
-OK, DOUBT, NO = "comprobable", "reservas", "no"
+OK, DOUBT, NO = "repetible", "reservas", "no"
+WARNINGS = {DOUBT: "Puede salir distinto", NO: "No se puede repetir"}
 UNKNOWN_VERSIONS = (
-    "Es anterior a que Statia guardara las versiones de las librerías: se usan las del entorno del chat medidas el "
-    "7 de diciembre de 2026."
+    "Es anterior a que Statia guardara las versiones de las librerías: se usan las que tenía el chat el 7 de "
+    "diciembre de 2026."
 )
-OLD_CHARTS = "Tampoco consta con qué versión de su módulo se dibujó: el gráfico puede tener otro aspecto."
-NO_SEED = (
-    "Usa el azar y se ejecutó antes de que Statia guardara con cada análisis la semilla usada: sus cifras pueden no "
-    "repetirse."
-)
-OTHER_MODULE = (
-    "Statia actualizó su módulo de cálculo después de este análisis: pueden cambiar títulos, columnas o el aspecto de "
-    "los gráficos."
-)
+OLD_CHARTS = "El gráfico puede tener otro aspecto, porque Statia no guardó con qué estilo lo dibujó."
+NO_SEED = "Usa el azar y Statia no guardó con qué semilla: sus cifras pueden cambiar."
+OTHER_MODULE = "Statia se actualizó después de este análisis: pueden cambiar títulos, columnas o gráficos."
 NO_CODE = "Statia no guardó el código Python de este análisis."
 CUT_CODE = "El código guardado está cortado a 60 000 caracteres, así que no se puede ejecutar."
 NO_START = "El código guardado está incompleto: falta el bloque inicial que carga los datos."
 JOINED = (
     "El chat guardó juntas {count} ejecuciones seguidas, que pueden incluir intentos fallidos. Se repiten en orden."
 )
-EARLIER = "El código empieza a mitad de una ejecución y puede depender de variables de mensajes anteriores."
-DELETED = "El archivo «{name}» se borró de Statia y no consta su huella: no se puede saber si otro archivo es el mismo."
-DELETED_KNOWN = "El archivo «{name}» se borró de Statia. Necesitas tu propia copia, que se comprueba por su huella."
-NO_DIGEST = "No consta la huella de «{name}»: no se puede asegurar que el archivo que subas sea el mismo."
+EARLIER = "Su código puede depender de cálculos de mensajes anteriores."
+DELETED = "El archivo «{name}» se borró de Statia y no hay forma de reconocer otra copia."
+DELETED_KNOWN = "El archivo «{name}» se borró de Statia. Para ejecutarlo necesitas tu propia copia."
+NO_DIGEST = "Statia no guardó cómo reconocer «{name}»: asegúrate de subir el mismo archivo."
 NO_TABLE = "El código usa una tabla ({table}) que ya no está en la conversación."
 OTHER_ROWS = "La tabla de «{name}» tiene ahora {now} filas y en el análisis tenía {then}: su lectura cambió."
 NO_READING = "El código lee un cuestionario que ya no está en la conversación."
-OCR = "Lee un cuestionario en PDF. Si está escaneado, el cuaderno no incluye el reconocimiento de texto."
+OCR = "Lee un cuestionario en PDF. Si está escaneado, el notebook no incluye el reconocimiento de texto."
 
 
 @cache
@@ -115,7 +120,7 @@ from types import SimpleNamespace as Settings  # noqa: F401
 
 
 def support(kinds):
-    """Código de Statia que necesita el cuaderno: (ruta, título, contenido). Solo lo que piden sus formatos."""
+    """Código de Statia que necesita el notebook: (ruta, título, contenido). Solo lo que piden sus formatos."""
     service = "app/services/{}.py".format
     files = [("statia.py", "Módulo «statia» que usa el código del chat", source(MODULE))]
     whole = [
@@ -167,14 +172,14 @@ def environment_of(manifest):
 
 
 def refused(note):
-    return {"estado": NO, "notas": [note], "tablas": [], "instrumentos": []}
+    return {"estado": NO, "notas": [note], "aviso": note, "tablas": [], "instrumentos": []}
 
 
 def review(analysis, files, listing):
     """Estado de un análisis, con sus motivos, y las tablas y archivos que necesita."""
     code, manifest = analysis.get("code") or "", analysis["manifest"]
     saved, environment = manifest.get("copias") or [], manifest.get("entorno") or {}
-    notes, doubt = [], False
+    notes, doubts = [], []
     if not code.strip():
         return refused(NO_CODE)
     if len(code) >= CODE_LIMIT:
@@ -195,41 +200,40 @@ def review(analysis, files, listing):
         return refused(NO_TABLE.format(table=lost[0]))
     for name, digest in dict.fromkeys((t["archivo"], t["original"]) for t in tables):
         if not digest:
-            notes.append(NO_DIGEST.format(name=name))
-            doubt = True
+            doubts.append(NO_DIGEST.format(name=name))
         elif digest not in known:
             notes.append(DELETED_KNOWN.format(name=name))
     for entry in manifest["datos"] if not saved else ():
         now = next(t.get("filas") for t in tables if t["tabla"] == entry["tabla"])
         if now is not None and now != entry["filas"] and "cargar_original" not in code:
-            notes.append(OTHER_ROWS.format(name=entry["archivo"], now=now, then=entry["filas"]))
-            doubt = True
+            doubts.append(OTHER_ROWS.format(name=entry["archivo"], now=now, then=entry["filas"]))
     instruments = []
     if READING.search(code):
         instruments = [f for f in files if f["original_name"] in code]
         if not instruments:
             return refused(NO_READING)
         if any(f["file_type"] == "pdf" for f in instruments):
-            notes.append(OCR)
-            doubt = True
+            doubts.append(OCR)
     starts = [m.start() for m in SETUP.finditer(code)]
     if len(starts) > 1:
         notes.append(JOINED.format(count=len(starts)))
     if not starts or code[: starts[0]].strip():
-        notes.append(EARLIER)
-        doubt = True
+        doubts.append(EARLIER)
     if CHANCE.search(code) and not environment.get("semilla"):
-        notes.append(NO_SEED)
-        doubt = True
+        doubts.append(NO_SEED)
     if not environment:
         notes.append(UNKNOWN_VERSIONS)
         if manifest["graficos"]:
-            notes.append(OLD_CHARTS)
-            doubt = True
+            doubts.append(OLD_CHARTS)
     elif environment.get("modulo") != module_digest():
-        notes.append(OTHER_MODULE)
-        doubt = True
-    return {"estado": DOUBT if doubt else OK, "notas": notes, "tablas": tables, "instrumentos": instruments}
+        doubts.append(OTHER_MODULE)
+    return {
+        "estado": DOUBT if doubts else OK,
+        "notas": [*notes, *doubts],
+        "aviso": " ".join(doubts),  # Lo único que el notebook dice junto al análisis.
+        "tablas": tables,
+        "instrumentos": instruments,
+    }
 
 
 def located(entry, listing):
@@ -260,7 +264,7 @@ def reviewed(analyses, files):
         state = review(analysis, files, listing)
         item = {"numero": number, "analisis": analysis, **state, "comparte": None}
         if state["estado"] != NO:
-            # Un mismo código puede registrar varios análisis: se ejecuta una vez y cada uno se compara aparte.
+            # Un mismo código puede registrar varios análisis: se ejecuta una vez y cada uno muestra lo suyo.
             key = (analysis["request_id"], analysis["code"])
             owner = owners.setdefault(key, number)
             item["comparte"] = owner if owner != number else None
@@ -268,11 +272,28 @@ def reviewed(analyses, files):
     return found
 
 
-# El cuaderno
+# El notebook
+
+# Primera parte de la celda de preparación.
+PREPARATION = r"""#@title Preparación (no hace falta abrirla)
+# Código con el que Statia lee tus archivos y hace los cálculos. Sin él, los resultados podrían cambiar.
+import sys
+from pathlib import Path
+
+CODIGO = Path("statia_archivos/codigo").absolute()
+
+
+def guardar(ruta, texto):
+    destino = CODIGO / ruta
+    destino.parent.mkdir(parents=True, exist_ok=True)
+    destino.write_text(texto.lstrip("\n"), encoding="utf-8", newline="\n")
+
+
+"""
 
 
 def ficha(title, items, settings):
-    """Archivos, versiones y tablas que necesita el cuaderno. Sin datos ni resultados."""
+    """Archivos, versiones y tablas que necesita el notebook. Sin datos ni resultados."""
     files, copies, environments, runs, analyses = {}, {}, {}, {}, {}
 
     def file_id(name, digest, size, kind):
@@ -310,7 +331,6 @@ def ficha(title, items, settings):
                 copies[key] = entry
                 chosen[table["tabla"]] = key
             runs[number] = {
-                "codigo": code_digest(item["analisis"]["code"]),
                 "entorno": environment_id(manifest),
                 "tablas": chosen,
                 "archivos": [
@@ -323,7 +343,8 @@ def ficha(title, items, settings):
             "titulo": item["analisis"]["title"],
             "tipo": item["analisis"]["analysis_type"],
             "ejecucion": owner,
-            "entorno": runs[owner]["entorno"],
+            **{name: manifest[name] for name in ("variables", "filtros")},
+            "tablas": [d["tabla"] for d in manifest["datos"]],
         }
     for group in orders.values():
         for order, (_, number) in enumerate(sorted(group)):
@@ -340,151 +361,116 @@ def ficha(title, items, settings):
         "limites": limits(settings),
         "ejecuciones": runs,
         "analisis": analyses,
-        "no_reproducibles": [
-            {"titulo": i["analisis"]["title"], "motivo": i["notas"][0]} for i in items if i["estado"] == NO
-        ],
     }
 
 
-INTRO = """# Comprobación de los análisis de «{title}»
-
-Este cuaderno vuelve a ejecutar, con **tu propio archivo**, el código Python con el que el chat de Statia calculó sus
-tablas y gráficos, y compara cada cifra con la que se guardó.
-
-## Qué demuestra
-
-- Que las tablas y los gráficos del chat salieron de ejecutar código Python sobre tus datos, no de un texto inventado.
-- Que al repetir el mismo código, con el mismo archivo y las mismas versiones de las librerías, se obtiene lo mismo.
-
-## Qué no demuestra
-
-- Que el método elegido sea el adecuado ni que se cumplan sus supuestos.
-- Que la interpretación que escribió el chat sea correcta.
-- Que los datos sean correctos, completos o representativos.
-- No es un cálculo independiente: repite el mismo código. Un error en el código se repetiría igual.
-
-## Cómo usarlo
-
-1. En Google Colab, elige **Entorno de ejecución → Ejecutar todo**.
-2. Cuando lo pida, sube {files}.
-3. Cada análisis dice **COINCIDE** o **NO COINCIDE**, con la cifra que difiere.
-4. Al final se descarga `resultados_recalculados.zip`, con las tablas y los gráficos calculados aquí.
-
-## Qué contiene
-
-- **El código del chat, completo y sin adaptar ninguna línea.** Solo se añade encima `%%ejecutar n`, que lo ejecuta en
-  un proceso aparte. Si lo cambias, el cuaderno lo avisa.
-- **El código de Statia** que prepara la copia de tus datos, en celdas plegadas que puedes abrir.
-- **Los resultados guardados por el chat**, solo para comparar. El proceso que calcula no los recibe.
-- **No contiene tus archivos de datos**, ni claves ni enlaces. Los resultados guardados sí son tuyos: tenlo en cuenta si
-  compartes el cuaderno.
-- Dos cifras coinciden si difieren en menos de una parte en mil millones: según el procesador puede cambiar el último de
-  sus 16 dígitos."""
-
-STATES = {OK: "Se puede comprobar", DOUBT: "Puede no coincidir", NO: "No reproducible"}
+def name_of(items):
+    """Título del notebook: los análisis que contiene."""
+    titles = list(dict.fromkeys(line(i["analisis"]["title"]) for i in items))
+    if len(titles) <= 2:
+        return " · ".join(titles)
+    return f"{titles[0]} · {titles[1]} y {len(titles) - 2} más"
 
 
-def quantity(count):
-    return "1 caso" if count == 1 else f"{count} casos"
+def summary(title, items):
+    several = f"los {len(items)} análisis" if len(items) > 1 else "el análisis"
+    lines = [f"Este notebook vuelve a hacer con Python {several} del chat «{line(title)}»:", ""]
+    for item in items:
+        method = shorten(item["analisis"]["manifest"]["metodo"], 180, placeholder="…")
+        lines.append(f"{item['numero']}. **{line(item['analisis']['title'])}.** {line(method)}")
+    return "\n".join([*lines, "", "Para usarlo, elige **Entorno de ejecución → Ejecutar todo**."])
 
 
-def heading(item):
-    analysis, manifest = item["analisis"], item["analisis"]["manifest"]
-    facts = {
-        "Método": manifest["metodo"],
-        "Variables": ", ".join(manifest["variables"]),
-        "Filtros": "; ".join(manifest["filtros"]),
-        "Datos": "; ".join(
-            dict.fromkeys(d["archivo"] + (f" / {d['hoja']}" if d["hoja"] else "") for d in manifest["datos"])
-        ),
-        "Casos": f"{quantity(manifest['n_usado'])} usados y {manifest['n_excluido']} excluidos",
-        "Fecha (UTC)": str(analysis["created_at"])[:16].replace("T", " "),
-    }
-    lines = [f"### {item['numero']}. {line(analysis['title'])}", ""]
-    lines += [f"- **{name}:** {line(value)}" for name, value in facts.items() if value]
-    if item["estado"] != OK or item["notas"]:
-        lines += ["", f"**{STATES[item['estado']]}.** " + " ".join(line(note) for note in item["notas"])]
-    if item["comparte"]:
-        lines += ["", f"Lo calculó el mismo código que el análisis {item['comparte']}: aquí solo se compara."]
-    return "\n".join(lines)
+def listed(names):
+    names = [f"«{line(name)}»" for name in names]
+    return " y ".join([", ".join(names[:-1]), names[-1]] if len(names) > 1 else names)
 
 
-def build(title, analyses, files, charts, settings):
-    """Cuaderno .ipynb (nbformat 4.5) en bytes. `charts` son los PNG guardados: {(id del análisis, número): bytes}."""
+def preparation(book):
+    """Una sola celda con el código de Statia que necesita el notebook, copiado tal cual en archivos."""
+    files = [
+        *support({f["formato"] for f in book["archivos"]}),
+        (KIT, "Funciones de este notebook", source(KIT_SOURCE)),
+    ]
+    parts = [PREPARATION]
+    for path, title, text in files:
+        if "'''" in text:
+            raise ValueError(f"{path} no se puede copiar como texto literal.")
+        parts.append(f"# {title}\nguardar(\"{path}\", r'''\n{text.rstrip()}\n''')\n")
+    start = [
+        f'sys.path.insert(0, str(CODIGO))\nsys.modules.pop("{KIT.removesuffix(".py")}", None)',
+        f"import {KIT.removesuffix('.py')} as notebook  # noqa: E402\n",
+        f"# Archivos, versiones y análisis de este chat\nnotebook.abrir({pformat(book, width=110, sort_dicts=False)})",
+    ]
+    return "\n".join([*parts, *start])
+
+
+def interpretation(content):
+    """Lo que escribió el chat, sin marcadores de tablas ni avisos del servidor. Vacío si no llegó a explicarlo."""
+    paragraphs = [p for p in PLACED.sub("", content or "").split("\n\n") if p.strip()]
+    text = "\n\n".join(p.strip("\n") for p in paragraphs if not is_notice(p))
+    return "" if text.strip() in (FIXED, FIXED_WITH_RESULTS) else text
+
+
+def interpretations(items, messages):
+    """Una celda por respuesta del chat, con los análisis que explica."""
+    groups, cells = {}, []
+    for item in items:
+        groups.setdefault(item["analisis"]["message_id"], []).append(item)
+    for message, own in groups.items():
+        titles = [f"{i['numero']}. {line(i['analisis']['title'])}" for i in own]
+        if len(own) == 1:
+            head = f"### {titles[0]}"
+        else:
+            numbers = [str(i["numero"]) for i in own]
+            head = f"### Análisis {', '.join(numbers[:-1])} y {numbers[-1]}\n\n" + "\n".join(f"- {t}" for t in titles)
+        text = interpretation(messages.get(message)) or "El chat no guardó una interpretación de este resultado."
+        cells.append(f"{head}\n\n{text}")
+    return cells
+
+
+def build(title, analyses, files, messages, settings):
+    """Notebook .ipynb (nbformat 4.5) en bytes. `messages` son las respuestas del chat: {id: texto}."""
     items = reviewed(analyses, files)
     book, cells = ficha(title, items, settings), []
 
     def markdown(text):
         cells.append({"cell_type": "markdown", "metadata": {}, "source": text})
 
-    def code(text, name=None):
-        """Con `name`, la celda aparece plegada en Colab y en Jupyter, y solo se ve su título."""
-        if name:
-            first, _, rest = text.partition("\n")
-            text = f"{first}\n#@title {name}\n{rest}" if first.startswith("%%") else f"#@title {name}\n{text}"
-        hidden = {"cellView": "form", "jupyter": {"source_hidden": True}} if name else {}
-        cells.append(
-            {
-                "cell_type": "code",
-                "execution_count": None,
-                "metadata": hidden,
-                "outputs": [],
-                "source": text.rstrip("\n"),
-            }
-        )
+    def code(text, folded=False):
+        hidden = {"cellView": "form", "jupyter": {"source_hidden": True}} if folded else {}
+        cell = {"cell_type": "code", "execution_count": None, "metadata": hidden, "outputs": []}
+        cells.append({**cell, "source": text.rstrip("\n")})
 
-    wanted = ", ".join(f"«{line(f['nombre'])}»" for f in book["archivos"]) or "los archivos del chat"
-    markdown(INTRO.format(title=line(title), files=wanted))
+    markdown(f"# {name_of(items)}")
+    markdown(summary(title, items))
     if book["analisis"]:
-        code(f"%%writefile statia_notebook.py\n{source('app/services/notebook_runtime.py')}", "Funciones del cuaderno")
-        code(
-            "%load_ext statia_notebook\nimport statia_notebook as cuaderno\n\n" + f"cuaderno.abrir({literal(book)})",
-            "Archivos, versiones y análisis de este cuaderno",
-        )
-        lines = [
-            f"- «{line(f['nombre'])}»"
-            + (f", huella SHA-256 `{f['sha256']}`" if f["sha256"] else ", sin huella guardada")
-            for f in book["archivos"]
-        ]
-        markdown("## 1. Sube tus datos\n\nHacen falta los archivos originales, sin cambios:\n\n" + "\n".join(lines))
-        code("cuaderno.subir_datos()")
-        markdown(
-            "## 2. Código de Statia\n\nEs el que usa el servidor para leer tus archivos, y el módulo `statia` que usa "
-            "el código del chat. Está plegado; abre cualquier celda para leerlo."
-        )
-        for path, name, text in support({f["formato"] for f in book["archivos"]}):
-            code(f"%%archivo {path}\n{text}", name)
-        markdown(
-            "## 3. Prepara el entorno\n\nInstala aparte las versiones que usó el chat, sin tocar las de Colab, y "
-            "reconstruye las copias de trabajo desde tus archivos."
-        )
-        code("cuaderno.preparar()")
-        markdown("## 4. Análisis")
-    used, kind = 0, None
+        names = [f["nombre"] for f in book["archivos"]]
+        many = len(names) > 1
+        asked = "Sube esos mismos archivos, sin cambios" if many else "Sube ese mismo archivo, sin cambios"
+        markdown(f"## Carga de datos\n\nEste chat usó {listed(names)}. {asked}: no se acepta otro.")
+        code(preparation(book), folded=True)
+        code("notebook.cargar_datos()")
+    markdown("## Análisis")
     for item in items:
         analysis, number = item["analisis"], item["numero"]
-        if analysis["analysis_type"] != kind:
-            kind = analysis["analysis_type"]
-            markdown(f"## {NAMES.get(kind, NAMES['otro'])}")
-        markdown(heading(item))
+        note = f"\n\n**{WARNINGS[item['estado']]}:** {item['aviso']}" if item["aviso"] else ""
+        if item["comparte"]:
+            note += f"\n\nLo calculó el mismo código que el análisis {item['comparte']}."
+        markdown(f"### {number}. {line(analysis['title'])}{note}")
         if item["estado"] == NO:
-            if analysis.get("code"):
-                markdown("Código guardado, solo para consulta:\n\n" + fenced(analysis["code"]))
-            continue
-        if not item["comparte"]:
-            code(f"%%ejecutar {number}\n{analysis['code']}")
-        manifest = visible(analysis["manifest"])
-        images = []
-        for position in range(1, len(manifest["graficos"]) + 1):
-            data = charts.get((analysis["id"], position))
-            used += len(data or b"")
-            images.append(base64.b64encode(data).decode() if data and used <= CHART_BYTES else None)
-        saved = json.dumps({"resultado": manifest, "graficos": images}, ensure_ascii=False, indent=1)
-        code(f"%%comparar {number}\n{saved}", "Comparar con lo que guardó el chat")
+            if analysis.get("code") and len(analysis["code"]) < CODE_LIMIT:
+                markdown(fenced(analysis["code"]))
+        elif item["comparte"]:
+            code(f"notebook.mostrar({number})")
+        else:
+            code(f"%%analisis {number}\n{analysis['code']}")
+    markdown("## Interpretación de los resultados\n\nEs la que escribió el chat.")
+    for text in interpretations(items, messages):
+        markdown(text)
     if book["analisis"]:
-        markdown("## 5. Resumen y descarga\n\nEl ZIP solo contiene lo que se acaba de calcular aquí.")
-        code("cuaderno.resumen()")
-        code("cuaderno.descargar()")
+        markdown("## Descarga\n\nUn ZIP con las tablas y los gráficos calculados en este notebook.")
+        code("notebook.descargar()")
     for number, cell in enumerate(cells, 1):
         cell["id"] = f"statia-{number}"
     metadata = {
@@ -492,14 +478,8 @@ def build(title, analyses, files, charts, settings):
         "kernelspec": {"name": "python3", "display_name": "Python 3"},
         "language_info": {"name": "python"},
     }
-    notebook = {"cells": cells, "metadata": metadata, "nbformat": 4, "nbformat_minor": 5}
-    return json.dumps(notebook, ensure_ascii=False, indent=1).encode("utf-8")
-
-
-def literal(book):
-    from pprint import pformat
-
-    return pformat(book, width=110, sort_dicts=False)
+    result = {"cells": cells, "metadata": metadata, "nbformat": 4, "nbformat_minor": 5}
+    return json.dumps(result, ensure_ascii=False, indent=1).encode("utf-8")
 
 
 def fenced(code):

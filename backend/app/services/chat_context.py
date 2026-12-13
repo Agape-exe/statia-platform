@@ -202,6 +202,13 @@ ONLY_NOTICE = (
     "original, sin modificarlo."
 )
 READ_NOTICE = "**Cómo preparé «{name}» para analizarlo:** {items} El archivo original no cambia."
+NOTICES = [
+    re.compile(re.sub(r"\\\{\w+\\\}", ".+", re.escape(text)))
+    for text in (
+        *(FORM_NOTICE, FORM_AND_DATA_NOTICE, ONLY_NOTICE, READ_NOTICE),
+        *(LOST_COPY, LOST_DATA, LOST_TEXT, LOST_PART),
+    )
+]
 RESTARTED = "El entorno de Python se reinició: no queda nada de ejecuciones anteriores. Vuelve a cargar los datos."
 
 
@@ -480,6 +487,11 @@ def notices(files, tables=(), only=()):
     for table in only:
         found.append(ONLY_NOTICE.format(name=table["file"]["original_name"], reason=table["reason"].rstrip(".")))
     return found + reading_notices([t for t in tables if not form_sheet(t)])
+
+
+def is_notice(paragraph):
+    """Si un párrafo de una respuesta guardada es un aviso que añadió el servidor."""
+    return any(pattern.fullmatch(paragraph.strip()) for pattern in NOTICES)
 
 
 def lost_notices(lost, files, tables, said):

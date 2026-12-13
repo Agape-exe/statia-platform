@@ -6,7 +6,7 @@ from fastapi import APIRouter, HTTPException, Request, Response
 
 from app.api.chat import conversation_for, project_for, with_workbook
 from app.core.auth import CurrentUser
-from app.services.chat import BUCKET, analysis_rows, chart_path, visible
+from app.services.chat import analysis_rows, visible
 from app.services.conversation import linked_files
 from app.services.notebooks import build, reviewed
 
@@ -110,17 +110,16 @@ async def get_notebook(
     }
 
 
-@router.get("/{conversation_id}/download", summary="Descargar el cuaderno .ipynb de una conversación")
+@router.get("/{conversation_id}/download", summary="Descargar el notebook .ipynb de una conversación")
 async def download(project_id: UUID, conversation_id: UUID, user: CurrentUser, request: Request):
     conversation, analyses, files = await content(project_id, conversation_id, user, request)
     if not analyses:
         raise HTTPException(404, "Esta conversación no tiene análisis con código Python guardado.")
-    charts = {}
-    for analysis in analyses:
-        for number in range(1, len(analysis["manifest"]["graficos"]) + 1):
-            path = chart_path(user.user_id, project_id, conversation["id"], analysis["id"], number)
-            data = await user.store.download(path, bucket=BUCKET, max_bytes=4 * 1024 * 1024)
-            charts[(analysis["id"], number)] = data
-    notebook = build(conversation["title"], analyses, files, charts, request.app.state.settings)
+    filters = {"conversation_id": conversation["id"], "role": "assistant"}
+    answers = await every(
+        lambda **page: user.store.rows("messages", filters, order="position.asc", select="id,content", **page)
+    )
+    texts = {answer["id"]: answer["content"] for answer in answers}
+    notebook = build(conversation["title"], analyses, files, texts, request.app.state.settings)
     headers = {**PRIVATE, "Content-Disposition": 'attachment; filename="notebook.ipynb"'}
     return Response(notebook, media_type="application/x-ipynb+json", headers=headers)
