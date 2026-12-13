@@ -2,17 +2,21 @@
 
 ## Notebooks (13 de diciembre de 2026)
 
-Los cuadernos se ejecutaron de principio a fin, como «Ejecutar todo», en un Ubuntu 24.04 (WSL) con una carpeta vacía,
-Jupyter con Python 3.12 y el entorno que crea el propio cuaderno (Python 3.13.5 y las versiones del contenedor). Solo se
-imitó `google.colab.files` (subir y descargar).
+Los notebooks se ejecutaron de principio a fin, como «Ejecutar todo», en un Ubuntu 24.04 (WSL) con una carpeta vacía,
+Jupyter con Python 3.12 y el entorno que crea el propio notebook (Python 3.13.5 y las versiones del contenedor). Solo se
+imitó `google.colab.files` (subir y descargar). Después, fuera del notebook, se comparó archivo por archivo su
+`resultados.zip` con los que dio el chat en Resultados.
 
 - **Análisis nuevos**, hechos con Terra y Code Interpreter reales sobre datos ficticios: CSV, XLSX de dos hojas, XLS de
-  dos hojas, SAV con etiquetas y tres archivos en un mismo chat (CSV, XLSX y SAV). Los 8 análisis coinciden, con 6
-  gráficos, un intervalo por remuestreo y un agrupamiento k-medias. Las copias reconstruidas son idénticas a las del chat.
-- **Análisis anteriores** a este módulo: de 20 repetidos, coinciden todas las cifras. Un gráfico cambió de tamaño,
-  porque Statia actualizó después su estilo, y el cuaderno lo dice: «no coincide».
-- **Archivo equivocado** con el mismo nombre: lo rechaza, muestra las dos huellas y deja el análisis sin comprobar.
-- **Sin probar:** Google Colab real, que exige una cuenta de Google; OCR de un PDF escaneado dentro del cuaderno; y los
+  dos hojas, SAV con etiquetas y tres archivos en un mismo chat (CSV, XLSX y SAV). Son 8 análisis con 6 gráficos, un
+  intervalo por remuestreo y un agrupamiento k-medias: mismas tablas y gráficos idénticos.
+- **Análisis anteriores** a este módulo: 20, con las mismas cifras. Un gráfico cambió de aspecto porque Statia actualizó
+  después su estilo; el notebook avisa junto a ese análisis de que puede salir distinto.
+- **Cifras:** 7 de todas las tablas cambian solo en los últimos decimales guardados, por el procesador (la mayor
+  diferencia relativa es 1e-13). El resto es idéntico. En `resumen.md` solo cambia la fecha.
+- **Archivo equivocado** con el mismo nombre: lo rechaza y lo vuelve a pedir. Si se cancela, ninguna celda continúa; si se
+  sube el correcto, sigue con normalidad.
+- **Sin probar:** Google Colab real, que exige una cuenta de Google; OCR de un PDF escaneado dentro del notebook; y los
   13 análisis anteriores cuyo archivo original no estaba en el equipo.
 
 ## Consultas de resultados y revisión de pendientes (16 de noviembre de 2026)
