@@ -47,6 +47,9 @@ Cómo trabajar
 - Puede cambiar de objetivo cuando quiera. No propongas abrir otro chat.
 - Si la respuesta ya está en los resultados guardados, contesta con ellos sin volver a calcular. Una variable, un
   grupo o un filtro nuevo sí se calcula.
+- «El gráfico», «la tabla» o «esto», sin más señas, es lo último que se mostró: «Mostrado en pantalla» dice qué vio la
+  persona en cada respuesta. Explícalo directamente; pregunta cuál solo si ahí dice que esa respuesta mostró varios.
+  No hables de una tabla o un gráfico no mostrado como si lo hubiera visto, ni lo ofrezcas como opción.
 - Si la petición no tiene que ver con datos, estadística o su investigación, no la respondas. Contesta con amabilidad
   en dos o tres frases: saluda, recuerda que Statia se dedica al análisis estadístico, di que no puedes ayudar con eso
   y propón algo concreto que sí puedes hacer, con sus variables si ya hay datos.
@@ -131,6 +134,7 @@ Para todo lo demás escribe tu código con pandas, scipy, statsmodels o scikit-l
   tablas: {{"Título": DataFrame o {{"Medida": valor}}}}, con nombres en español; incluye estimación, intervalo, estadístico
   y la columna o medida «p». graficos: {{"Título": figura de matplotlib}}, con ejes rotulados.
   exclusiones: motivo de los casos que faltan, por ejemplo «3 sin edad».
+  Con cada gráfico, registra en una tabla los valores que dibuja o su resumen, para poder explicarlo después.
 El azar ya tiene una semilla fija y los resultados se repiten: no pongas otra. Si una función la exige, usa
 statia.SEMILLA.
 Lo que no se registra no existe para el usuario: registra también los conteos o cifras sueltas que vayas a citar. No
@@ -183,6 +187,9 @@ LOST_PART = (
 )
 # Lugar de una tabla o un gráfico dentro de la respuesta: {{tabla:análisis.posición}}.
 MARKER = re.compile(r"\{\{([^{}]*)\}\}")
+# El mismo marcador ya guardado por el servidor, con la posición del análisis en su mensaje.
+PLACED = re.compile(r"\{\{(tabla|grafico):(\d+)\.(\d+)\}\}")
+KINDS = {"tabla": "tablas", "grafico": "graficos"}
 ONLY_NOTICE = (
     "**Aviso:** no pude preparar una vista previa de «{name}» ({reason}). Lo analizo directamente desde el archivo "
     "original, sin modificarlo."
@@ -527,9 +534,67 @@ def compact(value):
     return float(f"{value:.6g}") if isinstance(value, float) else value
 
 
-def results_context(manifests, numbers=None):
-    """Resultados del más reciente al más antiguo; los que no caben, solo con su título."""
+def displayed(rows, analyses):
+    """Lo que vio la persona en cada respuesta, en orden: (petición, [(tipo, título, resultado, posición)])."""
+    answers, request = [], ""
+    for row in rows:
+        if row["role"] == "user":
+            request = row["content"]
+        own = [(number, a["manifest"]) for number, a in enumerate(analyses, 1) if a["message_id"] == row["id"]]
+        if not own:
+            continue
+        if (row.get("metadata") or {}).get("inline_results"):
+            places = [(m[1], int(m[2]), int(m[3])) for m in PLACED.finditer(row["content"])]
+        else:  # Las respuestas anteriores mostraban todo al final.
+            places = [
+                (kind, n, p)
+                for n, (_, manifest) in enumerate(own, 1)
+                for kind, name in KINDS.items()
+                for p in range(1, len(manifest[name]) + 1)
+            ]
+        shown = [
+            (kind, own[n - 1][1][KINDS[kind]][p - 1]["titulo"], own[n - 1][0], p)
+            for kind, n, p in places
+            if n <= len(own) and p <= len(own[n - 1][1][KINDS[kind]])
+        ]
+        answers.append((request, [number for number, _ in own], shown))
+    return answers
+
+
+def shown_context(answers):
+    """Tablas y gráficos mostrados, y a cuál se refiere «la tabla» o «el gráfico» sin más señas."""
+    seen = [(request, shown) for request, _, shown in answers if shown]
+    if not seen:
+        return "Mostrado en pantalla: todavía ninguna tabla ni gráfico."
+    words, lines = (
+        {"tabla": "la tabla", "grafico": "el gráfico"},
+        ["Mostrado en pantalla, de lo más reciente a lo más antiguo:"],
+    )
+
+    def named(kind, title, number, _):
+        return f"{'tabla' if kind == 'tabla' else 'gráfico'} «{title}» (Resultado {number})"
+
+    for request, shown in seen[:-21:-1]:
+        lines.append(f"- Al responder a «{' '.join(request.split())[:150]}»: " + "; ".join(named(*s) for s in shown))
+    for kind, word in words.items():
+        last = next((found for _, shown in reversed(seen) if (found := [s for s in shown if s[0] == kind])), None)
+        if last is None:
+            lines.append(f"«{word.capitalize()}»: todavía no se ha mostrado.")
+        elif len(last) == 1:
+            lines.append(f"«{word.capitalize()}», sin más señas, es {named(*last[0])}: no preguntes cuál.")
+        else:
+            lines.append(f"«{word.capitalize()}», sin más señas, puede ser: {'; '.join(named(*s) for s in last)}.")
+    return "\n".join(lines)
+
+
+def results_context(manifests, numbers=None, answers=()):
+    """Resultados del más reciente al más antiguo; los que no caben, solo con su título.
+
+    Con `answers` indica qué tablas y gráficos se guardaron sin mostrarse.
+    """
     lines, used = [], 0
+    known = {number for _, found, _ in answers for number in found}
+    seen = {(kind, number, place) for _, _, shown in answers for kind, _, number, place in shown}
     for number, manifest in reversed(list(zip(numbers or range(1, len(manifests) + 1), manifests))):
         tables = [
             {
@@ -540,7 +605,16 @@ def results_context(manifests, numbers=None):
             for t in manifest["tablas"]
         ]
         keys = ("datos", "variables", "filtros", "metodo", "n_usado", "n_excluido", "exclusiones", "limitaciones")
-        body = json.dumps({**{k: manifest[k] for k in keys}, "tablas": tables}, ensure_ascii=False)
+        extra = {"graficos": [c["titulo"] for c in manifest["graficos"]]}
+        hidden = [
+            item["titulo"]
+            for kind, name in KINDS.items()
+            for place, item in enumerate(manifest[name], 1)
+            if number in known and (kind, number, place) not in seen
+        ]
+        if hidden:
+            extra["guardado_sin_mostrar"] = hidden
+        body = json.dumps({**{k: manifest[k] for k in keys}, "tablas": tables, **extra}, ensure_ascii=False)
         used += len(body)
         head = f"Resultado {number}: {manifest['titulo']}"
         lines.append(f"{head}\n{body}" if used <= RESULTS_CHARS else f"{head} (sin detalle: recalcúlalo si hace falta)")

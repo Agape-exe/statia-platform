@@ -19,6 +19,7 @@ from test_instruments import docx
 
 from app.services import chat as chat_module
 from app.services import chat_functions
+from app.services.chat_context import displayed, shown_context
 
 api = test_chat_terra.api
 READ = """
@@ -190,6 +191,68 @@ def test_lost_data_or_questions_are_announced_every_time(api, monkeypatch):
 
 
 # 2. Qué se mostró
+
+SHOWN = """
+datos = statia.cargar("T1")
+import matplotlib.pyplot as plt
+figura, ejes = plt.subplots(); ejes.plot([1, 2], [1, 2])
+statia.registrar("descriptivo", "Ingresos", datos, ["peso"], "suma", len(datos), {"Ingresos por país": {"Perú": 5},
+    "Detalle interno": {"x": 3}})
+statia.registrar("descriptivo", "Meses", datos, ["peso"], "suma", len(datos), {"Valores por mes": {"Enero": 7}},
+    {"Ingresos por mes": figura})"""
+
+
+def test_the_model_knows_which_table_and_chart_were_shown(api):
+    client, store, remote, path = api
+    attach(client, path)
+    answer = "Por país:\n{{tabla:1.1}}\nPor mes:\n{{grafico:2.1}}"
+    remote.script = ["python", (SHOWN, {"respuesta": answer})]
+    assert send(client, path, "Ingresos por país y un gráfico por mes")[0] == "completed"
+    assert "todavía ninguna tabla" in context(remote)
+    client.app.state.chat.environments.clear()
+    remote.script = [{"respuesta": "Es el gráfico por mes."}]
+    assert send(client, path, "Explícame el gráfico")[0] == "completed"
+    found = remote.bodies[-1]["input"][-2]["content"]
+    assert (
+        "Al responder a «Ingresos por país y un gráfico por mes»: tabla «Ingresos por país» (Resultado 1); "
+        "gráfico «Ingresos por mes» (Resultado 2)"
+    ) in found
+    assert "«La tabla», sin más señas, es tabla «Ingresos por país» (Resultado 1): no preguntes cuál." in found
+    assert "«El gráfico», sin más señas, es gráfico «Ingresos por mes» (Resultado 2): no preguntes cuál." in found
+    # Lo que no se mostró consta como tal, para no ofrecerlo.
+    assert '"guardado_sin_mostrar": ["Detalle interno"]' in found
+    assert '"guardado_sin_mostrar": ["Valores por mes"]' in found and '"graficos": ["Ingresos por mes"]' in found
+
+
+def test_only_several_of_the_same_kind_in_the_last_answer_are_ambiguous():
+    def analysis(message, tables, charts=()):
+        named = {"tablas": [{"titulo": t} for t in tables], "graficos": [{"titulo": c} for c in charts]}
+        return {"message_id": message, "manifest": named}
+
+    def answer(name, content, inline=True):
+        return {"id": name, "role": "assistant", "content": content, "metadata": {"inline_results": inline}}
+
+    asked = {"id": "u", "role": "user", "content": "Pide"}
+    analyses = [analysis("m1", ["A"], ["G1", "G2"]), analysis("m2", ["B"]), analysis("m2", ["C"], ["G3"])]
+    first = [
+        asked,
+        answer("m1", "{{grafico:1.1}} {{grafico:1.2}}"),
+        {"id": "m0", "role": "assistant", "content": "Hola"},
+    ]
+    text = shown_context(displayed(first, analyses))
+    assert "«El gráfico», sin más señas, puede ser: gráfico «G1» (Resultado 1); gráfico «G2» (Resultado 1)." in text
+    assert "«La tabla»: todavía no se ha mostrado." in text and "«A»" not in text
+    # La última respuesta con gráfico tiene uno solo, aunque antes hubiera varios.
+    text = shown_context(
+        displayed([*first, asked, answer("m2", "{{tabla:2.1}} {{grafico:2.1}} {{tabla:9.9}}")], analyses)
+    )
+    assert "es gráfico «G3» (Resultado 3): no preguntes cuál" in text and "es tabla «C» (Resultado 3)" in text
+    # Las respuestas antiguas, sin marcadores, lo mostraban todo.
+    text = shown_context(displayed([asked, answer("m2", "Texto", inline=False)], analyses))
+    assert "puede ser: tabla «B» (Resultado 2); tabla «C» (Resultado 3)" in text
+
+
+# 3. Instrumentos completos
 
 LONG = [f"Pregunta {i}. ¿Con qué frecuencia ocurre la situación número {i} en su hogar?" for i in range(1, 1400)]
 LONG.append("Pregunta final. Escala de 1 a 7391 puntos.")
