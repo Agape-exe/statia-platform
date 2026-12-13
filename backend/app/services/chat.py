@@ -43,8 +43,8 @@ from app.services.chat_context import (
     plain_description,
     results_context,
     shown_context,
-    table_layout,
 )
+from app.services.chat_export_worker import original_entry, prepared_entry
 from app.services.chat_figures import unsupported
 from app.services.chat_functions import TYPES
 from app.services.chat_measures import mislabeled
@@ -56,6 +56,7 @@ from app.services.openai_provider import MODEL
 from app.services.provider_runtime import current_trace
 from app.services.research_context import current_context
 from app.services.titles import compact_title, usable_title
+from app.services.workbook import header_row_for
 
 logger = logging.getLogger(__name__)
 BUCKET = "analysis-results"
@@ -169,6 +170,8 @@ class Environment:
         self.container, self.used = container, time.monotonic()
         self.module = self.index = self.xls_reader = None
         self.tables, self.listed, self.listed_originals = {}, [], []
+        # Huella de cada copia preparada y procedencia de cada tabla, para repetir los análisis.
+        self.copies, self.sources = {}, []
         # Originales ya subidos (SAV, en su copia XLSX): (id del archivo, huella) → ruta en el contenedor.
         self.originals = {}
 
@@ -405,12 +408,8 @@ class Chat:
             job.stage = "Preparando tus datos…"
             for table, output in zip(pending, await self.export(job, pending, workdir)):
                 parts = [await self.interpreter.upload(environment.container, Path(p).name, p) for p in output["parts"]]
-                labels = {c["name"]: labels_for(c) for c in table["profile"]["columns"]}
-                environment.tables[table["key"]] = {
-                    "filas": output["rows"],
-                    "columnas": [{**column, **labels[column["nombre"]]} for column in output["columns"]],
-                    "partes": parts,
-                }
+                environment.tables[table["key"]] = prepared_entry(table, output, parts)
+                environment.copies[table["key"]] = output["sha256"]
         originals = await self.originals(job, environment, tables, files, only, workdir)
         listed = [
             {
@@ -435,6 +434,7 @@ class Chat:
             }
             for t in only
         ]
+        environment.sources = [source_of(t, environment.copies.get(t["key"])) for t in [*tables, *only]]
         listed_originals = [
             {
                 "archivo": f["original_name"],
@@ -601,6 +601,7 @@ class Chat:
             raw = await self.interpreter.read_json(environment.container, name, workdir / name)
             try:
                 manifest = Manifest.model_validate(raw).model_dump()
+                manifest["copias"] = []  # Solo las escribe el servidor.
                 if any((s["tabla"], s["archivo"], s["hoja"]) not in known for s in manifest["datos"]):
                     raise ValueError("tabla desconocida")
                 charts = [base64.b64decode(c.pop("png"), validate=True) for c in manifest["graficos"]]
@@ -612,6 +613,8 @@ class Chat:
             key = json.dumps([manifest[k] for k in ("tipo", "titulo", "datos", "variables", "filtros")])
             numbers = [*found.pop(key, {"numbers": []})["numbers"], registered_number(name)]
             code = code_for(job.runs, numbers[-1])
+            used = tables_in(code, manifest)
+            manifest["copias"] = [s for s in environment.sources if s["tabla"] in used]
             found[key] = {"manifest": manifest, "charts": charts, "code": code, "numbers": numbers}
         return list(found.values())[-MAX_ANALYSES:]
 
@@ -696,13 +699,6 @@ class Chat:
         }
 
 
-def labels_for(column):
-    """Etiquetas de SPSS o Stata para el módulo verificado; los perdidos declarados ya llegan vacíos."""
-    declared = column.get("declared_missing") or {}
-    values = {code: name for code, name in (column.get("value_labels") or {}).items() if code not in declared}
-    return {**({"etiqueta": column["label"]} if column.get("label") else {}), **({"valores": values} if values else {})}
-
-
 def placed(text, found, *, everything=False):
     """Marcadores del modelo convertidos en posiciones de los análisis guardados del mensaje.
 
@@ -732,21 +728,6 @@ def placed(text, found, *, everything=False):
         if m not in shown and (everything or (forgotten and m.startswith("{{grafico")))
     ]
     return re.sub(r"\n{3,}", "\n\n", "\n\n".join([text.strip(), *rest])).strip()
-
-
-def original_entry(table, originals):
-    """Dónde está el original de una tabla y cómo se leyó, para que el modelo lo abra igual si lo necesita."""
-    file = table["file"]
-    if file["id"] not in originals:
-        return {}
-    layout = table_layout(table) if table.get("profile") else {}
-    return {
-        "original": originals[file["id"]],
-        "formato": file["file_type"],
-        **({"fila_encabezado": layout["header_row"]} if layout.get("header_row") else {}),
-        **({"separador": layout["delimiter"]} if layout.get("delimiter") else {}),
-        **({"codificacion": layout["encoding"]} if layout.get("encoding") else {}),
-    }
 
 
 async def attempted(action):
@@ -801,8 +782,34 @@ def code_for(runs, number):
     return "\n\n".join(code for code, _ in runs)[:60000]
 
 
+def tables_in(code, manifest):
+    """Tablas que usa un análisis: las que registró y las que cita su código."""
+    return {s["tabla"] for s in manifest["datos"]} | set(re.findall(r"[\"'](T\d+)[\"']", code))
+
+
+def source_of(table, copy):
+    """Archivo original y lectura de una tabla, sin sus datos."""
+    file = table["file"]
+    return {
+        "tabla": table["id"],
+        "archivo": file["original_name"],
+        "hoja": table.get("shown_sheet"),
+        "formato": file["file_type"],
+        "original": file["metadata"].get("content_sha256"),
+        "bytes": file.get("file_size"),
+        "solo_original": not table.get("profile"),
+        "fila_encabezado": header_row_for(file["metadata"], table["sheet"]),
+        "copia": copy,
+    }
+
+
 def chart_path(user_id, project_id, conversation_id, analysis_id, number):
     return f"{user_id}/{project_id}/{conversation_id}/{analysis_id}-{number}.png"
+
+
+def visible(manifest):
+    """Manifiesto sin las versiones ni las copias: solo las necesita el módulo Notebooks."""
+    return {name: value for name, value in manifest.items() if name not in ("entorno", "copias")}
 
 
 async def analysis_rows(store, filters, **options):

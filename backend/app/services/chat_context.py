@@ -3,6 +3,7 @@
 import json
 import re
 
+from app.services.chat_export_worker import missing_tokens, table_layout
 from app.services.conversation_text import ACTION_LABELS
 from app.services.correction import TEXT, schema
 from app.services.formats import WORKBOOKS
@@ -298,18 +299,8 @@ def original_tables(files, tables):
     ]
 
 
-def table_layout(table):
-    """Lectura guardada de una tabla: la de su hoja en un libro, o la del archivo."""
-    metadata = table["file"]["metadata"]
-    entry = next((e for e in metadata.get("sheet_profiles") or [] if e["sheet"] == table["sheet"]), None)
-    if entry is None and table["sheet"] == metadata.get("selected_sheet"):
-        entry = metadata
-    return (entry or {}).get("layout") or {}
-
-
 def adjustments(table):
     """Lo que la copia del chat interpreta o cambia respecto del original, en frases cortas y sin valores."""
-    from app.services.chat_export_worker import missing_tokens
     from app.services.sheet_layout import layout_notes
 
     layout = table_layout(table)

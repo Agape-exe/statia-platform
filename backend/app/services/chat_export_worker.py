@@ -4,6 +4,8 @@ Parte del mismo Parquet que la vista Datos, así que los nombres y los encabezad
 que el perfil ya interpreta como ausencia salen vacíos; nada más se transforma y el original no se toca.
 """
 
+import gzip
+import hashlib
 import json
 import sys
 
@@ -35,6 +37,57 @@ def column_kind(profile):
 
 def missing_tokens(profile):
     return sorted(set(profile.get("missing_markers") or {}) - set(profile.get("ambiguous_missing") or {}))
+
+
+def table_layout(table):
+    """Lectura guardada de una tabla: la de su hoja en un libro, o la del archivo."""
+    metadata = table["file"]["metadata"]
+    entry = next((e for e in metadata.get("sheet_profiles") or [] if e["sheet"] == table["sheet"]), None)
+    if entry is None and table["sheet"] == metadata.get("selected_sheet"):
+        entry = metadata
+    return (entry or {}).get("layout") or {}
+
+
+def labels_for(column):
+    """Etiquetas de SPSS o Stata para el módulo verificado; los perdidos declarados ya llegan vacíos."""
+    declared = column.get("declared_missing") or {}
+    values = {code: name for code, name in (column.get("value_labels") or {}).items() if code not in declared}
+    return {**({"etiqueta": column["label"]} if column.get("label") else {}), **({"valores": values} if values else {})}
+
+
+def prepared_entry(table, output, parts):
+    """Copia preparada de una tabla en el índice del módulo verificado."""
+    labels = {c["name"]: labels_for(c) for c in table["profile"]["columns"]}
+    return {
+        "filas": output["rows"],
+        "columnas": [{**column, **labels[column["nombre"]]} for column in output["columns"]],
+        "partes": parts,
+    }
+
+
+def original_entry(table, originals):
+    """Dónde está el original de una tabla y cómo se leyó, para que el modelo lo abra igual si lo necesita."""
+    file = table["file"]
+    if file["id"] not in originals:
+        return {}
+    layout = table_layout(table) if table.get("profile") else {}
+    return {
+        "original": originals[file["id"]],
+        "formato": file["file_type"],
+        **({"fila_encabezado": layout["header_row"]} if layout.get("header_row") else {}),
+        **({"separador": layout["delimiter"]} if layout.get("delimiter") else {}),
+        **({"codificacion": layout["encoding"]} if layout.get("encoding") else {}),
+    }
+
+
+def copy_digest(columns, parts):
+    """Huella del contenido de una copia: sus columnas con su tipo y sus CSV sin comprimir."""
+    digest = hashlib.sha256(json.dumps(columns, ensure_ascii=False, sort_keys=True).encode("utf-8"))
+    for part in parts:
+        with gzip.open(part, "rb") as source:
+            for chunk in iter(lambda: source.read(1024 * 1024), b""):
+                digest.update(chunk)
+    return digest.hexdigest()
 
 
 def value_sql(index, typed, tokens):
@@ -80,7 +133,8 @@ def export(path, item, settings, workdir):
                 kind = column_kind(profiles[name])
                 columns.append({"nombre": name, "tipo": kind, "parte": len(parts), "clave": f"c{i}"})
             parts.append(target)
-        return {"columns": columns, "parts": parts, "rows": row_count(con, path)}
+        digest = copy_digest(columns, parts)
+        return {"columns": columns, "parts": parts, "rows": row_count(con, path), "sha256": digest}
     finally:
         con.close()
 

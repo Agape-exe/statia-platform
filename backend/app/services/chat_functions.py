@@ -17,7 +17,6 @@ import re
 import subprocess
 import sys
 import traceback
-import types
 import zipfile
 from xml.etree import ElementTree
 
@@ -73,20 +72,35 @@ STYLE = {
     "boxplot.flierprops.markerfacecolor": "white",
     "boxplot.flierprops.markeredgecolor": COLOR,
 }
-STATE = {"index": None, "turn": None}
+STATE = {"index": None, "turn": None, "cell": None, "space": {}}
 # Semilla de todo cálculo con azar: la misma ejecución da siempre el mismo resultado.
 SEMILLA = 20260101
+# Librerías cuya versión se guarda con cada análisis, para repetirlo después con las mismas.
+LIBRARIES = (
+    "pandas",
+    "numpy",
+    "scipy",
+    "statsmodels",
+    "scikit-learn",
+    "matplotlib",
+    "pillow",
+    "seaborn",
+    "openpyxl",
+)
+# Nombres que conserva iniciar(): los del intérprete y los de su propio bloque.
+KEPT = ("In", "Out", "get_ipython", "exit", "quit", "open", "importlib", "statia")
 
 
 def iniciar(indice, turno):
-    """Punto de partida de cada ejecución: borra los datos de ejecuciones anteriores y muestra los errores."""
+    """Punto de partida de cada ejecución: borra lo que dejaron las anteriores y muestra los errores.
+
+    Sin sus variables, funciones ni importaciones, el código de un análisis se puede repetir solo.
+    """
     space = sys._getframe(1).f_globals
-    for name, value in list(space.items()):
-        if not name.startswith("_") and name not in ("In", "Out"):
-            if not callable(value) and not isinstance(value, types.ModuleType):
-                del space[name]
+    for name in [n for n in space if not n.startswith("_") and n not in KEPT]:
+        del space[name]
     with open(indice, encoding="utf-8") as handle:
-        STATE.update(index=json.load(handle), turn=turno)
+        STATE.update(index=json.load(handle), turn=turno, cell=current_cell(), space=space)
     if (reader := STATE["index"].get("lector_xls")) and reader not in sys.path:
         sys.path.append(reader)  # xlrd comprimido: el entorno no lo trae y no tiene internet.
     sembrar()
@@ -105,6 +119,35 @@ def iniciar(indice, turno):
             print(f"ERROR_STATIA {kind.__name__}: {error}\n{detail[-1200:]}")
 
         space["get_ipython"]().set_custom_exc((Exception,), show)
+
+
+def current_cell():
+    """Número de la ejecución en curso, o None fuera de un intérprete interactivo."""
+    shell = getattr(sys.modules.get("IPython"), "get_ipython", lambda: None)()
+    return getattr(shell, "execution_count", None)
+
+
+def entorno():
+    """Versiones con las que se calculó un análisis y huella de este módulo."""
+    from importlib.metadata import (
+        PackageNotFoundError,
+        packages_distributions,
+        version,
+    )
+
+    found = {"python": ".".join(map(str, sys.version_info[:3]))}
+    # Además de las habituales, las que importó el propio código.
+    imported = {str(getattr(v, "__module__", None) or getattr(v, "__name__", "")) for v in STATE["space"].values()}
+    roots = {name.split(".")[0] for name in imported} - {*LIBRARIES, *sys.stdlib_module_names, "sklearn", "statia", ""}
+    packages = packages_distributions() if roots else {}
+    for name in [*LIBRARIES, *sorted({p for root in roots for p in packages.get(root, ())})[:20]]:
+        try:
+            found[name] = version(name)
+        except PackageNotFoundError:
+            continue
+    with open(__file__, "rb") as handle:
+        found["modulo"] = hashlib.sha256(handle.read().replace(b"\r\n", b"\n")).hexdigest()
+    return {**found, "semilla": str(SEMILLA)}
 
 
 def sembrar():
@@ -578,6 +621,8 @@ def registrar(
     """Guarda un análisis ejecutado. `datos` es lo que devolvió cargar() (o una lista si combina tablas)."""
     if tipo not in TYPES:
         raise ValueError(f"tipo debe ser uno de {TYPES}")
+    if current_cell() != STATE["cell"]:
+        raise ValueError("Repite todo en una sola ejecución que empiece con el bloque inicial y cargue sus datos.")
     sources = [frame.attrs.get("statia") for frame in (datos if isinstance(datos, (list, tuple)) else [datos])]
     if not sources or None in sources:
         raise ValueError("Pasa en datos el DataFrame que devolvió statia.cargar(), sin transformar.")
@@ -609,6 +654,7 @@ def registrar(
         "tablas": [as_table(name, content) for name, content in tablas.items()],
         "graficos": [{"titulo": str(k)[:200], "png": as_png(v)} for k, v in (graficos or {}).items()],
         "limitaciones": [str(item)[:500] for item in limitaciones or []][:12],
+        "entorno": entorno(),
     }
     number = len(glob.glob(f"{DATA}/analisis-{STATE['turn']}-*.json")) + 1
     path = f"{DATA}/analisis-{STATE['turn']}-{number:02d}.json"
