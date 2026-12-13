@@ -8,6 +8,7 @@ from app.services.correction import TEXT, schema
 from app.services.formats import WORKBOOKS
 from app.services.instruments import TRUNCATED
 from app.services.workbook import header_row_for
+from app.services.xlsform import has_data_sheets, is_form_sheet
 
 HISTORY_CHARS, RESULTS_CHARS, COLUMNS_CHARS, INSTRUMENT_CHARS = 24_000, 40_000, 16_000, 80_000
 
@@ -60,7 +61,7 @@ Cómo trabajar
   tiene que ver con el dataset, avisa con claridad, pregunta si es el archivo correcto y sigue ayudando sin usarlo para
   interpretar las variables.
 - Un formulario XLSForm adjunto como dataset es un instrumento: compara sus preguntas con las columnas de los demás
-  datasets desde el primer mensaje.
+  datasets desde el primer mensaje. Si su archivo trae además hojas de datos, esas hojas son un dataset más.
 - Si el texto de un instrumento está marcado como incompleto, léelo entero con Python antes de decir que algo falta,
   que no corresponde o que no se puede leer. Lo mismo si la lista de columnas de una tabla está recortada. Solo si
   tampoco así se puede, dilo y no supongas su contenido.
@@ -157,8 +158,8 @@ contienen, usando solo la descripción de los archivos: todas las hojas con sus 
 ausencias y las categorías. Si hay varias hojas, usa una viñeta breve para cada una y no menciones
 lo que no tiene. Si hay un instrumento, di además en una o dos frases si corresponde al dataset: del todo, solo en parte
 (nombra lo que falta de cada lado) o nada (pregúntame si adjunté el archivo correcto). Si su texto está incompleto,
-léelo antes entero con Python, sin registrar nada. Un formulario XLSForm se describe como instrumento, sin enumerar sus
-hojas.
+léelo antes entero con Python, sin registrar nada. Un formulario XLSForm se describe como instrumento, sin enumerar
+las hojas marcadas como «hoja del formulario»; las demás hojas de su archivo son datos.
 No repitas los ajustes de lectura ni los archivos sin vista previa: Statia ya me los cuenta aparte. De un archivo
 sin vista previa no tienes descripción: no digas que te falta, solo que lo revisarás desde el original al analizarlo. Si el
 contexto de la tesis contradice los datos, señálalo en una frase. Termina preguntándome qué análisis quiero
@@ -170,6 +171,10 @@ LABELED = (
 FORM_NOTICE = (
     "**Aviso:** «{name}» parece un instrumento (un formulario XLSForm de Kobo u ODK), no un dataset. Uso sus preguntas "
     "como instrumento; no hace falta que lo adjuntes otra vez."
+)
+FORM_AND_DATA_NOTICE = (
+    "**Aviso:** «{name}» incluye un formulario XLSForm de Kobo u ODK. Uso sus preguntas como instrumento y las demás "
+    "hojas como datos."
 )
 LOST_COPY = (
     "**Aviso:** no pude adjuntar el archivo original de «{name}» al entorno de cálculo. Los análisis usan su copia "
@@ -368,7 +373,7 @@ def columns_text(columns, budget):
 def files_context(files, tables, unreadable, only=()):
     lines = []
     # Las preguntas de un formulario van aparte: sus hojas no gastan el espacio de las columnas de los datos.
-    described = {t["id"] for t in tables if not t["file"].get("form")}
+    described = {t["id"] for t in tables if not form_sheet(t)}
     details = ["; ".join(map(column_note, t["profile"]["columns"])) if t["id"] in described else "" for t in tables]
     for table, budget in zip(tables, share([len(d) for d in details], COLUMNS_CHARS)):
         profile = table["profile"]
@@ -470,12 +475,20 @@ def maybe_form(file):
     return file["file_role"] == "dataset" and {"survey", "choices"} <= sheets
 
 
+def form_sheet(table):
+    """Hoja propia de un formulario cuyas preguntas ya llegan aparte. Las demás hojas del libro son datos."""
+    return bool(table["file"].get("form") and is_form_sheet(table["sheet"]))
+
+
 def notices(files, tables=(), only=()):
     """Avisos que no dependen del modelo; se añaden una vez por conversación."""
-    found = [FORM_NOTICE.format(name=f["original_name"]) for f in forms(files)]
+    found = [
+        (FORM_AND_DATA_NOTICE if has_data_sheets(f["metadata"]) else FORM_NOTICE).format(name=f["original_name"])
+        for f in forms(files)
+    ]
     for table in only:
         found.append(ONLY_NOTICE.format(name=table["file"]["original_name"], reason=table["reason"].rstrip(".")))
-    return found + reading_notices([t for t in tables if not t["file"].get("form")])
+    return found + reading_notices([t for t in tables if not form_sheet(t)])
 
 
 def lost_notices(lost, files, tables, said):

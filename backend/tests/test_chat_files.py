@@ -3,6 +3,7 @@
 import hashlib
 import io
 import json
+import re
 import subprocess
 import sys
 from datetime import datetime
@@ -309,6 +310,46 @@ def test_a_form_whose_header_was_misread_is_still_an_instrument(api):
     found = context(remote)
     assert "preguntas) «otro.xls»" not in found and "T4 = otro.xls / hoja survey" in found
     assert "preguntas) «form.xls»" in found and "peso (" in found
+
+
+@pytest.mark.parametrize("recognized", [True, False])
+@pytest.mark.parametrize(("kind", "write"), [("xls", xls), ("xlsx", xlsx)])
+def test_data_sheets_next_to_a_form_are_still_described_as_data(api, kind, write, recognized):
+    client, store, remote, path = api
+    data = [["miembros", "zona", "gasto"], [4, "norte", 20], [2, "sur", None], [5, "norte", 31], [3, "sur", 18]]
+    external = [["list_name", "name"], ["aldeas", "codigo_aldea"], ["aldeas", "otra_aldea"]]
+    attach(client, path, f"mixto.{kind}", write({"datos": data, **FORM, "External Choices": external}))
+    metadata = store.data["project_files"][0]["metadata"]
+    assert metadata["looks_like_instrument"]
+    # La sección Datos tampoco dice que el libro no es un dataset.
+    assert "incluye un formulario XLSForm" in metadata["ingestion"]["warning"]
+    assert "no un dataset" not in metadata["ingestion"]["warning"]
+    if not recognized:  # Como un formulario cuya hoja «survey» se leyó desde otra fila.
+        metadata.pop("looks_like_instrument")
+    remote.script = [{"respuesta": "Listo."}]
+    assert send(client, path, action="files_ready")[0] == "completed"
+
+    found = remote.bodies[-1]["input"][0]["content"]
+    sheets = {m[1]: m[0] for m in re.finditer(r"^T\d+ = \S+ / hoja (\w+).*$", found, re.M)}
+    # La hoja de datos conserva columnas, categorías y ausencias.
+    assert "miembros (número" in sheets["datos"] and "hoja del formulario" not in sheets["datos"]
+    assert "zona (texto, valores: norte | sur)" in sheets["datos"] and "gasto (número, 1 ausentes" in sheets["datos"]
+    # Las del formulario no: sus preguntas llegan aparte, completas.
+    assert all(sheets[name].endswith("hoja del formulario") for name in ("survey", "choices", "External"))
+    assert "aquí están todas sus preguntas" in found and "tiene__agua (una opción" in found
+    reply = last(client, path)["content"]
+    assert f"«mixto.{kind}» incluye un formulario XLSForm" in reply and "no un dataset" not in reply
+
+
+def test_only_a_book_without_data_sheets_is_announced_as_not_a_dataset(api):
+    client, store, remote, path = api
+    # Ni una hoja vacía ni una de notas son datos.
+    attach(client, path, "form.xlsx", xlsx({**FORM, "Hoja1": [], "Notas": [["Formulario de prueba, versión 2."]]}))
+    assert "no un dataset" in store.data["project_files"][0]["metadata"]["ingestion"]["warning"]
+    remote.script = [{"respuesta": "Listo."}]
+    assert send(client, path, action="files_ready")[0] == "completed"
+    assert "«form.xlsx» parece un instrumento" in last(client, path)["content"]
+    assert "no un dataset" in last(client, path)["content"]
 
 
 def test_a_long_instrument_is_read_whole_before_describing_it(api):

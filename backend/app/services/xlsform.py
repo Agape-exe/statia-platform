@@ -31,6 +31,10 @@ INTRODUCTION = re.compile(r"consent|consient|confiden|information sheet|hoja (?:
 JOIN = re.compile(
     r"particip|encuesta|entrevista|survey|interview|enqu[eê]te|estudio|study|investigaci[oó]n|research", re.I
 )
+# Hojas propias de un formulario (XLSForm y SurveyCTO). Cualquier otra hoja del mismo libro son datos.
+SHEETS = set(
+    "survey choices settings external_choices entities osm cascades help-survey help-choices help-settings".split()
+)
 # Una lista muy larga (comunidades, centros) va al final: si algo no cabe, que no sean las preguntas.
 LONG_LIST = 60
 
@@ -49,6 +53,22 @@ def is_xlsform(columns):
     """`columns`: nombres de las columnas de cada hoja."""
     sheets = {key(name): {key(c) for c in found} for name, found in columns.items()}
     return "choices" in sheets and {"type", "name"} <= sheets.get("survey", set())
+
+
+def is_form_sheet(name):
+    return key(name) in SHEETS
+
+
+def has_data_sheets(metadata):
+    """Si un libro con un formulario trae además otras tablas, también las que no se pudieron leer."""
+
+    def data(entry):
+        if is_form_sheet(entry["sheet"]):
+            return False
+        unread = entry.get("role") == "ilegible" and entry.get("warnings") != ["La hoja está vacía."]
+        return bool(entry.get("profile") or unread)
+
+    return any(map(data, metadata.get("sheet_profiles") or []))
 
 
 def records(rows):

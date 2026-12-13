@@ -92,7 +92,8 @@ bloquear el chat.
 
 - **XLSForm adjunto como dataset**: `Chat.with_form` lee sus preguntas del original con el mismo extractor que un
   instrumento (una vez por proceso) y llegan enteras desde el primer mensaje. Se reconoce por sus hojas `survey` y
-  `choices` y su encabezado real, aunque la ingesta tomara otra fila.
+  `choices` y su encabezado real, aunque la ingesta tomara otra fila. Solo se oculta el detalle de las hojas propias del
+  formulario (`xlsform.SHEETS`); las demás hojas del libro se describen como datos y el aviso lo dice.
 - **Texto incompleto** (no cabe, páginas sin texto o documento escaneado): la descripción lo marca y el modelo debe leer
   el archivo con `statia.leer_instrumento` (PDF, DOCX y Excel; OCR con Tesseract) antes de decir que algo falta. La
   función deja `lectura-<intento>-*.json`, cuyo texto admite el servidor como fuente de cifras. Ya no se avisa a la
