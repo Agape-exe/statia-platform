@@ -55,7 +55,7 @@ const modules: Record<string, { title: string; text?: string }> = {
   resultados: { title: 'Resultados' },
   notebooks: {
     title: 'Notebooks',
-    text: 'El código Python que calculó los resultados de cada chat. Descárgalo y ejecútalo en Google Colab para comprobar que salen los mismos.',
+    text: 'El código Python que calculó los resultados de cada chat. Descárgalo y ejecútalo en Google Colab para volver a calcularlos.',
   },
 }
 

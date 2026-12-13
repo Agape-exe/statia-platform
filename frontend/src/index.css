@@ -2045,15 +2045,10 @@ dialog::backdrop {
   font-weight: 600;
   cursor: pointer;
 }
-.notebook-help :is(ul, ol) {
+.notebook-help ol {
   margin: 4px 0 12px;
   padding-left: 20px;
   line-height: 1.7;
-}
-.notebook-help ul {
-  list-style: disc;
-}
-.notebook-help ol {
   list-style: decimal;
 }
 .notebook-analysis {

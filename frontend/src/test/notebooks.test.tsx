@@ -23,7 +23,7 @@ const analysis = (
   created_at: '2026-12-13T10:00:00Z',
   code: 'statia.comparar_grupos("T1")',
   number,
-  status: 'comprobable',
+  status: 'repetible',
   notes: [],
   same_code_as: null,
   manifest: {
@@ -96,7 +96,7 @@ it('muestra el código y los resultados guardados por tipo, y descarga el notebo
     name: 'Comparación de grupos',
   })
   expect(screen.getByText(/necesitarás: «pesos.csv»/)).toBeInTheDocument()
-  expect(within(group).getAllByText('Se puede comprobar')).toHaveLength(2)
+  expect(within(group).getAllByText('Se puede ejecutar')).toHaveLength(2)
   // El código y los gráficos no se montan hasta abrirlos.
   expect(screen.queryByText(/statia.comparar_grupos/)).toBeNull()
   expect(chatService.chart).not.toHaveBeenCalled()
@@ -112,7 +112,7 @@ it('muestra el código y los resultados guardados por tipo, y descarga el notebo
   expect(chatService.chart).toHaveBeenCalledWith('p', 'c1', 'a1', 1)
 
   const other = screen.getByRole('region', { name: 'Descriptivos' })
-  expect(within(other).getByText('No reproducible')).toBeInTheDocument()
+  expect(within(other).getByText('No se puede repetir')).toBeInTheDocument()
   expect(within(other).getByText(/no guardó el código/)).toBeInTheDocument()
   expect(within(other).queryByText('Ver código Python')).toBeNull()
   const old = screen.getByRole('region', {
@@ -136,7 +136,7 @@ it('muestra el código y los resultados guardados por tipo, y descarga el notebo
   expect(screen.queryByRole('alert')).toBeNull()
 })
 
-it('explica qué demuestra y no ofrece descargar lo que no se puede repetir', async () => {
+it('explica cómo ejecutarlo y no ofrece descargar lo que no se puede repetir', async () => {
   vi.mocked(notebooksService.list).mockResolvedValue([
     { ...row, count: 0, types: [], last_analysis: null },
   ])
@@ -146,7 +146,8 @@ it('explica qué demuestra y no ofrece descargar lo que no se puede repetir', as
     downloadable: false,
   })
   show()
-  expect(await screen.findByText(/No demuestra que el método/)).toBeTruthy()
+  expect(await screen.findByText(/No acepta otros/)).toBeInTheDocument()
+  expect(screen.queryByText(/demuestra|coincide/i)).toBeNull()
   await userEvent.click(screen.getByRole('button', { name: /Sin código/ }))
   expect(
     await screen.findByText(/no hay notebook para descargar/),

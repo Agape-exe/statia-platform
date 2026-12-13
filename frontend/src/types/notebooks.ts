@@ -13,7 +13,7 @@ export interface NotebookAnalysis extends ChatResult {
   code: string | null
   number: number
   /** Si al repetirlo se espera lo mismo, puede variar o no se puede repetir. */
-  status: 'comprobable' | 'reservas' | 'no'
+  status: 'repetible' | 'reservas' | 'no'
   notes: string[]
   /** Número del análisis que lleva el código, si una ejecución registró varios. */
   same_code_as: number | null

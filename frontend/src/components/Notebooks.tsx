@@ -33,17 +33,17 @@ const plural = (count: number, one: string, many: string) =>
   `${count} ${count === 1 ? one : many}`
 
 const states = {
-  comprobable: {
-    text: 'Se puede comprobar',
+  repetible: {
+    text: 'Se puede ejecutar',
     style: 'completed',
     icon: CircleCheck,
   },
   reservas: {
-    text: 'Puede no coincidir',
+    text: 'Puede salir distinto',
     style: 'partial',
     icon: CircleAlert,
   },
-  no: { text: 'No reproducible', style: 'failed', icon: CircleX },
+  no: { text: 'No se puede repetir', style: 'failed', icon: CircleX },
 }
 
 /** Sección plegada que no monta su contenido (ni pide sus gráficos) hasta que se abre. */
@@ -203,8 +203,8 @@ function NotebookDetail({
           <h3>Análisis del motor anterior</h3>
           <Notice role="note" tone="warning">
             Se hicieron antes de que el chat ejecutara código Python. No hay
-            código guardado y no se pueden reproducir aquí. Sus resultados
-            siguen en «Resultados».
+            código guardado y no se pueden repetir aquí. Sus resultados siguen
+            en «Resultados».
           </Notice>
           <ul>
             {notebook.legacy.map((item) => (
@@ -349,25 +349,15 @@ export function Notebooks({ projectId }: { projectId: string }) {
               y elige Archivo → Subir cuaderno.
             </li>
             <li>Elige Entorno de ejecución → Ejecutar todo.</li>
-            <li>Sube los archivos originales cuando los pida.</li>
             <li>
-              Cada análisis dirá «coincide» o «no coincide», y al final se
-              descarga un ZIP con lo recalculado.
+              Sube los archivos que usó el chat cuando los pida. No acepta
+              otros.
+            </li>
+            <li>
+              Al final se descarga un ZIP con las tablas y los gráficos
+              calculados.
             </li>
           </ol>
-        </details>
-        <details>
-          <summary>Qué demuestra y qué no</summary>
-          <ul>
-            <li>
-              Demuestra que las tablas y los gráficos salieron de código Python
-              aplicado a tus datos, y que al repetirlo se obtiene lo mismo.
-            </li>
-            <li>
-              No demuestra que el método elegido, sus supuestos o la
-              interpretación sean correctos.
-            </li>
-          </ul>
         </details>
       </div>
       <section aria-label="Conversaciones">

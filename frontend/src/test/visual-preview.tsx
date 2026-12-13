@@ -781,7 +781,7 @@ if (!options.has('error'))
           manifest: analysis.manifest,
           code: 'statia.comparar_grupos("T1", "bienestar", "participacion")',
           number: 1,
-          status: 'comprobable',
+          status: 'repetible',
           notes: [],
           same_code_as: null,
         },
