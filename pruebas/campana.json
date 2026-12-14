@@ -1,10 +1,13 @@
 {
-  "id": "C1-2026-12-14",
-  "revision_despliegue": "108606e667ce687f3e5534e780ef46948d2f12bb",
-  "comprobado_utc": "2026-12-14T05:40:00+00:00",
+  "id": "C2-2026-12-14",
+  "revision_despliegue": "58a294f22fb01bfdbf7973cf1097de1fd6467d2c",
+  "campana_anterior": "C1-2026-12-14",
+  "revision_evidencia_anterior": "1a6fb500c12f12b7f1e8da13c695feea15723391",
+  "comprobado_utc": "2026-12-14T11:35:53+00:00",
   "comprobaciones": [
-    "Web: los 24 archivos de assets/ compilados desde origin/develop con las variables públicas del repositorio son idénticos byte a byte a los de https://app.statia.me.",
-    "API: el último flujo manual de Heroku terminó con éxito sobre 108606e; las rutas de Notebooks responden 401 sin sesión y una ruta inexistente responde 404.",
-    "Límite: la revisión del proceso de la API no se expone; se apoya en el registro del flujo de publicación."
+    "GitHub Pages y Heroku publicaron el mismo merge de la PR #48 según los flujos 49276540553 y 49276576854.",
+    "El release v20 de Heroku publicó e9232514, la revisión del subárbol backend que aparece en su flujo.",
+    "La página principal y GET /health respondieron 200; el indicador QA_MEMORY_LOGS está activo en Heroku.",
+    "La revisión del proceso de la API se comprueba por el flujo de publicación; /health comprueba disponibilidad."
   ]
 }

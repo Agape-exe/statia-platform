@@ -1,12 +1,9 @@
-Caso 1 · campaña C1-2026-12-14 · despliegue
-Revisión de pruebas: 149f78e
-Inicio UTC: 2026-12-14T05:43:16+00:00
+Caso 1 · campaña C2-2026-12-14 · despliegue
+Revisión de pruebas: 58a294f + cambios sin commit
+Inicio UTC: 2026-12-14T11:38:21+00:00
 Precondiciones: Despliegue verificado; la propietaria inicia sesión a mano cuando el caso la requiere.
 
-curl GET https://api.statia.me/health → 200 {status: ok}
-curl GET https://api.statia.me/projects/<uuid sintético>/conversations sin Authorization → 401
-Navegador sin sesión: GET https://app.statia.me/dashboard → la aplicación carga y queda en /login.
-Observación: GitHub Pages responde HTTP 404 en esa primera navegación aunque la aplicación cargue (documentado en docs/DEPLOYMENT.md).
+Salud HTTP 200; ruta privada anónima HTTP 401. El navegador integrado redirigió /dashboard a /login.
 
 Estado: PASE (salida 0)
-Limpieza: Solo lecturas; no se creó nada.
+Limpieza: Solo lecturas.

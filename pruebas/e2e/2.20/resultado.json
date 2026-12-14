@@ -1,13 +1,13 @@
 {
   "id": "2.20",
-  "campaña": "C1-2026-12-14",
+  "campaña": "C2-2026-12-14",
   "entorno": "despliegue",
-  "revisión_pruebas": "adfded7",
-  "revisión_despliegue": "108606e667ce687f3e5534e780ef46948d2f12bb",
-  "inicio_utc": "2026-12-14T07:36:50+00:00",
-  "duración_ms": 188,
-  "salida": 1,
-  "estado": "FALLA",
+  "revisión_pruebas": "e05819d",
+  "revisión_despliegue": "58a294f22fb01bfdbf7973cf1097de1fd6467d2c",
+  "inicio_utc": "2026-12-14T11:51:18+00:00",
+  "duración_ms": null,
+  "salida": 0,
+  "estado": "PASE",
   "criterios": [
     {
       "criterio": "Contexto conserva el título guardado y el chat lo usa como referencia",
@@ -23,12 +23,32 @@
     },
     {
       "criterio": "El registro guardado del análisis lleva el número válido de observaciones",
-      "cumple": false
+      "cumple": true
+    },
+    {
+      "criterio": "Contexto conserva el título y el chat lo usa",
+      "cumple": true,
+      "extra": true
+    },
+    {
+      "criterio": "La tabla declara 58 válidos y 2 perdidos",
+      "cumple": true,
+      "extra": true
+    },
+    {
+      "criterio": "La media coincide con la lectura independiente a la precisión mostrada",
+      "cumple": true,
+      "extra": true
+    },
+    {
+      "criterio": "El listado y el manifiesto persistido guardan 58 usados y 2 excluidos",
+      "cumple": true,
+      "extra": true
     }
   ],
-  "resultado_obtenido": "FALLA parcial: el título se conservó y se usó, y la tabla dio n=58, 2 ausentes, media 45,31, igual que el cálculo independiente; pero el manifiesto guardó n_usado=60 y n_excluido=0, y la tarjeta y la cabecera de Resultados muestran «60 usados y 0 excluidos», contradiciendo su propia tabla.",
+  "resultado_obtenido": "Tabla con n=58.0, perdidos=2.0 y media=44.46551724137931. Resultados guardó 58 usados y 2 excluidos.",
   "métricas": {},
-  "limpieza": "Proyecto sintético QA-TALLER-C1-2.20; se elimina al cerrar la campaña.",
+  "limpieza": "Eliminados y verificados 1 proyectos sintéticos y sus archivos.",
   "evidencia": [
     "consola.txt"
   ]

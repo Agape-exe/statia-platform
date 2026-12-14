@@ -1,9 +1,9 @@
-Caso 3.13 · campaña C1-2026-12-14 · despliegue
-Revisión de pruebas: 2f1cace
-Inicio UTC: 2026-12-14T06:43:52+00:00
+Caso 3.13 · campaña C2-2026-12-14 · despliegue
+Revisión de pruebas: e05819d
+Inicio UTC: 2026-12-14T11:47:56+00:00
 Precondiciones: Despliegue verificado; sesión de la campaña en un archivo temporal fuera del repositorio cuando el caso la requiere.
 
-Proyecto sintético general QA-TALLER-C1-3.13 creado.
+Proyecto sintético general QA-TALLER-C2-3.13 creado.
 Adjuntar vacio.csv (0 bytes) → 422 · El archivo está vacío.
 CUMPLE: Se rechaza con 422 y menciona «vacío»
 CUMPLE: No queda ningún archivo asociado

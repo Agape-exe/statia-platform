@@ -1,11 +1,11 @@
 {
   "id": "4.21",
-  "campaña": "C1-2026-12-14",
+  "campaña": "C2-2026-12-14",
   "entorno": "despliegue",
-  "revisión_pruebas": "adfded7",
-  "revisión_despliegue": "108606e667ce687f3e5534e780ef46948d2f12bb",
-  "inicio_utc": "2026-12-14T07:24:04+00:00",
-  "duración_ms": 157,
+  "revisión_pruebas": "b719731",
+  "revisión_despliegue": "58a294f22fb01bfdbf7973cf1097de1fd6467d2c",
+  "inicio_utc": "2026-12-14T12:47:05+00:00",
+  "duración_ms": null,
   "salida": 0,
   "estado": "PASE",
   "criterios": [
@@ -32,12 +32,18 @@
     {
       "criterio": "Chat y Resultados no devuelven código",
       "cumple": true
+    },
+    {
+      "criterio": "El análisis del listado, chat y Resultados se conserva en Notebooks",
+      "cumple": true,
+      "extra": true
     }
   ],
-  "resultado_obtenido": "La celda de análisis es idéntica al código del detalle (1.232 caracteres); detalle y descarga responden private, no-store, con adjunto notebook.ipynb; las cuatro celdas de código no tienen salidas; no hay correos, JWT, claves, UUID ni el id del proyecto, ni las filas del CSV. Los únicos enlaces son los tres espacios de nombres OOXML del código de apoyo. Las respuestas de conversación, chat-analyses y analysis-runs no traen código. La sección de interpretación repite la que escribió el chat, como documenta ARCHITECTURE.",
+  "resultado_obtenido": "Verificación por API con el análisis real de 4.2 y su ZIP. Media 25.0, n 4.0, ZIP 15797 bytes; notebook 189909 bytes.",
   "métricas": {},
-  "limpieza": "Comprobación en memoria del navegador; nada escrito en disco.",
+  "limpieza": "Recursos sintéticos compartidos con 4.2; se eliminan al cerrar su bloque.",
   "evidencia": [
     "consola.txt"
-  ]
+  ],
+  "nota_criterios": "El cuaderno quita a propósito el salto de línea final de cada celda. La comparación con el código guardado ignora solo ese salto; cualquier otra diferencia incumple el criterio."
 }

@@ -1,9 +1,9 @@
-Caso 1.20 · campaña C1-2026-12-14 · despliegue
-Revisión de pruebas: 2f1cace
-Inicio UTC: 2026-12-14T06:42:15+00:00
+Caso 1.20 · campaña C2-2026-12-14 · despliegue
+Revisión de pruebas: e05819d
+Inicio UTC: 2026-12-14T11:46:25+00:00
 Precondiciones: Despliegue verificado; sesión de la campaña en un archivo temporal fuera del repositorio cuando el caso la requiere.
 
-Proyecto sintético general QA-TALLER-C1-1.20 creado.
+Proyecto sintético general QA-TALLER-C2-1.20 creado.
 GET conversaciones con Bearer inválido → 401 · Tu sesión venció. Vuelve a iniciar sesión.
 CUMPLE: La credencial inválida recibe 401 «Tu sesión venció. Vuelve a iniciar sesión.»
 GET conversaciones con la sesión propietaria → 200

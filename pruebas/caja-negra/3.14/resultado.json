@@ -1,24 +1,29 @@
 {
   "id": "3.14",
-  "campaña": "C1-2026-12-14",
+  "campaña": "C2-2026-12-14",
   "entorno": "despliegue",
-  "revisión_pruebas": "2f1cace",
-  "revisión_despliegue": "108606e667ce687f3e5534e780ef46948d2f12bb",
-  "inicio_utc": "2026-12-14T06:43:55+00:00",
-  "duración_ms": 9141,
-  "salida": 1,
-  "estado": "FALLA",
+  "revisión_pruebas": "e05819d",
+  "revisión_despliegue": "58a294f22fb01bfdbf7973cf1097de1fd6467d2c",
+  "inicio_utc": "2026-12-14T11:47:59+00:00",
+  "duración_ms": 3563,
+  "salida": 0,
+  "estado": "PASE",
   "criterios": [
     {
       "criterio": "Informa que no hay registros",
-      "cumple": false
+      "cumple": true
     },
     {
       "criterio": "No genera un perfil con filas inexistentes",
       "cumple": true
+    },
+    {
+      "criterio": "No hay perfil con filas inexistentes ni archivo asociado",
+      "cumple": true,
+      "extra": true
     }
   ],
-  "resultado_obtenido": "Incumplido: Informa que no hay registros. Se guardó sin vista previa: Análisis posterior, sin repetir el caso: en el despliegue el procesamiento terminó «fallido» y el archivo quedó registrado; el texto «sin vista previa» de arriba es un error de lectura del arnés y no se capturó el mensaje. La misma entrada en local da «La tabla no contiene registros.». En producción INGEST_WAIT_SECONDS=0: la subida responde 201 sin esperar al procesamiento, y docs/ARCHITECTURE.md solo promete rechazar sin dejar registro lo detectado durante esa espera.",
+  "resultado_obtenido": "Subida: HTTP 422 · La tabla no contiene registros..",
   "métricas": {},
   "limpieza": "Eliminados y verificados 1 proyectos sintéticos y sus archivos.",
   "evidencia": [

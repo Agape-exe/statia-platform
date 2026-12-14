@@ -1,14 +1,21 @@
-Caso 4.20 · campaña C1-2026-12-14 · despliegue
-Revisión de pruebas: b61b609 + cambios sin commit
-Inicio UTC: 2026-12-14T08:58:35+00:00
+Caso 4.20 · campaña C2-2026-12-14 · despliegue
+Revisión de pruebas: a1e9062 + cambios sin commit
+Inicio UTC: 2026-12-14T12:23:25+00:00
 Precondiciones: La evidencia del caso productor de la misma campaña.
 
 Renombrado: error «ninguno»
-Alterado: sin salida estándar y sin ZIP; el error de la celda contenía «Falta» (el arnés no guardó el texto completo)
+Alterado: salida ''; error «An error occurred while executing the following cell:
+------------------
+notebook.cargar_datos()
+------------------
+
+
+✘ Falta «descriptivo.csv». Cópialo junto a este notebook y vuelve a ejecutar esta celda.
+»
 CUMPLE: El original exacto se admite aunque cambie de nombre
 CUMPLE: La copia alterada detiene la ejecución sin resultados
 GET descarga sin análisis → 404 · Esta conversación no tiene análisis con código Python guardado.
 CUMPLE: La conversación sin análisis no se lista y su descarga devuelve 404
 
 Estado: PASE (salida 0)
-Limpieza: La carpeta temporal se eliminó; el proyecto de los casos con agente se borra al cerrar la campaña.
+Limpieza: La carpeta temporal se eliminó; el proyecto de los casos con agente se borra al cerrar la campaña. Cierre de C2 verificado: el proyecto sintético compartido y sus objetos se eliminaron.

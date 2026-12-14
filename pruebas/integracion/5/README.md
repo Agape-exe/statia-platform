@@ -36,10 +36,12 @@ Riesgo de ejecución medio. Solo recursos sintéticos inventariados de la campa�
 
 ## Resultado obtenido y evidencia
 
-**PASE** · El turno de 4.2 terminó y su análisis, construido desde el manifiesto, se recuperó después por GET /projects/<id>/chat-analyses y su detalle, incluso tras recargar.
+**PASE** · Verificación por API con el análisis real de 4.2 y su ZIP. Media 25.0, n 4.0, ZIP 15797 bytes; notebook 189909 bytes.
 
 - ✔ El turno real de 4.2 completa
 - ✔ El resultado de Code Interpreter pasa por el manifiesto y queda persistido en Supabase
 - ✔ Se recupera de la API
 
 [resultado.json](resultado.json) · [consola.txt](consola.txt)
+
+[Resultado de C1-2026-12-14](https://github.com/Agape-exe/statia-platform/tree/1a6fb500c12f12b7f1e8da13c695feea15723391/pruebas/integracion/5/resultado.json).

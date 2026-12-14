@@ -1,13 +1,17 @@
-Caso 5.6 · campaña C1-2026-12-14 · despliegue
-Revisión de pruebas: adfded7
-Inicio UTC: 2026-12-14T07:33:45+00:00
+Caso 5.6 · campaña C2-2026-12-14 · despliegue
+Revisión de pruebas: 139af13
+Inicio UTC: 2026-12-14T13:07:07+00:00
 Precondiciones: La evidencia del caso productor de la misma campaña.
 
-Manifiesto 4.2 (GET /chat-analyses/<id>): tablas «Media y observaciones» (2 filas) y «Valores del histograma» (4 filas); gráfico «Histograma de puntaje»; n_usado 4; n_excluido 2
-Mensaje guardado 4.2: {{tabla:1.1}} {{grafico:1.1}}
-Mensaje guardado 5.8: {{tabla:1.1}}
-ZIP 4.2: resumen.md, 2 CSV, 1 PNG · ZIP 5.8: resumen.md, 1 CSV
-Sin turnos nuevos
+Verificación por API con el análisis real de 4.2 y su ZIP. El contraste es un análisis de solo tabla, con un turno propio en un proyecto aparte. Media 25.0, n 4.0, ZIP 15797 bytes; notebook 189909 bytes.
+Marcadores [('tabla', '1', '1'), ('grafico', '1', '1')]; manifiesto {'tabla': 2, 'grafico': 1}; ZIP 2 CSV y 1 PNG; marcadores válidos True, tablas iguales True, gráficos iguales True.
+Proyecto sintético general QA-TALLER-C2-contraste creado.
+Adjuntar descriptivo.csv (41 bytes) → 201
+Procesamiento de descriptivo.csv: listo
+POST turno de análisis → 202
+Respuesta guardada: 'La media de puntaje fue **25.0**, con **4 observaciones**.\n\n{{tabla:1.1}}'
+Marcadores [('tabla', '1', '1')]; manifiesto {'tabla': 1, 'grafico': 0}; ZIP 1 CSV y 0 PNG; marcadores válidos True, tablas iguales True, gráficos iguales True.
+Solo tabla: media 25.0, n 4.0, 1 tabla(s), 0 gráficos.
 
 Estado: PASE (salida 0)
-Limpieza: Sin datos nuevos.
+Limpieza: Recursos sintéticos compartidos con 4.2; se eliminan al cerrar su bloque.

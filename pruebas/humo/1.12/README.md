@@ -42,3 +42,5 @@ Riesgo de ejecución bajo. Solo recursos sintéticos inventariados de la campañ
 - ✔ https://app.statia.me responde lo esperado
 
 [resultado.json](resultado.json) · [consola.txt](consola.txt)
+
+[Resultado de C1-2026-12-14](https://github.com/Agape-exe/statia-platform/tree/1a6fb500c12f12b7f1e8da13c695feea15723391/pruebas/humo/1.12/resultado.json).

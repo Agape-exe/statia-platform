@@ -1,12 +1,21 @@
-Caso 4.2 · campaña C1-2026-12-14 · despliegue
-Revisión de pruebas: adfded7
-Inicio UTC: 2026-12-14T07:22:02+00:00
+Caso 4.2 · campaña C2-2026-12-14 · despliegue
+Revisión de pruebas: 8abef4e
+Inicio UTC: 2026-12-14T12:41:48+00:00
 Precondiciones: Despliegue verificado y permiso previo para gastar turnos o correcciones.
 
-Turno 1 de 19 (mensaje explícito): media y número de observaciones de las filas 1-4 de descriptivo.csv, con tabla e histograma
-Respuesta: media 25.0 con 4 observaciones; tabla «Media y observaciones»; histograma cargado (742 px)
-Resultados: tarjeta «Media e histograma de puntaje», 4 casos usados y 2 excluidos
-ZIP: resumen.md, tablas/01_Media_y_observaciones.csv (25.0 y 4.0), tablas/02_Valores_del_histograma.csv (10,20,30,40), graficos/01_Histograma_de_puntaje.png (firma PNG válida)
+Proyecto sintético general QA-TALLER-C2-agentes creado.
+Adjuntar descriptivo.csv (41 bytes) → 201
+Procesamiento de descriptivo.csv: listo
+POST turno de análisis → 202
+CUMPLE: La respuesta incluye una tabla respaldada
+CUMPLE: La media es la esperada (25 con 4 observaciones)
+NO COMPROBADO: Se muestra el histograma
+CUMPLE: El chat referencia un histograma servido como PNG
+CUMPLE: Resultados recupera el registro de la conversación
+CUMPLE: El ZIP contiene CSV, PNG y resumen
+CUMPLE: El ZIP contiene CSV con datos, PNG y resumen concordante
 
 Estado: PASE (salida 0)
-Limpieza: Proyecto sintético QA-TALLER-C1-agentes; se elimina al cerrar los casos con agente.
+Limpieza: Proyecto sintético inventariado. Se conserva hasta que terminen las pruebas que comparten este análisis.
+
+Observación en el navegador (2026-12-14): En el chat publicado, con la sesión de la propietaria, se ve el histograma de puntajes (10 a 40).

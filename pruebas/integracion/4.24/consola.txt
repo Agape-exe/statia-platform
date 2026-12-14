@@ -1,6 +1,6 @@
-Caso 4.24 · campaña C1-2026-12-14 · despliegue
-Revisión de pruebas: b61b609
-Inicio UTC: 2026-12-14T08:58:17+00:00
+Caso 4.24 · campaña C2-2026-12-14 · despliegue
+Revisión de pruebas: e05819d
+Inicio UTC: 2026-12-14T11:52:46+00:00
 Precondiciones: Despliegue verificado; sesión de la campaña en un archivo temporal fuera del repositorio cuando el caso la requiere.
 
 GET listado (propietaria) → 200
@@ -23,4 +23,4 @@ CUMPLE: Sin sesión: 401 sin contenido
 Borrado del proyecto de la segunda cuenta → 200, filas restantes 0.
 
 Estado: PASE (salida 0)
-Limpieza: Proyecto vacío de la segunda cuenta: borrado 200, filas restantes 0. El proyecto de los casos con agente no se modificó.
+Limpieza: Proyecto vacío de la segunda cuenta: borrado 200, filas restantes 0. El proyecto de los casos con agente no se modificó. Cierre de C2 verificado: el proyecto sintético compartido y sus objetos se eliminaron.

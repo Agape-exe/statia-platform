@@ -36,10 +36,17 @@ Riesgo de ejecución medio. Solo recursos sintéticos inventariados de la campa�
 
 ## Resultado obtenido y evidencia
 
-**PASE** · Hoja2 mostró sus 3 filas antes y después de recargar y la descarga devolvió 5.632 bytes con la misma huella SHA-256 que el original. El XLS sintético se adjuntó por la API, porque el navegador integrado no adjunta archivos; la descarga se comparó en memoria.
+**PASE** · Datos mostró Hoja2 (puntaje 21, 22, 23) antes y después de recargar. La API devolvió páginas distintas por hoja y la descarga coincidió byte a byte.
 
 - ✔ La segunda hoja se puede consultar antes de recargar
 - ✔ La segunda hoja se puede consultar después de recargar
 - ✔ La descarga conserva el original exacto
 
-[resultado.json](resultado.json) · [consola.txt](consola.txt)
+Comprobaciones adicionales
+
+- ✔ Cada hoja devuelve sus propias tres filas y la segunda conserva la misma página al volver a solicitarla
+- ✔ La descarga conserva exactamente el original
+
+[resultado.json](resultado.json) · [consola.txt](consola.txt) · [evidencia/hoja2_antes.jpg](evidencia/hoja2_antes.jpg) · [evidencia/hoja2_despues_de_recargar.jpg](evidencia/hoja2_despues_de_recargar.jpg)
+
+[Resultado de C1-2026-12-14](https://github.com/Agape-exe/statia-platform/tree/1a6fb500c12f12b7f1e8da13c695feea15723391/pruebas/e2e/4.14/resultado.json).

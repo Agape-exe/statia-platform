@@ -1,9 +1,9 @@
-Caso 1.4 · campaña C1-2026-12-14 · despliegue
-Revisión de pruebas: 3ad0717 + cambios sin commit
-Inicio UTC: sin ejecución
+Caso 1.4 · campaña C2-2026-12-14 · despliegue
+Revisión de pruebas: e05819d
+Inicio UTC: 2026-12-14T11:52:11+00:00
 Precondiciones: La propietaria realiza el paso a mano.
 
-Sin ejecución en esta campaña.
+Prueba manual informada por la usuaria. Se mostró el aviso de confirmación; abrió el enlace recibido y pudo iniciar sesión. El panel mostró «Mis proyectos» sin proyectos. La usuaria volvió a introducir la dirección tras un error de escritura en el primer intento.
 
-Estado: NO EJECUTADO (salida 3)
-Limpieza: Sin recursos creados.
+Estado: PASE (salida 0)
+Limpieza: Alta manual autorizada. El panel quedó sin proyectos.

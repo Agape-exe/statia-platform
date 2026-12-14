@@ -1,9 +1,9 @@
-Caso 3.18 · campaña C1-2026-12-14 · despliegue
-Revisión de pruebas: 2f1cace
-Inicio UTC: 2026-12-14T06:44:42+00:00
+Caso 3.18 · campaña C2-2026-12-14 · despliegue
+Revisión de pruebas: e05819d
+Inicio UTC: 2026-12-14T11:48:39+00:00
 Precondiciones: Despliegue verificado; sesión de la campaña en un archivo temporal fuera del repositorio cuando el caso la requiere.
 
-Proyecto sintético general QA-TALLER-C1-3.18 creado.
+Proyecto sintético general QA-TALLER-C2-3.18 creado.
 Adjuntar tabla.arff (45 bytes) → 422 · Usa CSV, TSV, Excel (XLSX o XLS), JSON, SPSS (SAV) o Stata (DTA) para datasets, y PDF, DOCX o Excel (XLSX o XLS) para instrumentos.
 CUMPLE: Se rechaza con 422 y menciona «CSV»
 CUMPLE: No queda ningún archivo asociado

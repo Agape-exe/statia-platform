@@ -12,17 +12,18 @@ import time
 import zipfile
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from uuid import uuid4
 
 import httpx
 from dotenv import dotenv_values
 from soporte.local import BACKEND, resultado
-from soporte.registro import redactar
+from soporte.registro import CAMPANA, redactar
 from soporte.sesion import ARCHIVO
 from soporte.sinteticos import libro_xls, tabla_csv
 
 API_URL, WEB_URL = "https://api.statia.me", "https://app.statia.me"
 INVENTARIO = ARCHIVO.parent / "inventario.json"
-PREFIJO = "QA-TALLER-C1-"
+PREFIJO = f"QA-TALLER-{CAMPANA['id'].split('-', 1)[0]}-"
 
 
 def cliente():
@@ -44,8 +45,9 @@ class Campana:
         self.lineas.append(redactar(texto))
 
     def exige(self, criterio, cumple):
-        self.criterios.append((criterio, bool(cumple)))
-        self.anota(f"{'CUMPLE' if cumple else 'NO CUMPLE'}: {criterio}")
+        self.criterios.append((criterio, None if cumple is None else bool(cumple)))
+        marca = "NO COMPROBADO" if cumple is None else "CUMPLE" if cumple else "NO CUMPLE"
+        self.anota(f"{marca}: {criterio}")
 
     # Sesiones
 
@@ -178,7 +180,7 @@ def caso_api(funcion):
             finally:
                 limpieza = ctx.limpiar()
         hecho = resultado(ctx.criterios, obtenido or "", "\n".join(ctx.lineas), limpieza=limpieza)
-        incumplidos = [n for n, c in ctx.criterios if not c]
+        incumplidos = [n for n, c in ctx.criterios if c is False]
         if incumplidos:
             hecho["obtenido"] = f"Incumplido: {'; '.join(incumplidos)}. {obtenido or ''}".strip()
         if fallo:
@@ -313,7 +315,7 @@ def sin_registros(ctx):
     r, archivo = ctx.subir(pid, "encabezados.csv", b"codigo,medida\n")
     ctx.exige("Informa que no hay registros", r.status_code == 422 and "registros" in ctx.detalle(r))
     listado = ctx.archivos(pid)
-    ctx.exige("No hay perfil con filas inexistentes ni archivo asociado",
+    ctx.exige("No genera un perfil con filas inexistentes",
               archivo is None and listado.status_code == 200 and listado.json() == [])
     return f"Subida: HTTP {r.status_code}{ctx.detalle(r)}."
 
@@ -464,11 +466,15 @@ def objeto_privado(ctx):
     _, archivo = ctx.subir(pid, "objeto.csv", datos)
     ruta = archivo["storage_path"]
 
-    def storage(modo, cuenta=None):
+    def storage(modo, cuenta=None, *, nueva=False):
         cabeceras = {"apikey": ctx.clave}
         if cuenta:
             cabeceras["Authorization"] = f"Bearer {ctx.token(cuenta)[0]}"
-        return ctx.http.get(f"{ctx.supabase}/storage/v1/object/{modo}/project-files/{ruta}", headers=cabeceras)
+        parametros = {"qa_nonce": uuid4().hex} if nueva else None
+        if nueva:
+            cabeceras["Cache-Control"] = "no-cache, no-store"
+        return ctx.http.get(f"{ctx.supabase}/storage/v1/object/{modo}/project-files/{ruta}",
+                            headers=cabeceras, params=parametros)
 
     for etiqueta, respuesta, permitido in [
         ("API con la propietaria", ctx.descarga(pid, archivo["id"], etiqueta=None), True),
@@ -483,16 +489,42 @@ def objeto_privado(ctx):
             ctx.exige(f"{etiqueta}: contenido idéntico", respuesta.status_code == 200 and respuesta.content == datos)
         else:
             ctx.exige(f"{etiqueta}: denegado sin contenido", respuesta.status_code >= 400 and datos not in respuesta.content)
+        if etiqueta == "Storage con la propietaria":
+            ctx.anota(f"Storage antes de eliminar: Cache-Control {respuesta.headers.get('cache-control', 'ausente')}; "
+                      f"estado CDN {respuesta.headers.get('cf-cache-status', 'ausente')}.")
+    registros = f"/projects/{pid}/files/{archivo['id']}/rows"
+    inicial = ctx.api("GET", registros)
+    repetida = ctx.api("GET", registros)
+    ctx.exige("La página de registros se pudo leer y repetir antes del borrado",
+              inicial.status_code == repetida.status_code == 200 and inicial.content == repetida.content)
     borrado = ctx.api("DELETE", f"/projects/{pid}/files", etiqueta="eliminación de los archivos del proyecto")
     despues = storage("authenticated", "principal")
+    nueva = storage("authenticated", "principal", nueva=True)
     api_despues = ctx.descarga(pid, archivo["id"], etiqueta=None)
-    ctx.anota(f"Storage con la propietaria tras eliminar → {despues.status_code}")
+    filas_despues = ctx.api("GET", registros)
+    ctx.anota(f"Storage con la misma URL tras eliminar → {despues.status_code}; "
+              f"estado CDN {despues.headers.get('cf-cache-status', 'ausente')}.")
+    cache_nueva = nueva.headers.get("cf-cache-status", "").upper()
+    try:
+        error = nueva.json()
+    except ValueError:
+        error = {}
+    ausente = nueva.status_code == 404 or (
+        nueva.status_code == 400 and isinstance(error, dict)
+        and (str(error.get("statusCode")) == "404" or error.get("code") == "NoSuchKey")
+    )
+    ctx.anota(f"Storage con petición nueva tras eliminar → {nueva.status_code}; "
+              f"estado CDN {cache_nueva or 'ausente'}; objeto ausente {ausente}.")
     ctx.anota(f"API con la propietaria tras eliminar → {api_despues.status_code}")
-    ctx.exige("La API confirma la eliminación y el objeto deja de leerse",
-              borrado.status_code == 204 and despues.status_code >= 400 and datos not in despues.content
-              and api_despues.status_code == 404 and datos not in api_despues.content)
-    return (f"Storage respondió {despues.status_code} al pedir la misma URL después del borrado; "
-            f"la API respondió {api_despues.status_code}.")
+    api_confirma = borrado.status_code == 204 and api_despues.status_code == 404 and datos not in api_despues.content
+    consulta_nueva = cache_nueva in {"MISS", "BYPASS", "DYNAMIC", "EXPIRED"}
+    verificado = ausente and datos not in nueva.content
+    lectura = verificado if consulta_nueva or not verificado else None
+    ctx.exige("La API confirma la eliminación y el objeto deja de leerse", lectura if api_confirma else False)
+    ctx.exige("La página de registros ya leída responde 404 después del borrado", filas_despues.status_code == 404)
+    return (f"Storage respondió {nueva.status_code} ({cache_nueva or 'CDN sin estado'}) a una petición nueva "
+            f"y la API respondió {api_despues.status_code}. La misma URL respondió {despues.status_code} "
+            f"({despues.headers.get('cf-cache-status', 'CDN sin estado')}).")
 
 
 def notebooks_ajenos(ctx):

@@ -1,11 +1,11 @@
 {
   "id": "1",
-  "campaña": "C1-2026-12-14",
+  "campaña": "C2-2026-12-14",
   "entorno": "despliegue",
-  "revisión_pruebas": "149f78e",
-  "revisión_despliegue": "108606e667ce687f3e5534e780ef46948d2f12bb",
-  "inicio_utc": "2026-12-14T05:43:16+00:00",
-  "duración_ms": 172,
+  "revisión_pruebas": "58a294f + cambios sin commit",
+  "revisión_despliegue": "58a294f22fb01bfdbf7973cf1097de1fd6467d2c",
+  "inicio_utc": "2026-12-14T11:38:21+00:00",
+  "duración_ms": null,
   "salida": 0,
   "estado": "PASE",
   "criterios": [
@@ -26,9 +26,9 @@
       "cumple": true
     }
   ],
-  "resultado_obtenido": "Salud 200 con status ok, ruta privada anónima 401 y /dashboard redirigido a /login en el navegador integrado.",
+  "resultado_obtenido": "Salud HTTP 200; ruta privada anónima HTTP 401. El navegador integrado redirigió /dashboard a /login.",
   "métricas": {},
-  "limpieza": "Solo lecturas; no se creó nada.",
+  "limpieza": "Solo lecturas.",
   "evidencia": [
     "consola.txt"
   ]

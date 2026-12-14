@@ -13,6 +13,7 @@ REPO = PRUEBAS.parent
 MATRIZ = {f[0]: f for f in json.loads((PRUEBAS / "matriz.json").read_text(encoding="utf-8"))}
 CAMPANA = json.loads((PRUEBAS / "campana.json").read_text(encoding="utf-8"))
 HISTORICA = "https://github.com/Agape-exe/statia-platform/tree/108606e667ce687f3e5534e780ef46948d2f12bb/pruebas"
+ANTERIOR = f"https://github.com/Agape-exe/statia-platform/tree/{CAMPANA['revision_evidencia_anterior']}/pruebas"
 SALIDAS = {"PASE": 0, "FALLA": 1, "OBSERVADO": 2, "NO EJECUTADO": 3}
 
 
@@ -102,10 +103,19 @@ def escribir_ficha(caso):
     _, tipo, area, titulo, severidad, *_ = MATRIZ[caso]
     resultado = leer(caso)
     enlaces = " · ".join(f"[{n}]({n})" for n in ["resultado.json", *resultado["evidencia"]])
-    criterios = "".join(
-        f"\n- {'✔' if c['cumple'] else '✘' if c['cumple'] is False else '—'} {c['criterio']}"
-        for c in resultado["criterios"]
-    )
+    def lista(criterios):
+        return "".join(
+            f"\n- {'✔' if c['cumple'] else '✘' if c['cumple'] is False else '—'} {c['criterio']}"
+            for c in criterios
+        )
+
+    criterios = lista(c for c in resultado["criterios"] if not c.get("extra"))
+    extras = lista(c for c in resultado["criterios"] if c.get("extra"))
+    if extras:
+        criterios += "\n\nComprobaciones adicionales\n" + extras
+    nota = resultado.get("nota_criterios")
+    anterior = (f"\n\n[Resultado de {CAMPANA['campana_anterior']}]({ANTERIOR}/{tipo}/{caso}/resultado.json)."
+                if resultado["campaña"] == CAMPANA["id"] else "")
     secciones = [
         ("Objetivo y trazabilidad",
          f"Tipo {tipo} · área {area} · severidad {severidad}.\n\n{ficha['requisito']}\n\n"
@@ -117,10 +127,10 @@ def escribir_ficha(caso):
         ("Procedimiento y comando",
          (f"{ficha['procedimiento']}\n\nDesde la raíz:\n\n```powershell\n"
          f"backend/.venv/Scripts/python.exe pruebas/{tipo}/{caso}/ejecutar.py\n```")),
-        ("Resultado esperado", ficha["esperado"]),
+        ("Resultado esperado", ficha["esperado"] + (f"\n\n{nota}" if nota else "")),
         ("Riesgo y limpieza", f"Riesgo de ejecución {ficha['riesgo']}. {ficha['limpieza']}"),
         ("Resultado obtenido y evidencia",
-         f"**{resultado['estado']}** · {resultado['resultado_obtenido']}\n{criterios}\n\n{enlaces}"),
+         f"**{resultado['estado']}** · {resultado['resultado_obtenido']}\n{criterios}\n\n{enlaces}{anterior}"),
     ]
     texto = f"# {caso} {titulo}\n\n" + "\n\n".join(f"## {nombre}\n\n{cuerpo}" for nombre, cuerpo in secciones) + "\n"
     (carpeta(caso) / "README.md").write_text(texto, encoding="utf-8", newline="\n")
@@ -129,13 +139,17 @@ def escribir_ficha(caso):
 def indice():
     from soporte.casos import CASOS
 
-    filas, cuenta = [], Counter()
+    filas, cuenta, repeticiones = [], Counter(), Counter()
     estados = ("PASE", "FALLA", "OBSERVADO", "NO EJECUTADO")
     for caso in sorted(MATRIZ, key=lambda c: [int(p) for p in c.split(".")]):
         _, tipo, area, titulo, severidad, *_ = MATRIZ[caso]
         resultado = leer(caso)
         cuenta[tipo, resultado["estado"]] += 1
         detalle = resultado["resultado_obtenido"].replace("|", "\\|").replace("\n", " ")
+        if resultado["campaña"] == CAMPANA["id"]:
+            repeticiones[resultado["estado"]] += 1
+        else:
+            detalle = f"`{resultado['campaña']}` · {detalle}"
         filas.append(f"| [{caso}]({tipo}/{caso}/README.md) | {titulo} | {area} | {tipo} | "
                      f"{CASOS[caso]['entorno']} | {resultado['estado']} | {severidad} | {detalle} |")
     tipos = list(dict.fromkeys(fila[1] for fila in MATRIZ.values()))
@@ -147,6 +161,9 @@ def indice():
         f"Campaña `{CAMPANA['id']}` · despliegue `{CAMPANA['revision_despliegue'][:7]}` de `develop` · "
         f"[plan](PLAN.md) · [estado y continuación](CONTINUAR.md) · [ejecuciones anteriores]({HISTORICA}).\n\n"
         f"**{len(MATRIZ)} casos** · {totales}.\n\n"
+        f"En esta campaña se registraron **{sum(repeticiones.values())} resultados** "
+        f"({', '.join(f'{repeticiones[e]} {e}' for e in estados)}). "
+        f"Las demás filas conservan su evidencia de [la campaña anterior]({ANTERIOR}).\n\n"
         "| Tipo | PASE | FALLA | OBSERVADO | NO EJECUTADO | Total |\n| --- | ---: | ---: | ---: | ---: | ---: |\n"
         + "\n".join(resumen)
         + "\n\nPASE cumple todos los criterios. FALLA incumple al menos uno. OBSERVADO es evidencia parcial. "

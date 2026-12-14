@@ -68,7 +68,7 @@ def leer_zip(ruta):
 
 def ejecutar_fuera(ctx):
     """Descarga y ejecuta una vez; 4.20 y 4.22 leen el mismo resultado."""
-    pid, cid, listado = proyecto_de_agentes(ctx)
+    pid, cid, _ = proyecto_de_agentes(ctx)
     r = ctx.api("GET", f"/projects/{pid}/notebooks/{cid}/download", etiqueta="descarga del notebook")
     if r.status_code != 200:
         raise RuntimeError(f"No se descargó el notebook ({r.status_code}).")
@@ -87,7 +87,7 @@ def ejecutar_fuera(ctx):
             raise RuntimeError(f"El contenedor terminó con error: {hecho.stderr[-600:]}")
         salida = json.loads((raiz / "salida.json").read_text(encoding="utf-8"))
         zips = {c: leer_zip(raiz / f"{c}.zip") for c in salida if salida[c]["zip"]}
-    return pid, listado, salida, zips
+    return pid, salida, zips
 
 
 def comprobar(zips, caso):
@@ -114,7 +114,7 @@ def caso_del_csv_al_notebook(ctx, salida, zips):
             f"n {hallado['n']}, PNG válido {hallado['png']}.")
 
 
-def caso_del_original_exigido(ctx, salida, zips, pid, listado):
+def caso_del_original_exigido(ctx, salida, zips, pid):
     renombrado, alterado = salida["renombrado"], salida["alterado"]
     ctx.anota(f"Renombrado: error «{renombrado['error'] or 'ninguno'}»")
     ctx.anota(f"Alterado: salida {alterado['salida']!r}; error «{alterado['error'][-300:]}»")
@@ -123,10 +123,9 @@ def caso_del_original_exigido(ctx, salida, zips, pid, listado):
     ctx.exige("La copia alterada detiene la ejecución sin resultados",
               bool(alterado["error"]) and not alterado["zip"] and "No se acepta" in alterado["salida"] + alterado["error"]
               or bool(alterado["error"]) and not alterado["zip"] and "Falta" in alterado["error"])
-    todas = ctx.api("GET", f"/projects/{pid}/conversations").json()
-    todas = todas if isinstance(todas, list) else todas.get("items", [])
+    vacia = ctx.conversacion(pid)
+    listado = ctx.api("GET", f"/projects/{pid}/notebooks").raise_for_status().json()["items"]
     con_analisis = {i["conversation_id"] for i in listado}
-    vacia = next(c["id"] for c in todas if c["id"] not in con_analisis and c["title"] == "Nueva conversación")
     r = ctx.api("GET", f"/projects/{pid}/notebooks/{vacia}/download", etiqueta="descarga sin análisis")
     ctx.exige("La conversación sin análisis no se lista y su descarga devuelve 404",
               vacia not in con_analisis and r.status_code == 404)
@@ -138,13 +137,13 @@ def ambos():
     with cliente() as http:
         ctx = Campana("4.22", http)
         ctx.token()
-        pid, listado, salida, zips = ejecutar_fuera(ctx)
+        pid, salida, zips = ejecutar_fuera(ctx)
         cierre = "La carpeta temporal se eliminó; el proyecto de los casos con agente se borra al cerrar la campaña."
         texto = caso_del_csv_al_notebook(ctx, salida, zips)
         primero = resultado(ctx.criterios, texto, "\n".join(ctx.lineas), limpieza=cierre)
         desde = len(ctx.lineas)
         ctx.criterios = []
-        texto = caso_del_original_exigido(ctx, salida, zips, pid, listado)
+        texto = caso_del_original_exigido(ctx, salida, zips, pid)
         segundo = resultado(ctx.criterios, texto, "\n".join(ctx.lineas[desde:]), limpieza=cierre)
     return primero, segundo
 

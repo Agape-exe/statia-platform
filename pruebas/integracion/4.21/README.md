@@ -30,13 +30,15 @@ backend/.venv/Scripts/python.exe pruebas/integracion/4.21/ejecutar.py
 
 La celda coincide con el código guardado. Cabeceras privadas, celdas sin salidas y sin datos, claves, enlaces ni identificadores de cuenta. Chat y Resultados no devuelven código.
 
+El cuaderno quita a propósito el salto de línea final de cada celda. La comparación con el código guardado ignora solo ese salto; cualquier otra diferencia incumple el criterio.
+
 ## Riesgo y limpieza
 
 Riesgo de ejecución medio. Solo recursos sintéticos inventariados de la campaña, eliminados al cierre.
 
 ## Resultado obtenido y evidencia
 
-**PASE** · La celda de análisis es idéntica al código del detalle (1.232 caracteres); detalle y descarga responden private, no-store, con adjunto notebook.ipynb; las cuatro celdas de código no tienen salidas; no hay correos, JWT, claves, UUID ni el id del proyecto, ni las filas del CSV. Los únicos enlaces son los tres espacios de nombres OOXML del código de apoyo. Las respuestas de conversación, chat-analyses y analysis-runs no traen código. La sección de interpretación repite la que escribió el chat, como documenta ARCHITECTURE.
+**PASE** · Verificación por API con el análisis real de 4.2 y su ZIP. Media 25.0, n 4.0, ZIP 15797 bytes; notebook 189909 bytes.
 
 - ✔ La celda coincide con el código guardado, retirando solo %%analisis 1
 - ✔ Detalle y descarga llevan cabeceras privadas, MIME y adjunto correctos
@@ -45,4 +47,10 @@ Riesgo de ejecución medio. Solo recursos sintéticos inventariados de la campa�
 - ✔ Resultados y Notebooks muestran las mismas cifras
 - ✔ Chat y Resultados no devuelven código
 
+Comprobaciones adicionales
+
+- ✔ El análisis del listado, chat y Resultados se conserva en Notebooks
+
 [resultado.json](resultado.json) · [consola.txt](consola.txt)
+
+[Resultado de C1-2026-12-14](https://github.com/Agape-exe/statia-platform/tree/1a6fb500c12f12b7f1e8da13c695feea15723391/pruebas/integracion/4.21/resultado.json).

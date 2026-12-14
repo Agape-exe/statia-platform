@@ -36,9 +36,11 @@ Riesgo de ejecución medio. Solo recursos sintéticos inventariados de la campa�
 
 ## Resultado obtenido y evidencia
 
-**FALLA** · Incumplido: Se rechaza con 422 y menciona «binarios»; No queda ningún archivo asociado. parece-tabla.csv: HTTP 201 Análisis posterior, sin repetir el caso: en el despliegue el procesamiento terminó «fallido» y el archivo quedó registrado. La misma entrada en local da «El archivo no parece de texto (contiene datos binarios). Expórtalo de nuevo como CSV o JSON.». En producción INGEST_WAIT_SECONDS=0: la subida responde 201 sin esperar al procesamiento, y docs/ARCHITECTURE.md solo promete rechazar sin dejar registro lo detectado durante esa espera.
+**PASE** · parece-tabla.csv: HTTP 422 · El archivo no parece de texto (contiene datos binarios). Expórtalo de nuevo como CSV o JSON.
 
-- ✘ Se rechaza con 422 y menciona «binarios»
-- ✘ No queda ningún archivo asociado
+- ✔ Se rechaza con 422 y menciona «binarios»
+- ✔ No queda ningún archivo asociado
 
 [resultado.json](resultado.json) · [consola.txt](consola.txt)
+
+[Resultado de C1-2026-12-14](https://github.com/Agape-exe/statia-platform/tree/1a6fb500c12f12b7f1e8da13c695feea15723391/pruebas/caja-negra/3.15/resultado.json).

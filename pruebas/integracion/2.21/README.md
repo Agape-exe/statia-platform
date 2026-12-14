@@ -43,3 +43,5 @@ Riesgo de ejecución alto. Solo recursos sintéticos inventariados de la campañ
 - ✔ La cuenta ajena no recibe el contenido
 
 [resultado.json](resultado.json) · [consola.txt](consola.txt)
+
+[Resultado de C1-2026-12-14](https://github.com/Agape-exe/statia-platform/tree/1a6fb500c12f12b7f1e8da13c695feea15723391/pruebas/integracion/2.21/resultado.json).

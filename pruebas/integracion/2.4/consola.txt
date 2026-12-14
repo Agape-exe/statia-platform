@@ -1,9 +1,9 @@
-Caso 2.4 · campaña C1-2026-12-14 · despliegue
-Revisión de pruebas: 2f1cace
-Inicio UTC: 2026-12-14T06:42:27+00:00
+Caso 2.4 · campaña C2-2026-12-14 · despliegue
+Revisión de pruebas: e05819d
+Inicio UTC: 2026-12-14T11:46:28+00:00
 Precondiciones: Despliegue verificado; sesión de la campaña en un archivo temporal fuera del repositorio cuando el caso la requiere.
 
-Proyecto sintético thesis QA-TALLER-C1-2.4 creado.
+Proyecto sintético thesis QA-TALLER-C2-2.4 creado.
 Adjuntar aislamiento.csv (16 bytes) → 201
 Procesamiento de aislamiento.csv: listo
 propietaria: proyectos visibles 1 (200)

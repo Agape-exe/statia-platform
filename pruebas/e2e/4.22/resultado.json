@@ -1,10 +1,10 @@
 {
   "id": "4.22",
-  "campaña": "C1-2026-12-14",
+  "campaña": "C2-2026-12-14",
   "entorno": "despliegue",
-  "revisión_pruebas": "b61b609",
-  "revisión_despliegue": "108606e667ce687f3e5534e780ef46948d2f12bb",
-  "inicio_utc": "2026-12-14T08:58:35+00:00",
+  "revisión_pruebas": "a1e9062 + cambios sin commit",
+  "revisión_despliegue": "58a294f22fb01bfdbf7973cf1097de1fd6467d2c",
+  "inicio_utc": "2026-12-14T12:23:25+00:00",
   "duración_ms": null,
   "salida": 0,
   "estado": "PASE",
@@ -24,7 +24,7 @@
   ],
   "resultado_obtenido": "El notebook se ejecutó en un contenedor python:3.12-slim desechable: media [25.0], n [4.0], PNG válido True.",
   "métricas": {},
-  "limpieza": "La carpeta temporal se eliminó; el proyecto de los casos con agente se borra al cerrar la campaña.",
+  "limpieza": "La carpeta temporal se eliminó; el proyecto de los casos con agente se borra al cerrar la campaña. Cierre de C2 verificado: el proyecto sintético compartido y sus objetos se eliminaron.",
   "evidencia": [
     "consola.txt"
   ]

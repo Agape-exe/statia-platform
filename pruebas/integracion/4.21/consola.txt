@@ -1,13 +1,10 @@
-Caso 4.21 · campaña C1-2026-12-14 · despliegue
-Revisión de pruebas: adfded7
-Inicio UTC: 2026-12-14T07:24:04+00:00
+Caso 4.21 · campaña C2-2026-12-14 · despliegue
+Revisión de pruebas: b719731
+Inicio UTC: 2026-12-14T12:47:05+00:00
 Precondiciones: La evidencia del caso productor de la misma campaña.
 
-GET /projects/<id>/notebooks/<id> → cache-control: private, no-store
-Descarga → content-type application/x-ipynb+json; content-disposition attachment; filename="notebook.ipynb"; cache-control private, no-store
-12 celdas; outputs vacíos y sin execution_count
-Celda 7 == código del detalle: sí (1232/1232)
-Código en /conversations, /conversations/<id>, /chat-analyses, /analysis-runs: no
+Verificación por API con el análisis real de 4.2 y su ZIP. Media 25.0, n 4.0, ZIP 15797 bytes; notebook 189909 bytes.
+Marcadores [('tabla', '1', '1'), ('grafico', '1', '1')]; manifiesto {'tabla': 2, 'grafico': 1}; ZIP 2 CSV y 1 PNG; marcadores válidos True, tablas iguales True, gráficos iguales True.
 
 Estado: PASE (salida 0)
-Limpieza: Comprobación en memoria del navegador; nada escrito en disco.
+Limpieza: Recursos sintéticos compartidos con 4.2; se eliminan al cerrar su bloque.

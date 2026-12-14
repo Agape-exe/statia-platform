@@ -30,16 +30,25 @@ backend/.venv/Scripts/python.exe pruebas/integracion/5.6/ejecutar.py
 
 El análisis de tabla y gráfico y el contraste de solo tabla concuerdan con la evidencia persistida. Se identifica el alcance de la evidencia conservada.
 
+El primer contraste de C2 falló porque la respuesta no colocó la tabla. Se corrigió en la PR #50 y se repitió sobre ese despliegue con un turno autorizado.
+
 ## Riesgo y limpieza
 
 Riesgo de ejecución bajo. Solo recursos sintéticos inventariados de la campaña, eliminados al cierre.
 
 ## Resultado obtenido y evidencia
 
-**PASE** · 4.2: marcadores {{tabla:1.1}} y {{grafico:1.1}}; manifiesto con 2 tablas y 1 gráfico, 4 usados y 2 excluidos; ZIP con 2 CSV y 1 PNG. Contraste de solo tabla con el análisis de 5.8 (no hubo variante de solo tabla de 4.2 en esta campaña): marcador {{tabla:1.1}} y ZIP con 1 CSV sin PNG. Alcance: lo persistido por la API y el ZIP descargado; sin JSON crudo del proveedor.
+**PASE** · El análisis con tabla y gráfico y el contraste de solo tabla concuerdan entre marcadores, manifiesto y ZIP.
 
 - ✔ El análisis con tabla y gráfico concuerda entre marcadores, manifiesto y ZIP
 - ✔ El contraste de solo tabla concuerda
 - ✔ Se identifica el alcance de la evidencia conservada
 
+Comprobaciones adicionales
+
+- ✔ Manifiesto y listado concuerdan en cuatro usados y dos excluidos
+- ✔ El ZIP contiene la misma media, n e histograma
+
 [resultado.json](resultado.json) · [consola.txt](consola.txt)
+
+[Resultado de C1-2026-12-14](https://github.com/Agape-exe/statia-platform/tree/1a6fb500c12f12b7f1e8da13c695feea15723391/pruebas/integracion/5.6/resultado.json).

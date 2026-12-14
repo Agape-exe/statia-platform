@@ -1,11 +1,11 @@
 {
   "id": "1.11",
-  "campaña": "C1-2026-12-14",
+  "campaña": "C2-2026-12-14",
   "entorno": "local/CI",
-  "revisión_pruebas": "149f78e",
+  "revisión_pruebas": "58a294f + cambios sin commit",
   "revisión_despliegue": null,
-  "inicio_utc": "2026-12-14T05:42:13+00:00",
-  "duración_ms": 250,
+  "inicio_utc": "2026-12-14T11:37:16+00:00",
+  "duración_ms": 157,
   "salida": 0,
   "estado": "PASE",
   "criterios": [

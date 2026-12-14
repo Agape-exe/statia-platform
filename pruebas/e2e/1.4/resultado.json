@@ -1,17 +1,33 @@
 {
   "id": "1.4",
-  "campaña": "C1-2026-12-14",
+  "campaña": "C2-2026-12-14",
   "entorno": "despliegue",
-  "revisión_pruebas": "3ad0717 + cambios sin commit",
-  "revisión_despliegue": "108606e667ce687f3e5534e780ef46948d2f12bb",
-  "inicio_utc": null,
+  "revisión_pruebas": "e05819d",
+  "revisión_despliegue": "58a294f22fb01bfdbf7973cf1097de1fd6467d2c",
+  "inicio_utc": "2026-12-14T11:52:11+00:00",
   "duración_ms": null,
-  "salida": 3,
-  "estado": "NO EJECUTADO",
-  "criterios": [],
-  "resultado_obtenido": "Sin ejecución en esta campaña.",
+  "salida": 0,
+  "estado": "PASE",
+  "criterios": [
+    {
+      "criterio": "El registro avisa que hay que confirmar el correo",
+      "cumple": true,
+      "extra": true
+    },
+    {
+      "criterio": "La titular confirma la cuenta desde el enlace recibido",
+      "cumple": true,
+      "extra": true
+    },
+    {
+      "criterio": "Puede iniciar sesión y abrir el panel de proyectos",
+      "cumple": true,
+      "extra": true
+    }
+  ],
+  "resultado_obtenido": "Prueba manual informada por la usuaria. Se mostró el aviso de confirmación; abrió el enlace recibido y pudo iniciar sesión. El panel mostró «Mis proyectos» sin proyectos. La usuaria volvió a introducir la dirección tras un error de escritura en el primer intento.",
   "métricas": {},
-  "limpieza": "Sin recursos creados.",
+  "limpieza": "Alta manual autorizada. El panel quedó sin proyectos.",
   "evidencia": [
     "consola.txt"
   ]

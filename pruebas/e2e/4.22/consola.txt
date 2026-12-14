@@ -1,15 +1,15 @@
-Caso 4.22 · campaña C1-2026-12-14 · despliegue
-Revisión de pruebas: b61b609
-Inicio UTC: 2026-12-14T08:58:35+00:00
+Caso 4.22 · campaña C2-2026-12-14 · despliegue
+Revisión de pruebas: a1e9062 + cambios sin commit
+Inicio UTC: 2026-12-14T12:23:25+00:00
 Precondiciones: La evidencia del caso productor de la misma campaña.
 
 GET descarga del notebook → 200
-Notebook: 187616 bytes, SHA-256 91062ef7e1e84d1a515ccc4ba326eb450852009fc2094b987cfdbb96566e4b64
-Ejecución con el original: error «ninguno»; {'media': [25.0], 'n': [4.0], 'png': True, 'archivos': ['01_Media_e_histograma_de_puntaje/graficos/01_Histograma_de_puntaje.png', '01_Media_e_histograma_de_puntaje/resumen.md', '01_Media_e_histograma_de_puntaje/tablas/01_Media_y_observaciones.csv', '01_Media_e_histograma_de_puntaje/tablas/02_Valores_del_histograma.csv']}
+Notebook: 189482 bytes, SHA-256 3f8ee85830f0f5612388b447a6d85bffa307b771458599297807a08fdc1afe07
+Ejecución con el original: error «ninguno»; {'media': [25.0], 'n': [4.0], 'png': True, 'archivos': ['01_Media_e_histograma_de_puntaje/graficos/01_Histograma_de_puntaje.png', '01_Media_e_histograma_de_puntaje/resumen.md', '01_Media_e_histograma_de_puntaje/tablas/01_Resumen.csv', '01_Media_e_histograma_de_puntaje/tablas/02_Valores_del_histograma.csv']}
 Entorno: imagen python:3.12-slim; versiones [{'numpy': '2.3.5', 'scipy': '1.17.0', 'pandas': '2.2.3', 'pillow': '12.3.0', 'python': '3.13.5', 'ipython': '9.14.0', 'seaborn': '0.13.2', 'openpyxl': '3.1.5', 'matplotlib': '3.10.8', 'statsmodels': '0.14.6', 'scikit-learn': '1.8.0'}]
 CUMPLE: El notebook termina fuera de Statia sin credenciales
 CUMPLE: n = 4 y media 25 (tolerancia 1e-8)
 CUMPLE: Genera un histograma PNG válido y un ZIP recalculado
 
 Estado: PASE (salida 0)
-Limpieza: La carpeta temporal se eliminó; el proyecto de los casos con agente se borra al cerrar la campaña.
+Limpieza: La carpeta temporal se eliminó; el proyecto de los casos con agente se borra al cerrar la campaña. Cierre de C2 verificado: el proyecto sintético compartido y sus objetos se eliminaron.

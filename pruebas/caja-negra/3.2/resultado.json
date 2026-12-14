@@ -1,11 +1,11 @@
 {
   "id": "3.2",
-  "campaña": "C1-2026-12-14",
+  "campaña": "C2-2026-12-14",
   "entorno": "despliegue",
-  "revisión_pruebas": "2f1cace",
-  "revisión_despliegue": "108606e667ce687f3e5534e780ef46948d2f12bb",
-  "inicio_utc": "2026-12-14T06:42:50+00:00",
-  "duración_ms": 27609,
+  "revisión_pruebas": "e05819d",
+  "revisión_despliegue": "58a294f22fb01bfdbf7973cf1097de1fd6467d2c",
+  "inicio_utc": "2026-12-14T11:46:53+00:00",
+  "duración_ms": 28094,
   "salida": 0,
   "estado": "PASE",
   "criterios": [

@@ -36,11 +36,18 @@ Riesgo de ejecución bajo. Solo recursos sintéticos inventariados de la campañ
 
 ## Resultado obtenido y evidencia
 
-**PASE** · Con sesión, Notebooks de un proyecto vacío mostró los módulos y «Aún no hay notebooks»; sin sesión redirigió a /login y GET /notebooks sin credencial devolvió 401.
+**PASE** · Con sesión se vieron la navegación del proyecto y «Aún no hay notebooks». La API respondió 200 con lista vacía y 401 sin credencial.
 
 - ✔ Con sesión muestra navegación y estado vacío
 - ✔ Sin sesión redirige al acceso
 - ✔ La API deniega sin credencial
 - ✔ No se gasta ningún turno
 
-[resultado.json](resultado.json) · [consola.txt](consola.txt)
+Comprobaciones adicionales
+
+- ✔ La API autenticada devuelve 200 y una lista vacía
+- ✔ Sin sesión, el navegador va a /login y la API devuelve 401
+
+[resultado.json](resultado.json) · [consola.txt](consola.txt) · [evidencia/notebooks_vacio.jpg](evidencia/notebooks_vacio.jpg)
+
+[Resultado de C1-2026-12-14](https://github.com/Agape-exe/statia-platform/tree/1a6fb500c12f12b7f1e8da13c695feea15723391/pruebas/humo/4.23/resultado.json).

@@ -46,3 +46,5 @@ Riesgo de ejecución medio. Solo recursos sintéticos inventariados de la campa�
 - ✔ El rechazado no queda asociado
 
 [resultado.json](resultado.json) · [consola.txt](consola.txt)
+
+[Resultado de C1-2026-12-14](https://github.com/Agape-exe/statia-platform/tree/1a6fb500c12f12b7f1e8da13c695feea15723391/pruebas/caja-negra/3.3/resultado.json).
