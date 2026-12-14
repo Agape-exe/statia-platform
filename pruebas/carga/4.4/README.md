@@ -36,7 +36,10 @@ Riesgo de ejecución alto. Solo recursos sintéticos inventariados de la campañ
 
 ## Resultado obtenido y evidencia
 
-**NO EJECUTADO** · Sin ejecución en esta campaña.
+**OBSERVADO** · 30 solicitudes con concurrencia 10: salud Counter({200: 15}), lista sin credencial Counter({401: 15}); mediana 110.0 ms, p95 484.0 ms. Memoria del servidor no observable en el despliegue.
 
+- ✔ Salud responde 200 y la lista sin credencial 401
+- ✔ Se miden mediana y p95
+- — Se mide la memoria de Uvicorn
 
 [resultado.json](resultado.json) · [consola.txt](consola.txt)

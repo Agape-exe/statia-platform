@@ -2,7 +2,7 @@
 
 Campaña `C1-2026-12-14` · despliegue `108606e` de `develop` · [plan](PLAN.md) · [estado y continuación](CONTINUAR.md) · [ejecuciones anteriores](https://github.com/Agape-exe/statia-platform/tree/108606e667ce687f3e5534e780ef46948d2f12bb/pruebas).
 
-**104 casos** · 92 PASE, 4 FALLA, 0 OBSERVADO, 8 NO EJECUTADO.
+**104 casos** · 92 PASE, 4 FALLA, 1 OBSERVADO, 7 NO EJECUTADO.
 
 | Tipo | PASE | FALLA | OBSERVADO | NO EJECUTADO | Total |
 | --- | ---: | ---: | ---: | ---: | ---: |
@@ -13,7 +13,7 @@ Campaña `C1-2026-12-14` · despliegue `108606e` de `develop` · [plan](PLAN.md)
 | unitaria | 13 | 0 | 0 | 0 | 13 |
 | integracion | 10 | 1 | 0 | 1 | 12 |
 | caja-blanca | 11 | 0 | 0 | 0 | 11 |
-| carga | 3 | 0 | 0 | 3 | 6 |
+| carga | 3 | 0 | 1 | 2 | 6 |
 | agentes | 8 | 0 | 0 | 0 | 8 |
 
 PASE cumple todos los criterios. FALLA incumple al menos uno. OBSERVADO es evidencia parcial. NO EJECUTADO todavía no tiene ejecución en esta campaña. La severidad va de 1 (crítica) a 2 (acotada).
@@ -91,7 +91,7 @@ PASE cumple todos los criterios. FALLA incumple al menos uno. OBSERVADO es evide
 | [4.1](funcional/4.1/README.md) | Corregir dataset y conservar original | Datos y resultados | funcional | despliegue | PASE | 1 | El diagnóstico propuso igualar NORTE a Norte sin aplicarlo; al marcarlo y corregir se descargó regiones-corregido.csv con ese único cambio y la lista de cambios (1 celda). El original enviado no cambió y no se guarda en el proyecto. |
 | [4.2](e2e/4.2/README.md) | Chat, análisis y descarga de resultados | Datos y resultados | e2e | despliegue | PASE | 1 | Un turno devolvió media 25 con 4 observaciones, tabla e histograma cargado; Resultados lo listó con su conversación y el ZIP (19.655 bytes) trajo resumen.md, dos CSV y un PNG válido. Observación: la línea de filtros de Resultados y de resumen.md incluye una tupla en crudo, ('id', 'in', ['1', '2', '3', '4']), junto al texto legible. El CSV se colocó en el selector del clip por script, el turno automático se bloqueó y el ZIP se leyó en memoria. |
 | [4.3](carga/4.3/README.md) | Ingesta y consulta con datos grandes | Datos y resultados | carga | local/CI | PASE | 2 | tesis-1700: 1.4 s, 129.9 MiB · tesis-6300: 1.6 s, 136.1 MiB · 25m: 9.8 s, 231.7 MiB · 300col: 3.9 s, 182.0 MiB · 500col: 9.9 s, 249.4 MiB · 1000col: 3.3 s, 98.0 MiB. Vitest: Test Files  1 passed (1) · Tests  5 passed (5) |
-| [4.4](carga/4.4/README.md) | Concurrencia HTTP sin OpenAI | Datos y resultados | carga | despliegue | NO EJECUTADO | 2 | Sin ejecución en esta campaña. |
+| [4.4](carga/4.4/README.md) | Concurrencia HTTP sin OpenAI | Datos y resultados | carga | despliegue | OBSERVADO | 2 | 30 solicitudes con concurrencia 10: salud Counter({200: 15}), lista sin credencial Counter({401: 15}); mediana 110.0 ms, p95 484.0 ms. Memoria del servidor no observable en el despliegue. |
 | [4.5](unitaria/4.5/README.md) | Contrato de exportación de resultados | Datos y resultados | unitaria | local/CI | PASE | 1 | pytest: 1 aprobadas, 0 fallidas, 0 errores, 0 omitidas. |
 | [4.6](caja-blanca/4.6/README.md) | Ramas de exportación de resultados | Datos y resultados | caja-blanca | local/CI | PASE | 2 | services/chat_exports.py: líneas 58/58, ramas 20/20 (100.0%); base 56 líneas y 18 ramas. services/analysis_exports.py: líneas 60/66, ramas 19/24 (79.2%); base 13 líneas y 2 ramas. |
 | [4.7](funcional/4.7/README.md) | Estados vacíos de Datos y Resultados | Datos y resultados | funcional | despliegue | PASE | 2 | En un proyecto sin archivos, Datos mostró «Aún no hay archivos…» y Resultados «Aún no hay resultados», sin elementos descargables ni tarjetas. |
