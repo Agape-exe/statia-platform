@@ -117,7 +117,7 @@ def caso_del_csv_al_notebook(ctx, salida, zips):
 def caso_del_original_exigido(ctx, salida, zips, pid, listado):
     renombrado, alterado = salida["renombrado"], salida["alterado"]
     ctx.anota(f"Renombrado: error «{renombrado['error'] or 'ninguno'}»")
-    ctx.anota(f"Alterado: {alterado['salida']!r}")
+    ctx.anota(f"Alterado: salida {alterado['salida']!r}; error «{alterado['error'][-300:]}»")
     ctx.exige("El original exacto se admite aunque cambie de nombre",
               not renombrado["error"] and comprobar(zips, "renombrado")["media"] == [25.0])
     ctx.exige("La copia alterada detiene la ejecución sin resultados",

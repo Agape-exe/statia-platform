@@ -36,7 +36,12 @@ Riesgo de ejecución alto. Solo recursos sintéticos inventariados de la campañ
 
 ## Resultado obtenido y evidencia
 
-**NO EJECUTADO** · Sin ejecución en esta campaña.
+**PASE** · La propietaria recibió 200; la cuenta ajena 404 y sin sesión 401, sin contenido.
 
+- ✔ La propietaria lista, abre y descarga con 200
+- ✔ La segunda cuenta lista su proyecto vacío con 200
+- ✔ proyecto ajeno: 404 sin código, listas ni archivos
+- ✔ proyecto propio con conversación ajena: 404 sin código, listas ni archivos
+- ✔ Sin sesión: 401 sin contenido
 
 [resultado.json](resultado.json) · [consola.txt](consola.txt)

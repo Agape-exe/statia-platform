@@ -36,7 +36,10 @@ Riesgo de ejecución medio. Solo recursos sintéticos inventariados de la campa�
 
 ## Resultado obtenido y evidencia
 
-**NO EJECUTADO** · Sin ejecución en esta campaña.
+**PASE** · El notebook se ejecutó en un contenedor python:3.12-slim desechable: media [25.0], n [4.0], PNG válido True.
 
+- ✔ El notebook termina fuera de Statia sin credenciales
+- ✔ n = 4 y media 25 (tolerancia 1e-8)
+- ✔ Genera un histograma PNG válido y un ZIP recalculado
 
 [resultado.json](resultado.json) · [consola.txt](consola.txt)
