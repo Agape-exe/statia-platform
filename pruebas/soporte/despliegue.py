@@ -36,6 +36,7 @@ class Campana:
         self.supabase = valores["SUPABASE_URL"].rstrip("/")
         self.clave = valores["SUPABASE_PUBLISHABLE_KEY"]
         self.lineas, self.criterios, self.creados = [], [], []
+        self.cierre = ""
 
     # Registro
 
@@ -153,7 +154,7 @@ class Campana:
             else:
                 pendientes.append(pid)
         if not self.creados:
-            return "No se creó ningún recurso."
+            return self.cierre or "No se creó ningún recurso."
         if pendientes:
             return f"INCOMPLETA: quedan {len(pendientes)} proyectos sintéticos en el inventario."
         return f"Eliminados y verificados {len(self.creados)} proyectos sintéticos y sus archivos."
@@ -494,7 +495,50 @@ def objeto_privado(ctx):
     return "Solo la propietaria leyó el original; ajena, anónima y ruta pública se denegaron y la eliminación se confirmó."
 
 
+def notebooks_ajenos(ctx):
+    """Usa el notebook que dejó 4.2; no toca ese proyecto, solo crea y borra uno de la segunda cuenta."""
+    filas = ctx.rest("GET", params={"name": f"eq.{PREFIJO}agentes", "select": "id"}).json()
+    pid = filas[0]["id"]
+    listado = ctx.api("GET", f"/projects/{pid}/notebooks", etiqueta="listado (propietaria)")
+    cid = next(i["conversation_id"] for i in listado.json()["items"] if i["count"])
+    detalle = ctx.api("GET", f"/projects/{pid}/notebooks/{cid}", etiqueta="detalle (propietaria)")
+    archivo = ctx.api("GET", f"/projects/{pid}/notebooks/{cid}/download", etiqueta="descarga (propietaria)")
+    ctx.exige("La propietaria lista, abre y descarga con 200",
+              (listado.status_code, detalle.status_code, archivo.status_code) == (200, 200, 200))
+    nombre = f"{PREFIJO}{ctx.caso}-ajeno"
+    creado = ctx.rest("POST", "segunda", json={"name": nombre, "project_type": "general",
+                                               "user_id": ctx.token("segunda")[1]})
+    propio = creado.json()[0]["id"]
+
+    def sin_contenido(r):
+        return all(marca not in r.content for marca in (b"statia.cargar", b'"items"', b'"cells"', b"puntaje"))
+
+    try:
+        r = ctx.api("GET", f"/projects/{propio}/notebooks", cuenta="segunda", etiqueta="listado propio (ajena)")
+        ctx.exige("La segunda cuenta lista su proyecto vacío con 200", r.status_code == 200 and r.json()["items"] == [])
+        for base, alias in ((pid, "proyecto ajeno"), (propio, "proyecto propio con conversación ajena")):
+            rutas = [f"/projects/{base}/notebooks/{cid}", f"/projects/{base}/notebooks/{cid}/download"]
+            if base == pid:
+                rutas.insert(0, f"/projects/{base}/notebooks")
+            respuestas = [ctx.api("GET", ruta, cuenta="segunda", etiqueta=f"{alias} {n + 1}")
+                          for n, ruta in enumerate(rutas)]
+            ctx.exige(f"{alias}: 404 sin código, listas ni archivos",
+                      all(r.status_code == 404 and sin_contenido(r) for r in respuestas))
+        respuestas = [ctx.api("GET", f"/projects/{pid}/notebooks{fin}", cuenta=None, etiqueta=f"sin sesión {n + 1}")
+                      for n, fin in enumerate(("", f"/{cid}", f"/{cid}/download"))]
+        ctx.exige("Sin sesión: 401 sin contenido",
+                  all(r.status_code == 401 and sin_contenido(r) for r in respuestas))
+    finally:
+        borrado = ctx.rest("DELETE", "segunda", params={"id": f"eq.{propio}"})
+        queda = ctx.rest("GET", "segunda", params={"id": f"eq.{propio}", "select": "id"}).json()
+        ctx.anota(f"Borrado del proyecto de la segunda cuenta → {borrado.status_code}, filas restantes {len(queda)}.")
+        ctx.cierre = (f"Proyecto vacío de la segunda cuenta: borrado {borrado.status_code}, filas restantes {len(queda)}. "
+                      "El proyecto de los casos con agente no se modificó.")
+    return "La propietaria recibió 200; la cuenta ajena 404 y sin sesión 401, sin contenido."
+
+
 API = {
+    "4.24": caso_api(notebooks_ajenos),
     "1.6": salud_y_cors,
     "1.12": disponibilidad,
     "1.9": caso_api(lectura_minima),

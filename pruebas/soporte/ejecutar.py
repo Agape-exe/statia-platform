@@ -40,6 +40,10 @@ def main(caso):
 
 
 def despliegue(caso, ficha):
+    if ficha["modo"] == "carga":
+        from soporte.carga import CARGA
+
+        return CARGA[caso](caso)
     if ficha["modo"] == "api":
         from soporte.despliegue import API
 
