@@ -127,6 +127,7 @@ def contraste(http):
         n = cifra(tabla, r"n|(?:numero de )?observaciones|(?:casos|observaciones) valid[oa]s?")
         media = cifra(tabla, r"media|promedio")
         archivo_zip = ctx.api("GET", ruta + "/download").raise_for_status().content
+        ctx.anota(f"Respuesta guardada: {chat['content']!r}")
         igual = concuerda(ctx, chat["content"], manifest, base, item["id"], archivo_zip)
         correcto = igual and not manifest["graficos"] and n == 4 and media == 25
         nota = f"Solo tabla: media {media}, n {n}, {len(manifest['tablas'])} tabla(s), {len(manifest['graficos'])} gráficos."
