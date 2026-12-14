@@ -276,7 +276,7 @@ def compartidos():
         fuentes = ["".join(c["source"]) for c in celdas]
         codigo = item.get("code")
         prefijo = "%%analisis 1\n"
-        coincide = any(s.removeprefix(prefijo) == codigo for s in fuentes if s.startswith(prefijo))
+        coincide = any(s.removeprefix(prefijo) == (codigo or "").rstrip("\n") for s in fuentes if s.startswith(prefijo))
         texto_nb = json.dumps(cuaderno, ensure_ascii=False)
         tabla = cifras(detalle["manifest"]["tablas"])
         n = cifra(tabla, r"n|(?:numero de )?observaciones|(?:casos|observaciones) valid[oa]s?")
