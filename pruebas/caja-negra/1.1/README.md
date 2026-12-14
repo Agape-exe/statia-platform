@@ -36,7 +36,10 @@ Riesgo de ejecución bajo. Solo recursos sintéticos inventariados de la campañ
 
 ## Resultado obtenido y evidencia
 
-**NO EJECUTADO** · Sin ejecución en esta campaña.
+**PASE** · Correo vacío e inválido y contraseña vacía mostraron su validación en español sin llamadas a Supabase; la propietaria escribió una contraseña incorrecta una vez y confirmó que vio el rechazo y siguió en la pantalla de acceso.
 
+- ✔ Las entradas inválidas muestran validación en español
+- ✔ No se envía solicitud remota para las entradas inválidas
+- ✔ Supabase rechaza la contraseña incorrecta sin abrir sesión
 
 [resultado.json](resultado.json) · [consola.txt](consola.txt)

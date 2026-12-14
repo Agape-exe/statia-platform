@@ -2,16 +2,29 @@
   "id": "1.1",
   "campaña": "C1-2026-12-14",
   "entorno": "despliegue",
-  "revisión_pruebas": "3ad0717 + cambios sin commit",
+  "revisión_pruebas": "f974db4",
   "revisión_despliegue": "108606e667ce687f3e5534e780ef46948d2f12bb",
-  "inicio_utc": null,
-  "duración_ms": null,
-  "salida": 3,
-  "estado": "NO EJECUTADO",
-  "criterios": [],
-  "resultado_obtenido": "Sin ejecución en esta campaña.",
+  "inicio_utc": "2026-12-14T08:51:12+00:00",
+  "duración_ms": 203,
+  "salida": 0,
+  "estado": "PASE",
+  "criterios": [
+    {
+      "criterio": "Las entradas inválidas muestran validación en español",
+      "cumple": true
+    },
+    {
+      "criterio": "No se envía solicitud remota para las entradas inválidas",
+      "cumple": true
+    },
+    {
+      "criterio": "Supabase rechaza la contraseña incorrecta sin abrir sesión",
+      "cumple": true
+    }
+  ],
+  "resultado_obtenido": "Correo vacío e inválido y contraseña vacía mostraron su validación en español sin llamadas a Supabase; la propietaria escribió una contraseña incorrecta una vez y confirmó que vio el rechazo y siguió en la pantalla de acceso.",
   "métricas": {},
-  "limpieza": "Sin recursos creados.",
+  "limpieza": "No se creó nada.",
   "evidencia": [
     "consola.txt"
   ]

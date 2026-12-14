@@ -2,12 +2,12 @@
 
 Campaña `C1-2026-12-14` · despliegue `108606e` de `develop` · [plan](PLAN.md) · [estado y continuación](CONTINUAR.md) · [ejecuciones anteriores](https://github.com/Agape-exe/statia-platform/tree/108606e667ce687f3e5534e780ef46948d2f12bb/pruebas).
 
-**104 casos** · 92 PASE, 4 FALLA, 1 OBSERVADO, 7 NO EJECUTADO.
+**104 casos** · 93 PASE, 4 FALLA, 1 OBSERVADO, 6 NO EJECUTADO.
 
 | Tipo | PASE | FALLA | OBSERVADO | NO EJECUTADO | Total |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | humo | 9 | 0 | 0 | 0 | 9 |
-| caja-negra | 15 | 2 | 0 | 2 | 19 |
+| caja-negra | 16 | 2 | 0 | 1 | 19 |
 | funcional | 17 | 0 | 0 | 0 | 17 |
 | e2e | 6 | 1 | 0 | 2 | 9 |
 | unitaria | 13 | 0 | 0 | 0 | 13 |
@@ -21,7 +21,7 @@ PASE cumple todos los criterios. FALLA incumple al menos uno. OBSERVADO es evide
 | Caso | Caso de uso | Área | Tipo | Entorno | Estado | Severidad | Resultado |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | [1](humo/1/README.md) | Arranque y protección mínima | Acceso | humo | despliegue | PASE | 1 | Salud 200 con status ok, ruta privada anónima 401 y /dashboard redirigido a /login en el navegador integrado. |
-| [1.1](caja-negra/1.1/README.md) | Equivalencias de inicio de sesión | Acceso | caja-negra | despliegue | NO EJECUTADO | 2 | Sin ejecución en esta campaña. |
+| [1.1](caja-negra/1.1/README.md) | Equivalencias de inicio de sesión | Acceso | caja-negra | despliegue | PASE | 2 | Correo vacío e inválido y contraseña vacía mostraron su validación en español sin llamadas a Supabase; la propietaria escribió una contraseña incorrecta una vez y confirmó que vio el rechazo y siguió en la pantalla de acceso. |
 | [1.2](caja-negra/1.2/README.md) | Límites de contraseña en registro | Acceso | caja-negra | local/CI | PASE | 2 | Vitest: Test Files  1 passed (1) · Tests  3 passed (3) |
 | [1.3](funcional/1.3/README.md) | Inicio de sesión confirmado | Acceso | funcional | despliegue | PASE | 1 | La propietaria inició sesión a mano; se abrió /dashboard con el control «Cerrar sesión» y al recargar se mantuvo, con el listado en 200 y sin nueva petición de acceso. |
 | [1.4](e2e/1.4/README.md) | Registro, confirmación y primer ingreso | Acceso | e2e | despliegue | NO EJECUTADO | 2 | Sin ejecución en esta campaña. |
