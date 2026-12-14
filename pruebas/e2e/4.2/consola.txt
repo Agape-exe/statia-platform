@@ -14,4 +14,4 @@ CUMPLE: Resultados recupera el registro de la conversación
 CUMPLE: El ZIP contiene CSV con datos, PNG y resumen concordante
 
 Estado: PASE (salida 0)
-Limpieza: Proyecto sintético inventariado. Se conserva hasta que terminen las pruebas que comparten este análisis.
+Limpieza: Proyecto sintético inventariado. Se conserva hasta que terminen las pruebas que comparten este análisis. Cierre de C2 verificado: el proyecto sintético compartido y sus objetos se eliminaron.

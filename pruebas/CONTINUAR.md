@@ -7,6 +7,9 @@ La PR #48 se fusionó en `58a294f`. GitHub Pages desplegó ese commit y Heroku p
 repetidos de los que conservan su evidencia de C1.
 [GitHub Pages](https://github.com/Agape-exe/statia-platform/actions/runs/49276540553) · [Heroku](https://github.com/Agape-exe/statia-platform/actions/runs/49276576854)
 
+- C2 registró 34 resultados, con 31 `PASE`, 1 `FALLA` y 2 `OBSERVADO`. En la matriz acumulada quedaron
+  101 `PASE`, 1 `FALLA` y 2 `OBSERVADO`. Validaciones de frontend, backend y base de datos completadas
+  para la revisión publicada. [Índice](README.md) · [CI](https://github.com/Agape-exe/statia-platform/actions/runs/49276540526)
 - Se autorizó un máximo de ocho turnos, repartidos entre 2.20, el análisis compartido de 4.2 y los cuatro
   escalones de 4.16. También se autorizó 4.4, 4.17 y cada escalón de 4.16.
 - 4.4 pasó. La mediana fue 219 ms y el p95 fue 453 ms. Las treinta solicitudes tuvieron muestra de RSS,
@@ -14,6 +17,11 @@ repetidos de los que conservan su evidencia de C1.
 - 4.17 pasó. Las cuatro consultas devolvieron el mismo perfil. La primera tardó 857,0 ms y la mediana de
   las repetidas fue 311,2 ms. El RSS máximo muestreado del árbol de Uvicorn fue 198,0 MiB.
   [Evidencia](carga/4.17/resultado.json)
+- 4.16 pasó en los escalones de 10, 25, 30 y 50 usuarios virtuales. Con 50 se hicieron 1.446 lecturas
+  estables, el p95 de registros fue 437 ms frente a 2.656 ms en C1, el p95 máximo por tipo fue 547 ms
+  y el error fue 0 %. Los umbrales y los escalones del plan se conservaron. Los seis turnos de carga y los
+  dos turnos funcionales completaron el presupuesto de ocho turnos de Statia.
+  [Resultado y métricas](carga/4.16/resultado.json) · [Muestras](carga/4.16/muestras.csv)
 - Pasó el humo público de acceso, disponibilidad, CORS y redirección de Datos, junto con la comprobación
   local de configuración de OpenAI. [Índice con evidencias](README.md)
 - 3.14 y 3.15 pasaron. La subida devolvió 422 con los diagnósticos esperados y el listado del proyecto
@@ -32,8 +40,18 @@ repetidos de los que conservan su evidencia de C1.
   un histograma PNG y el ZIP de Resultados. Se reutilizó el mismo análisis para verificar la integración,
   la concordancia del ZIP, la separación entre Chat y Notebooks y el aislamiento de Notebooks.
   [4.2](e2e/4.2/resultado.json) · [5](integracion/5/resultado.json) · [5.6](integracion/5.6/resultado.json) · [4.21](integracion/4.21/resultado.json) · [4.24](integracion/4.24/resultado.json)
+- 4.20 y 4.22 pasaron con el notebook descargado del despliegue y ejecutado en Docker. El intento inicial
+  del arnés terminó sin registrar el oráculo al buscar una conversación vacía que todavía no existía.
+  El arnés ahora crea ese control y la ejecución aislada completó los dos casos con el mismo análisis
+  guardado. [Original y copia alterada](caja-negra/4.20/resultado.json) · [Ejecución aislada](e2e/4.22/resultado.json)
+- 4.14 y 4.23 quedaron **OBSERVADO**. Se verificaron las páginas de Excel y la descarga exacta, el listado
+  vacío de Notebooks por API y su protección anónima. Quedaron pendientes la recarga de Excel y el
+  estado vacío de Notebooks en el navegador con sesión. [Excel](e2e/4.14/resultado.json) · [Humo de Notebooks](humo/4.23/resultado.json)
 - 1.4 pasó según la observación manual de la usuaria. Hubo aviso de confirmación, el enlace funcionó
   y el primer ingreso mostró el panel vacío. [Evidencia](e2e/1.4/resultado.json)
+- Los proyectos sintéticos inventariados se eliminaron y el listado verificó cero proyectos de C2
+  en ambas cuentas. Las dos sesiones temporales se cerraron y se retiraron sus archivos locales.
+  Docker Desktop quedó activo porque había cuatro contenedores en marcha tras la prueba aislada.
 - Para rehacer los documentos después, incorporar los resultados C2 junto a los casos que conserven
   evidencia C1. Los cambios de producto son el recuento descriptivo verificado, el rechazo previo de CSV
   inválidos, la política de caché de Storage, la reutilización de páginas de registros y la medición de RSS.

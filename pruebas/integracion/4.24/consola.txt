@@ -23,4 +23,4 @@ CUMPLE: Sin sesión: 401 sin contenido
 Borrado del proyecto de la segunda cuenta → 200, filas restantes 0.
 
 Estado: PASE (salida 0)
-Limpieza: Proyecto vacío de la segunda cuenta: borrado 200, filas restantes 0. El proyecto de los casos con agente no se modificó.
+Limpieza: Proyecto vacío de la segunda cuenta: borrado 200, filas restantes 0. El proyecto de los casos con agente no se modificó. Cierre de C2 verificado: el proyecto sintético compartido y sus objetos se eliminaron.

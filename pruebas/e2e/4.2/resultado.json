@@ -32,7 +32,7 @@
   ],
   "resultado_obtenido": "Chat y Resultados devolvieron media 25.0 con n=4.0, histograma PNG y ZIP de 19600 bytes.",
   "métricas": {},
-  "limpieza": "Proyecto sintético inventariado. Se conserva hasta que terminen las pruebas que comparten este análisis.",
+  "limpieza": "Proyecto sintético inventariado. Se conserva hasta que terminen las pruebas que comparten este análisis. Cierre de C2 verificado: el proyecto sintético compartido y sus objetos se eliminaron.",
   "evidencia": [
     "consola.txt"
   ]

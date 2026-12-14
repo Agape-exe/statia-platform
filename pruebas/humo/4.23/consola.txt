@@ -1,11 +1,9 @@
-Caso 4.23 · campaña C1-2026-12-14 · despliegue
-Revisión de pruebas: 551c1cd
-Inicio UTC: 2026-12-14T07:08:04+00:00
+Caso 4.23 · campaña C2-2026-12-14 · despliegue
+Revisión de pruebas: a1e9062 + cambios sin commit
+Inicio UTC: 2026-12-14T12:23:43+00:00
 Precondiciones: Despliegue verificado; la propietaria inicia sesión a mano cuando el caso la requiere.
 
-Con sesión: /proyectos/<id>/notebooks → «Aún no hay notebooks» y enlace «Abrir asistente»
-Sin sesión: la misma ruta → /login
-GET /projects/<id>/notebooks sin credencial → 401 «Inicia sesión para utilizar el asistente.»
+Con sesión, la API devolvió HTTP 200 para el proyecto vacío; anónima, HTTP 401. En navegador anónimo, la ruta redirigió a /login. Queda por observar el estado vacío de la vista autenticada.
 
-Estado: PASE (salida 0)
-Limpieza: Solo lecturas sobre QA-TALLER-C1-2.10.
+Estado: OBSERVADO (salida 2)
+Limpieza: Eliminados y verificados 1 proyectos sintéticos y sus archivos.

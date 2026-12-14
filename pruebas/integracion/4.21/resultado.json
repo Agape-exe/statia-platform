@@ -28,7 +28,7 @@
   ],
   "resultado_obtenido": "Verificación por API con el análisis real de 4.2, sin otro turno. Media 25.0, n 4.0, ZIP 19600 bytes; notebook 189482 bytes.",
   "métricas": {},
-  "limpieza": "Recursos sintéticos compartidos con 4.2; se eliminan al cerrar su bloque.",
+  "limpieza": "Recursos sintéticos compartidos con 4.2; se eliminan al cerrar su bloque. Cierre de C2 verificado: el proyecto sintético compartido y sus objetos se eliminaron.",
   "evidencia": [
     "consola.txt"
   ]

@@ -43,3 +43,5 @@ Riesgo de ejecución medio. Solo recursos sintéticos inventariados de la campa�
 - ✔ Genera un histograma PNG válido y un ZIP recalculado
 
 [resultado.json](resultado.json) · [consola.txt](consola.txt)
+
+[Resultado de C1-2026-12-14](https://github.com/Agape-exe/statia-platform/tree/1a6fb500c12f12b7f1e8da13c695feea15723391/pruebas/e2e/4.22/resultado.json).
