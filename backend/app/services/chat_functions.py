@@ -789,15 +789,21 @@ def descriptivos(
             axes.grid(True, axis="x")
             axes.set(xlabel="Casos", ylabel=name)
         charts[f"Distribución de {name}"] = figure
+    used, exclusions = len(frame), []
+    if len(variables) == 1 and por is None:
+        used = int(frame[variables[0]].notna().sum())
+        if missing := len(frame) - used:
+            exclusions.append(f"{missing} sin {variables[0]}")
     registrar(
         tipo,
         titulo or "Descriptivos de " + ", ".join(variables[:4]) + ("…" if len(variables) > 4 else ""),
         frame,
         [*variables, *([por] if por else [])],
         "Estadística descriptiva; las ausencias se excluyen variable a variable",
-        len(frame),
+        used,
         tables,
         charts,
+        exclusiones=exclusions,
         confianza=confidence if numbers else None,
     )
 
