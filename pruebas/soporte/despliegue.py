@@ -311,15 +311,11 @@ def rechazo(nombre, datos, fragmento):
 def sin_registros(ctx):
     pid = ctx.proyecto()
     r, archivo = ctx.subir(pid, "encabezados.csv", b"codigo,medida\n")
-    if archivo is None:
-        ctx.exige("Informa que no hay registros", r.status_code == 422 and "registros" in ctx.detalle(r))
-        return f"Rechazado con {r.status_code}{ctx.detalle(r)}"
-    perfil = ctx.perfil(pid, archivo)
-    motivo = (perfil.get("original_only") or {}).get("reason", "")
-    ctx.anota(f"Sin vista previa: {motivo}")
-    ctx.exige("Informa que no hay registros", "registros" in motivo)
-    ctx.exige("No genera un perfil con filas inexistentes", "profile" not in perfil)
-    return f"Se guardó sin vista previa: {motivo}"
+    ctx.exige("Informa que no hay registros", r.status_code == 422 and "registros" in ctx.detalle(r))
+    listado = ctx.archivos(pid)
+    ctx.exige("No hay perfil con filas inexistentes ni archivo asociado",
+              archivo is None and listado.status_code == 200 and listado.json() == [])
+    return f"Subida: HTTP {r.status_code}{ctx.detalle(r)}."
 
 
 def duplicados(ctx):
@@ -489,10 +485,14 @@ def objeto_privado(ctx):
             ctx.exige(f"{etiqueta}: denegado sin contenido", respuesta.status_code >= 400 and datos not in respuesta.content)
     borrado = ctx.api("DELETE", f"/projects/{pid}/files", etiqueta="eliminación de los archivos del proyecto")
     despues = storage("authenticated", "principal")
+    api_despues = ctx.descarga(pid, archivo["id"], etiqueta=None)
     ctx.anota(f"Storage con la propietaria tras eliminar → {despues.status_code}")
+    ctx.anota(f"API con la propietaria tras eliminar → {api_despues.status_code}")
     ctx.exige("La API confirma la eliminación y el objeto deja de leerse",
-              borrado.status_code == 204 and despues.status_code >= 400 and datos not in despues.content)
-    return "Solo la propietaria leyó el original; ajena, anónima y ruta pública se denegaron y la eliminación se confirmó."
+              borrado.status_code == 204 and despues.status_code >= 400 and datos not in despues.content
+              and api_despues.status_code == 404 and datos not in api_despues.content)
+    return (f"Storage respondió {despues.status_code} al pedir la misma URL después del borrado; "
+            f"la API respondió {api_despues.status_code}.")
 
 
 def notebooks_ajenos(ctx):

@@ -28,7 +28,7 @@ backend/.venv/Scripts/python.exe pruebas/carga/4.4/ejecutar.py
 
 ## Resultado esperado
 
-Códigos 200 y 401; se miden mediana y p95. La memoria de Uvicorn solo se registra si es observable. No se aplica un SLA externo.
+Códigos esperados 200 y 401; medir mediana, p95 y RSS de Uvicorn. No se aplica un SLA externo.
 
 ## Riesgo y limpieza
 

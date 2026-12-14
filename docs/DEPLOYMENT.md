@@ -82,6 +82,16 @@ GitHub Pages sirve `https://app.statia.me`, Heroku sirve `https://api.statia.me`
 - **Lo haces tú.** Programa despliegues en momentos sin actividad. El disco del dyno guarda temporales y cachés que se recrean. Los originales, derivados y resultados persistentes están en Supabase. Un reinicio interrumpe turnos y perfiles en curso. Al consultar su estado, tras 90 s sin latido el cliente permite reintentar. Una revisión de «Corregir dataset» se vuelve a iniciar. Un corte abrupto entre una escritura a Storage y la actualización de sus metadatos puede dejar un objeto sin referencia. Reintentar la ingesta repone el derivado de esa tabla. Si quedan objetos sin referencia de subidas, gráficos o proyectos borrados, confirma que no estén en uso antes de eliminarlos desde **Storage**.
 - **Lo haces tú.** Al terminar, deshabilita los flujos de publicación, despublica Pages, escala `web` a cero y retira los CNAME `app` y `api`. Revoca las claves de Heroku/OpenAI que usaba Statia. Revisa **Billing** y cualquier otro recurso de pago. Decide si conservas un respaldo de Supabase y si mantienes la renovación del dominio.
 
+### Medir RSS en 4.4 y 4.17
+
+1. En Heroku, abre la app de la API y verifica que el dyno `web` ejecuta la versión que se va a probar.
+2. En **Settings → Config Vars**, añade `QA_MEMORY_LOGS` con valor `true`. Hazlo antes de la campaña y con el dyno sin trabajo. Guarda el cambio y espera a que `/health` responda 200.
+3. En el equipo que ejecutará las pruebas, instala [Heroku CLI](https://devcenter.heroku.com/articles/heroku-cli) e inicia sesión con `heroku login`. Desde esa misma terminal PowerShell indica el nombre de la app con `$env:STATIA_QA_HEROKU_APP = 'nombre-de-la-app'`. El ejecutor comprueba que puede leer los logs de `web.1`.
+4. Una vez autorizada la carga, el ejecutor busca una muestra de Uvicorn por cada solicitud de 4.4. Para 4.17 recoge el máximo de RSS muestreado de Uvicorn y sus descendientes por consulta. Los marcadores son aleatorios y se escriben en el log junto al RSS. La evidencia guarda los conteos y el máximo en bytes.
+5. Al terminar, elimina `QA_MEMORY_LOGS` en **Settings → Config Vars** cuando el dyno esté libre.
+
+La pestaña **Metrics** puede complementar la campaña con memoria del dyno y reinicios. En Cedar, `log-runtime-metrics` publica muestras cada 20 s aproximadamente, adecuadas para contrastar el escalonado de 4.16. Para activarlo, ejecuta `heroku labs:enable log-runtime-metrics --app $env:STATIA_QA_HEROKU_APP` y reinicia con `heroku restart --app $env:STATIA_QA_HEROKU_APP` antes de la campaña. [Métricas de la aplicación](https://devcenter.heroku.com/articles/metrics) · [Métricas de ejecución de dynos Cedar](https://devcenter.heroku.com/articles/log-runtime-metrics)
+
 ## Actualizar o volver atrás
 
 - **Lo haces tú.** Aplica primero las nuevas migraciones compatibles y publica el backend cuando proceda. Coordina la fusión que publica el frontend con la disponibilidad del backend. Conserva el identificador del último release estable de Heroku y el commit estable del frontend.

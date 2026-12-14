@@ -56,8 +56,7 @@ CAMBIOS = {
     "4.2": (("Pedir en la web publicada descriptivos y un histograma sobre una columna con media conocida, abrir "
              "Resultados y descargar el ZIP."), None),
     "4.4": (("Treinta solicitudes al despliegue con diez concurrentes, a salud y a la lista de archivos sin "
-             "credencial."), ("Códigos 200 y 401; se miden mediana y p95. La memoria de Uvicorn solo se registra si "
-                              "es observable. No se aplica un SLA externo.")),
+             "credencial."), None),
     "4.7": ("Proyecto nuevo sin archivos ni análisis: abrir Datos y Resultados en la web publicada.", None),
     "4.11": ("En Corregir dataset de la web publicada, seleccionar un DOC y un ODS sintéticos, sin envío a OpenAI.",
              ("Ambos formatos se rechazan con indicación de los admitidos, no se abre revisión y el original se "
@@ -67,8 +66,7 @@ CAMBIOS = {
              ("Cada escalón: error ≤ 1 %, p50 de lectura ≤ 800 ms, p95 por tipo de lectura ≤ 2500 ms, ingesta ≤ 45 s "
               "y turno ≤ 120 s. El escalón de 30 decide la aceptación y el de 50 mide el margen.")),
     "4.17": ("Cuatro exploraciones del mismo derivado recién subido a la API publicada.",
-             ("Las cuatro devuelven 200 y el mismo perfil. Se registran los tiempos; la memoria solo si es "
-              "observable.")),
+             None),
     "1": ("https://api.statia.me y https://app.statia.me sin sesión: salud, ruta privada y pantalla de acceso.", None),
     "1.2": (("Formulario de registro en jsdom con el alta sustituida por un doble: mínimo menos uno, mínimo exacto y "
             "confirmación distinta."), ("El formulario rechaza la longitud inferior y la confirmación distinta. La longitud "

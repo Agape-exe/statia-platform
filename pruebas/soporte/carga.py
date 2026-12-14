@@ -7,8 +7,11 @@ El escalonado envía 6 turnos de OpenAI como máximo (1+1+2+2). No guarda cuerpo
 import asyncio
 import csv
 import math
+import os
 import random
 import re
+import shutil
+import subprocess
 import time
 from collections import Counter
 from uuid import uuid4
@@ -22,6 +25,43 @@ SEMILLA, TOPE = 20261214, 8
 ESCALONES = [(10, 60, 300, 1, 1), (25, 60, 300, 1, 1), (30, 60, 300, 2, 2), (50, 120, 300, 2, 2)]
 LECTURAS = [("lista", 40), ("pagina", 35), ("perfil", 15), ("notebooks", 10)]
 FILAS = 2000
+RSS_LOG = re.compile(r"statia_qa_memory id=([0-9a-f]{32}) rss_bytes=(\d+) tree_rss_bytes=(\d+)")
+
+
+class MemoriaHeroku:
+    """Cruza las solicitudes medidas con muestras de RSS del proceso desplegado."""
+
+    def __init__(self):
+        self.app = os.environ.get("STATIA_QA_HEROKU_APP", "")
+        self.cli = shutil.which("heroku")
+        self.ids = set()
+
+    def disponible(self):
+        return self.cli and re.fullmatch(r"[a-z0-9][a-z0-9-]*", self.app) and self.logs() is not None
+
+    def headers(self):
+        marker = uuid4().hex
+        self.ids.add(marker)
+        return {"X-Statia-QA-Memory": marker}
+
+    def logs(self):
+        try:
+            run = subprocess.run([self.cli, "logs", "--app", self.app, "--dyno", "web.1", "--num", "500"],
+                                 capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=20)
+        except (OSError, subprocess.TimeoutExpired):
+            return None
+        return run.stdout if run.returncode == 0 else None
+
+    def medir(self, arbol=False):
+        muestras = {}
+        for _ in range(3):
+            for marker, rss, tree in RSS_LOG.findall(self.logs() or ""):
+                if marker in self.ids:
+                    muestras[marker] = int(tree if arbol else rss)
+            if muestras.keys() == self.ids:
+                break
+            time.sleep(2)
+        return len(muestras), max(muestras.values(), default=None)
 
 
 def datos_lectura():
@@ -360,21 +400,36 @@ async def rafaga(peticiones, concurrencia):
 
 
 def sonda(caso):
-    peticiones = [("/health", {}) if i % 2 == 0 else (f"/projects/{uuid4()}/files", {}) for i in range(30)]
+    memoria = MemoriaHeroku()
+    if not memoria.disponible():
+        print("Falta acceso a los logs de Heroku (ver DEPLOYMENT.md).")
+        return None
+    peticiones = [("/health" if i % 2 == 0 else f"/projects/{uuid4()}/files", memoria.headers()) for i in range(30)]
     hechas = asyncio.run(rafaga(peticiones, 10))
     salud = [s for r, s, _ in hechas if r == "/health"]
     lista = [s for r, s, _ in hechas if r != "/health"]
     tiempos = [ms for _, _, ms in hechas]
     p50, p95 = percentil(tiempos, 0.5), percentil(tiempos, 0.95)
+    muestras, rss = memoria.medir()
     texto = (f"30 solicitudes con concurrencia 10: salud {Counter(salud)}, lista sin credencial {Counter(lista)}; "
-             f"mediana {p50} ms, p95 {p95} ms. Memoria del servidor no observable en el despliegue.")
+             f"mediana {p50} ms, p95 {p95} ms. {resumen_rss(muestras, 30, rss, 'Uvicorn')}")
     criterios = [("Salud responde 200 y la lista sin credencial 401", set(salud) == {200} and set(lista) == {401}),
-                 ("Se miden mediana y p95", p95 is not None), ("Se mide la memoria de Uvicorn", None)]
+                 ("Se miden mediana y p95", p95 is not None), ("Se mide la memoria de Uvicorn", True if muestras == 30 else None)]
     return resultado(criterios, texto, texto, limpieza="Solo lecturas; no se creó nada.",
-                     metricas={"p50_ms": p50, "p95_ms": p95})
+                     metricas={"p50_ms": p50, "p95_ms": p95, "rss_uvicorn_bytes": rss, "muestras_rss": muestras})
+
+
+def resumen_rss(muestras, esperadas, rss, proceso):
+    if rss is None:
+        return f"Heroku no registró muestras de RSS de {proceso} para estas solicitudes."
+    return f"RSS máximo muestreado de {proceso}: {rss / 1048576:.1f} MiB ({muestras}/{esperadas} solicitudes)."
 
 
 def exploracion(caso):
+    memoria = MemoriaHeroku()
+    if not memoria.disponible():
+        print("Falta acceso a los logs de Heroku (ver DEPLOYMENT.md).")
+        return None
     with cliente() as http:
         ctx = Campana(caso, http)
         ctx.token()
@@ -383,7 +438,7 @@ def exploracion(caso):
             pid = ctx.proyecto()
             _, archivo = ctx.subir(pid, "exploracion.csv", datos_lectura())
             for i in range(4):
-                r = ctx.api("GET", f"/projects/{pid}/files/{archivo['id']}/exploration")
+                r = ctx.api("GET", f"/projects/{pid}/files/{archivo['id']}/exploration", headers=memoria.headers())
                 tiempos.append(round(r.elapsed.total_seconds() * 1000, 1))
                 estados.append(r.status_code)
                 cuerpos.append(r.content)
@@ -392,14 +447,16 @@ def exploracion(caso):
         finally:
             limpieza = ctx.limpiar()
     mediana = percentil(tiempos[1:], 0.5)
+    muestras, rss = memoria.medir(arbol=True)
     criterios = [("Las cuatro consultas devuelven 200 y el mismo perfil",
                   estados == [200] * 4 and len(set(cuerpos)) == 1),
                  ("Se registran los tiempos inicial y repetidos", len(tiempos) == 4),
-                 ("Se registra la memoria", None)]
+                 ("Se registra la memoria", True if muestras == 4 else None)]
     texto = (f"Cuatro exploraciones del mismo derivado: inicial {tiempos[0]} ms, mediana repetida {mediana} ms. "
-             "Memoria del servidor no observable en el despliegue.")
-    return resultado(criterios, texto, "\n".join([*ctx.lineas, *lineas]), limpieza=limpieza,
-                     metricas={"inicial_ms": tiempos[0], "repetida_p50_ms": mediana})
+             f"{resumen_rss(muestras, 4, rss, 'Uvicorn y sus descendientes')}")
+    return resultado(criterios, texto, "\n".join([*ctx.lineas, *lineas, texto]), limpieza=limpieza,
+                     metricas={"inicial_ms": tiempos[0], "repetida_p50_ms": mediana,
+                               "rss_arbol_bytes": rss, "muestras_rss": muestras})
 
 
 CARGA = {"4.4": sonda, "4.16": escalones, "4.17": exploracion}
