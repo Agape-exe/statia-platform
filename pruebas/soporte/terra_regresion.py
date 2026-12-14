@@ -1,7 +1,8 @@
-"""Dos turnos explícitos para repetir 2.20 y el descriptivo compartido de 4.2."""
+"""Turnos explícitos para repetir 2.20, el descriptivo de 4.2 y el contraste de solo tabla de 5.6."""
 
 import csv
 import io
+import itertools
 import json
 import re
 import sys
@@ -75,6 +76,64 @@ def cifras(tablas):
 
 def cifra(datos, patron):
     return next((valor for nombre, valor in datos.items() if re.fullmatch(patron, nombre)), None)
+
+
+def concuerda(ctx, contenido, manifest, base, analisis_id, datos_zip):
+    """Cada marcador, tabla y gráfico debe corresponder al mismo elemento del manifiesto y del ZIP."""
+    marcadores = re.findall(r"\{\{(tabla|grafico):(\d+)\.(\d+)\}\}", contenido)
+    total = {"tabla": len(manifest["tablas"]), "grafico": len(manifest["graficos"])}
+    validos = bool(marcadores) and all(a == "1" and 1 <= int(i) <= total[tipo] for tipo, a, i in marcadores)
+    with zipfile.ZipFile(io.BytesIO(datos_zip)) as z:
+        csvs = sorted(n for n in z.namelist() if n.endswith(".csv"))
+        pngs = sorted(n for n in z.namelist() if n.endswith(".png"))
+        tablas = len(csvs) == total["tabla"]
+        for tabla, nombre in zip(manifest["tablas"], csvs, strict=False):
+            filas = list(csv.reader(io.StringIO(z.read(nombre).decode("utf-8-sig"))))
+            tablas = tablas and filas[0] == tabla["columnas"] and len(filas) - 1 == len(tabla["filas"])
+            for esperada, leida in zip(tabla["filas"], filas[1:], strict=False):
+                for valor, texto in zip(esperada, leida, strict=True):
+                    if type(valor) in (int, float):
+                        tablas = tablas and abs(float(texto) - valor) < 1e-8
+        graficos = len(pngs) == total["grafico"]
+        for i, nombre in enumerate(pngs, 1):
+            servido = ctx.api("GET", f"{base}/analyses/{analisis_id}/charts/{i}")
+            graficos = graficos and servido.status_code == 200 and servido.content == z.read(nombre)
+    ctx.anota(
+        f"Marcadores {marcadores}; manifiesto {total}; ZIP {len(csvs)} CSV y {len(pngs)} PNG; "
+        f"marcadores válidos {validos}, tablas iguales {tablas}, gráficos iguales {graficos}."
+    )
+    return validos and tablas and graficos
+
+
+def contraste(http):
+    """Un análisis de solo tabla, en un proyecto aparte que se elimina al terminar."""
+    ctx = Campana("5.6", http)
+    pid = ctx.proyecto(alias="contraste")
+    try:
+        cid = preparar_conversacion(ctx, pid)
+        base = f"/projects/{pid}/conversations/{cid}"
+        _, archivo = ctx.subir(pid, "descriptivo.csv", CSV, cid)
+        if not archivo or archivo["estado"].get("status") != "listo":
+            raise RuntimeError("El CSV del contraste no quedó listo.")
+        mensaje = (
+            "En un solo análisis, utiliza solo los IDs 1, 2, 3 y 4 de descriptivo.csv. "
+            "Calcula la media y el número de observaciones de puntaje, y muéstralos solo en una tabla de dos "
+            "columnas Medida y Valor, con las filas Media y Número de observaciones. "
+            "No hagas ningún gráfico y guarda el análisis."
+        )
+        chat, item, detalle, ruta = obtener(ctx, pid, base, cid, mensaje)
+        manifest = detalle["manifest"]
+        tabla = cifras(manifest["tablas"])
+        n = cifra(tabla, r"n|(?:numero de )?observaciones|(?:casos|observaciones) valid[oa]s?")
+        media = cifra(tabla, r"media|promedio")
+        archivo_zip = ctx.api("GET", ruta + "/download").raise_for_status().content
+        igual = concuerda(ctx, chat["content"], manifest, base, item["id"], archivo_zip)
+        correcto = igual and not manifest["graficos"] and n == 4 and media == 25
+        nota = f"Solo tabla: media {media}, n {n}, {len(manifest['tablas'])} tabla(s), {len(manifest['graficos'])} gráficos."
+        ctx.anota(nota)
+        return correcto, "\n".join(ctx.lineas)
+    finally:
+        print(ctx.limpiar(), flush=True)
 
 
 def tesis(ctx):
@@ -232,7 +291,18 @@ def compartidos():
         pares = {etiqueta(f[0]): f[1] for filas in tablas_zip for f in filas if len(f) == 2}
         sin_codigo = all("code" not in a for a in [fila, detalle, *respuesta["analyses"]])
         manifiesto = detalle["manifest"]
+        base = f"{ruta}/conversations/{cid}"
+        igual = concuerda(ctx, respuesta["content"], manifiesto, base, fila["id"], salida)
         marcadores = "{{tabla:1.1}}" in respuesta["content"] and "{{grafico:1.1}}" in respuesta["content"]
+        solo_tabla, consola_contraste = contraste(http) if pendiente("5.6") else (None, "")
+        fuente = "\n".join(fuentes)
+        filas_csv = CSV.decode().strip().split("\n")[1:]
+        sin_datos = not any(f"{a}\n{b}" in fuente for a, b in itertools.pairwise(filas_csv)) and not re.search(
+            r"10\D{1,3}20\D{1,3}30\D{1,3}40", fuente
+        )
+        sin_ids = all(valor not in texto_nb for valor in (pid, ctx.token()[1]))
+        respuestas = json.dumps([chat, fila, detalle])
+        sin_codigo_en_texto = bool(codigo) and json.dumps(codigo)[1:-1] not in respuestas
         valores_zip = (
             pares.get("media") in ("25", "25.0")
             and pares.get("numero de observaciones") in ("4", "4.0")
@@ -250,9 +320,9 @@ def compartidos():
             "5.6": [
                 (
                     "El análisis con tabla y gráfico concuerda entre marcadores, manifiesto y ZIP",
-                    marcadores and bool(manifiesto["tablas"] and manifiesto["graficos"]) and valores_zip and hay_png,
+                    marcadores and igual and bool(manifiesto["tablas"] and manifiesto["graficos"]) and valores_zip and hay_png,
                 ),
-                ("El contraste de solo tabla concuerda", None),
+                ("El contraste de solo tabla concuerda", solo_tabla),
                 ("Se identifica el alcance de la evidencia conservada", True),
                 (
                     "Manifiesto y listado concuerdan en cuatro usados y dos excluidos",
@@ -280,14 +350,16 @@ def compartidos():
                     not re.search(
                         r"[\w.+-]+@[\w.-]+\.[a-z]{2,}|\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b|sk-(?:proj-)?[A-Za-z0-9_-]{18,}|sb_(?:secret|publishable)_|eyJ\w+\.\w+\.",
                         texto_nb,
-                        re.I,
+                        re.IGNORECASE,
                     )
-                    and CSV.decode().strip() not in "\n".join(fuentes),
+                    and CSV.decode().strip() not in fuente
+                    and sin_datos
+                    and sin_ids,
                 ),
                 ("Resultados y Notebooks muestran las mismas cifras", item["manifest"] == manifiesto),
                 (
                     "Chat y Resultados no devuelven código",
-                    sin_codigo and bool(codigo) and codigo not in respuesta["content"],
+                    sin_codigo and sin_codigo_en_texto,
                 ),
                 (
                     "El análisis del listado, chat y Resultados se conserva en Notebooks",
@@ -300,17 +372,18 @@ def compartidos():
         for caso, criterios in verificaciones.items():
             if not pendiente(caso):
                 continue
-            nota = (
-                "Verificación por API con el análisis real de 4.2 y su ZIP. El contraste de solo tabla no se ejecutó. "
-            )
+            nota = "Verificación por API con el análisis real de 4.2 y su ZIP. "
+            if caso == "5.6":
+                nota += "El contraste es un análisis de solo tabla, con un turno propio en un proyecto aparte. "
             nota += f"Media {media}, n {n}, ZIP {len(salida)} bytes; notebook {len(descarga_nb.content)} bytes."
-            hecho = resultado(criterios, nota, nota)
+            consola = "\n".join([nota, *ctx.lineas, consola_contraste if caso == "5.6" else ""])
+            hecho = resultado(criterios, nota, consola)
             guardar(
                 caso,
                 hecho["estado"],
                 nota,
                 criterios=criterios,
-                consola=nota,
+                consola=consola,
                 inicio=inicio,
                 limpieza="Recursos sintéticos compartidos con 4.2; se eliminan al cerrar su bloque.",
             )
