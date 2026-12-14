@@ -36,7 +36,8 @@ Riesgo de ejecución bajo. Los archivos sintéticos viven en carpetas temporales
 
 ## Resultado obtenido y evidencia
 
-**NO EJECUTADO** · Sin ejecución en esta campaña.
+**PASE** · Reaplicación 013: catálogo y MIME idénticos; bucket privado.
 
+- ✔ Las aserciones SQL pasan
 
 [resultado.json](resultado.json) · [consola.txt](consola.txt)

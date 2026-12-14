@@ -2,16 +2,28 @@
   "id": "2.13",
   "campaña": "C1-2026-12-14",
   "entorno": "local/CI",
-  "revisión_pruebas": "3ad0717 + cambios sin commit",
+  "revisión_pruebas": "149f78e",
   "revisión_despliegue": null,
-  "inicio_utc": null,
-  "duración_ms": null,
-  "salida": 3,
-  "estado": "NO EJECUTADO",
-  "criterios": [],
-  "resultado_obtenido": "Sin ejecución en esta campaña.",
-  "métricas": {},
-  "limpieza": "Sin recursos creados.",
+  "inicio_utc": "2026-12-14T05:44:57+00:00",
+  "duración_ms": 4313,
+  "salida": 0,
+  "estado": "PASE",
+  "criterios": [
+    {
+      "criterio": "Vitest termina sin fallos",
+      "cumple": true
+    },
+    {
+      "criterio": "Hay al menos una prueba aprobada",
+      "cumple": true
+    }
+  ],
+  "resultado_obtenido": "Vitest: Test Files  1 passed (1) · Tests  1 passed | 4 skipped (5)",
+  "métricas": {
+    "aprobadas": 1,
+    "fallidas": 0
+  },
+  "limpieza": "Los archivos sintéticos viven en carpetas temporales que se eliminan al terminar.",
   "evidencia": [
     "consola.txt"
   ]

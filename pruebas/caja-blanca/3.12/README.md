@@ -36,7 +36,9 @@ Riesgo de ejecución bajo. Los archivos sintéticos viven en carpetas temporales
 
 ## Resultado obtenido y evidencia
 
-**NO EJECUTADO** · Sin ejecución en esta campaña.
+**PASE** · services/instruments.py: líneas 199/217, ramas 88/106 (83.0%); base 162 líneas y 72 ramas.
 
+- ✔ Las pruebas seleccionadas y Coverage terminan con salida 0
+- ✔ Todos los módulos tienen medición de líneas y ramas
 
-[resultado.json](resultado.json) · [consola.txt](consola.txt)
+[resultado.json](resultado.json) · [consola.txt](consola.txt) · [evidencia/cobertura.json](evidencia/cobertura.json)

@@ -36,7 +36,9 @@ Riesgo de ejecución bajo. Los archivos sintéticos viven en carpetas temporales
 
 ## Resultado obtenido y evidencia
 
-**NO EJECUTADO** · Sin ejecución en esta campaña.
+**PASE** · core/config.py: líneas 50/50, ramas 4/4 (100.0%); base 49 líneas y 3 ramas.
 
+- ✔ Las pruebas seleccionadas y Coverage terminan con salida 0
+- ✔ Todos los módulos tienen medición de líneas y ramas
 
-[resultado.json](resultado.json) · [consola.txt](consola.txt)
+[resultado.json](resultado.json) · [consola.txt](consola.txt) · [evidencia/cobertura.json](evidencia/cobertura.json)

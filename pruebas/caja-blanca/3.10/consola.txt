@@ -1,9 +1,53 @@
 Caso 3.10 · campaña C1-2026-12-14 · local/CI
-Revisión de pruebas: 3ad0717 + cambios sin commit
-Inicio UTC: sin ejecución
+Revisión de pruebas: 149f78e
+Inicio UTC: 2026-12-14T05:53:05+00:00
 Precondiciones: Dependencias del repositorio instaladas; sin acceso a datos ni cuentas reales.
 
-Sin ejecución en esta campaña.
+$ ./backend/.venv/Scripts/python.exe -m coverage run -m pytest -q --tb=short tests/test_app.py::test_health tests/test_profiling.py::test_json_sparse_tabular_and_sample
+..                                                                       [100%]
+============================== warnings summary ===============================
+.venv\Lib\site-packages\fastapi\testclient.py:1
+  .\backend\.venv\Lib\site-packages\fastapi\testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
 
-Estado: NO EJECUTADO (salida 3)
-Limpieza: Sin recursos creados.
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+2 passed, 1 warning in 19.35s
+Salida 0
+
+$ ./backend/.venv/Scripts/python.exe -m coverage combine
+Combined 2 files
+Salida 0
+
+$ ./backend/.venv/Scripts/python.exe -m coverage json -o ~/AppData/Local/Temp/statia-cobertura-q8znjjbk/base/medicion.json
+Wrote JSON report to ~\AppData\Local\Temp\statia-cobertura-q8znjjbk\base\medicion.json
+Salida 0
+
+$ ./backend/.venv/Scripts/python.exe -m coverage run -m pytest -q --tb=short tests/test_app.py::test_health tests/test_profiling.py::test_json_sparse_tabular_and_sample ./pruebas/soporte/caja_blanca.py::test_ingestion_states_and_progress ./pruebas/soporte/caja_blanca.py::test_ingestion_worker_reports_limit_error
+....                                                                     [100%]
+============================== warnings summary ===============================
+.venv\Lib\site-packages\fastapi\testclient.py:1
+  .\backend\.venv\Lib\site-packages\fastapi\testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+4 passed, 1 warning in 20.72s
+Salida 0
+
+$ ./backend/.venv/Scripts/python.exe -m coverage combine
+Combined 3 files
+Salida 0
+
+$ ./backend/.venv/Scripts/python.exe -m coverage json -o ~/AppData/Local/Temp/statia-cobertura-q8znjjbk/ampliada/medicion.json
+Wrote JSON report to ~\AppData\Local\Temp\statia-cobertura-q8znjjbk\ampliada\medicion.json
+Salida 0
+
+services/ingestion.py: líneas 51/162, ramas 6/38 (15.8%); base 36 líneas y 0 ramas.
+
+services/ingestion_worker.py: líneas 61/73, ramas 7/10 (70.0%); base 53 líneas y 6 ramas.
+
+services/ingestion.py: ramas pendientes [[89, 90], [89, 95], [91, 92], [91, 93], [119, 120], [119, 123], [129, 130], [129, 132], [135, 136], [135, 139], [154, 155], [154, 156], [158, 159], [158, 185], [160, 162], [160, 163], [167, 168], [167, 170], [178, 179], [178, 180], [188, 189], [188, 190], [225, 226], [225, 245], [232, 233], [232, 234], [242, 243], [242, 245], [252, 253], [252, 254], [256, -248], [256, 257]]
+
+services/ingestion_worker.py: ramas pendientes [[89, 90], [133, 134], [133, 139]]
+
+Estado: PASE (salida 0)
+Limpieza: Los archivos sintéticos viven en carpetas temporales que se eliminan al terminar.

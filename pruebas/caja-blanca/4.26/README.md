@@ -36,7 +36,9 @@ Riesgo de ejecución bajo. Los archivos sintéticos viven en carpetas temporales
 
 ## Resultado obtenido y evidencia
 
-**NO EJECUTADO** · Sin ejecución en esta campaña.
+**PASE** · services/notebooks.py: líneas 256/269, ramas 82/98 (83.7%). api/notebooks.py: líneas 65/67, ramas 9/12 (75.0%). services/notebook_runtime.py: líneas 48/312, ramas 1/96 (1.0%). Ramas pendientes declaradas: la página llena con consulta de la siguiente y la huella original ausente, entre otras; notebook_runtime.py corre en otro proceso y no queda medido aquí (su ejecución la comprueban las pruebas de 4.25).
 
+- ✔ Las pruebas seleccionadas y Coverage terminan con salida 0
+- ✔ Todos los módulos tienen medición de líneas y ramas
 
-[resultado.json](resultado.json) · [consola.txt](consola.txt)
+[resultado.json](resultado.json) · [consola.txt](consola.txt) · [evidencia/cobertura.json](evidencia/cobertura.json)

@@ -2,16 +2,26 @@
   "id": "2.5",
   "campaña": "C1-2026-12-14",
   "entorno": "local/CI",
-  "revisión_pruebas": "3ad0717 + cambios sin commit",
+  "revisión_pruebas": "149f78e",
   "revisión_despliegue": null,
-  "inicio_utc": null,
-  "duración_ms": null,
-  "salida": 3,
-  "estado": "NO EJECUTADO",
-  "criterios": [],
-  "resultado_obtenido": "Sin ejecución en esta campaña.",
-  "métricas": {},
-  "limpieza": "Sin recursos creados.",
+  "inicio_utc": "2026-12-14T05:44:22+00:00",
+  "duración_ms": 14375,
+  "salida": 0,
+  "estado": "PASE",
+  "criterios": [
+    {
+      "criterio": "Las comprobaciones SQL terminan sin fallos",
+      "cumple": true
+    }
+  ],
+  "resultado_obtenido": "PGlite: 12 de 12 aprobadas, 0 fallos.",
+  "métricas": {
+    "tests": 12,
+    "pass": 12,
+    "fail": 0,
+    "skipped": 0
+  },
+  "limpieza": "Los archivos sintéticos viven en carpetas temporales que se eliminan al terminar.",
   "evidencia": [
     "consola.txt"
   ]

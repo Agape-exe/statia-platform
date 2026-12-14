@@ -1,9 +1,21 @@
 Caso 3.19 · campaña C1-2026-12-14 · local/CI
-Revisión de pruebas: 3ad0717 + cambios sin commit
-Inicio UTC: sin ejecución
+Revisión de pruebas: 149f78e
+Inicio UTC: 2026-12-14T05:55:44+00:00
 Precondiciones: Dependencias del repositorio instaladas; sin acceso a datos ni cuentas reales.
 
-Sin ejecución en esta campaña.
+$ ./backend/.venv/Scripts/python.exe -m pytest -v --tb=short -rfEs ./pruebas/soporte/caja_negra.py::test_tope_filas
+============================= test session starts =============================
+platform win32 -- Python 3.12.10, pytest-9.2.0, pluggy-1.7.0 -- .\backend\.venv\Scripts\python.exe
+cachedir: .pytest_cache
+rootdir: .
+plugins: anyio-4.16.0
+collecting ... collected 1 item
 
-Estado: NO EJECUTADO (salida 3)
-Limpieza: Sin recursos creados.
+..\pruebas\soporte\caja_negra.py::test_tope_filas PASSED                 [100%]
+
+============================== 1 passed in 2.80s ==============================
+
+Salida 0
+
+Estado: PASE (salida 0)
+Limpieza: Los archivos sintéticos viven en carpetas temporales que se eliminan al terminar.

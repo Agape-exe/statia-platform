@@ -36,7 +36,16 @@ Riesgo de ejecución medio. Los archivos sintéticos viven en carpetas temporale
 
 ## Resultado obtenido y evidencia
 
-**NO EJECUTADO** · Sin ejecución en esta campaña.
+**PASE** · tesis-1700: 1.4 s, 129.9 MiB · tesis-6300: 1.6 s, 136.1 MiB · 25m: 9.8 s, 231.7 MiB · 300col: 3.9 s, 182.0 MiB · 500col: 9.9 s, 249.4 MiB · 1000col: 3.3 s, 98.0 MiB. Vitest: Test Files  1 passed (1) · Tests  5 passed (5)
 
+- ✔ El script de medición termina con salida 0
+- ✔ Se miden los seis escenarios
+- ✔ tesis-1700: perfil, última página de 50 y exploración
+- ✔ tesis-6300: perfil, última página de 50 y exploración
+- ✔ 25m: perfil, última página de 50 y exploración
+- ✔ 300col: perfil, última página de 50 y exploración
+- ✔ 500col: perfil, última página de 50 y exploración
+- ✔ 1000col: conserva el original y avisa en lugar de perfilar
+- ✔ La interfaz de Datos pasa sus pruebas de avisos
 
 [resultado.json](resultado.json) · [consola.txt](consola.txt)

@@ -2,16 +2,57 @@
   "id": "4.15",
   "campaña": "C1-2026-12-14",
   "entorno": "local/CI",
-  "revisión_pruebas": "3ad0717 + cambios sin commit",
+  "revisión_pruebas": "149f78e",
   "revisión_despliegue": null,
-  "inicio_utc": null,
-  "duración_ms": null,
-  "salida": 3,
-  "estado": "NO EJECUTADO",
-  "criterios": [],
-  "resultado_obtenido": "Sin ejecución en esta campaña.",
-  "métricas": {},
-  "limpieza": "Sin recursos creados.",
+  "inicio_utc": "2026-12-14T05:59:42+00:00",
+  "duración_ms": 5453,
+  "salida": 0,
+  "estado": "PASE",
+  "criterios": [
+    {
+      "criterio": "pequeno.csv genera tablas derivadas",
+      "cumple": true
+    },
+    {
+      "criterio": "pequeno.csv conserva sus bytes",
+      "cumple": true
+    },
+    {
+      "criterio": "mediano.tsv genera tablas derivadas",
+      "cumple": true
+    },
+    {
+      "criterio": "mediano.tsv conserva sus bytes",
+      "cumple": true
+    },
+    {
+      "criterio": "sintetico.xls genera tablas derivadas",
+      "cumple": true
+    },
+    {
+      "criterio": "sintetico.xls conserva sus bytes",
+      "cumple": true
+    }
+  ],
+  "resultado_obtenido": "pequeno.csv: 1709 bytes, 1.405 s, RSS hijo 80.7 MiB, combinado 135.4 MiB. mediano.tsv: 208911 bytes, 1.640 s, RSS hijo 89.5 MiB, combinado 144.2 MiB. sintetico.xls: 380928 bytes, 1.447 s, RSS hijo 89.1 MiB, combinado 143.8 MiB.",
+  "métricas": {
+    "pequeno.csv": {
+      "bytes": 1709,
+      "segundos": 1.405,
+      "rss_mib": 135.4
+    },
+    "mediano.tsv": {
+      "bytes": 208911,
+      "segundos": 1.64,
+      "rss_mib": 144.2
+    },
+    "sintetico.xls": {
+      "bytes": 380928,
+      "segundos": 1.447,
+      "rss_mib": 143.8
+    }
+  },
+  "limpieza": "Los archivos sintéticos viven en carpetas temporales que se eliminan al terminar.",
   "evidencia": [
     "consola.txt"
   ]

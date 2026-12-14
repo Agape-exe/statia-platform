@@ -36,7 +36,10 @@ Riesgo de ejecución bajo. Los archivos sintéticos viven en carpetas temporales
 
 ## Resultado obtenido y evidencia
 
-**NO EJECUTADO** · Sin ejecución en esta campaña.
+**PASE** · services/profiling.py: líneas 311/362, ramas 106/130 (81.5%). services/text_tables.py: líneas 236/296, ramas 94/132 (71.2%). services/formats.py: líneas 19/19, ramas 2/2 (100.0%). services/instruments.py: líneas 205/217, ramas 93/106 (87.7%). services/research_context.py: líneas 17/18, ramas 5/6 (83.3%). models/research_context.py: líneas 42/42, ramas 6/6 (100.0%). api/research_context.py: líneas 27/28, ramas 5/6 (83.3%). Medición directa del proceso de ingesta: 64%.
 
+- ✔ Las pruebas seleccionadas y Coverage terminan con salida 0
+- ✔ Todos los módulos tienen medición de líneas y ramas
+- ✔ La medición directa del proceso de ingesta termina con salida 0
 
-[resultado.json](resultado.json) · [consola.txt](consola.txt)
+[resultado.json](resultado.json) · [consola.txt](consola.txt) · [evidencia/cobertura.json](evidencia/cobertura.json)

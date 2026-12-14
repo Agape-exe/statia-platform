@@ -1,9 +1,16 @@
 Caso 4.18 · campaña C1-2026-12-14 · local/CI
-Revisión de pruebas: 3ad0717 + cambios sin commit
-Inicio UTC: sin ejecución
+Revisión de pruebas: 149f78e
+Inicio UTC: 2026-12-14T05:59:48+00:00
 Precondiciones: Dependencias del repositorio instaladas; sin acceso a datos ni cuentas reales.
 
-Sin ejecución en esta campaña.
+sintetico.xls: 380928 bytes, 1.532 s, RSS hijo 89.5 MiB, combinado 143.3 MiB.
+Ronda 1, hoja Hoja1: 3 columnas, 3000 filas, 1.011 s, combinado 123.9 MiB.
+Ronda 1, hoja Hoja2: 3 columnas, 3000 filas, 1.039 s, combinado 118.0 MiB.
+Ronda 2, hoja Hoja1: 3 columnas, 3000 filas, 0.962 s, combinado 121.7 MiB.
+Ronda 2, hoja Hoja2: 3 columnas, 3000 filas, 0.974 s, combinado 118.4 MiB.
+Ronda 3, hoja Hoja1: 3 columnas, 3000 filas, 0.971 s, combinado 123.4 MiB.
+Ronda 3, hoja Hoja2: 3 columnas, 3000 filas, 0.988 s, combinado 118.0 MiB.
+Nota: resumen redactado a partir de las líneas anteriores de esta consola.
 
-Estado: NO EJECUTADO (salida 3)
-Limpieza: Sin recursos creados.
+Estado: PASE (salida 0)
+Limpieza: Los archivos sintéticos viven en carpetas temporales que se eliminan al terminar.

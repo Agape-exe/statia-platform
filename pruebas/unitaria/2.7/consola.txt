@@ -1,9 +1,24 @@
 Caso 2.7 · campaña C1-2026-12-14 · local/CI
-Revisión de pruebas: 3ad0717 + cambios sin commit
-Inicio UTC: sin ejecución
+Revisión de pruebas: 149f78e
+Inicio UTC: 2026-12-14T05:44:42+00:00
 Precondiciones: Dependencias del repositorio instaladas; sin acceso a datos ni cuentas reales.
 
-Sin ejecución en esta campaña.
+$ npm.cmd test -- --no-color src/test/chat-results.test.tsx src/test/excel-multihoja.test.tsx
 
-Estado: NO EJECUTADO (salida 3)
-Limpieza: Sin recursos creados.
+> frontend@0.0.0 test
+> vitest run --no-color src/test/chat-results.test.tsx src/test/excel-multihoja.test.tsx
+
+
+ RUN  v5.1.1 ./frontend
+
+
+ Test Files  2 passed (2)
+      Tests  5 passed (5)
+   Start at  00:44:43
+   Duration  5.37s (environment 46%, tests 26%, import 15%, setup 11%, transform 2%)
+
+
+Salida 0
+
+Estado: PASE (salida 0)
+Limpieza: Los archivos sintéticos viven en carpetas temporales que se eliminan al terminar.

@@ -1,9 +1,28 @@
 Caso 2 · campaña C1-2026-12-14 · local/CI
-Revisión de pruebas: 3ad0717 + cambios sin commit
-Inicio UTC: sin ejecución
+Revisión de pruebas: 149f78e
+Inicio UTC: 2026-12-14T05:43:51+00:00
 Precondiciones: Dependencias del repositorio instaladas; sin acceso a datos ni cuentas reales.
 
-Sin ejecución en esta campaña.
+$ npm.cmd test -- --no-color
 
-Estado: NO EJECUTADO (salida 3)
-Limpieza: Sin recursos creados.
+> frontend@0.0.0 test
+> vitest run --no-color
+
+
+ RUN  v5.1.1 ./frontend
+
+
+ Test Files  22 passed (22)
+      Tests  141 passed (141)
+   Start at  00:43:52
+   Duration  29.63s (environment 49%, tests 30%, import 11%, setup 9%, transform 1%)
+
+Environment  jsdom was created 22 times · 91.09s total, 49% of tracked time
+             create it once per worker with pool: 'vmThreads' (keeps per-file isolation) or isolate: false (shares it across files)
+             learn more: https://vitest.dev/guide/improving-performance#test-environments
+
+
+Salida 0
+
+Estado: PASE (salida 0)
+Limpieza: Los archivos sintéticos viven en carpetas temporales que se eliminan al terminar.

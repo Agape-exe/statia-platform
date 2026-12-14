@@ -36,7 +36,9 @@ Riesgo de ejecución bajo. Los archivos sintéticos viven en carpetas temporales
 
 ## Resultado obtenido y evidencia
 
-**NO EJECUTADO** · Sin ejecución en esta campaña.
+**PASE** · pytest: 2 aprobadas, 0 fallidas, 0 errores, 0 omitidas.
 
+- ✔ La selección termina sin fallos ni errores
+- ✔ Hay al menos una prueba aprobada y ninguna omitida
 
 [resultado.json](resultado.json) · [consola.txt](consola.txt)

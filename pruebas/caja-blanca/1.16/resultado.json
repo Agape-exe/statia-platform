@@ -2,17 +2,53 @@
   "id": "1.16",
   "campaña": "C1-2026-12-14",
   "entorno": "local/CI",
-  "revisión_pruebas": "3ad0717 + cambios sin commit",
+  "revisión_pruebas": "149f78e",
   "revisión_despliegue": null,
-  "inicio_utc": null,
-  "duración_ms": null,
-  "salida": 3,
-  "estado": "NO EJECUTADO",
-  "criterios": [],
-  "resultado_obtenido": "Sin ejecución en esta campaña.",
-  "métricas": {},
-  "limpieza": "Sin recursos creados.",
+  "inicio_utc": "2026-12-14T05:42:30+00:00",
+  "duración_ms": 39281,
+  "salida": 0,
+  "estado": "PASE",
+  "criterios": [
+    {
+      "criterio": "Las pruebas seleccionadas y Coverage terminan con salida 0",
+      "cumple": true
+    },
+    {
+      "criterio": "Todos los módulos tienen medición de líneas y ramas",
+      "cumple": true
+    }
+  ],
+  "resultado_obtenido": "core/auth.py: líneas 30/33, ramas 4/6 (66.7%); base 17 líneas y 1 ramas.",
+  "métricas": {
+    "core/auth.py": {
+      "líneas": [
+        30,
+        33
+      ],
+      "ramas": [
+        4,
+        6
+      ],
+      "líneas_pendientes": [
+        33,
+        34,
+        35
+      ],
+      "ramas_pendientes": [
+        [
+          33,
+          34
+        ],
+        [
+          33,
+          35
+        ]
+      ]
+    }
+  },
+  "limpieza": "Los archivos sintéticos viven en carpetas temporales que se eliminan al terminar.",
   "evidencia": [
-    "consola.txt"
+    "consola.txt",
+    "evidencia/cobertura.json"
   ]
 }

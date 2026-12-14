@@ -36,7 +36,13 @@ Riesgo de ejecución medio. Los archivos sintéticos viven en carpetas temporale
 
 ## Resultado obtenido y evidencia
 
-**NO EJECUTADO** · Sin ejecución en esta campaña.
+**PASE** · pequeno.csv: 1709 bytes, 1.405 s, RSS hijo 80.7 MiB, combinado 135.4 MiB. mediano.tsv: 208911 bytes, 1.640 s, RSS hijo 89.5 MiB, combinado 144.2 MiB. sintetico.xls: 380928 bytes, 1.447 s, RSS hijo 89.1 MiB, combinado 143.8 MiB.
 
+- ✔ pequeno.csv genera tablas derivadas
+- ✔ pequeno.csv conserva sus bytes
+- ✔ mediano.tsv genera tablas derivadas
+- ✔ mediano.tsv conserva sus bytes
+- ✔ sintetico.xls genera tablas derivadas
+- ✔ sintetico.xls conserva sus bytes
 
 [resultado.json](resultado.json) · [consola.txt](consola.txt)

@@ -36,7 +36,9 @@ Riesgo de ejecución bajo. Los archivos sintéticos viven en carpetas temporales
 
 ## Resultado obtenido y evidencia
 
-**NO EJECUTADO** · Sin ejecución en esta campaña.
+**PASE** · api/research_context.py: líneas 27/28, ramas 5/6 (83.3%); base 27 líneas y 5 ramas. models/research_context.py: líneas 42/42, ramas 6/6 (100.0%); base 42 líneas y 6 ramas. services/research_context.py: líneas 18/18, ramas 6/6 (100.0%); base 17 líneas y 5 ramas.
 
+- ✔ Las pruebas seleccionadas y Coverage terminan con salida 0
+- ✔ Todos los módulos tienen medición de líneas y ramas
 
-[resultado.json](resultado.json) · [consola.txt](consola.txt)
+[resultado.json](resultado.json) · [consola.txt](consola.txt) · [evidencia/cobertura.json](evidencia/cobertura.json)

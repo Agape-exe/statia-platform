@@ -36,7 +36,11 @@ Riesgo de ejecución medio. Los archivos sintéticos viven en carpetas temporale
 
 ## Resultado obtenido y evidencia
 
-**NO EJECUTADO** · Sin ejecución en esta campaña.
+**PASE** · sintetico.xls: 380928 bytes, ingesta en 1.53 s. Tres rondas sobre dos hojas de 3 columnas y 3000 filas, conteos estables y RSS combinado máximo 123.9 MiB.
 
+- ✔ sintetico.xls genera tablas derivadas
+- ✔ sintetico.xls conserva sus bytes
+- ✔ Hay al menos dos tablas
+- ✔ Columnas y filas estables en tres rondas
 
 [resultado.json](resultado.json) · [consola.txt](consola.txt)

@@ -1,9 +1,24 @@
 Caso 2.13 · campaña C1-2026-12-14 · local/CI
-Revisión de pruebas: 3ad0717 + cambios sin commit
-Inicio UTC: sin ejecución
+Revisión de pruebas: 149f78e
+Inicio UTC: 2026-12-14T05:44:57+00:00
 Precondiciones: Dependencias del repositorio instaladas; sin acceso a datos ni cuentas reales.
 
-Sin ejecución en esta campaña.
+$ npm.cmd test -- --no-color src/test/correction.test.tsx -t la lista de cambios en CSV
 
-Estado: NO EJECUTADO (salida 3)
-Limpieza: Sin recursos creados.
+> frontend@0.0.0 test
+> vitest run --no-color src/test/correction.test.tsx -t la lista de cambios en CSV
+
+
+ RUN  v5.1.1 ./frontend
+
+
+ Test Files  1 passed (1)
+      Tests  1 passed | 4 skipped (5)
+   Start at  00:44:58
+   Duration  2.91s (environment 72%, import 13%, setup 12%, transform 2%)
+
+
+Salida 0
+
+Estado: PASE (salida 0)
+Limpieza: Los archivos sintéticos viven en carpetas temporales que se eliminan al terminar.

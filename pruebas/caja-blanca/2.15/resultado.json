@@ -2,17 +2,71 @@
   "id": "2.15",
   "campaña": "C1-2026-12-14",
   "entorno": "local/CI",
-  "revisión_pruebas": "3ad0717 + cambios sin commit",
+  "revisión_pruebas": "149f78e",
   "revisión_despliegue": null,
-  "inicio_utc": null,
-  "duración_ms": null,
-  "salida": 3,
-  "estado": "NO EJECUTADO",
-  "criterios": [],
-  "resultado_obtenido": "Sin ejecución en esta campaña.",
-  "métricas": {},
-  "limpieza": "Sin recursos creados.",
+  "inicio_utc": "2026-12-14T05:45:06+00:00",
+  "duración_ms": 44063,
+  "salida": 0,
+  "estado": "PASE",
+  "criterios": [
+    {
+      "criterio": "Las pruebas seleccionadas y Coverage terminan con salida 0",
+      "cumple": true
+    },
+    {
+      "criterio": "Todos los módulos tienen medición de líneas y ramas",
+      "cumple": true
+    }
+  ],
+  "resultado_obtenido": "api/research_context.py: líneas 27/28, ramas 5/6 (83.3%); base 27 líneas y 5 ramas. models/research_context.py: líneas 42/42, ramas 6/6 (100.0%); base 42 líneas y 6 ramas. services/research_context.py: líneas 18/18, ramas 6/6 (100.0%); base 17 líneas y 5 ramas.",
+  "métricas": {
+    "api/research_context.py": {
+      "líneas": [
+        27,
+        28
+      ],
+      "ramas": [
+        5,
+        6
+      ],
+      "líneas_pendientes": [
+        52
+      ],
+      "ramas_pendientes": [
+        [
+          47,
+          52
+        ]
+      ]
+    },
+    "models/research_context.py": {
+      "líneas": [
+        42,
+        42
+      ],
+      "ramas": [
+        6,
+        6
+      ],
+      "líneas_pendientes": [],
+      "ramas_pendientes": []
+    },
+    "services/research_context.py": {
+      "líneas": [
+        18,
+        18
+      ],
+      "ramas": [
+        6,
+        6
+      ],
+      "líneas_pendientes": [],
+      "ramas_pendientes": []
+    }
+  },
+  "limpieza": "Los archivos sintéticos viven en carpetas temporales que se eliminan al terminar.",
   "evidencia": [
-    "consola.txt"
+    "consola.txt",
+    "evidencia/cobertura.json"
   ]
 }

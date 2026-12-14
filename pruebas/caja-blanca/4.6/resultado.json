@@ -2,17 +2,80 @@
   "id": "4.6",
   "campaña": "C1-2026-12-14",
   "entorno": "local/CI",
-  "revisión_pruebas": "3ad0717 + cambios sin commit",
+  "revisión_pruebas": "149f78e",
   "revisión_despliegue": null,
-  "inicio_utc": null,
-  "duración_ms": null,
-  "salida": 3,
-  "estado": "NO EJECUTADO",
-  "criterios": [],
-  "resultado_obtenido": "Sin ejecución en esta campaña.",
-  "métricas": {},
-  "limpieza": "Sin recursos creados.",
+  "inicio_utc": "2026-12-14T05:55:56+00:00",
+  "duración_ms": 56828,
+  "salida": 0,
+  "estado": "PASE",
+  "criterios": [
+    {
+      "criterio": "Las pruebas seleccionadas y Coverage terminan con salida 0",
+      "cumple": true
+    },
+    {
+      "criterio": "Todos los módulos tienen medición de líneas y ramas",
+      "cumple": true
+    }
+  ],
+  "resultado_obtenido": "services/chat_exports.py: líneas 58/58, ramas 20/20 (100.0%); base 56 líneas y 18 ramas. services/analysis_exports.py: líneas 60/66, ramas 19/24 (79.2%); base 13 líneas y 2 ramas.",
+  "métricas": {
+    "services/chat_exports.py": {
+      "líneas": [
+        58,
+        58
+      ],
+      "ramas": [
+        20,
+        20
+      ],
+      "líneas_pendientes": [],
+      "ramas_pendientes": []
+    },
+    "services/analysis_exports.py": {
+      "líneas": [
+        60,
+        66
+      ],
+      "ramas": [
+        19,
+        24
+      ],
+      "líneas_pendientes": [
+        16,
+        45,
+        47,
+        60,
+        63,
+        71
+      ],
+      "ramas_pendientes": [
+        [
+          15,
+          16
+        ],
+        [
+          44,
+          45
+        ],
+        [
+          59,
+          60
+        ],
+        [
+          62,
+          63
+        ],
+        [
+          70,
+          71
+        ]
+      ]
+    }
+  },
+  "limpieza": "Los archivos sintéticos viven en carpetas temporales que se eliminan al terminar.",
   "evidencia": [
-    "consola.txt"
+    "consola.txt",
+    "evidencia/cobertura.json"
   ]
 }

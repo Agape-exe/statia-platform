@@ -1,0 +1,27 @@
+{
+ "core/auth.py": {
+  "l\u00edneas": [
+   30,
+   33
+  ],
+  "ramas": [
+   4,
+   6
+  ],
+  "l\u00edneas_pendientes": [
+   33,
+   34,
+   35
+  ],
+  "ramas_pendientes": [
+   [
+    33,
+    34
+   ],
+   [
+    33,
+    35
+   ]
+  ]
+ }
+}

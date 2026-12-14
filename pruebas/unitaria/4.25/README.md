@@ -36,7 +36,11 @@ Riesgo de ejecución bajo. Los archivos sintéticos viven en carpetas temporales
 
 ## Resultado obtenido y evidencia
 
-**NO EJECUTADO** · Sin ejecución en esta campaña.
+**PASE** · pytest: 26 aprobadas, 0 fallidas, 0 errores, 0 omitidas. Vitest: Test Files  1 passed (1) · Tests  3 passed (3)
 
+- ✔ Backend: La selección termina sin fallos ni errores
+- ✔ Backend: Hay al menos una prueba aprobada y ninguna omitida
+- ✔ Frontend: Vitest termina sin fallos
+- ✔ Frontend: Hay al menos una prueba aprobada
 
 [resultado.json](resultado.json) · [consola.txt](consola.txt)

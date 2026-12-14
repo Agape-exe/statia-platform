@@ -2,16 +2,40 @@
   "id": "4.18",
   "campaña": "C1-2026-12-14",
   "entorno": "local/CI",
-  "revisión_pruebas": "3ad0717 + cambios sin commit",
+  "revisión_pruebas": "149f78e",
   "revisión_despliegue": null,
-  "inicio_utc": null,
-  "duración_ms": null,
-  "salida": 3,
-  "estado": "NO EJECUTADO",
-  "criterios": [],
-  "resultado_obtenido": "Sin ejecución en esta campaña.",
-  "métricas": {},
-  "limpieza": "Sin recursos creados.",
+  "inicio_utc": "2026-12-14T05:59:48+00:00",
+  "duración_ms": 8422,
+  "salida": 0,
+  "estado": "PASE",
+  "criterios": [
+    {
+      "criterio": "sintetico.xls genera tablas derivadas",
+      "cumple": true
+    },
+    {
+      "criterio": "sintetico.xls conserva sus bytes",
+      "cumple": true
+    },
+    {
+      "criterio": "Hay al menos dos tablas",
+      "cumple": true
+    },
+    {
+      "criterio": "Columnas y filas estables en tres rondas",
+      "cumple": true
+    }
+  ],
+  "resultado_obtenido": "sintetico.xls: 380928 bytes, ingesta en 1.53 s. Tres rondas sobre dos hojas de 3 columnas y 3000 filas, conteos estables y RSS combinado máximo 123.9 MiB.",
+  "métricas": {
+    "sintetico.xls": {
+      "bytes": 380928,
+      "segundos": 1.532,
+      "rss_mib": 143.3
+    },
+    "rss_maximo_mib": 123.9
+  },
+  "limpieza": "Los archivos sintéticos viven en carpetas temporales que se eliminan al terminar.",
   "evidencia": [
     "consola.txt"
   ]

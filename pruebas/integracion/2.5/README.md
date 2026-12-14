@@ -36,7 +36,8 @@ Riesgo de ejecución bajo. Los archivos sintéticos viven en carpetas temporales
 
 ## Resultado obtenido y evidencia
 
-**NO EJECUTADO** · Sin ejecución en esta campaña.
+**PASE** · PGlite: 12 de 12 aprobadas, 0 fallos.
 
+- ✔ Las comprobaciones SQL terminan sin fallos
 
 [resultado.json](resultado.json) · [consola.txt](consola.txt)

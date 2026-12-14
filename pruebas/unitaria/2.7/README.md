@@ -36,7 +36,9 @@ Riesgo de ejecución bajo. Los archivos sintéticos viven en carpetas temporales
 
 ## Resultado obtenido y evidencia
 
-**NO EJECUTADO** · Sin ejecución en esta campaña.
+**PASE** · Vitest: Test Files  2 passed (2) · Tests  5 passed (5)
 
+- ✔ Vitest termina sin fallos
+- ✔ Hay al menos una prueba aprobada
 
 [resultado.json](resultado.json) · [consola.txt](consola.txt)

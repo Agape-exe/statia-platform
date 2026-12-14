@@ -36,7 +36,8 @@ Riesgo de ejecución bajo. Los archivos sintéticos viven en carpetas temporales
 
 ## Resultado obtenido y evidencia
 
-**NO EJECUTADO** · Sin ejecución en esta campaña.
+**PASE** · Cuenta ajena: 0 filas eliminadas. Propietaria: 1 fila eliminada. Listado posterior: 0.
 
+- ✔ Las aserciones SQL pasan
 
 [resultado.json](resultado.json) · [consola.txt](consola.txt)

@@ -1,9 +1,30 @@
 Caso 3.7 · campaña C1-2026-12-14 · local/CI
-Revisión de pruebas: 3ad0717 + cambios sin commit
-Inicio UTC: sin ejecución
+Revisión de pruebas: 149f78e
+Inicio UTC: 2026-12-14T05:50:54+00:00
 Precondiciones: Dependencias del repositorio instaladas; sin acceso a datos ni cuentas reales.
 
-Sin ejecución en esta campaña.
+$ ./backend/.venv/Scripts/python.exe -m pytest -v --tb=short -rfEs tests/test_instruments.py::test_layout_equivalent_codes_retrieve_real_text tests/test_instruments.py::test_retrieval_distinguishes_no_text_and_no_match_and_keeps_codes_exact tests/test_instruments.py::test_docx_tables_headers_unicode_sections_and_original_unchanged
+============================= test session starts =============================
+platform win32 -- Python 3.12.10, pytest-9.2.0, pluggy-1.7.0 -- .\backend\.venv\Scripts\python.exe
+cachedir: .pytest_cache
+rootdir: .\backend
+plugins: anyio-4.16.0
+collecting ... collected 10 items
 
-Estado: NO EJECUTADO (salida 3)
-Limpieza: Sin recursos creados.
+tests/test_instruments.py::test_layout_equivalent_codes_retrieve_real_text[EDU030 --EDU030-pdf] PASSED [ 10%]
+tests/test_instruments.py::test_layout_equivalent_codes_retrieve_real_text[EDU030 --EDU030-docx] PASSED [ 20%]
+tests/test_instruments.py::test_layout_equivalent_codes_retrieve_real_text[SOC_050-SOC050-pdf] PASSED [ 30%]
+tests/test_instruments.py::test_layout_equivalent_codes_retrieve_real_text[SOC_050-SOC050-docx] PASSED [ 40%]
+tests/test_instruments.py::test_layout_equivalent_codes_retrieve_real_text[PSY 120-PSY120-pdf] PASSED [ 50%]
+tests/test_instruments.py::test_layout_equivalent_codes_retrieve_real_text[PSY 120-PSY120-docx] PASSED [ 60%]
+tests/test_instruments.py::test_layout_equivalent_codes_retrieve_real_text[ADM-021-ADM 021-pdf] PASSED [ 70%]
+tests/test_instruments.py::test_layout_equivalent_codes_retrieve_real_text[ADM-021-ADM 021-docx] PASSED [ 80%]
+tests/test_instruments.py::test_retrieval_distinguishes_no_text_and_no_match_and_keeps_codes_exact PASSED [ 90%]
+tests/test_instruments.py::test_docx_tables_headers_unicode_sections_and_original_unchanged PASSED [100%]
+
+============================= 10 passed in 1.18s ==============================
+
+Salida 0
+
+Estado: PASE (salida 0)
+Limpieza: Los archivos sintéticos viven en carpetas temporales que se eliminan al terminar.
