@@ -6,9 +6,9 @@
 | --- | --- |
 | 1 · Auditoría y diseño | Terminada. [Plan](PLAN.md) aprobado con ajustes. |
 | 2 · Preparación y ejecución | **Ejecutada salvo `1.4`** (registro a mano). 96 casos `PASE`, 5 `FALLA` (`2.20`, `3.14`, `3.15`, `3.21`, `4.16`), 2 `OBSERVADO` (`4.4`, `4.17`: memoria no observable). [Índice](README.md). |
-| 3 · Informes y entrega | Pendiente. |
+| 3 · Informes y entrega | **Terminada** el 14 de diciembre: entregables regenerados y cotejados. |
 
-PR en borrador: [#47](https://github.com/Agape-exe/statia-platform/pull/47), rama `test/pruebas-despliegue`. No fusionar. Commits en español como `Melissa Yengle <188636097+Agape-exe@users.noreply.github.com>`, sin líneas de coautoría ni de herramientas; `gh` con la cuenta `Agape-exe` (comprobar antes de cada operación).
+PR: [#47](https://github.com/Agape-exe/statia-platform/pull/47), rama `test/pruebas-despliegue`. No fusionar. Commits en español como `Melissa Yengle <188636097+Agape-exe@users.noreply.github.com>`, sin líneas de coautoría ni de herramientas; `gh` con la cuenta `Agape-exe` (comprobar antes de cada operación).
 
 ## Reglas de la usuaria
 
@@ -46,17 +46,20 @@ PR en borrador: [#47](https://github.com/Agape-exe/statia-platform/pull/47), ram
 ## Siguiente
 
 1. `1.4`: la usuaria registra a mano una cuenta nueva y se anota lo observado (modo `manual`).
-2. Sesión 3: informes y Excel.
+2. Revisión de la PR #47. No queda trabajo de documentos pendiente.
 
 ## Cómo funciona el ejecutor
 
 - `pruebas/<tipo>/<id>/ejecutar.py` devuelve `0` PASE, `1` FALLA, `2` OBSERVADO, `3` NO EJECUTADO.
 - Un caso con resultado en la campaña actual no se vuelve a ejecutar.
 - `soporte/preparar.py` regenera fichas e índice sin tocar lo ejecutado.
-- `pruebas/documentos/` todavía lee el formato anterior; adaptarlo en la sesión 3.
+- `pruebas/documentos/` lee el formato actual: ver su [README](documentos/README.md).
 
-## Sesión 3 · Conciliar y documentar
+## Sesión 3 · Documentos
 
-- Trabajar con los informes y `casos de prueba.xlsx` de `OneDrive\Escritorio\EntregablesTaller`, sobre copias. Mantener la plantilla del curso. No tocar TesisAI ni «Tesis Archivos».
-- El ejemplo de Canvas para caja negra sigue sin aparecer; el formato actual es provisional.
-- Regenerar los informes y el Excel con los mismos ID, estados, percentiles, cobertura y turnos, citando `resultado.json` y `consola.txt`.
+- Entregables en `OneDrive\Escritorio\EntregablesTaller`: `casos de prueba.xlsx` (104 casos), nueve informes Word/PDF, `resumen_resultados.md` e Informe Capstone Word/PDF. La versión anterior está en `anteriores\antes-sesion-3_2026-12-14`. No tocar «Tesis Archivos».
+- `verificar.py` confirma que Excel, informes, Capstone, resumen y README dan las mismas cifras y que no hay correos, claves ni tokens en su texto. Las imágenes se revisaron a la vista.
+- Los resultados anotados como registro de trabajo se redactan en `textos.REDACCION` sin cambiar cifras ni estado; `resultado.json` no se tocó.
+- Capturas reutilizadas de `108606e` y del manual; ninguna nueva. Sin captura: la pantalla de Resultados que falla en `2.20`, y los casos unitarios, de caja blanca, integración y varios de carga. Las capturas antiguas no muestran la entrada «Notebooks» del menú.
+- El Capstone vigente es el de la raíz de `EntregablesTaller`; `Capstone\` guarda una compilación anterior y sus scripts, sin cambios.
+- Por confirmar con la usuaria: el responsable figura como Melissa Yengle (constante `RESPONSABLE` en `fuentes.py`) y el ejemplo de Canvas para caja negra no llegó adjunto; se siguió la plantilla del curso.
