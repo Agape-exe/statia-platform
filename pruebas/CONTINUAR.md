@@ -5,7 +5,7 @@
 | Sesión | Estado |
 | --- | --- |
 | 1 · Auditoría y diseño | Terminada. [Plan](PLAN.md) aprobado con ajustes. |
-| 2 · Preparación y ejecución | **En curso.** 92 casos `PASE`, 4 `FALLA` (`2.20`, `3.14`, `3.15`, `3.21`), 8 `NO EJECUTADO` (`1.1`, `1.4`, `4.4`, `4.16`, `4.17`, `4.20`, `4.22`, `4.24`). [Índice](README.md). |
+| 2 · Preparación y ejecución | **Ejecutada salvo `1.4`** (registro a mano). 96 casos `PASE`, 5 `FALLA` (`2.20`, `3.14`, `3.15`, `3.21`, `4.16`), 2 `OBSERVADO` (`4.4`, `4.17`: memoria no observable). [Índice](README.md). |
 | 3 · Informes y entrega | Pendiente. |
 
 PR en borrador: [#47](https://github.com/Agape-exe/statia-platform/pull/47), rama `test/pruebas-despliegue`. No fusionar. Commits en español como `Melissa Yengle <188636097+Agape-exe@users.noreply.github.com>`, sin líneas de coautoría ni de herramientas; `gh` con la cuenta `Agape-exe` (comprobar antes de cada operación).
@@ -29,14 +29,15 @@ PR en borrador: [#47](https://github.com/Agape-exe/statia-platform/pull/47), ram
 - Ejecutados los 16 casos por API que quedaban: 13 `PASE` y 3 `FALLA`. Recursos sintéticos eliminados y verificados; inventario (`~/.statia-qa/inventario.json`) vacío.
 - Casos de navegador ejecutados en el navegador integrado. Los archivos sintéticos se colocan en el selector por script (no adjunta archivos) y las descargas se comparan en memoria.
 - **Adjuntar un dataset desde la web envía solo el turno `files_ready` (gasta OpenAI).** Para los casos sin IA se bloqueó `POST …/turns` en la página antes de adjuntar.
-- OpenAI: **13 de 19 turnos** y **4 de 4 correcciones** gastados. Los 6 turnos restantes son de la carga (1+1+2+2).
-- `4.20`, `4.22`, `4.24`, `4.4`, `4.16` y `4.17` ya tienen función (`soporte/cuaderno.py`, `soporte/despliegue.py`, `soporte/carga.py`). El generador se ensayó contra una API simulada, sin tráfico real.
-- La sesión principal de los scripts quedó revocada al cerrar sesión en la web (`1.5`): hay que volver a crearla.
-- Proyectos sintéticos en la cuenta: solo `QA-TALLER-C1-agentes`, del que dependen `4.20`, `4.22` y `4.24`; borrarlo al terminar. «Prueba Notebooks (ficticio)» es anterior: no tocarlo.
+- OpenAI: **19 de 19 turnos** y **4 de 4 correcciones** gastados. No queda presupuesto autorizado.
+- `4.20` y `4.22`: el notebook descargado se ejecutó en un contenedor `python:3.12-slim` desechable (`soporte/cuaderno.py`).
+- Carga (`4.16`): 10, 25 y 30 usuarios cumplen; 30 es el objetivo de aceptación. Límite declarado: los usuarios virtuales comparten la sesión de la cuenta principal. Muestras en `carga/4.16/muestras.csv`.
+- Limpieza verificada: solo queda «Prueba Notebooks (ficticio)», anterior a la campaña; la segunda cuenta no tiene proyectos; inventario y sesiones eliminados; sesión del navegador cerrada; Docker apagado.
 - Observaciones sin fallo: el diálogo de borrado no parte un nombre largo sin espacios (`2.17`); la línea de filtros de Resultados y de `resumen.md` muestra además una tupla en crudo, `('id', 'in', […])` (`4.2`).
 
 ## Fallos abiertos (no corregir ni repetir sin permiso)
 
+- `4.16`: solo el escalón de margen (50) incumple: p95 de la página de registros 2.656 ms frente a 2.500 ms, sin errores. El objetivo de 30 cumple. El plan presenta 50 como margen; el arnés lo cuenta como criterio del caso. Decidir con la usuaria antes de reclasificar.
 - `2.20`: la respuesta y la tabla dan n=58 y 2 perdidos, pero el manifiesto guardó `n_usado=60`, `n_excluido=0` y Resultados muestra «60 usados y 0 excluidos».
 - `3.14` y `3.15`: en producción (`INGEST_WAIT_SECONDS=0`) la subida responde 201, el procesamiento falla después y el archivo queda registrado como «fallido». El criterio del caso espera el rechazo sin registro, que `docs/ARCHITECTURE.md` solo promete dentro de la espera. En local, las mismas entradas dan el mensaje correcto; en `3.14` el arnés no capturó el mensaje del despliegue.
 - `3.21`: tras eliminar, la URL de Storage ya leída devolvió la copia en caché a la propietaria; una URL nueva respondió 400 y a los 90 s también la anterior. El objeto sí se borra.
@@ -44,14 +45,8 @@ PR en borrador: [#47](https://github.com/Agape-exe/statia-platform/pull/47), ram
 
 ## Siguiente
 
-Todo lo que queda depende de la usuaria. Desde la raíz del repositorio:
-
-1. Ella ejecuta `backend/.venv/Scripts/python.exe pruebas/soporte/sesion.py`.
-2. `backend/.venv/Scripts/python.exe pruebas/integracion/4.24/ejecutar.py`.
-3. Con Docker en marcha y su permiso para descargar `python:3.12-slim` y las librerías de PyPI: `PYTHONPATH=pruebas backend/.venv/Scripts/python.exe -m soporte.cuaderno` (registra `4.22` y `4.20`).
-4. `pruebas/carga/4.4/ejecutar.py`, `pruebas/carga/4.16/ejecutar.py` (unos 30 minutos; se detiene solo) y `pruebas/carga/4.17/ejecutar.py`. Declarar como límite que los usuarios virtuales comparten la sesión de la cuenta principal.
-5. Ella: `1.4` (registro a mano) y confirmar en `1.1` si vio el rechazo de la contraseña incorrecta y siguió en `/login`.
-6. Borrar `QA-TALLER-C1-agentes`, verificar la limpieza, `sesion.py --borrar`, commits, push y actualizar esta nota.
+1. `1.4`: la usuaria registra a mano una cuenta nueva y se anota lo observado (modo `manual`).
+2. Sesión 3: informes y Excel.
 
 ## Cómo funciona el ejecutor
 
