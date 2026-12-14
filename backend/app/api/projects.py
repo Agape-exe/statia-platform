@@ -17,10 +17,15 @@ async def delete_project_files(project_id: UUID, user: CurrentUser, request: Req
     await project_for(user, project_id)
     # Un turno o una ingesta en curso podría subir un objeto después de la limpieza.
     state = request.app.state
-    if any(job.project["id"] == str(project_id) for job in state.chat.jobs.values()):
-        raise HTTPException(409, BUSY)
-    if state.ingestions:
-        files = await user.store.rows("project_files", {"project_id": str(project_id)}, select="id")
-        if any(file["id"] in state.ingestions for file in files):
+    async with state.file_upload_lock:
+        if any(job.project["id"] == str(project_id) for job in state.chat.jobs.values()):
             raise HTTPException(409, BUSY)
-    await purge_project(user.store, user.user_id, str(project_id))
+        files = {"project_id": str(project_id)}
+        if state.ingestions:
+            if any(
+                file["id"] in state.ingestions for file in await user.store.rows("project_files", files, select="id")
+            ):
+                raise HTTPException(409, BUSY)
+        await purge_project(user.store, user.user_id, str(project_id))
+        # Tras confirmar el borrado, ninguna lectura autorizada puede volver a servir el derivado local.
+        await user.store.delete("project_files", files)

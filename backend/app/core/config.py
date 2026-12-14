@@ -9,6 +9,7 @@ class Settings(BaseSettings):
     # Margen antes del router de Heroku. En desarrollo se conserva la espera habitual.
     http_response_timeout_seconds: float = Field(default=0, ge=0, le=25)
     api_docs_enabled: bool = True
+    qa_memory_logs: bool = False
     supabase_url: str = ""
     supabase_publishable_key: str = ""
     gemini_api_key: SecretStr = SecretStr("")

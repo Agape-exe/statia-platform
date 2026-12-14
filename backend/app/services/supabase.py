@@ -10,6 +10,8 @@ from fastapi import HTTPException
 from app.core.config import Settings
 
 logger = logging.getLogger(__name__)
+PRIVATE_OBJECT = "private, no-store, max-age=0"
+REVALIDATE = {"Cache-Control": "no-cache, no-store"}
 
 
 @contextmanager
@@ -100,7 +102,7 @@ class SupabaseStore:
 
     async def upload(self, path, data, mime, *, bucket='project-files'):
         await self.request("POST", f"/storage/v1/object/{bucket}/{quote(path, safe='/')}",
-                           content=data, headers={"Content-Type": mime, "x-upsert": "false"})
+                           content=data, headers={"Content-Type": mime, "x-upsert": "false", "Cache-Control": PRIVATE_OBJECT})
 
     async def upload_file(self, path, source, mime, *, bucket='project-files'):
         """Sube un archivo local por bloques, sin cargarlo completo en memoria."""
@@ -112,7 +114,8 @@ class SupabaseStore:
                     yield chunk
 
         await self.request("POST", f"/storage/v1/object/{bucket}/{quote(path, safe='/')}", content=chunks(),
-                           headers={"Content-Type": mime, "Content-Length": str(size), "x-upsert": "false"},
+                           headers={"Content-Type": mime, "Content-Length": str(size), "x-upsert": "false",
+                                    "Cache-Control": PRIVATE_OBJECT},
                            timeout=httpx.Timeout(25, write=300))
 
     async def download_to(self, path, target, *, bucket='project-files', max_bytes):
@@ -120,7 +123,7 @@ class SupabaseStore:
         url = f"/storage/v1/object/authenticated/{bucket}/{quote(path, safe='/')}"
         digest, size = hashlib.sha256(), 0
         with transport_errors(url):
-            async with self.client.stream('GET', url, timeout=httpx.Timeout(25, read=120)) as response:
+            async with self.client.stream('GET', url, headers=REVALIDATE, timeout=httpx.Timeout(25, read=120)) as response:
                 if response.is_error:
                     raise HTTPException(response.status_code if response.status_code in (401, 403) else 422,
                                         'El archivo privado no está disponible. Revisa tu acceso y su existencia en Storage.')
@@ -147,9 +150,9 @@ class SupabaseStore:
     async def download(self, path, *, bucket='project-files', max_bytes=None):
         url = f"/storage/v1/object/authenticated/{bucket}/{quote(path, safe='/')}"
         if max_bytes is None:
-            return (await self.request("GET", url)).content
+            return (await self.request("GET", url, headers=REVALIDATE)).content
         with transport_errors(url):
-            async with self.client.stream('GET', url) as response:
+            async with self.client.stream('GET', url, headers=REVALIDATE) as response:
                 if response.is_error:
                     raise HTTPException(response.status_code if response.status_code in (401, 403) else 422,
                                         'El archivo privado no está disponible. Revisa tu acceso y su existencia en Storage.')
@@ -169,6 +172,8 @@ def storage_error(response):
         body = {}
     status = str(body.get("statusCode") or response.status_code)
     text = f"{body.get('error', '')} {body.get('message', '')}".lower()
+    if status == "404" or body.get("code") == "NoSuchKey":
+        raise HTTPException(404, "El archivo privado no está disponible. Revisa tu acceso y su existencia en Storage.")
     if status == "413" or response.status_code == 413 or "too large" in text or "maximum allowed size" in text:
         raise HTTPException(413, "El almacenamiento rechazó el archivo por su tamaño: el espacio de archivos del proyecto "
                                  "admite todavía un máximo menor. Sube un archivo más pequeño o pide a quien administra "

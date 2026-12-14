@@ -22,6 +22,7 @@ from app.services.formats import DATASETS, INSTRUMENTS, MIMES, WORKBOOKS, check_
 from app.services.profiling import instrument_limit, safe_name
 from app.services.project_files import purge_conversation
 from app.services.execution_preparation import EXECUTION_ACTIONS, normalized_preparation
+from app.services.text_tables import validate_delimited_upload
 from app.services.titles import title_completed_activity
 
 router = APIRouter(prefix='/projects/{project_id}', tags=['Asistente'])
@@ -390,6 +391,8 @@ async def upload_project_file(project_id, conversation_id, request, user, file, 
             size, digest = await receive(file, source, settings.max_file_bytes, settings)
             if not size:
                 raise HTTPException(422, 'El archivo está vacío.')
+            if extension in ('csv', 'tsv'):
+                await asyncio.to_thread(validate_delimited_upload, source, extension)
             metadata = {'file_type': extension, 'ingestion': new_state()}
         existing = await user.store.rows('project_files', {'project_id': str(project_id)})
         match = next((f for f in existing if f['file_role'] == file_role and f['file_type'] == metadata['file_type']
@@ -681,14 +684,10 @@ def without_preview(file):
 
 
 @router.get('/files/{file_id}/rows', response_model=FileRows, summary='Consultar una página de registros del derivado, sin enviar datos a IA')
-async def get_rows(project_id: UUID, file_id: UUID, request: Request, user: CurrentUser, response: Response,
+async def get_rows(project_id: UUID, file_id: UUID, request: Request, user: CurrentUser,
                    offset: int = Query(default=0, ge=0, le=20_000_000), limit: int = Query(default=50, ge=1, le=100),
                    sheet: str | None = Query(default=None, min_length=1, max_length=31)):
-    from app.services.analysis_worker import run_calculation
-    from app.services.data_preview import empty_unnamed_columns, requested_sheet
-    from app.services.derived import opened_tables
-    from app.services.ingestion_worker import limits
-    from app.services.table_worker import MESSAGES
+    from app.services.data_preview import requested_sheet
     await project_for(user, project_id)
     file = await user.store.one('project_files', {'id': str(file_id), 'project_id': str(project_id)})
     if file['file_role'] != 'dataset':
@@ -696,21 +695,11 @@ async def get_rows(project_id: UUID, file_id: UUID, request: Request, user: Curr
     if status(file, request.app.state.ingestions) not in (None, 'listo'):
         raise HTTPException(409, 'El archivo todavía no está listo para consultar sus registros.')
     without_preview(file)
-    settings = request.app.state.settings
     sheet = requested_sheet(file, sheet)
     if file['file_type'] in WORKBOOKS and sheet not in (file['metadata'].get('sheets') or [sheet]):
         raise HTTPException(422, 'La hoja seleccionada no existe en el original.')
-    # DuckDB solo en un proceso hijo acotado y con el cerrojo del motor: un único hijo a la vez.
-    async with opened_tables(user.store, settings) as open_table:
-        table = await open_table(file, sheet)
-        async with request.app.state.profile_lock:
-            page = await run_calculation(
-                {'table': table, 'file_type': file['file_type'], 'sheet': sheet, 'offset': offset, 'limit': limit,
-                 'omit': empty_unnamed_columns(file['metadata'], sheet), 'limits': limits(settings)},
-                timeout=settings.ingest_timeout_seconds, memory_mb=320, module='app.services.table_worker',
-                messages=MESSAGES, output_limit=16 * 1024 * 1024)
-    response.headers['Cache-Control'] = 'no-store'
-    return page
+    page = await request.app.state.row_pages.read(user.store, request.app.state, file, sheet, offset, limit)
+    return Response(page, media_type='application/json', headers={'Cache-Control': 'private, no-store'})
 
 
 @router.get('/files/{file_id}/exploration', summary='Explorar una tabla completa para la vista Datos, sin enviar datos a IA')

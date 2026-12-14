@@ -15,12 +15,13 @@ from app.api.notebooks import router as notebooks_router
 from app.api.projects import router as projects_router
 from app.api.research_context import router as context_router
 from app.core.config import Settings
-from app.core.http import HttpsOnly, ResponseDeadline
+from app.core.http import HttpsOnly, QAMemoryLogs, ResponseDeadline
 from app.services.chat import Chat
 from app.services.code_interpreter import CodeInterpreter
 from app.services.correction import Corrections
 from app.services.gemini import GeminiProvider
 from app.services.openai_provider import OpenAIProvider
+from app.services.row_pages import RowPages
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
@@ -36,6 +37,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.file_upload_lock = asyncio.Lock()
     app.state.analysis_lock = asyncio.Semaphore(1)
     app.state.profile_lock = app.state.analysis_lock
+    app.state.row_pages = RowPages()
     app.state.code_interpreter = CodeInterpreter(app.state.openai_provider)
     # Revisiones temporales de «Corregir dataset»: nada se guarda en Supabase.
     app.state.corrections = Corrections(app.state)
@@ -65,6 +67,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     if settings.http_response_timeout_seconds:
         app.add_middleware(ResponseDeadline, seconds=settings.http_response_timeout_seconds)
+    if settings.qa_memory_logs:
+        app.add_middleware(QAMemoryLogs)
     # CORS queda por fuera para añadir sus cabeceras también en respuestas de error.
     app.add_middleware(
         CORSMiddleware,
