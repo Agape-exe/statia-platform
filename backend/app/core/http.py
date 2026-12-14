@@ -1,9 +1,65 @@
 import asyncio
+import logging
+import re
+from contextlib import suppress
 
-from starlette.datastructures import MutableHeaders
+import psutil
+from starlette.datastructures import Headers, MutableHeaders
 from starlette.requests import Request
 from starlette.responses import JSONResponse, RedirectResponse
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
+
+
+class QAMemoryLogs:
+    """Mide RSS durante una solicitud de la campaña sin devolverlo al cliente."""
+
+    def __init__(self, app: ASGIApp):
+        self.app = app
+        self.process = psutil.Process()
+
+    def memory(self, include_children):
+        rss = self.process.memory_info().rss
+        tree = rss
+        if include_children:
+            for child in self.process.children(recursive=True):
+                with suppress(psutil.NoSuchProcess, psutil.AccessDenied):
+                    tree += child.memory_info().rss
+        return rss, tree
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        path = scope.get("path", "")
+        include_children = path.endswith("/exploration")
+        if scope.get("method") != "GET" or not (path == "/health" or path.endswith("/files") or include_children):
+            await self.app(scope, receive, send)
+            return
+        marker = Headers(scope=scope).get("x-statia-qa-memory", "")
+        if not re.fullmatch(r"[0-9a-f]{32}", marker):
+            await self.app(scope, receive, send)
+            return
+        peak_rss, peak_tree = self.memory(include_children)
+
+        async def sample():
+            nonlocal peak_rss, peak_tree
+            while True:
+                rss, tree = self.memory(include_children)
+                peak_rss, peak_tree = max(peak_rss, rss), max(peak_tree, tree)
+                await asyncio.sleep(0.05)
+
+        task = asyncio.create_task(sample()) if include_children else None
+        try:
+            await self.app(scope, receive, send)
+        finally:
+            if task:
+                task.cancel()
+                with suppress(asyncio.CancelledError):
+                    await task
+            rss, tree = self.memory(include_children)
+            logging.getLogger("uvicorn.error").info(
+                "statia_qa_memory id=%s rss_bytes=%d tree_rss_bytes=%d",
+                marker,
+                max(peak_rss, rss),
+                max(peak_tree, tree),
+            )
 
 
 class ResponseDeadline:

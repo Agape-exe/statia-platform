@@ -1,11 +1,13 @@
 """Vaciado de Storage antes de eliminar un proyecto o una conversación, con un doble HTTP; sin servicios remotos."""
 
+import asyncio
 import json
 from types import SimpleNamespace
 from uuid import uuid4
 
 import httpx
 import pytest
+from fastapi import HTTPException
 from fastapi.testclient import TestClient
 
 from app.core.auth import Identity, authenticated
@@ -109,6 +111,51 @@ def test_vacia_los_dos_buckets_sin_tocar_otros_proyectos(context):
 def test_un_proyecto_sin_archivos_no_pide_borrados(context):
     assert context.client.delete(context.url).status_code == 204
     assert context.fake.deletes == 0
+
+
+def test_descarga_y_registros_dejan_de_tener_acceso_tras_vaciar_storage(context):
+    fake = context.fake
+    file_id = str(uuid4())
+    original = f"{fake.user_id}/{fake.project_id}/{file_id}/datos.csv"
+    fake.objects["project-files"].add(original)
+    fake.project_files.append({"id": file_id, "project_id": fake.project_id, "storage_path": original})
+    assert context.client.delete(context.url).status_code == 204
+    assert context.client.get(f"{context.url}/{file_id}/download").status_code == 404
+    assert context.client.get(f"{context.url}/{file_id}/rows").status_code == 404
+    assert len(fake.projects) == 1
+
+
+def test_storage_impide_cachear_subidas_y_pide_revalidacion_en_las_lecturas(tmp_path):
+    async def check():
+        async def storage(request):
+            if request.method == "POST":
+                assert request.headers["Cache-Control"] == "private, no-store, max-age=0"
+                assert await request.aread() == b"abc"
+                return httpx.Response(200)
+            assert request.headers["Cache-Control"] == "no-cache, no-store"
+            if request.url.path.endswith("/borrado"):
+                return httpx.Response(400, json={"statusCode": "404", "code": "NoSuchKey"})
+            return httpx.Response(200, content=b"abc")
+
+        store = SupabaseStore(Settings(_env_file=None, supabase_url="http://supabase.test"), "sintetico")
+        await store.close()
+        store.client = httpx.AsyncClient(base_url="http://supabase.test", transport=httpx.MockTransport(storage))
+        try:
+            local = tmp_path / "origen"
+            local.write_bytes(b"abc")
+            await store.upload("original", b"abc", "text/csv")
+            await store.upload_file("derivado", local, "application/octet-stream")
+            assert await store.download("original") == b"abc"
+            assert await store.download("original", max_bytes=3) == b"abc"
+            destino = tmp_path / "destino"
+            assert (await store.download_to("original", destino, max_bytes=3))[0] == 3
+            with pytest.raises(HTTPException) as fallo:
+                await store.download("borrado")
+            assert fallo.value.status_code == 404
+        finally:
+            await store.close()
+
+    asyncio.run(check())
 
 
 @pytest.mark.parametrize("bucket", ["project-files", "analysis-results"])

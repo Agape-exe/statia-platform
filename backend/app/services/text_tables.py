@@ -6,6 +6,7 @@ columnas renombradas, JSON anidado) queda en el `layout` de la tabla y se muestr
 
 import codecs
 import csv
+import io
 import json
 import re
 from array import array
@@ -25,6 +26,9 @@ ENCODINGS = {
 DELIMITERS = {",": "comas", ";": "punto y coma", "\t": "tabuladores", "|": "barras verticales"}
 # Bytes que Windows-1252 no define: un archivo que los tiene se lee como Latin-1.
 UNDEFINED_CP1252 = re.compile(rb"[\x81\x8d\x8f\x90\x9d]")
+NON_TEXT = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]")
+BINARY_SIGNATURES = (b"%PDF-", b"PK\x03\x04", b"\x89PNG\r\n\x1a\n", b"\xff\xd8\xff", b"\xd0\xcf\x11\xe0")
+BINARY_MESSAGE = "El archivo no parece de texto (contiene datos binarios). Expórtalo de nuevo como CSV o JSON."
 COMMA_DECIMAL = re.compile(r"[+-]?\d*,\d+")
 DOT_DECIMAL = re.compile(r"[+-]?\d*\.\d+")
 # «1,234» puede ser 1.234 o 1234: con solo esa forma la coma es ambigua.
@@ -50,9 +54,7 @@ class PreviewTooWide(Unreadable):
 
 def binary(chunk):
     if b"\x00" in chunk:
-        raise HTTPException(
-            422, "El archivo no parece de texto (contiene datos binarios). Expórtalo de nuevo como CSV o JSON."
-        )
+        raise HTTPException(422, BINARY_MESSAGE)
 
 
 def text_encoding(path):
@@ -80,11 +82,38 @@ def text_encoding(path):
         except UnicodeDecodeError:
             pass
         source.seek(0)
+        encoding = "cp1252"
         while chunk := source.read(1 << 20):
             binary(chunk)
             if UNDEFINED_CP1252.search(chunk):
-                return "latin-1"
-    return "cp1252"
+                encoding = "latin-1"
+    return encoding
+
+
+def validate_delimited_upload(path, extension):
+    """Chequeo anterior a Storage, sin construir un perfil ni un derivado."""
+    with open(path, "rb") as handle:
+        if handle.read(8).startswith(BINARY_SIGNATURES):
+            raise HTTPException(422, BINARY_MESSAGE)
+    try:
+        encoding = text_encoding(path)
+        with open(path, encoding=encoding, newline="") as handle:
+            while chunk := handle.read(SAMPLE_CHARS):
+                if NON_TEXT.search(chunk):
+                    raise HTTPException(422, BINARY_MESSAGE)
+            handle.seek(0)
+            delimiter = "\t" if extension == "tsv" else csv_delimiter(io.StringIO(handle.read(SAMPLE_CHARS)))
+            handle.seek(0)
+            present = (row for row in csv.reader(handle, delimiter=delimiter) if any(cell.strip() for cell in row))
+            if next(present, None) is None or next(present, None) is None:
+                raise HTTPException(422, "La tabla no contiene registros.")
+    except UnicodeDecodeError:
+        raise HTTPException(
+            422, "No se pudo leer la codificación. Guarda el archivo como UTF-8 o UTF-8 con BOM."
+        ) from None
+    except csv.Error:
+        # El lector tolerante todavía puede conservar este texto como original sin vista previa.
+        pass
 
 
 def mode_share(sample, delimiter, complete):

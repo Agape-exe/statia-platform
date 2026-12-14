@@ -28,7 +28,7 @@ backend/.venv/Scripts/python.exe pruebas/carga/4.17/ejecutar.py
 
 ## Resultado esperado
 
-Las cuatro devuelven 200 y el mismo perfil. Se registran los tiempos; la memoria solo si es observable.
+Todas las consultas devuelven el mismo perfil y se registran tiempos y memoria. No hay umbral de aceleración.
 
 ## Riesgo y limpieza
 

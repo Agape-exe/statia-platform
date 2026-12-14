@@ -21,6 +21,7 @@ from workbook_fixtures import save, sheet
 from app.core.auth import Identity, authenticated
 from app.core.config import Settings
 from app.main import create_app
+from app.models.chat_analysis import Manifest
 from app.services.chat import FIXED, FIXED_WITH_RESULTS
 from app.services.chat_context import (
     GENERAL,
@@ -151,6 +152,66 @@ def last(client, path):
 
 def measures(analysis, title):
     return {row[0]: row[1] for t in analysis["manifest"]["tablas"] if t["titulo"] == title for row in t["filas"]}
+
+
+@pytest.mark.parametrize(
+    "code",
+    [
+        'statia.descriptivos("T1", ["edad"])',
+        """
+d = statia.cargar("T1", ["edad"])
+statia.registrar("descriptivo", "Resumen de edad", d, ["edad"], "Resumen numérico", len(d),
+                 {"Edad": [{"n": 58, "Perdidos": 2, "Media": 29.5}]})
+""",
+    ],
+)
+def test_descriptivo_corrige_el_conteo_guardado_aunque_terra_envie_el_total(api, code):
+    client, store, remote, path = api
+    data = "id,edad\n" + "".join(f"{i},{i if i <= 58 else ''}\n" for i in range(1, 61))
+    attach(client, path, "edad.csv", data.encode())
+    remote.script = ["python", (code, {"respuesta": "Aquí está el resumen. {{tabla:1.1}}"})]
+    assert send(client, path, "Describe la edad")[0] == "completed"
+    manifest = store.data["chat_analyses"][0]["manifest"]
+    assert (manifest["n_usado"], manifest["n_excluido"]) == (58, 2)
+    table = manifest["tablas"][0]
+    cells = dict(zip(table["columnas"], table["filas"][0]))
+    assert cells["n"] == 58 and cells.get("Ausentes", cells.get("Perdidos")) == 2 and cells["Media"] == 29.5
+    visible = last(client, path)["analyses"][0]["manifest"]
+    assert (visible["n_usado"], visible["n_excluido"]) == (58, 2)
+
+
+def test_descriptivo_verifica_conteo_vertical_y_conserva_las_exclusiones_por_filtro():
+    raw = {
+        "version": 1,
+        "tipo": "descriptivo",
+        "titulo": "Edad",
+        "datos": [{"tabla": "T1", "archivo": "edad.csv", "hoja": None, "filas": 60}],
+        "variables": ["edad"],
+        "filtros": ["grupo = A"],
+        "metodo": "Resumen",
+        "n_usado": 40,
+        "n_excluido": 20,
+        "exclusiones": [],
+        "confianza": None,
+        "graficos": [],
+        "limitaciones": [],
+        "tablas": [
+            {"titulo": "Resumen", "columnas": ["Estadístico", "Valor"], "filas": [["N válido", 38], ["Ausentes", 2]]}
+        ],
+    }
+    manifest = Manifest.model_validate(raw)
+    assert (manifest.n_usado, manifest.n_excluido) == (38, 22)
+    with pytest.raises(ValueError, match="no cuadran"):
+        Manifest.model_validate({**raw, "filtros": []})
+    raw["tablas"] = [
+        {
+            "titulo": "Frecuencias",
+            "columnas": ["Categoría", "Frecuencia"],
+            "filas": [["n", 4], ["Ausentes", 2], ["Otra", 34]],
+        }
+    ]
+    frequencies = Manifest.model_validate(raw)
+    assert (frequencies.n_usado, frequencies.n_excluido) == (40, 20)
 
 
 def test_setup_description_execution_and_saved_answer(api):
@@ -310,7 +371,8 @@ def test_results_module_lists_filters_and_exports_without_code(api):
     assert (first["has_more"], second["has_more"]) == (True, False)
     assert first["items"] + second["items"] == page["items"]
     item = client.get(results, params={"analysis_type": "descriptivo"}).json()["items"][0]
-    assert (item["title"], item["filtros"], item["n_usado"]) == (title, ["sexo = F"], 7)
+    # Hay siete filas del grupo F, una sin peso. Las cinco del otro grupo también se excluyen.
+    assert (item["title"], item["filtros"], item["n_usado"], item["n_excluido"]) == (title, ["sexo = F"], 6, 6)
     assert item["datos"][0]["archivo"] == "pesos.csv"
     assert client.get(results, params={"conversation_id": str(uuid4())}).json()["items"] == []
     assert client.get(results, params={"analysis_type": "inventado"}).status_code == 422

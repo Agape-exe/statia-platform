@@ -68,6 +68,9 @@ producción) trae descriptivos, Welch, t pareada y alfa; lo demás lo programa T
 registra en un manifiesto `/mnt/data/analisis-<intento>-NN.json` que el servidor valida
 (`models/chat_analysis.py`) y guarda en `chat_analyses` dentro de `finish_chat_turn`, con
 `analysis_type`, código y tablas; los PNG van a `analysis-results/{usuario}/{proyecto}/{conversación}/`.
+En un descriptivo de una variable y una fuente, si la tabla declara observaciones válidas y ausentes,
+el servidor contrasta su suma con las filas de la fuente y fija los casos usados y excluidos antes de guardar.
+Los casos fuera del filtro también se incluyen en el total excluido.
 
 **Semilla.** `statia.iniciar()` fija `SEMILLA` en `random` y `numpy.random` (que usan scipy y scikit-learn por defecto) y
 hace que cada `default_rng()` sin semilla reciba una propia y repetible. Como todo el código guardado empieza con
@@ -186,7 +189,10 @@ que comprobar si DuckDB y pyreadstat, que leen los archivos, funcionan ahí o su
 Cada tabla (CSV, TSV, JSON, SAV o DTA) y cada hoja de Excel se deriva a un **Parquet privado** que se guarda en el
 bucket `project-files` junto al original (`…/{file}/statia-derivado-{n}.parquet`),
 bajo las mismas políticas RLS por propietario. El original no se modifica ni se reescribe;
-el derivado es reproducible desde él. CSV, TSV y JSON pasan por la lectura tolerante
+el derivado es reproducible desde él. Las nuevas subidas declaran `private, no-store, max-age=0`
+en Storage. La API pide revalidar las descargas y, al vaciar un proyecto, retira sus registros
+de archivos tras confirmar que los objetos se borraron. La web elimina luego el proyecto.
+CSV, TSV y JSON pasan por la lectura tolerante
 (`services/text_tables.py` + `sheet_layout.read_table`, la misma de Excel): codificación (BOM, UTF-16,
 UTF-8, Windows-1252/Latin-1), separador por el ancho más frecuente (`,;\t|`), fila de encabezado, filas
 cortas o largas, filas y columnas vacías, coma decimal (Literal numérico con el texto original como
@@ -197,7 +203,9 @@ literales JSON; el metadato `statia` guarda encabezados, hoja y origen. Así el 
 ejecución reproducen exactamente las lecturas anteriores (`str.strip()`, «007», `NA`).
 
 - **Subida** (`api/chat.py` → `services/ingestion.py`): el archivo se transmite a disco
-  temporal calculando SHA-256 (deduplicación por `content_sha256`) y se sube en streaming a
+  temporal calculando SHA-256 (deduplicación por `content_sha256`). Los CSV/TSV con contenido
+  binario o sin registros se rechazan con 422 antes de subir a Storage o crear una asociación,
+  incluso con `INGEST_WAIT_SECONDS=0`. Los originales admitidos se suben en streaming a
   Storage con el JWT del usuario. Después una tarea en segundo plano lanza
   `services/ingestion_worker.py` en un subproceso con barrera RSS (como el motor) que deriva
   cada tabla y perfila columna a columna con DuckDB (`memory_limit` 96 MB, un hilo, derrame a
@@ -222,7 +230,10 @@ ejecución reproducen exactamente las lecturas anteriores (`str.strip()`, «007�
   motor, de modo que su memoria no coincide con el pico de scipy/matplotlib.
 - **Ver datos** (`services/table_worker.py` → `services/data_preview.py`): `LIMIT/OFFSET`
   sobre el derivado en un proceso hijo, mismo contrato `FileRows`; lecturas por lotes de
-  columnas. Arrancar el hijo añade ~1-2 s por página.
+  columnas. Tras cada comprobación de acceso con RLS, una página del derivado vigente se
+  puede reutilizar sin arrancar el proceso hijo ni pedir el cerrojo del motor. La caché
+  local admite hasta 128 páginas y 4 MiB de respuestas serializadas. Distingue por archivo,
+  huella del derivado, hoja, rango y columnas omitidas.
 - **Exploración de Datos** (`GET /files/{id}/exploration` → `services/exploration_worker.py` →
   `services/exploration.py`): al abrir un dataset en Datos se muestran sus cifras generales y por
   columna, sobre todos los registros y sin proveedor de IA. Parte del perfil v2 guardado, que no
