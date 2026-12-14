@@ -36,7 +36,11 @@ Riesgo de ejecución bajo. Solo recursos sintéticos inventariados de la campañ
 
 ## Resultado obtenido y evidencia
 
-**NO EJECUTADO** · Sin ejecución en esta campaña.
+**PASE** · Salud 200 con status ok, ruta privada anónima 401 y /dashboard redirigido a /login en el navegador integrado.
 
+- ✔ GET /health devuelve 200 con status ok
+- ✔ La pantalla de acceso carga
+- ✔ Una ruta privada sin credencial devuelve 401
+- ✔ El navegador redirige /dashboard a /login
 
 [resultado.json](resultado.json) · [consola.txt](consola.txt)

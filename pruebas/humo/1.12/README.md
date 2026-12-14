@@ -36,7 +36,9 @@ Riesgo de ejecución bajo. Solo recursos sintéticos inventariados de la campañ
 
 ## Resultado obtenido y evidencia
 
-**NO EJECUTADO** · Sin ejecución en esta campaña.
+**PASE** · GET https://api.statia.me/health → 200 application/json · GET https://app.statia.me → 200 text/html; charset=utf-8
 
+- ✔ https://api.statia.me/health responde lo esperado
+- ✔ https://app.statia.me responde lo esperado
 
 [resultado.json](resultado.json) · [consola.txt](consola.txt)

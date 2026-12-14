@@ -36,7 +36,10 @@ Riesgo de ejecución bajo. Solo recursos sintéticos inventariados de la campañ
 
 ## Resultado obtenido y evidencia
 
-**NO EJECUTADO** · Sin ejecución en esta campaña.
+**PASE** · GET /health → 200 {'status': 'ok', 'service': 'statia-platform-api'} · OPTIONS /health desde https://app.statia.me → 200, permiso https://app.statia.me · OPTIONS /health desde https://origen-ajeno.invalid → 400, permiso ausente
 
+- ✔ Salud 200 e identidad del servicio
+- ✔ El preflight de la web publicada permite su origen
+- ✔ El preflight de un origen ajeno se rechaza sin permiso
 
 [resultado.json](resultado.json) · [consola.txt](consola.txt)

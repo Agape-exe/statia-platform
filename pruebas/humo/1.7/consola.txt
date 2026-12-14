@@ -1,9 +1,11 @@
 Caso 1.7 · campaña C1-2026-12-14 · despliegue
-Revisión de pruebas: 3ad0717 + cambios sin commit
-Inicio UTC: sin ejecución
+Revisión de pruebas: 149f78e
+Inicio UTC: 2026-12-14T05:43:16+00:00
 Precondiciones: Despliegue verificado; la propietaria inicia sesión a mano cuando el caso la requiere.
 
-Sin ejecución en esta campaña.
+Navegador sin sesión: https://app.statia.me/proyectos/<uuid sintético>/datos → ruta final /login.
+DOM: título «Continúa tu investigación»; campos email y password; botón «Iniciar sesión» habilitado; enlace /registro presente.
+Observación: GitHub Pages responde HTTP 404 en la primera navegación a una ruta interna (documentado en docs/DEPLOYMENT.md).
 
-Estado: NO EJECUTADO (salida 3)
-Limpieza: Sin recursos creados.
+Estado: PASE (salida 0)
+Limpieza: Solo lecturas; no se creó nada.

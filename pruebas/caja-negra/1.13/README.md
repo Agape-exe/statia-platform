@@ -36,7 +36,12 @@ Riesgo de ejecución bajo. Solo recursos sintéticos inventariados de la campañ
 
 ## Resultado obtenido y evidencia
 
-**NO EJECUTADO** · Sin ejecución en esta campaña.
+**PASE** · Las tres sintaxis inválidas mostraron «Ingresa un correo electrónico válido.», la contraseña vacía «Ingresa tu contraseña.» y no hubo solicitudes a Auth.
 
+- ✔ Arroba doble muestra la validación en español
+- ✔ Dominio sin punto muestra la validación en español
+- ✔ Espacio interno muestra la validación en español
+- ✔ Correo con etiqueta y contraseña vacía pide la contraseña
+- ✔ No sale ninguna solicitud de autenticación
 
 [resultado.json](resultado.json) · [consola.txt](consola.txt)

@@ -1,9 +1,12 @@
 Caso 1 · campaña C1-2026-12-14 · despliegue
-Revisión de pruebas: 3ad0717 + cambios sin commit
-Inicio UTC: sin ejecución
+Revisión de pruebas: 149f78e
+Inicio UTC: 2026-12-14T05:43:16+00:00
 Precondiciones: Despliegue verificado; la propietaria inicia sesión a mano cuando el caso la requiere.
 
-Sin ejecución en esta campaña.
+curl GET https://api.statia.me/health → 200 {status: ok}
+curl GET https://api.statia.me/projects/<uuid sintético>/conversations sin Authorization → 401
+Navegador sin sesión: GET https://app.statia.me/dashboard → la aplicación carga y queda en /login.
+Observación: GitHub Pages responde HTTP 404 en esa primera navegación aunque la aplicación cargue (documentado en docs/DEPLOYMENT.md).
 
-Estado: NO EJECUTADO (salida 3)
-Limpieza: Sin recursos creados.
+Estado: PASE (salida 0)
+Limpieza: Solo lecturas; no se creó nada.

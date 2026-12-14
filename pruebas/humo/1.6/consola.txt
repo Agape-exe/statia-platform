@@ -1,9 +1,11 @@
 Caso 1.6 · campaña C1-2026-12-14 · despliegue
-Revisión de pruebas: 3ad0717 + cambios sin commit
-Inicio UTC: sin ejecución
+Revisión de pruebas: 149f78e
+Inicio UTC: 2026-12-14T05:42:19+00:00
 Precondiciones: Despliegue verificado; sesión de la campaña en un archivo temporal fuera del repositorio cuando el caso la requiere.
 
-Sin ejecución en esta campaña.
+GET /health → 200 {'status': 'ok', 'service': 'statia-platform-api'}
+OPTIONS /health desde https://app.statia.me → 200, permiso https://app.statia.me
+OPTIONS /health desde https://origen-ajeno.invalid → 400, permiso ausente
 
-Estado: NO EJECUTADO (salida 3)
-Limpieza: Sin recursos creados.
+Estado: PASE (salida 0)
+Limpieza: Solo lecturas; no se creó nada.

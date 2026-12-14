@@ -1,9 +1,14 @@
 Caso 1.13 · campaña C1-2026-12-14 · despliegue
-Revisión de pruebas: 3ad0717 + cambios sin commit
-Inicio UTC: sin ejecución
+Revisión de pruebas: 149f78e
+Inicio UTC: 2026-12-14T05:43:17+00:00
 Precondiciones: Despliegue verificado; la propietaria inicia sesión a mano cuando el caso la requiere.
 
-Sin ejecución en esta campaña.
+Navegador sin sesión en https://app.statia.me/login, cuatro envíos con correos ficticios y sin contraseña.
+Arroba doble → «Ingresa un correo electrónico válido.»
+Dominio sin punto → «Ingresa un correo electrónico válido.»
+Espacio interno → «Ingresa un correo electrónico válido.»
+Correo con etiqueta, contraseña vacía → «Ingresa tu contraseña.»
+Red capturada de la pestaña: ninguna solicitud a auth/v1.
 
-Estado: NO EJECUTADO (salida 3)
-Limpieza: Sin recursos creados.
+Estado: PASE (salida 0)
+Limpieza: No se envió nada al servidor.

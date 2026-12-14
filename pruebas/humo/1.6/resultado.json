@@ -2,16 +2,29 @@
   "id": "1.6",
   "campaña": "C1-2026-12-14",
   "entorno": "despliegue",
-  "revisión_pruebas": "3ad0717 + cambios sin commit",
+  "revisión_pruebas": "149f78e",
   "revisión_despliegue": "108606e667ce687f3e5534e780ef46948d2f12bb",
-  "inicio_utc": null,
-  "duración_ms": null,
-  "salida": 3,
-  "estado": "NO EJECUTADO",
-  "criterios": [],
-  "resultado_obtenido": "Sin ejecución en esta campaña.",
+  "inicio_utc": "2026-12-14T05:42:19+00:00",
+  "duración_ms": 1391,
+  "salida": 0,
+  "estado": "PASE",
+  "criterios": [
+    {
+      "criterio": "Salud 200 e identidad del servicio",
+      "cumple": true
+    },
+    {
+      "criterio": "El preflight de la web publicada permite su origen",
+      "cumple": true
+    },
+    {
+      "criterio": "El preflight de un origen ajeno se rechaza sin permiso",
+      "cumple": true
+    }
+  ],
+  "resultado_obtenido": "GET /health → 200 {'status': 'ok', 'service': 'statia-platform-api'} · OPTIONS /health desde https://app.statia.me → 200, permiso https://app.statia.me · OPTIONS /health desde https://origen-ajeno.invalid → 400, permiso ausente",
   "métricas": {},
-  "limpieza": "Sin recursos creados.",
+  "limpieza": "Solo lecturas; no se creó nada.",
   "evidencia": [
     "consola.txt"
   ]

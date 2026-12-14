@@ -18,7 +18,7 @@ Abrir una URL profunda de Datos con un ID sintético en Edge, con un contexto de
 
 ## Procedimiento y comando
 
-Abrir /projects/<uuid sintético>/data sin sesión.
+Abrir /proyectos/<uuid sintético>/datos sin sesión.
 
 Desde la raíz:
 
@@ -36,7 +36,11 @@ Riesgo de ejecución bajo. Solo recursos sintéticos inventariados de la campañ
 
 ## Resultado obtenido y evidencia
 
-**NO EJECUTADO** · Sin ejecución en esta campaña.
+**PASE** · La URL profunda de Datos sin sesión terminó en /login con título, dos campos, botón habilitado y enlace a registro.
 
+- ✔ La URL profunda de Datos redirige a /login
+- ✔ Se muestran título, campo de correo y de contraseña
+- ✔ El botón Iniciar sesión está habilitado
+- ✔ Hay enlace a registro
 
 [resultado.json](resultado.json) · [consola.txt](consola.txt)
