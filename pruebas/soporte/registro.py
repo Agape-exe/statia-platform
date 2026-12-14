@@ -159,7 +159,7 @@ def indice():
     (PRUEBAS / "README.md").write_text(
         "# Matriz de pruebas de Statia Platform\n\n"
         f"Campaña `{CAMPANA['id']}` · despliegue `{CAMPANA['revision_despliegue'][:7]}` de `develop` · "
-        f"[plan](PLAN.md) · [estado y continuación](CONTINUAR.md) · [ejecuciones anteriores]({HISTORICA}).\n\n"
+        f"[plan](PLAN.md) · [ejecuciones anteriores]({HISTORICA}).\n\n"
         f"**{len(MATRIZ)} casos** · {totales}.\n\n"
         f"En esta campaña se registraron **{sum(repeticiones.values())} resultados** "
         f"({', '.join(f'{repeticiones[e]} {e}' for e in estados)}). "
