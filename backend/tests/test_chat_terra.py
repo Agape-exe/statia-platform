@@ -283,7 +283,9 @@ def test_invented_figure_is_corrected_once_and_then_replaced(api):
     attach(client, path)
     remote.script = ["python", (WELCH, {"respuesta": "La diferencia es 987,6."}), {"respuesta": "Hay diferencia."}]
     assert send(client, path, "Compara")[0] == "completed"
-    assert last(client, path)["content"] == "Hay diferencia." and len(last(client, path)["analyses"]) == 1
+    # La respuesta no colocó ninguna tabla: la principal va al final en lugar de perderse.
+    assert last(client, path)["content"] == "Hay diferencia.\n\n{{tabla:1.1}}"
+    assert len(last(client, path)["analyses"]) == 1
     assert "987,6" in remote.bodies[-1]["input"][-1]["content"]
     remote.script = [(WELCH, {"respuesta": "Son 987,6."}), {"respuesta": "Son 987,7."}]
     assert send(client, path, "Otra vez")[0] == "completed"

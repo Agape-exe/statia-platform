@@ -111,7 +111,7 @@ def test_a_sav_that_cannot_be_converted_uses_the_copy_without_waiting_again(api,
     assert send(client, path, "Describe la edad")[0] == "completed"
     assert "todas las filas y columnas" in last(client, path)["content"]
     assert send(client, path, "Otra vez")[0] == "completed"
-    assert last(client, path)["content"] == "Listo." and len(waits) == 1
+    assert last(client, path)["content"] == "Listo.\n\n{{tabla:1.1}}" and len(waits) == 1
 
 
 def test_stata_original_still_opens(api, tmp_path):
@@ -144,7 +144,7 @@ def test_a_download_is_retried_before_warning(api, monkeypatch):
     monkeypatch.setattr(store, "download_to", wrapped)
     remote.script = ["python", (WELCH, {"respuesta": "Listo."})]
     assert send(client, path, "Compara")[0] == "completed"
-    assert len(calls) >= 3 and last(client, path)["content"] == "Listo."
+    assert len(calls) >= 3 and last(client, path)["content"] == "Listo.\n\n{{tabla:1.1}}"
     assert uploaded(remote, "pesos.csv")
 
 
@@ -167,7 +167,7 @@ def test_a_lost_original_is_announced_once_and_the_copy_is_used(api, monkeypatch
     assert len(calls) == 3 and len(last(client, path)["analyses"]) == 1
     assert "no pude adjuntar el archivo original de «pesos.csv»" in content and "todas las filas y columnas" in content
     assert send(client, path, "Repite")[0] == "completed"
-    assert last(client, path)["content"] == "Otra vez."  # No falta ningún dato: no se repite el aviso.
+    assert last(client, path)["content"] == "Otra vez.\n\n{{tabla:1.1}}"  # No falta ningún dato: no se repite el aviso.
 
 
 def test_lost_data_or_questions_are_announced_every_time(api, monkeypatch):
@@ -420,7 +420,7 @@ def test_a_median_called_mean_is_corrected_once(api):
     ]
     assert send(client, path, "Describe el peso de las mujeres")[0] == "completed"
     assert f"{median} no es la media, sino la mediana" in remote.bodies[-1]["input"][-1]["content"]
-    assert last(client, path)["content"] == f"La mediana del peso es {median} y la media, {mean}."
+    assert last(client, path)["content"] == f"La mediana del peso es {median} y la media, {mean}.\n\n{{{{tabla:1.1}}}}"
 
 
 # 5. Semilla
