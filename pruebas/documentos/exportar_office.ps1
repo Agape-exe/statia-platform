@@ -1,6 +1,7 @@
 param(
     [Parameter(Mandatory = $true)][string]$Carpeta,
     [switch]$Manuales,
+    [switch]$Capstone,
     [ValidateSet('HU', 'UN', 'CB', 'CN', 'E2E', 'FU', 'CA', 'IN', 'AG')][string[]]$Informes
 )
 
@@ -31,7 +32,7 @@ function Conservar-Autoria([string]$Ruta) {
 }
 
 $ruta = (Resolve-Path -LiteralPath $Carpeta).Path
-if ($Manuales -and $Informes) { throw 'Elige manuales o informes.' }
+if (($Manuales, $Capstone, [bool]$Informes).Where({ $_ }).Count -gt 1) { throw 'Elige manuales, Capstone o informes.' }
 if ($Informes) {
     $nombres = @{
         HU = 'Pruebas de Humo Statia'
@@ -49,6 +50,9 @@ if ($Informes) {
     $archivos = @(foreach ($codigo in $codigos) {
         Get-Item -LiteralPath (Join-Path $ruta ($nombres[$codigo] + '.docx'))
     })
+} elseif ($Capstone) {
+    $esperados = 1
+    $archivos = @(Get-Item -LiteralPath (Join-Path $ruta 'Informe Capstone Statia.docx'))
 } else {
     $filtro = if ($Manuales) { 'Manual de * de Statia.docx' } else { 'Pruebas de * Statia.docx' }
     $esperados = if ($Manuales) { 2 } else { 6 }
@@ -62,7 +66,7 @@ try {
     $word.DisplayAlerts = 0
     $word.AutomationSecurity = 3
     foreach ($archivo in $archivos) {
-        $documento = $word.Documents.Open($archivo.FullName, $false, (-not $Informes), $false)
+        $documento = $word.Documents.Open($archivo.FullName, $false, (-not ($Informes -or $Capstone)), $false)
         try {
             if ($Informes) {
                 $null = $documento.Fields.Update()
@@ -70,6 +74,11 @@ try {
                 foreach ($indice in $documento.TablesOfContents) { $indice.Update() }
                 $documento.Repaginate()
                 foreach ($indice in $documento.TablesOfContents) { $indice.UpdatePageNumbers() }
+                $documento.Save()
+            } elseif ($Capstone) {
+                # Solo numeración e índices: el resto del documento no se toca.
+                foreach ($campo in $documento.Fields) { if ($campo.Type -eq 12) { $null = $campo.Update() } }
+                foreach ($indice in @($documento.TablesOfContents) + @($documento.TablesOfFigures)) { $indice.Update() }
                 $documento.Save()
             }
             $pdf = Join-Path $ruta ($archivo.BaseName + '.pdf')
@@ -79,13 +88,13 @@ try {
         } finally {
             $documento.Close(0)
         }
-        if ($Informes) { Conservar-Autoria $archivo.FullName }
+        if ($Informes -or $Capstone) { Conservar-Autoria $archivo.FullName }
     }
 } finally {
     $word.Quit(0)
 }
 
-if ($Manuales -or $Informes) { return }
+if ($Manuales -or $Informes -or $Capstone) { return }
 
 $excel = New-Object -ComObject Excel.Application
 try {

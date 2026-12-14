@@ -22,7 +22,7 @@ from fuentes import (
 from informes import pasos
 from openpyxl.comments import Comment
 from openpyxl.styles import PatternFill
-from textos import INCIDENCIAS, OBSERVACIONES
+from textos import CORREGIDOS, OBSERVACIONES, SALVEDADES
 
 RELLENOS = {"PASE": "C6EFCE", "PASE CON OBSERVACIÓN": "FFF2CC", "FALLA": "FFC7CE", "NO EJECUTADA": "E7E6E6"}
 ROTULOS = ("Nro de Caso", "Área de Prueba", "Tipo de prueba", "Nombre", "Rol Usado", "Asignado a", "Login del sistema")
@@ -33,9 +33,11 @@ def relleno(estado):
 
 
 def resumen(caso):
-    if caso["id"] in INCIDENCIAS:
-        i = INCIDENCIAS[caso["id"]]
-        return f"{i['resumen']} Impacto: {i['impacto']}"
+    if caso["id"] in CORREGIDOS:
+        h = CORREGIDOS[caso["id"]]
+        return f"Hallazgo corregido. {h['antes']} {h['correccion']} {h['repeticion']}"
+    if caso["id"] in SALVEDADES:
+        return f"Cumple, con una salvedad. {SALVEDADES[caso['id']]}"
     if caso["id"] in OBSERVACIONES:
         return f"Cumple. Observación: {OBSERVACIONES[caso['id']]}"
     return caso["real"]
@@ -43,7 +45,8 @@ def resumen(caso):
 
 def comentario(caso):
     archivos = ", ".join(["README.md", "resultado.json", *caso["archivos"]])
-    return f"{caso['clase']} — {resumen(caso)} Evidencia: {caso['ruta']}/ ({archivos})"
+    origen = f"Campaña {caso['resultado']['campaña'][:2]}, revisión {caso['revision']}."
+    return f"{caso['clase']} — {resumen(caso)} {origen} Evidencia: {caso['ruta']}/ ({archivos})"
 
 
 def alto(textos_y_anchos, minimo=16.5):
@@ -51,7 +54,7 @@ def alto(textos_y_anchos, minimo=16.5):
     for texto, ancho in textos_y_anchos:
         por_linea = max(8, int(ancho * 1.08))
         lineas = max(lineas, sum(math.ceil(max(1, len(t)) / por_linea) for t in str(texto).split("\n")))
-    return min(409, max(minimo, 14.6 * lineas + 4))
+    return min(409, max(minimo, 14.6 * (lineas + (lineas > 6)) + 4))
 
 
 def estilos(hoja, fila, columnas):
@@ -81,7 +84,7 @@ def matriz(hoja, casos):
     severidad = hoja.cell(hoja.max_row, 2).value
     hoja["B3"] = f"Fecha de creación del plan de pruebas: {FECHA}"
     hoja["B4"] = f"Plan de prueba creado por: {RESPONSABLE}"
-    hoja["B5"] = f"Taller integrador · campaña {campana()['id']} sobre el despliegue {campana()['revision_despliegue'][:7]}"
+    hoja["B5"] = f"Taller integrador · campañas {campana()['campana_anterior'][:2]} y {campana()['id'][:2]} del {FECHA}"
     vaciar(hoja, 7)
     n = 7
     for numero, area in enumerate(AREAS, 1):
