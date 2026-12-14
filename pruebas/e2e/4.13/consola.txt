@@ -1,9 +1,12 @@
 Caso 4.13 · campaña C1-2026-12-14 · despliegue
-Revisión de pruebas: 3ad0717 + cambios sin commit
-Inicio UTC: sin ejecución
+Revisión de pruebas: adfded7
+Inicio UTC: 2026-12-14T07:38:59+00:00
 Precondiciones: Despliegue verificado y permiso previo para gastar turnos o correcciones.
 
-Sin ejecución en esta campaña.
+Corrección 3 de 4 (diagnóstico de encuesta_spss.sav): sin sugerencias; avisa de vacíos en sexo, edad y satisfacción
+Corrección 4 de 4 (indicación explícita): «Arequipa; sur» → «Arequipa Sur» en distrito
+Descarga: encuesta_spss-corregido.xlsx; hojas Datos y Etiquetas; códigos 9, 99 y negativos conservados
+SHA-256 de las 60 filas: igual al oráculo (a4051f0089982c7a…)
 
-Estado: NO EJECUTADO (salida 3)
-Limpieza: Sin recursos creados.
+Estado: PASE (salida 0)
+Limpieza: Revisión temporal descartada con «Revisar otro archivo».

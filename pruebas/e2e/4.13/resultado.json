@@ -2,16 +2,33 @@
   "id": "4.13",
   "campaña": "C1-2026-12-14",
   "entorno": "despliegue",
-  "revisión_pruebas": "3ad0717 + cambios sin commit",
+  "revisión_pruebas": "adfded7",
   "revisión_despliegue": "108606e667ce687f3e5534e780ef46948d2f12bb",
-  "inicio_utc": null,
-  "duración_ms": null,
-  "salida": 3,
-  "estado": "NO EJECUTADO",
-  "criterios": [],
-  "resultado_obtenido": "Sin ejecución en esta campaña.",
+  "inicio_utc": "2026-12-14T07:38:59+00:00",
+  "duración_ms": 187,
+  "salida": 0,
+  "estado": "PASE",
+  "criterios": [
+    {
+      "criterio": "Se descarga una copia XLSX con hojas Datos y Etiquetas",
+      "cumple": true
+    },
+    {
+      "criterio": "La copia lleva las etiquetas y los perdidos declarados",
+      "cumple": true
+    },
+    {
+      "criterio": "Cambia solo lo pedido",
+      "cumple": true
+    },
+    {
+      "criterio": "El original queda intacto",
+      "cumple": true
+    }
+  ],
+  "resultado_obtenido": "El diagnóstico no propuso cambios (distrito estaba limpio) y se pidió uno a mano; el XLSX trajo Datos (60 filas) y Etiquetas con los perdidos, cambió solo 23 celdas de distrito (coincide celda a celda con el cálculo independiente) y el SAV conservó su hash.",
   "métricas": {},
-  "limpieza": "Sin recursos creados.",
+  "limpieza": "Revisión temporal descartada con «Revisar otro archivo».",
   "evidencia": [
     "consola.txt"
   ]

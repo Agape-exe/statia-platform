@@ -2,16 +2,29 @@
   "id": "4.1",
   "campaña": "C1-2026-12-14",
   "entorno": "despliegue",
-  "revisión_pruebas": "3ad0717 + cambios sin commit",
+  "revisión_pruebas": "adfded7",
   "revisión_despliegue": "108606e667ce687f3e5534e780ef46948d2f12bb",
-  "inicio_utc": null,
-  "duración_ms": null,
-  "salida": 3,
-  "estado": "NO EJECUTADO",
-  "criterios": [],
-  "resultado_obtenido": "Sin ejecución en esta campaña.",
+  "inicio_utc": "2026-12-14T07:37:48+00:00",
+  "duración_ms": 203,
+  "salida": 0,
+  "estado": "PASE",
+  "criterios": [
+    {
+      "criterio": "La revisión permite decidir los cambios",
+      "cumple": true
+    },
+    {
+      "criterio": "La descarga corregida es un archivo nuevo",
+      "cumple": true
+    },
+    {
+      "criterio": "Los bytes del original se conservan",
+      "cumple": true
+    }
+  ],
+  "resultado_obtenido": "El diagnóstico propuso igualar NORTE a Norte sin aplicarlo; al marcarlo y corregir se descargó regiones-corregido.csv con ese único cambio y la lista de cambios (1 celda). El original enviado no cambió y no se guarda en el proyecto.",
   "métricas": {},
-  "limpieza": "Sin recursos creados.",
+  "limpieza": "Revisión temporal descartada con «Revisar otro archivo».",
   "evidencia": [
     "consola.txt"
   ]

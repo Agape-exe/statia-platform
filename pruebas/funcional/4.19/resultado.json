@@ -2,16 +2,33 @@
   "id": "4.19",
   "campaña": "C1-2026-12-14",
   "entorno": "despliegue",
-  "revisión_pruebas": "3ad0717 + cambios sin commit",
+  "revisión_pruebas": "adfded7",
   "revisión_despliegue": "108606e667ce687f3e5534e780ef46948d2f12bb",
-  "inicio_utc": null,
-  "duración_ms": null,
-  "salida": 3,
-  "estado": "NO EJECUTADO",
-  "criterios": [],
-  "resultado_obtenido": "Sin ejecución en esta campaña.",
+  "inicio_utc": "2026-12-14T07:24:04+00:00",
+  "duración_ms": 157,
+  "salida": 0,
+  "estado": "PASE",
+  "criterios": [
+    {
+      "criterio": "La conversación analizada aparece con su tipo y la vacía no",
+      "cumple": true
+    },
+    {
+      "criterio": "El código y los resultados guardados se ven y se conservan al recargar",
+      "cumple": true
+    },
+    {
+      "criterio": "Se descarga el .ipynb",
+      "cumple": true
+    },
+    {
+      "criterio": "Sin análisis no se ofrece la descarga",
+      "cumple": true
+    }
+  ],
+  "resultado_obtenido": "Notebooks listó solo la conversación analizada (1 análisis, Descriptivos), no la vacía; mostró código y resultados guardados, los conservó al recargar y entregó Media_e_histograma_del_puntaje.ipynb (187.616 bytes). El estado vacío sin descarga se comprobó en 4.23. La rama de análisis irrepetible no se puede provocar en el despliegue y queda cubierta por 4.25 en local.",
   "métricas": {},
-  "limpieza": "Sin recursos creados.",
+  "limpieza": "El archivo se leyó en memoria, sin guardarlo en disco.",
   "evidencia": [
     "consola.txt"
   ]

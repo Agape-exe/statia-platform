@@ -36,7 +36,11 @@ Riesgo de ejecución bajo. Solo recursos sintéticos inventariados de la campañ
 
 ## Resultado obtenido y evidencia
 
-**NO EJECUTADO** · Sin ejecución en esta campaña.
+**PASE** · Notebooks listó solo la conversación analizada (1 análisis, Descriptivos), no la vacía; mostró código y resultados guardados, los conservó al recargar y entregó Media_e_histograma_del_puntaje.ipynb (187.616 bytes). El estado vacío sin descarga se comprobó en 4.23. La rama de análisis irrepetible no se puede provocar en el despliegue y queda cubierta por 4.25 en local.
 
+- ✔ La conversación analizada aparece con su tipo y la vacía no
+- ✔ El código y los resultados guardados se ven y se conservan al recargar
+- ✔ Se descarga el .ipynb
+- ✔ Sin análisis no se ofrece la descarga
 
 [resultado.json](resultado.json) · [consola.txt](consola.txt)

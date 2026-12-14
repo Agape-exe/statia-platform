@@ -36,7 +36,11 @@ Riesgo de ejecución medio. Solo recursos sintéticos inventariados de la campa�
 
 ## Resultado obtenido y evidencia
 
-**NO EJECUTADO** · Sin ejecución en esta campaña.
+**PASE** · El diagnóstico no propuso cambios (distrito estaba limpio) y se pidió uno a mano; el XLSX trajo Datos (60 filas) y Etiquetas con los perdidos, cambió solo 23 celdas de distrito (coincide celda a celda con el cálculo independiente) y el SAV conservó su hash.
 
+- ✔ Se descarga una copia XLSX con hojas Datos y Etiquetas
+- ✔ La copia lleva las etiquetas y los perdidos declarados
+- ✔ Cambia solo lo pedido
+- ✔ El original queda intacto
 
 [resultado.json](resultado.json) · [consola.txt](consola.txt)

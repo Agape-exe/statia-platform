@@ -36,7 +36,10 @@ Riesgo de ejecución medio. Solo recursos sintéticos inventariados de la campa�
 
 ## Resultado obtenido y evidencia
 
-**NO EJECUTADO** · Sin ejecución en esta campaña.
+**PASE** · El diagnóstico propuso igualar NORTE a Norte sin aplicarlo; al marcarlo y corregir se descargó regiones-corregido.csv con ese único cambio y la lista de cambios (1 celda). El original enviado no cambió y no se guarda en el proyecto.
 
+- ✔ La revisión permite decidir los cambios
+- ✔ La descarga corregida es un archivo nuevo
+- ✔ Los bytes del original se conservan
 
 [resultado.json](resultado.json) · [consola.txt](consola.txt)

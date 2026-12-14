@@ -36,7 +36,13 @@ Riesgo de ejecución medio. Solo recursos sintéticos inventariados de la campa�
 
 ## Resultado obtenido y evidencia
 
-**NO EJECUTADO** · Sin ejecución en esta campaña.
+**PASE** · La celda de análisis es idéntica al código del detalle (1.232 caracteres); detalle y descarga responden private, no-store, con adjunto notebook.ipynb; las cuatro celdas de código no tienen salidas; no hay correos, JWT, claves, UUID ni el id del proyecto, ni las filas del CSV. Los únicos enlaces son los tres espacios de nombres OOXML del código de apoyo. Las respuestas de conversación, chat-analyses y analysis-runs no traen código. La sección de interpretación repite la que escribió el chat, como documenta ARCHITECTURE.
 
+- ✔ La celda coincide con el código guardado, retirando solo %%analisis 1
+- ✔ Detalle y descarga llevan cabeceras privadas, MIME y adjunto correctos
+- ✔ Las celdas no tienen salidas
+- ✔ El archivo no lleva datos, claves, correos ni identificadores de cuenta o proyecto
+- ✔ Resultados y Notebooks muestran las mismas cifras
+- ✔ Chat y Resultados no devuelven código
 
 [resultado.json](resultado.json) · [consola.txt](consola.txt)

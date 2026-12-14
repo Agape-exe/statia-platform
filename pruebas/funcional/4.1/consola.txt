@@ -1,9 +1,11 @@
 Caso 4.1 · campaña C1-2026-12-14 · despliegue
-Revisión de pruebas: 3ad0717 + cambios sin commit
-Inicio UTC: sin ejecución
+Revisión de pruebas: adfded7
+Inicio UTC: 2026-12-14T07:37:48+00:00
 Precondiciones: Despliegue verificado y permiso previo para gastar turnos o correcciones.
 
-Sin ejecución en esta campaña.
+Corrección 1 de 4 (diagnóstico de regiones.csv: grupo,puntaje; Norte, NORTE, Norte)
+Corrección 2 de 4 (aplicación explícita de la única sugerencia)
+Descarga: regiones-corregido.csv → grupo,puntaje / Norte,10 / Norte,20 / Norte,30
 
-Estado: NO EJECUTADO (salida 3)
-Limpieza: Sin recursos creados.
+Estado: PASE (salida 0)
+Limpieza: Revisión temporal descartada con «Revisar otro archivo».

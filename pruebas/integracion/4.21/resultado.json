@@ -2,16 +2,41 @@
   "id": "4.21",
   "campaña": "C1-2026-12-14",
   "entorno": "despliegue",
-  "revisión_pruebas": "3ad0717 + cambios sin commit",
+  "revisión_pruebas": "adfded7",
   "revisión_despliegue": "108606e667ce687f3e5534e780ef46948d2f12bb",
-  "inicio_utc": null,
-  "duración_ms": null,
-  "salida": 3,
-  "estado": "NO EJECUTADO",
-  "criterios": [],
-  "resultado_obtenido": "Sin ejecución en esta campaña.",
+  "inicio_utc": "2026-12-14T07:24:04+00:00",
+  "duración_ms": 157,
+  "salida": 0,
+  "estado": "PASE",
+  "criterios": [
+    {
+      "criterio": "La celda coincide con el código guardado, retirando solo %%analisis 1",
+      "cumple": true
+    },
+    {
+      "criterio": "Detalle y descarga llevan cabeceras privadas, MIME y adjunto correctos",
+      "cumple": true
+    },
+    {
+      "criterio": "Las celdas no tienen salidas",
+      "cumple": true
+    },
+    {
+      "criterio": "El archivo no lleva datos, claves, correos ni identificadores de cuenta o proyecto",
+      "cumple": true
+    },
+    {
+      "criterio": "Resultados y Notebooks muestran las mismas cifras",
+      "cumple": true
+    },
+    {
+      "criterio": "Chat y Resultados no devuelven código",
+      "cumple": true
+    }
+  ],
+  "resultado_obtenido": "La celda de análisis es idéntica al código del detalle (1.232 caracteres); detalle y descarga responden private, no-store, con adjunto notebook.ipynb; las cuatro celdas de código no tienen salidas; no hay correos, JWT, claves, UUID ni el id del proyecto, ni las filas del CSV. Los únicos enlaces son los tres espacios de nombres OOXML del código de apoyo. Las respuestas de conversación, chat-analyses y analysis-runs no traen código. La sección de interpretación repite la que escribió el chat, como documenta ARCHITECTURE.",
   "métricas": {},
-  "limpieza": "Sin recursos creados.",
+  "limpieza": "Comprobación en memoria del navegador; nada escrito en disco.",
   "evidencia": [
     "consola.txt"
   ]

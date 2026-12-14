@@ -1,9 +1,12 @@
 Caso 4.19 · campaña C1-2026-12-14 · despliegue
-Revisión de pruebas: 3ad0717 + cambios sin commit
-Inicio UTC: sin ejecución
+Revisión de pruebas: adfded7
+Inicio UTC: 2026-12-14T07:24:04+00:00
 Precondiciones: Despliegue verificado; la propietaria inicia sesión a mano cuando el caso la requiere.
 
-Sin ejecución en esta campaña.
+Conversación nueva sin análisis: ausente del listado
+Listado: «Media e histograma del puntaje · 1 análisis · Descriptivos»; «Se puede ejecutar»
+Tras recargar: código Python y resultados (media 25, n 4) presentes
+Descarga: application/x-ipynb+json, 187616 bytes, SHA-256 91062ef7e1e84d1a515ccc4ba326eb450852009fc2094b987cfdbb96566e4b64
 
-Estado: NO EJECUTADO (salida 3)
-Limpieza: Sin recursos creados.
+Estado: PASE (salida 0)
+Limpieza: El archivo se leyó en memoria, sin guardarlo en disco.
