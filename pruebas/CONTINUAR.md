@@ -5,7 +5,7 @@
 | Sesión | Estado |
 | --- | --- |
 | 1 · Auditoría y diseño | Terminada. [Plan](PLAN.md) aprobado con ajustes. |
-| 2 · Preparación y ejecución | **En curso.** 52 casos `PASE`, 3 `FALLA` (`3.14`, `3.15`, `3.21`), 49 `NO EJECUTADO`. [Índice](README.md). |
+| 2 · Preparación y ejecución | **En curso.** 72 casos `PASE`, 3 `FALLA` (`3.14`, `3.15`, `3.21`), 29 `NO EJECUTADO`. [Índice](README.md). |
 | 3 · Informes y entrega | Pendiente. |
 
 PR en borrador: [#47](https://github.com/Agape-exe/statia-platform/pull/47), rama `test/pruebas-despliegue`. No fusionar. Commits en español como `Melissa Yengle <188636097+Agape-exe@users.noreply.github.com>`, sin líneas de coautoría ni de herramientas; `gh` con la cuenta `Agape-exe` (comprobar antes de cada operación).
@@ -27,6 +27,11 @@ PR en borrador: [#47](https://github.com/Agape-exe/statia-platform/pull/47), ram
 - Pruebas nuevas en `frontend/src/test/`: `registro-limites` (caso `1.2`) y `datos-reintento` (caso `4.8`).
 - La usuaria creó la sesión de la campaña (`~/.statia-qa/sesion.json`); el ejecutor la renueva solo.
 - Ejecutados los 16 casos por API que quedaban: 13 `PASE` y 3 `FALLA`. Recursos sintéticos eliminados y verificados; inventario (`~/.statia-qa/inventario.json`) vacío.
+- Casos de navegador ejecutados en el navegador integrado. Los archivos sintéticos se colocan en el selector por script (no adjunta archivos) y las descargas se comparan en memoria.
+- **Adjuntar un dataset desde la web envía solo el turno `files_ready` (gasta OpenAI).** Para los casos sin IA se bloqueó `POST …/turns` en la página antes de adjuntar.
+- Pendientes de navegador: `1.1` (falta la contraseña incorrecta, la escribe la usuaria), `1.18` (abrir la conversación «QA 1.18 retomar» tras entrar), `2.1` (borrar sus proyectos) y `4.19` (necesita el análisis de `4.2`).
+- Proyectos sintéticos aún en la cuenta: `QA-TALLER-C1-2.1-general-editado`, `QA-TALLER-C1-2.1-tesis` y `QA-TALLER-C1-2.10`. Hay además «Prueba Notebooks (ficticio)», anterior a esta sesión: no tocarlo.
+- Observación sin fallo: el diálogo de borrado no parte un nombre largo sin espacios (ficha `2.17`).
 - Sin turnos de OpenAI ni carga.
 
 ## Fallos abiertos (no corregir ni repetir sin permiso)
