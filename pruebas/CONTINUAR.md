@@ -127,5 +127,5 @@ conserva los resultados de C1 y el estado de los entregables al cierre de esa ca
 - Documentos actualizados a 104 de 104 casos en PASE: 34 resultados son de C2 y 70 conservan la evidencia de C1. Cada ficha y cada matriz de trazabilidad indica campaña y revisión.
 - `2.20`, `3.14`, `3.15`, `4.16`, `5.6`, `4.4` y `4.17` figuran como hallazgos corregidos; `3.21` y `4.21`, como salvedades.
 - Los informes recuperan el formato de `anteriores\antes-sesion-3_2026-12-14`: encabezado, «Tabla N», «Evidencia N» con su fuente, imágenes de consola y anexos. La versión anterior a esta sesión está en `anteriores\antes-sesion-4_2026-12-14`.
-- Capturas nuevas en `EntregablesTaller\capturas-nuevas`, con los correos tapados y sin turnos de OpenAI. Ya no se usa ninguna captura de la campaña anterior.
+- Capturas nuevas en `EntregablesTaller\capturas-nuevas`, con los correos tapados. Ya no se usa ninguna captura de la campaña anterior. Las de los casos con Terra y «Corregir dataset» gastaron 11 turnos de chat y 4 operaciones de corrección autorizados solo para ilustrar la pantalla: no repiten los casos ni cambian su resultado, campaña o revisión.
 - Sin captura propia: `1.5`, `2.10`, `2.19`, `2.20`, `4.1`, `4.13` y `5.1` a `5.8`. Se sostienen en su consola.
