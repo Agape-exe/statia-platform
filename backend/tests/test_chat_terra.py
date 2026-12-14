@@ -203,6 +203,15 @@ def test_descriptivo_verifica_conteo_vertical_y_conserva_las_exclusiones_por_fil
     assert (manifest.n_usado, manifest.n_excluido) == (38, 22)
     with pytest.raises(ValueError, match="no cuadran"):
         Manifest.model_validate({**raw, "filtros": []})
+    raw["tablas"] = [
+        {
+            "titulo": "Frecuencias",
+            "columnas": ["Categoría", "Frecuencia"],
+            "filas": [["n", 4], ["Ausentes", 2], ["Otra", 34]],
+        }
+    ]
+    frequencies = Manifest.model_validate(raw)
+    assert (frequencies.n_usado, frequencies.n_excluido) == (40, 20)
 
 
 def test_setup_description_execution_and_saved_answer(api):

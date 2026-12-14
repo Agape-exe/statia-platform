@@ -19,7 +19,17 @@ Line = Annotated[str, Field(max_length=500)]
 Cell = str | bool | int | float | None
 MAX_TABLE_CHARS = 400_000
 VALID_COUNTS = {"n", "n valido", "n validos", "validos", "casos validos", "observaciones validas"}
-MISSING_COUNTS = {"ausentes", "perdidos", "faltantes", "n ausente", "n perdidos", "n faltantes", "valores perdidos"}
+MISSING_COUNTS = {
+    "ausentes",
+    "perdidos",
+    "faltantes",
+    "n ausente",
+    "n ausentes",
+    "n perdidos",
+    "n faltantes",
+    "valores perdidos",
+}
+MEASURE_LABELS = {"estadistico", "estadistica", "medida", "metrica", "indicador", "concepto"}
 
 
 def count_label(label):
@@ -31,24 +41,28 @@ def table_counts(table):
     """Un resumen global puede poner n y ausencias como columnas o como medidas."""
     if len(table.filas) == 1:
         pairs = zip(table.columnas, table.filas[0])
-    elif len(table.columnas) == 2:
+    elif len(table.columnas) == 2 and count_label(table.columnas[0]) in MEASURE_LABELS:
         pairs = table.filas
     else:
         return None
-    values = {}
+    valid, missing = [], []
     for label, value in pairs:
         if not isinstance(label, str):
             continue
         name = count_label(label)
-        key = "valid" if name in VALID_COUNTS else "missing" if name in MISSING_COUNTS else None
-        if key is None:
-            continue
-        if type(value) not in (int, float) or value < 0 or value != int(value) or key in values:
-            raise ValueError("Conteos ambiguos o inválidos en la tabla descriptiva.")
-        values[key] = int(value)
-    if values.keys() == {"valid", "missing"}:
-        return values["valid"], values["missing"]
-    return None
+        if name in VALID_COUNTS:
+            valid.append(value)
+        elif name in MISSING_COUNTS:
+            missing.append(value)
+    if not valid or not missing:
+        return None
+    if (
+        len(valid) != 1
+        or len(missing) != 1
+        or any(type(value) not in (int, float) or value < 0 or value != int(value) for value in (*valid, *missing))
+    ):
+        raise ValueError("Conteos ambiguos o inválidos en la tabla descriptiva.")
+    return int(valid[0]), int(missing[0])
 
 
 class Closed(BaseModel):
