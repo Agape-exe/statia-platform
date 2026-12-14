@@ -1,27 +1,42 @@
 # 4.8 Error de listado y recuperación al reintentar
 
-- **Tipo** · funcional
-- **Área** · Datos y resultados
-- **Severidad** · 2
+## Objetivo y trazabilidad
 
-## Escenario, datos de entrada y entorno
+Tipo funcional · área Datos y resultados · severidad 2.
 
-Provocar una respuesta HTTP 503 en el navegador para los GET durante el montaje inicial de Datos. Después pulsar Reintentar contra el servidor local real.
+Datos y resultados. Acceso, proyectos, contexto, Datos, Resultados, Corrección y Notebooks. Adecuación funcional y usabilidad.
 
-## Salida esperada
+Ejecuciones anteriores de este ID: [revisión histórica](https://github.com/Agape-exe/statia-platform/tree/108606e667ce687f3e5534e780ef46948d2f12bb/pruebas/funcional/4.8).
 
-Se muestra el mensaje de error y el reintento real responde 200 y recupera el estado vacío.
+## Entorno y precondiciones
 
-## Resultado y estado final
+**local/CI.** Dependencias del repositorio instaladas; sin acceso a datos ni cuentas reales.
 
-**PASE** · La respuesta 503 inyectada mostró el error. Reintentar consultó FastAPI, obtuvo 200 y recuperó el estado vacío.
+## Escenario y entradas
 
-[consola.txt](consola.txt) · [error-listado.png](error-listado.png) · [listado-recuperado.png](listado-recuperado.png)
+Datos en jsdom con el listado de archivos fallando la primera vez.
 
-## Procedimiento
+## Procedimiento y comando
 
-Ejecutar `ejecutar.py` con el Python de `backend/.venv`. La [matriz](../../README.md) describe los requisitos de ejecución.
+Vitest (`src/test/datos-reintento.test.tsx`) en jsdom con dobles de los servicios.
 
-## Primer intento
+Desde la raíz:
 
-La primera intercepción se limitó a una solicitud y la pantalla mostró el estado vacío. Se conserva la [salida inicial](intento-inicial.txt) y su [captura](intento-inicial.png). La repetición cubre el montaje completo.
+```powershell
+backend/.venv/Scripts/python.exe pruebas/funcional/4.8/ejecutar.py
+```
+
+## Resultado esperado
+
+Se muestra el error y Reintentar recupera el estado vacío con una segunda consulta.
+
+## Riesgo y limpieza
+
+Riesgo de ejecución bajo. Los archivos sintéticos viven en carpetas temporales que se eliminan al terminar.
+
+## Resultado obtenido y evidencia
+
+**NO EJECUTADO** · Sin ejecución en esta campaña.
+
+
+[resultado.json](resultado.json) · [consola.txt](consola.txt)

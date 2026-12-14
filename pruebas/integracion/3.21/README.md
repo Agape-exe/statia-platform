@@ -1,27 +1,42 @@
 # 3.21 Objeto privado en Supabase Storage
 
-- **Tipo** · integracion
-- **Área** · Ingesta e instrumentos
-- **Severidad** · 1
+## Objetivo y trazabilidad
 
-## Escenario, datos de entrada y entorno
+Tipo integracion · área Ingesta e instrumentos · severidad 1.
+
+Ingesta e instrumentos. React, FastAPI, Supabase y Terra. Interoperabilidad, integridad y confidencialidad.
+
+Ejecuciones anteriores de este ID: [revisión histórica](https://github.com/Agape-exe/statia-platform/tree/108606e667ce687f3e5534e780ef46948d2f12bb/pruebas/integracion/3.21).
+
+## Entorno y precondiciones
+
+**despliegue.** Despliegue verificado; sesión de la campaña en un archivo temporal fuera del repositorio cuando el caso la requiere.
+
+## Escenario y entradas
 
 Subir un dataset sintético desde Statia local. Leer el objeto exacto con la propietaria, una cuenta ajena y desde la ruta pública. Limpiar solo los objetos de esta ejecución.
 
-## Salida esperada
+## Procedimiento y comando
+
+Descargar el original con la propietaria, con otra cuenta y sin sesión, y confirmar su eliminación.
+
+Desde la raíz:
+
+```powershell
+backend/.venv/Scripts/python.exe pruebas/integracion/3.21/ejecutar.py
+```
+
+## Resultado esperado
 
 La propietaria recibe contenido idéntico al original y la lectura ajena y pública se deniegan. La API confirma la eliminación de los objetos creados.
 
-## Resultado y estado final
+## Riesgo y limpieza
 
-**PASE** · Storage devolvió los bytes originales a la propietaria con 200 y rechazó la cuenta ajena (400) y la lectura pública (400).
+Riesgo de ejecución alto. Solo recursos sintéticos inventariados de la campaña, eliminados al cierre.
 
-[consola.txt](consola.txt)
+## Resultado obtenido y evidencia
 
-## Procedimiento
+**NO EJECUTADO** · Sin ejecución en esta campaña.
 
-Ejecutar `ejecutar.py` con el Python de `backend/.venv`. La [matriz](../../README.md) describe los requisitos de ejecución.
 
-## Limpieza de Storage
-
-Storage listado y vinculado a la subida de esta ejecución antes de borrar: [propietaria]/b1377662-3e84-48c3-8481-21dd31ad9b34/9fc1c736-f9cb-4bd5-87b1-b5ffef75a381/encuesta.tsv, [propietaria]/b1377662-3e84-48c3-8481-21dd31ad9b34/9fc1c736-f9cb-4bd5-87b1-b5ffef75a381/statia-derivado-0.parquet. DELETE 200, listado posterior vacío y GET directo [400, 400].
+[resultado.json](resultado.json) · [consola.txt](consola.txt)

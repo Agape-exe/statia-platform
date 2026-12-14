@@ -1,29 +1,42 @@
 # 1.4 Registro, confirmación y primer ingreso
 
-- **Tipo** · e2e
-- **Área** · Acceso
-- **Severidad** · 2
+## Objetivo y trazabilidad
 
-## Escenario, datos de entrada y entorno
+Tipo e2e · área Acceso · severidad 2.
 
-Navegador en `http://localhost:5173`, cuenta autorizada nueva y acceso de la usuaria al enlace de confirmación.
+Acceso. Recorridos completos, persistencia y recuperación tras recarga. Adecuación funcional y fiabilidad.
 
-## Salida esperada
+Ejecuciones anteriores de este ID: [revisión histórica](https://github.com/Agape-exe/statia-platform/tree/108606e667ce687f3e5534e780ef46948d2f12bb/pruebas/e2e/1.4).
+
+## Entorno y precondiciones
+
+**despliegue.** La propietaria realiza el paso a mano.
+
+## Escenario y entradas
+
+Navegador, cuenta autorizada nueva y acceso del titular al enlace de confirmación.
+
+## Procedimiento y comando
+
+La propietaria hace a mano el alta, la confirmación por correo y el primer ingreso, cuando se le pida.
+
+Desde la raíz:
+
+```powershell
+backend/.venv/Scripts/python.exe pruebas/e2e/1.4/ejecutar.py
+```
+
+## Resultado esperado
 
 El alta avisa que confirme el correo y el titular verifica la cuenta; las credenciales permiten entrar después.
 
-## Resultado y estado final
+## Riesgo y limpieza
 
-**PASE** · En la prueba manual en http://localhost:5173 se envió el formulario de registro, se recibió el correo de confirmación de Supabase y, al abrir el enlace, se mostró /dashboard con la sesión iniciada.
+Riesgo de ejecución medio. Solo recursos sintéticos inventariados de la campaña, eliminados al cierre.
 
-- [Formulario de registro](1_formulario.png)
-- [Correo de confirmación recibido](2_correo.png)
-- [Panel local con la sesión iniciada](3_confirmado_panel.png)
+## Resultado obtenido y evidencia
 
-## Hallazgo de configuración
+**NO EJECUTADO** · Sin ejecución en esta campaña.
 
-El registro solicita la redirección a `${origen}/dashboard`. En la primera prueba, la URL exacta `http://localhost:5173/dashboard` faltaba en **Redirect URLs** de Supabase Auth y Supabase usó la **Site URL**. La usuaria añadió manualmente esa URL a la lista. Al abrir el enlace después del ajuste, se mostró `http://localhost:5173/dashboard`.
 
-## Procedimiento
-
-La usuaria envió el formulario de registro local con un correo nuevo al que tenía acceso. Abrió el correo de confirmación de Supabase y pulsó el enlace para comprobar que el panel local se abría con la sesión iniciada.
+[resultado.json](resultado.json) · [consola.txt](consola.txt)

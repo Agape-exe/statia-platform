@@ -1,13 +1,9 @@
-$ npm.cmd test -- --no-color src/test/correction.test.tsx -t la lista de cambios en CSV
+Caso 2.13 · campaña C1-2026-12-14 · local/CI
+Revisión de pruebas: 3ad0717 + cambios sin commit
+Inicio UTC: sin ejecución
+Precondiciones: Dependencias del repositorio instaladas; sin acceso a datos ni cuentas reales.
 
-> frontend@0.0.0 test
-> vitest run --no-color src/test/correction.test.tsx -t la lista de cambios en CSV
+Sin ejecución en esta campaña.
 
-
- RUN  v5.1.1 ./frontend
-
-
- Test Files  1 passed (1)
-      Tests  1 passed | 4 skipped (5)
-   Start at  22:32:37
-   Duration  10.95s (environment 71%, setup 16%, import 11%, transform 2%)
+Estado: NO EJECUTADO (salida 3)
+Limpieza: Sin recursos creados.

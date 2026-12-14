@@ -1,23 +1,42 @@
 # 1.13 Sintaxis de correo y contraseña vacía
 
-- **Tipo** · caja-negra
-- **Área** · Acceso
-- **Severidad** · 2
+## Objetivo y trazabilidad
 
-## Escenario, datos de entrada y entorno
+Tipo caja-negra · área Acceso · severidad 2.
+
+Acceso. Equivalencias, límites, archivos válidos e inválidos y contratos visibles. Corrección y tolerancia a errores.
+
+Ejecuciones anteriores de este ID: [revisión histórica](https://github.com/Agape-exe/statia-platform/tree/108606e667ce687f3e5534e780ef46948d2f12bb/pruebas/caja-negra/1.13).
+
+## Entorno y precondiciones
+
+**despliegue.** Despliegue verificado; la propietaria inicia sesión a mano cuando el caso la requiere.
+
+## Escenario y entradas
 
 Formulario local con arroba doble, dominio sin punto, espacio interno y correo válido con etiqueta pero contraseña vacía.
 
-## Salida esperada
+## Procedimiento y comando
+
+Probar arroba doble, dominio sin punto, espacio interno y correo con etiqueta sin contraseña.
+
+Desde la raíz:
+
+```powershell
+backend/.venv/Scripts/python.exe pruebas/caja-negra/1.13/ejecutar.py
+```
+
+## Resultado esperado
 
 Validaciones locales en español. Cero solicitudes de autenticación.
 
-## Resultado y estado final
+## Riesgo y limpieza
 
-**PASE** · Tres sintaxis inválidas de correo y una contraseña vacía con correo válido fueron rechazadas localmente en español.
+Riesgo de ejecución bajo. Solo recursos sintéticos inventariados de la campaña, eliminados al cierre.
 
-[consola.txt](consola.txt) · [consola-sandbox.txt](consola-sandbox.txt) · [validacion-enmascarada.png](validacion-enmascarada.png)
+## Resultado obtenido y evidencia
 
-## Procedimiento
+**NO EJECUTADO** · Sin ejecución en esta campaña.
 
-Ejecutar `ejecutar.py` con el Python de `backend/.venv`. La [matriz](../../README.md) describe los requisitos de ejecución.
+
+[resultado.json](resultado.json) · [consola.txt](consola.txt)

@@ -1,23 +1,42 @@
 # 1.3 Inicio de sesión confirmado
 
-- **Tipo** · funcional
-- **Área** · Acceso
-- **Severidad** · 1
+## Objetivo y trazabilidad
 
-## Escenario, datos de entrada y entorno
+Tipo funcional · área Acceso · severidad 1.
+
+Acceso. Acceso, proyectos, contexto, Datos, Resultados, Corrección y Notebooks. Adecuación funcional y usabilidad.
+
+Ejecuciones anteriores de este ID: [revisión histórica](https://github.com/Agape-exe/statia-platform/tree/108606e667ce687f3e5534e780ef46948d2f12bb/pruebas/funcional/1.3).
+
+## Entorno y precondiciones
+
+**despliegue.** Despliegue verificado; la propietaria inicia sesión a mano cuando el caso la requiere.
+
+## Escenario y entradas
 
 Navegador, Supabase real y primera cuenta autorizada.
 
-## Salida esperada
+## Procedimiento y comando
+
+La propietaria inicia sesión a mano; comprobar el panel y recargar.
+
+Desde la raíz:
+
+```powershell
+backend/.venv/Scripts/python.exe pruebas/funcional/1.3/ejecutar.py
+```
+
+## Resultado esperado
 
 Se abre el dashboard con sesión y el navegador conserva el acceso al recargar.
 
-## Resultado y estado final
+## Riesgo y limpieza
 
-**PASE** · Supabase Auth respondió 200 y el dashboard siguió accesible tras recargar.
+Riesgo de ejecución bajo. Solo recursos sintéticos inventariados de la campaña, eliminados al cierre.
 
-[consola.txt](consola.txt) · [dashboard.png](dashboard.png)
+## Resultado obtenido y evidencia
 
-## Procedimiento
+**NO EJECUTADO** · Sin ejecución en esta campaña.
 
-Ejecutar `ejecutar.py` con el Python de `backend/.venv`. La [matriz](../../README.md) describe los requisitos de ejecución.
+
+[resultado.json](resultado.json) · [consola.txt](consola.txt)

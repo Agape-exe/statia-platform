@@ -1,6 +1,17 @@
 {
-  "estado": "PASE",
-  "detalle": "ingestion.py: líneas 49/155 (31.6%, base 34), ramas 6/34 (17.6%, base 0). ingestion_worker.py: líneas 56/65 (86.2%, base 48), ramas 6/6 (100.0%, base 5).",
+  "id": "3.10",
+  "campaña": "C1-2026-12-14",
+  "entorno": "local/CI",
+  "revisión_pruebas": "3ad0717 + cambios sin commit",
+  "revisión_despliegue": null,
+  "inicio_utc": null,
+  "duración_ms": null,
+  "salida": 3,
+  "estado": "NO EJECUTADO",
+  "criterios": [],
+  "resultado_obtenido": "Sin ejecución en esta campaña.",
+  "métricas": {},
+  "limpieza": "Sin recursos creados.",
   "evidencia": [
     "consola.txt"
   ]

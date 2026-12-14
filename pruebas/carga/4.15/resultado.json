@@ -1,6 +1,17 @@
 {
-  "estado": "PASE",
-  "detalle": "Ingesta de tres tamaños, con pico RSS combinado: CSV 213 B, 3.08 s, 143.8 MiB · TSV 1417 B, 2.61 s, 143.7 MiB · XLS 13824 B, 2.08 s, 145.2 MiB.",
+  "id": "4.15",
+  "campaña": "C1-2026-12-14",
+  "entorno": "local/CI",
+  "revisión_pruebas": "3ad0717 + cambios sin commit",
+  "revisión_despliegue": null,
+  "inicio_utc": null,
+  "duración_ms": null,
+  "salida": 3,
+  "estado": "NO EJECUTADO",
+  "criterios": [],
+  "resultado_obtenido": "Sin ejecución en esta campaña.",
+  "métricas": {},
+  "limpieza": "Sin recursos creados.",
   "evidencia": [
     "consola.txt"
   ]

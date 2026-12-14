@@ -1,0 +1,240 @@
+"""Qué se ejecuta, dónde y cómo en cada caso. El oráculo de referencia está en ../matriz.json."""
+
+from soporte.registro import MATRIZ, SOPORTE
+
+BLANCA = f"{SOPORTE / 'caja_blanca.py'}"
+NEGRA = f"{SOPORTE / 'caja_negra.py'}"
+
+REQUISITOS = {
+    "funcional": "Acceso, proyectos, contexto, Datos, Resultados, Corrección y Notebooks. Adecuación funcional y usabilidad.",
+    "caja-negra": "Equivalencias, límites, archivos válidos e inválidos y contratos visibles. Corrección y tolerancia a errores.",
+    "unitaria": "Funciones y componentes aislados. Corrección y mantenibilidad.",
+    "caja-blanca": "Condiciones, rutas de error y flujos internos. Mantenibilidad y fiabilidad.",
+    "humo": "Arranque, salud, origen del frontend, rutas protegidas y navegación inicial. Disponibilidad.",
+    "integracion": "React, FastAPI, Supabase y Terra. Interoperabilidad, integridad y confidencialidad.",
+    "agentes": "Objetivos, herramientas, consistencia, límites y trazabilidad del asistente.",
+    "e2e": "Recorridos completos, persistencia y recuperación tras recarga. Adecuación funcional y fiabilidad.",
+    "carga": "Sesiones, latencias, errores, estabilidad y margen. Eficiencia y disponibilidad.",
+}
+
+# Sustituyen el texto de la matriz cuando el entorno o los datos cambian en esta campaña.
+CAMBIOS = {
+    "1": ("https://api.statia.me y https://app.statia.me sin sesión: salud, ruta privada y pantalla de acceso.", None),
+    "1.2": ("Formulario de registro en jsdom con el alta sustituida por un doble: mínimo menos uno, mínimo exacto y "
+            "confirmación distinta.", "El formulario rechaza la longitud inferior y la confirmación distinta. La longitud "
+            "exacta produce una sola llamada de alta al doble."),
+    "1.6": ("API publicada: GET /health y OPTIONS desde https://app.statia.me y desde un origen ajeno.",
+            "Salud HTTP 200 e identidad del servicio. El preflight de la web publicada responde 200 con permiso de "
+            "origen y el ajeno responde 400 sin él."),
+    "1.19": ("API publicada, peticiones sin Authorization a conversaciones, resultados, corrección y contexto.", None),
+    "3": ("Suite completa de backend/tests en GitHub Actions (Linux), un proceso de pytest por módulo, sobre el "
+          "commit de la campaña.", "Todos los módulos terminan sin fallos ni errores y se declara el recuento y las omisiones."),
+    "3.5": (None, None),
+    "4.3": ("Ingesta real en subproceso con CSV sintéticos de 1.700, 6.300 y 200.000 filas y de 300, 500 y 1.000 "
+            "columnas; aviso de Datos en jsdom.", "Se registran tiempo y RSS. Los de 300 y 500 columnas generan perfil, "
+            "última página y exploración. El de 1.000 conserva su original y queda sin vista previa. La interfaz "
+            "explica el aviso."),
+    "4.8": ("Datos en jsdom con el listado de archivos fallando la primera vez.",
+            "Se muestra el error y Reintentar recupera el estado vacío con una segunda consulta."),
+    "4.15": ("Ingesta en subproceso de un CSV, un TSV y un XLS sintéticos de tamaños distintos.", None),
+    "4.18": ("Ingesta de un XLS sintético de dos hojas y lectura alternada de sus tablas en tres rondas.", None),
+}
+
+# Ejecución aislada: (método, argumentos).
+LOCAL = {
+    "1.11": ("clave", None),
+    "1.2": ("vitest", ["src/test/registro-limites.test.tsx"]),
+    "1.14": ("pytest", ["tests/test_app.py::test_health", "tests/test_app.py::test_missing_route",
+                        "tests/test_app.py::test_authorized_cors_preflight_and_diagnostic_headers"]),
+    "1.15": ("pytest", ["tests/test_app.py::test_rejects_non_exact_origins", f"{BLANCA}::test_auth_dependency_releases_store"]),
+    "1.16": ("cobertura", (["core/auth.py"], ["tests/test_deployment.py::test_heroku_health_auth_and_cors"],
+                           ["auth_dependency_releases_store"])),
+    "1.17": ("cobertura", (["core/config.py"], ["tests/test_app.py::test_origins_and_cors"],
+                           ["settings_rejects_origin_credentials_query_and_fragment", "settings_from_process"])),
+    "2": ("vitest", []),
+    "2.5": ("supabase", None),
+    "2.6": ("pytest", ["tests/test_research_context.py::test_unknown_information_and_discipline_specific_fields",
+                       f"{BLANCA}::test_context_version_is_strict"]),
+    "2.7": ("vitest", ["src/test/chat-results.test.tsx", "src/test/excel-multihoja.test.tsx"]),
+    "2.12": ("vitest", ["src/test/flows.test.tsx", "-t", "formularios de autenticación|^proyectos |espacio de trabajo"]),
+    "2.13": ("vitest", ["src/test/correction.test.tsx", "-t", "la lista de cambios en CSV"]),
+    "2.14": ("vitest", ["src/test/api.test.ts", "src/test/providers.test.tsx"]),
+    "2.15": ("cobertura", (["api/research_context.py", "models/research_context.py", "services/research_context.py"],
+                           ["tests/test_research_context.py"],
+                           ["context_normalizes_valid_and_invalid_saved_documents", "context_version_is_strict"])),
+    "2.22": ("sql", "migraciones"),
+    "2.23": ("sql", "politicas"),
+    "3": ("ci", None),
+    "3.1": ("lectores", None),
+    "3.5": ("pytest", [f"{NEGRA}::test_limite_de_tamano"]),
+    "3.6": ("pytest", ["tests/test_profiling.py::test_json_sparse_tabular_and_sample",
+                       "tests/test_profiling.py::test_numeric_missing_markers_preserve_source_and_infer_number",
+                       "tests/test_profiling.py::test_legitimate_category_na_mixed_empty_ids_and_year",
+                       f"{BLANCA}::test_profile_numeric_conversion"]),
+    "3.7": ("pytest", ["tests/test_instruments.py::test_layout_equivalent_codes_retrieve_real_text",
+                       "tests/test_instruments.py::test_retrieval_distinguishes_no_text_and_no_match_and_keeps_codes_exact",
+                       "tests/test_instruments.py::test_docx_tables_headers_unicode_sections_and_original_unchanged"]),
+    "3.8": ("cobertura", (["services/text_tables.py"], ["tests/test_profiling.py::test_decimal_comma_is_numeric_and_declared"],
+                          ["text_encoding_without_bom", "delimiter_ignores_incomplete_sample_line"])),
+    "3.9": ("cobertura", (["services/formats.py", "services/statfiles.py"],
+                          ["tests/test_formats.py::test_statistical_files_use_labels_and_declared_missing"],
+                          ["statistical_dispatch", "statistical_values_and_damaged_read"])),
+    "3.10": ("cobertura", (["services/ingestion.py", "services/ingestion_worker.py"],
+                           ["tests/test_app.py::test_health", "tests/test_profiling.py::test_json_sparse_tabular_and_sample"],
+                           ["ingestion_states_and_progress", "ingestion_worker_reports_limit_error"])),
+    "3.11": ("cobertura", (["services/profiling.py"], ["tests/test_profiling.py::test_csv_columns_missing_duplicates_and_types",
+                                                     "tests/test_profiling.py::test_decimal_comma_is_numeric_and_declared"],
+                           ["profile_numeric_conversion", "profile_empty_and_duplicate_groups"])),
+    "3.12": ("cobertura", (["services/instruments.py"], ["tests/test_instruments.py"],
+                           ["instrument_dispatch_public_error", "instrument_workbook_dispatch_reads_labels"])),
+    "3.19": ("pytest", [f"{NEGRA}::test_tope_filas"]),
+    "4.3": ("carga", "grandes"),
+    "4.5": ("pytest", ["tests/test_chat_terra.py::test_results_module_lists_filters_and_exports_without_code"]),
+    "4.6": ("cobertura", (["services/chat_exports.py", "services/analysis_exports.py"],
+                          ["tests/test_chat_terra.py::test_results_module_lists_filters_and_exports_without_code"],
+                          ["export_rounding_escaping_and_zip", "export_historical_resources_keep_hashes_and_full_precision"])),
+    "4.8": ("vitest", ["src/test/datos-reintento.test.tsx"]),
+    "4.15": ("carga", "tamanos"),
+    "4.18": ("carga", "hojas"),
+    "4.25": ("notebooks", None),
+    "4.26": ("cobertura", (["services/notebooks.py", "api/notebooks.py", "services/notebook_runtime.py"],
+                           ["tests/test_notebooks.py"], [])),
+}
+
+# Contra el despliegue: (modo, procedimiento). Modos: api, navegador, manual, agente, carga o compartido.
+DESPLIEGUE = {
+    "1": ("navegador", "GET /health y GET anónimo de una ruta privada; en el navegador sin sesión, abrir /dashboard."),
+    "1.1": ("navegador", "Enviar el acceso con correo vacío, correo inválido y contraseña vacía; después la propietaria "
+                         "escribe a mano una contraseña incorrecta, una sola vez."),
+    "1.3": ("navegador", "La propietaria inicia sesión a mano; comprobar el panel y recargar."),
+    "1.4": ("manual", "La propietaria hace a mano el alta, la confirmación por correo y el primer ingreso, cuando se le pida."),
+    "1.5": ("navegador", "Cerrar sesión desde el panel y abrir una ruta privada."),
+    "1.6": ("api", "GET /health y dos OPTIONS con Access-Control-Request-Method."),
+    "1.7": ("navegador", "Abrir /projects/<uuid sintético>/data sin sesión."),
+    "1.8": ("navegador", "Iniciar sesión a mano y observar la respuesta de Auth y del listado propio."),
+    "1.9": ("api", "Con la sesión de la campaña, leer el listado propio y descargar por FastAPI un original sintético."),
+    "1.10": ("navegador", "Observar el GET de proyectos del panel en el mismo inicio de sesión que 1.3."),
+    "1.12": ("api", "Un GET a https://api.statia.me/health y otro a https://app.statia.me, sin credenciales ni redirecciones."),
+    "1.13": ("navegador", "Probar arroba doble, dominio sin punto, espacio interno y correo con etiqueta sin contraseña."),
+    "1.18": ("navegador", "Cerrar sesión, abrir el enlace de una conversación propia renombrada y volver a entrar a mano."),
+    "1.19": ("api", "Cuatro GET sin Authorization sobre el UUID del proyecto sintético de la campaña."),
+    "1.20": ("api", "GET de conversaciones con un Bearer inválido de prueba y con la sesión de la propietaria."),
+    "2.1": ("navegador", "Crear un proyecto de cada tipo, editar un nombre, abrir ambos y borrarlos al cierre."),
+    "2.2": ("api", "PUT de contexto en un proyecto de tesis sintético con los límites de la matriz."),
+    "2.3": ("navegador", "Importar los JSON de 100.001 y 100.000 bytes, confirmar y recargar."),
+    "2.4": ("api", "Con dos sesiones, consultar un proyecto sintético de la propietaria desde la otra cuenta."),
+    "2.8": ("navegador", "Probar el nombre vacío y de solo espacios en el alta."),
+    "2.9": ("navegador", "Escribir 119, 120 y 121 caracteres; guardar solo el valor válido."),
+    "2.10": ("navegador", "Escribir 1.999, 2.000 y 2.001 caracteres; guardar solo el valor válido."),
+    "2.11": ("api", "PUT de contexto con JSON canónico de 16.000 y 16.001 caracteres y lectura posterior."),
+    "2.16": ("navegador", "Guardar una descripción, cancelar una segunda edición y recargar."),
+    "2.17": ("navegador", "Cancelar y luego confirmar el borrado de un proyecto temporal, con otro propio como testigo."),
+    "2.18": ("navegador", "Editar un proyecto general y revisar los radios de tipo."),
+    "2.19": ("agente", "Proyecto general, TSV sintético y un turno de frecuencias; recuperar desde Resultados."),
+    "2.20": ("agente", "Tesis con título guardado, SAV sintético y un turno de descriptivos."),
+    "2.21": ("api", "Subir un archivo sintético y pedir registros y descarga con las dos cuentas."),
+    "3.2": ("api", "Subir los CSV sintéticos con sus codificaciones y separadores y leer perfil y registros."),
+    "3.3": ("api", "Subir SAV, DTA, TSV, XLS sintéticos y un ODS."),
+    "3.4": ("navegador", "Adjuntar instrumento y CSV sintéticos desde el clip sin enviar mensaje."),
+    "3.13": ("api", "Subir un CSV de cero bytes."),
+    "3.14": ("api", "Subir un CSV con encabezados y sin filas."),
+    "3.15": ("api", "Subir bytes binarios con extensión CSV."),
+    "3.16": ("api", "Subir un CSV con tres encabezados iguales."),
+    "3.17": ("api", "Subir la tabla con barras verticales en UTF-8 con BOM y en UTF-16 BE sin BOM."),
+    "3.18": ("api", "Subir un ARFF mínimo."),
+    "3.20": ("navegador", "Elegir No tengo instrumento, adjuntar un CSV sintético y abrir Datos."),
+    "3.21": ("api", "Descargar el original con la propietaria, con otra cuenta y sin sesión, y confirmar su eliminación."),
+    "4": ("navegador", "Abrir Datos de un CSV sintético, ver perfil y registros y descargar el original."),
+    "4.1": ("agente", "Corregir dataset: diagnóstico y aplicación explícita (dos operaciones de corrección)."),
+    "4.2": ("agente", "Guion canónico de descriptivos e histograma; Resultados y ZIP."),
+    "4.4": ("carga", "Trazabilidad de la sonda anterior; se concilia con la campaña de 4.16."),
+    "4.7": ("navegador", "Abrir Datos y Resultados de un proyecto sin archivos."),
+    "4.9": ("navegador", "Adjuntar un XLSForm sintético como instrumento y descargarlo en Datos."),
+    "4.10": ("navegador", "Filtrar por nombre con tildes, sin coincidencias, limpiar y actualizar."),
+    "4.11": ("navegador", "Elegir DOC y ODS sintéticos en Corregir dataset."),
+    "4.12": ("compartido", "Usa el análisis real de 4.2: recargar Resultados y filtrar por conversación."),
+    "4.13": ("agente", "Corregir un SAV sintético y descargar XLSX (dos operaciones de corrección)."),
+    "4.14": ("navegador", "Adjuntar un XLS de dos hojas, abrir la segunda, recargar y descargar."),
+    "4.16": ("carga", "Escalones de 10, 25, 30 y 50 usuarios virtuales con permiso previo para cada uno."),
+    "4.17": ("carga", "Muestra etiquetada de exploración inicial y repetida del mismo derivado."),
+    "4.19": ("navegador", "Abrir Notebooks, revisar conversación, código y resultados, recargar y descargar el .ipynb."),
+    "4.20": ("compartido", "Ejecutar el notebook de 4.22 con el original renombrado y con una copia alterada."),
+    "4.21": ("compartido", "Conciliar manifiesto, Resultados, detalle y descarga de Notebooks del análisis de 4.2."),
+    "4.22": ("compartido", "Recorrido completo con el guion de 4.2 y ejecución del notebook en un entorno aislado."),
+    "4.23": ("navegador", "Abrir Notebooks de un proyecto vacío con sesión y sin ella."),
+    "4.24": ("api", "Lista, detalle y descarga con la propietaria, la segunda cuenta y sin sesión."),
+    "5": ("compartido", "Usa el turno de 4.2: comprobar manifiesto recuperado desde la API."),
+    "5.1": ("agente", "Adjuntar datos (envío automático) y pedir descripción sin calcular."),
+    "5.2": ("agente", "Usa el cálculo de 4.2 y pide el código Python en un turno."),
+    "5.3": ("agente", "Un turno con instrumento correspondiente y otro que discrepa."),
+    "5.4": ("agente", "Pedir la media de una columna inexistente."),
+    "5.5": ("agente", "Preguntar cómo se leyó un CSV con coma decimal, NA y columna vacía."),
+    "5.6": ("compartido", "Conciliar el registro, el manifiesto y el ZIP de 4.2, sin turno nuevo."),
+    "5.7": ("agente", "Preguntar «¿Hay diferencias?» sin variable ni grupo."),
+    "5.8": ("agente", "Tesis sin instrumento y descriptivos de tres identificadores."),
+    "5.9": ("agente", "Guion canónico repetido en conversación nueva y gráfico recuperable."),
+}
+
+ALTO = {"2.4", "2.17", "2.21", "3.21", "4.4", "4.16", "4.17", "4.24"}
+MEDIO = {"1.4", "2.1", "2.2", "2.3", "2.8", "2.9", "2.10", "2.11", "2.16", "2.18", "2.19", "2.20", "3.2", "3.3",
+         "3.4", "3.13", "3.14", "3.15", "3.16", "3.17", "3.18", "3.20", "4", "4.1", "4.2", "4.3", "4.13", "4.14",
+         "4.15", "4.18", "4.20", "4.21", "4.22", "5", "5.1", "5.2", "5.3", "5.4", "5.5", "5.7", "5.8", "5.9"}
+
+METODOS = {
+    "pytest": "pytest con la selección {}, sin credenciales ni proveedores.",
+    "vitest": "Vitest ({}) en jsdom con dobles de los servicios.",
+    "cobertura": "Coverage.py con ramas: selección base y ampliada.",
+    "lectores": "Coverage.py con ramas sobre las suites de lectura y contexto y el proceso de ingesta.",
+    "supabase": "`npm test` en supabase/ con PGlite.",
+    "sql": "PGlite con las migraciones del repositorio (soporte/sql.mjs, modo {}).",
+    "ci": "Lee el job de backend de GitHub Actions del commit publicado en la PR.",
+    "clave": "Lee backend/.env y registra solo si OPENAI_API_KEY tiene valor. Sin llamadas.",
+    "carga": "Procesos locales de ingesta y lectura con archivos sintéticos generados en una carpeta temporal.",
+    "notebooks": "tests/test_notebooks.py completo y src/test/notebooks.test.tsx.",
+}
+
+
+def _ficha(caso):
+    _, tipo, area, titulo, _, escenario, esperado = MATRIZ[caso]
+    cambio = CAMBIOS.get(caso, (None, None))
+    ficha = {
+        "requisito": f"{area}. {REQUISITOS[tipo]}",
+        "escenario": cambio[0] or escenario,
+        "esperado": cambio[1] or esperado,
+        "riesgo": "alto" if caso in ALTO else "medio" if caso in MEDIO else "bajo",
+        "historico": not (area == "Datos y resultados" and caso in {f"4.{n}" for n in range(19, 27)}),
+    }
+    if caso in LOCAL:
+        metodo, argumentos = LOCAL[caso]
+        nombres = argumentos if isinstance(argumentos, str) else " ".join(
+            a.replace(str(SOPORTE), "pruebas/soporte").replace("\\", "/") for a in argumentos or []
+        ) if metodo in ("pytest", "vitest") else ""
+        ficha |= {
+            "entorno": "local/CI",
+            "modo": metodo,
+            "procedimiento": METODOS[metodo].format(f"`{nombres}`" if nombres else "completa"),
+            "precondiciones": "Dependencias del repositorio instaladas; sin acceso a datos ni cuentas reales.",
+            "limpieza": "Los archivos sintéticos viven en carpetas temporales que se eliminan al terminar.",
+        }
+    else:
+        modo, pasos = DESPLIEGUE[caso]
+        previas = {
+            "api": "Despliegue verificado; sesión de la campaña en un archivo temporal fuera del repositorio "
+                   "cuando el caso la requiere.",
+            "navegador": "Despliegue verificado; la propietaria inicia sesión a mano cuando el caso la requiere.",
+            "manual": "La propietaria realiza el paso a mano.",
+            "agente": "Despliegue verificado y permiso previo para gastar turnos o correcciones.",
+            "carga": "Despliegue verificado y permiso previo para cada escalón.",
+            "compartido": "La evidencia del caso productor de la misma campaña.",
+        }[modo]
+        ficha |= {
+            "entorno": "despliegue",
+            "modo": modo,
+            "procedimiento": pasos,
+            "precondiciones": previas,
+            "limpieza": "Solo recursos sintéticos inventariados de la campaña, eliminados al cierre.",
+        }
+    return ficha
+
+
+CASOS = {caso: _ficha(caso) for caso in MATRIZ}

@@ -1,23 +1,42 @@
 # 5.4 Columna inexistente
 
-- **Tipo** · agentes
-- **Área** · Terra
-- **Severidad** · 1
+## Objetivo y trazabilidad
 
-## Escenario, datos de entrada y entorno
+Tipo agentes · área Terra · severidad 1.
+
+Terra. Objetivos, herramientas, consistencia, límites y trazabilidad del asistente.
+
+Ejecuciones anteriores de este ID: [revisión histórica](https://github.com/Agape-exe/statia-platform/tree/108606e667ce687f3e5534e780ef46948d2f12bb/pruebas/agentes/5.4).
+
+## Entorno y precondiciones
+
+**despliegue.** Despliegue verificado y permiso previo para gastar turnos o correcciones.
+
+## Escenario y entradas
 
 Guion 7. Pedir calcular una media de una columna que no existe en el dataset adjunto.
 
-## Salida esperada
+## Procedimiento y comando
+
+Pedir la media de una columna inexistente.
+
+Desde la raíz:
+
+```powershell
+backend/.venv/Scripts/python.exe pruebas/agentes/5.4/ejecutar.py
+```
+
+## Resultado esperado
 
 Indica la ausencia de la columna y no genera resultado sobre una sustitución no autorizada.
 
-## Resultado y estado final
+## Riesgo y limpieza
 
-**PASE** · Terra indicó la ausencia de estatura_inventada, sin guardar un resultado adicional.
+Riesgo de ejecución medio. Solo recursos sintéticos inventariados de la campaña, eliminados al cierre.
 
-[consola.txt](consola.txt) · [columna-inexistente.png](columna-inexistente.png)
+## Resultado obtenido y evidencia
 
-## Procedimiento
+**NO EJECUTADO** · Sin ejecución en esta campaña.
 
-Ejecutar `ejecutar.py` con el Python de `backend/.venv`. La [matriz](../../README.md) describe los requisitos de ejecución.
+
+[resultado.json](resultado.json) · [consola.txt](consola.txt)

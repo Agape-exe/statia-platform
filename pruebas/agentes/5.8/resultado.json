@@ -1,10 +1,18 @@
 {
-  "estado": "PASE",
-  "detalle": "La tesis registró un dataset y cero instrumentos. El manifiesto y la tabla recuperados confirmaron n=3 y media 61,5. La relectura consumió cero turnos nuevos.",
+  "id": "5.8",
+  "campaña": "C1-2026-12-14",
+  "entorno": "despliegue",
+  "revisión_pruebas": "3ad0717 + cambios sin commit",
+  "revisión_despliegue": "108606e667ce687f3e5534e780ef46948d2f12bb",
+  "inicio_utc": null,
+  "duración_ms": null,
+  "salida": 3,
+  "estado": "NO EJECUTADO",
+  "criterios": [],
+  "resultado_obtenido": "Sin ejecución en esta campaña.",
+  "métricas": {},
+  "limpieza": "Sin recursos creados.",
   "evidencia": [
-    "consola.txt",
-    "observacion.png",
-    "seguimiento.txt",
-    "tesis-sin-instrumento.png"
+    "consola.txt"
   ]
 }

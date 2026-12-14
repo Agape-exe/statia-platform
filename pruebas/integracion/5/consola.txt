@@ -1,2 +1,9 @@
-Entorno local: http://127.0.0.1:5184 · API http://127.0.0.1:8011
-Se reutilizó el turno de 4.2: OpenAI ejecutó el cálculo y FastAPI permitió recuperar el manifiesto persistido.
+Caso 5 · campaña C1-2026-12-14 · despliegue
+Revisión de pruebas: 3ad0717 + cambios sin commit
+Inicio UTC: sin ejecución
+Precondiciones: La evidencia del caso productor de la misma campaña.
+
+Sin ejecución en esta campaña.
+
+Estado: NO EJECUTADO (salida 3)
+Limpieza: Sin recursos creados.

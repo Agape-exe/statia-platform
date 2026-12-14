@@ -1,23 +1,42 @@
 # 2.4 Aislamiento RLS entre dos cuentas
 
-- **Tipo** · integracion
-- **Área** · Proyectos y contexto
-- **Severidad** · 1
+## Objetivo y trazabilidad
 
-## Escenario, datos de entrada y entorno
+Tipo integracion · área Proyectos y contexto · severidad 1.
+
+Proyectos y contexto. React, FastAPI, Supabase y Terra. Interoperabilidad, integridad y confidencialidad.
+
+Ejecuciones anteriores de este ID: [revisión histórica](https://github.com/Agape-exe/statia-platform/tree/108606e667ce687f3e5534e780ef46948d2f12bb/pruebas/integracion/2.4).
+
+## Entorno y precondiciones
+
+**despliegue.** Despliegue verificado; sesión de la campaña en un archivo temporal fuera del repositorio cuando el caso la requiere.
+
+## Escenario y entradas
 
 Dos sesiones reales y exclusivamente un proyecto de prueba conocido. Consultar desde la cuenta ajena y comprobar persistencia con la propietaria.
 
-## Salida esperada
+## Procedimiento y comando
+
+Con dos sesiones, consultar un proyecto sintético de la propietaria desde la otra cuenta.
+
+Desde la raíz:
+
+```powershell
+backend/.venv/Scripts/python.exe pruebas/integracion/2.4/ejecutar.py
+```
+
+## Resultado esperado
 
 La cuenta ajena no ve el proyecto en REST ni sus archivos en FastAPI y la propietaria conserva el acceso.
 
-## Resultado y estado final
+## Riesgo y limpieza
 
-**PASE** · En ambos sentidos, REST mostró una fila a la propietaria y cero a la otra cuenta. Archivos, contexto y resultados: 200/404.
+Riesgo de ejecución alto. Solo recursos sintéticos inventariados de la campaña, eliminados al cierre.
 
-[consola.txt](consola.txt)
+## Resultado obtenido y evidencia
 
-## Procedimiento
+**NO EJECUTADO** · Sin ejecución en esta campaña.
 
-Ejecutar `ejecutar.py` con el Python de `backend/.venv`. La [matriz](../../README.md) describe los requisitos de ejecución.
+
+[resultado.json](resultado.json) · [consola.txt](consola.txt)

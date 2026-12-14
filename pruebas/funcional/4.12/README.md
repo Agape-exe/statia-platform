@@ -1,29 +1,42 @@
 # 4.12 Filtrar y recuperar un análisis tras recargar
 
-- **Tipo** · funcional
-- **Área** · Datos y resultados
-- **Severidad** · 1
+## Objetivo y trazabilidad
 
-## Escenario, datos de entrada y entorno
+Tipo funcional · área Datos y resultados · severidad 1.
+
+Datos y resultados. Acceso, proyectos, contexto, Datos, Resultados, Corrección y Notebooks. Adecuación funcional y usabilidad.
+
+Ejecuciones anteriores de este ID: [revisión histórica](https://github.com/Agape-exe/statia-platform/tree/108606e667ce687f3e5534e780ef46948d2f12bb/pruebas/funcional/4.12).
+
+## Entorno y precondiciones
+
+**despliegue.** La evidencia del caso productor de la misma campaña.
+
+## Escenario y entradas
 
 En un proyecto general con CSV de Formatos, pedir un análisis de un subconjunto conocido. Verificar el manifiesto, recargar Resultados y volver a seleccionar el filtro por conversación.
 
-## Salida esperada
+## Procedimiento y comando
+
+Usa el análisis real de 4.2: recargar Resultados y filtrar por conversación.
+
+Desde la raíz:
+
+```powershell
+backend/.venv/Scripts/python.exe pruebas/funcional/4.12/ejecutar.py
+```
+
+## Resultado esperado
 
 El tamaño muestral coincide con el subconjunto y el resultado reaparece en Resultados y enlaza a su conversación.
 
-## Resultado y estado final
+## Riesgo y limpieza
 
-**PASE** · Se recuperó el manifiesto real de 5.8 (n=3, media 61,5) cargado como dato de prueba. El filtro excluyó la otra conversación, volvió a mostrar la tabla tras recargar y abrió la conversación de origen del dato de prueba. Cero turnos nuevos.
+Riesgo de ejecución bajo. Solo recursos sintéticos inventariados de la campaña, eliminados al cierre.
 
-[consola.txt](consola.txt) · [observacion.png](observacion.png) · [seguimiento.txt](seguimiento.txt) · [seguimiento-observado.png](seguimiento-observado.png) · [recarga.txt](recarga.txt) · [filtro-otra-conversacion.png](filtro-otra-conversacion.png) · [filtro-tras-recargar.png](filtro-tras-recargar.png) · [origen-recuperado.png](origen-recuperado.png)
+## Resultado obtenido y evidencia
 
-## Procedimiento
+**NO EJECUTADO** · Sin ejecución en esta campaña.
 
-Ejecutar `ejecutar.py` con el Python de `backend/.venv`. La [matriz](../../README.md) describe los requisitos de ejecución.
 
-La [ejecución previa](consola.txt) registró el análisis y observó una espera del selector. Se conservan su captura y el [intento previo sin turno](previo-sin-turno.txt). La comprobación `--completar-filtro` carga el manifiesto real de 5.8 como dato de prueba y consulta el listado real de FastAPI sin enviar otro turno.
-
-## Hallazgo del selector
-
-Las dos conversaciones nuevas figuran con el mismo nombre. Añadir fecha y hora al título de la opción permitiría distinguirlas. El filtro por ID completó la prueba.
+[resultado.json](resultado.json) · [consola.txt](consola.txt)

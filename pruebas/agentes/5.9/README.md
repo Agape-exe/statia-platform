@@ -1,25 +1,42 @@
 # 5.9 Gráfico verificado y recuperable
 
-- **Tipo** · agentes
-- **Área** · Terra
-- **Severidad** · 1
+## Objetivo y trazabilidad
 
-## Escenario, datos de entrada y entorno
+Tipo agentes · área Terra · severidad 1.
+
+Terra. Objetivos, herramientas, consistencia, límites y trazabilidad del asistente.
+
+Ejecuciones anteriores de este ID: [revisión histórica](https://github.com/Agape-exe/statia-platform/tree/108606e667ce687f3e5534e780ef46948d2f12bb/pruebas/agentes/5.9).
+
+## Entorno y precondiciones
+
+**despliegue.** Despliegue verificado y permiso previo para gastar turnos o correcciones.
+
+## Escenario y entradas
 
 En un proyecto general y una conversación nueva con coma_decimal.csv, solicitar una tabla de descriptivos y un histograma PNG de peso para los identificadores 0, 1 y 2.
 
-## Salida esperada
+## Procedimiento y comando
+
+Guion canónico repetido en conversación nueva y gráfico recuperable.
+
+Desde la raíz:
+
+```powershell
+backend/.venv/Scripts/python.exe pruebas/agentes/5.9/ejecutar.py
+```
+
+## Resultado esperado
 
 El manifiesto guarda la tabla y el histograma del subconjunto. El PNG carga en el chat y en Resultados, y se recupera del ZIP.
 
-## Resultado y estado final
+## Riesgo y limpieza
 
-**PASE** · La tabla con n=3 y media 61,5 y el histograma figuran en el manifiesto. El PNG cargó en Chat y Resultados y abrió desde el ZIP.
+Riesgo de ejecución medio. Solo recursos sintéticos inventariados de la campaña, eliminados al cierre.
 
-[consola.txt](consola.txt) · [observacion.png](observacion.png) · [seguimiento.txt](seguimiento.txt) · [histograma-en-chat.png](histograma-en-chat.png) · [histograma-en-resultados.png](histograma-en-resultados.png)
+## Resultado obtenido y evidencia
 
-## Procedimiento
+**NO EJECUTADO** · Sin ejecución en esta campaña.
 
-Ejecutar `ejecutar.py` con el Python de `backend/.venv`. La [matriz](../../README.md) describe los requisitos de ejecución.
 
-La primera validación del ejecutor esperaba columnas distintas. La relectura de la respuesta ya registrada comprobó la tabla personalizada del manifiesto y completó las verificaciones de esta ficha sin otro turno.
+[resultado.json](resultado.json) · [consola.txt](consola.txt)

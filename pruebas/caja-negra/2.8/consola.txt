@@ -1,3 +1,9 @@
-API y Vite efímeros: http://127.0.0.1:51396 y http://127.0.0.1:5184. Proveedores de IA deshabilitados.
-Longitud útil para vacío y espacios: 0. Solicitudes de alta: 0.
-El formulario rechazó el nombre vacío y el formado solo por espacios sin enviar un alta.
+Caso 2.8 · campaña C1-2026-12-14 · despliegue
+Revisión de pruebas: 3ad0717 + cambios sin commit
+Inicio UTC: sin ejecución
+Precondiciones: Despliegue verificado; la propietaria inicia sesión a mano cuando el caso la requiere.
+
+Sin ejecución en esta campaña.
+
+Estado: NO EJECUTADO (salida 3)
+Limpieza: Sin recursos creados.

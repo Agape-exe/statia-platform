@@ -1,23 +1,42 @@
 # 1.2 Límites de contraseña en registro
 
-- **Tipo** · caja-negra
-- **Área** · Acceso
-- **Severidad** · 2
+## Objetivo y trazabilidad
 
-## Escenario, datos de entrada y entorno
+Tipo caja-negra · área Acceso · severidad 2.
 
-Navegador sin sesión. Mínimo configurado menos uno, mínimo exacto y confirmación diferente. Se intercepta el envío en el límite para evitar crear una cuenta.
+Acceso. Equivalencias, límites, archivos válidos e inválidos y contratos visibles. Corrección y tolerancia a errores.
 
-## Salida esperada
+Ejecuciones anteriores de este ID: [revisión histórica](https://github.com/Agape-exe/statia-platform/tree/108606e667ce687f3e5534e780ef46948d2f12bb/pruebas/caja-negra/1.2).
 
-El formulario rechaza la longitud inferior y la confirmación diferente. La longitud exacta llega a la solicitud de alta sin enviarse a Supabase.
+## Entorno y precondiciones
 
-## Resultado y estado final
+**local/CI.** Dependencias del repositorio instaladas; sin acceso a datos ni cuentas reales.
 
-**PASE** · Longitudes 7 y 8 y confirmación distinta verificadas. Se interceptó un solo POST.
+## Escenario y entradas
 
-[consola.txt](consola.txt) · [contraseñas-discrepantes.png](contraseñas-discrepantes.png)
+Formulario de registro en jsdom con el alta sustituida por un doble: mínimo menos uno, mínimo exacto y confirmación distinta.
 
-## Procedimiento
+## Procedimiento y comando
 
-Ejecutar `ejecutar.py` con el Python de `backend/.venv`. La [matriz](../../README.md) describe los requisitos de ejecución.
+Vitest (`src/test/registro-limites.test.tsx`) en jsdom con dobles de los servicios.
+
+Desde la raíz:
+
+```powershell
+backend/.venv/Scripts/python.exe pruebas/caja-negra/1.2/ejecutar.py
+```
+
+## Resultado esperado
+
+El formulario rechaza la longitud inferior y la confirmación distinta. La longitud exacta produce una sola llamada de alta al doble.
+
+## Riesgo y limpieza
+
+Riesgo de ejecución bajo. Los archivos sintéticos viven en carpetas temporales que se eliminan al terminar.
+
+## Resultado obtenido y evidencia
+
+**NO EJECUTADO** · Sin ejecución en esta campaña.
+
+
+[resultado.json](resultado.json) · [consola.txt](consola.txt)

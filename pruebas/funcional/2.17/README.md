@@ -1,23 +1,42 @@
 # 2.17 Confirmación y alcance del borrado
 
-- **Tipo** · funcional
-- **Área** · Proyectos y contexto
-- **Severidad** · 1
+## Objetivo y trazabilidad
 
-## Escenario, datos de entrada y entorno
+Tipo funcional · área Proyectos y contexto · severidad 1.
+
+Proyectos y contexto. Acceso, proyectos, contexto, Datos, Resultados, Corrección y Notebooks. Adecuación funcional y usabilidad.
+
+Ejecuciones anteriores de este ID: [revisión histórica](https://github.com/Agape-exe/statia-platform/tree/108606e667ce687f3e5534e780ef46948d2f12bb/pruebas/funcional/2.17).
+
+## Entorno y precondiciones
+
+**despliegue.** Despliegue verificado; la propietaria inicia sesión a mano cuando el caso la requiere.
+
+## Escenario y entradas
 
 Crear un proyecto temporal junto a un proyecto testigo de la misma ejecución. Cancelar el borrado, luego confirmar y probar el enlace antiguo.
 
-## Salida esperada
+## Procedimiento y comando
+
+Cancelar y luego confirmar el borrado de un proyecto temporal, con otro propio como testigo.
+
+Desde la raíz:
+
+```powershell
+backend/.venv/Scripts/python.exe pruebas/funcional/2.17/ejecutar.py
+```
+
+## Resultado esperado
 
 Cancelar no elimina. Tras confirmar, desaparece solo el proyecto elegido y su enlace muestra el estado de proyecto no disponible.
 
-## Resultado y estado final
+## Riesgo y limpieza
 
-**PASE** · Cancelar conservó el proyecto. Confirmar lo eliminó sin afectar al testigo y el enlace antiguo mostró Proyecto no disponible.
+Riesgo de ejecución alto. Solo recursos sintéticos inventariados de la campaña, eliminados al cierre.
 
-[consola.txt](consola.txt) · [enlace-eliminado.png](enlace-eliminado.png)
+## Resultado obtenido y evidencia
 
-## Procedimiento
+**NO EJECUTADO** · Sin ejecución en esta campaña.
 
-Ejecutar `ejecutar.py` con el Python de `backend/.venv`. La [matriz](../../README.md) describe los requisitos de ejecución.
+
+[resultado.json](resultado.json) · [consola.txt](consola.txt)

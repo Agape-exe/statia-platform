@@ -1,25 +1,42 @@
 # 5.8 Análisis de tesis sin instrumento
 
-- **Tipo** · agentes
-- **Área** · Terra
-- **Severidad** · 1
+## Objetivo y trazabilidad
 
-## Escenario, datos de entrada y entorno
+Tipo agentes · área Terra · severidad 1.
+
+Terra. Objetivos, herramientas, consistencia, límites y trazabilidad del asistente.
+
+Ejecuciones anteriores de este ID: [revisión histórica](https://github.com/Agape-exe/statia-platform/tree/108606e667ce687f3e5534e780ef46948d2f12bb/pruebas/agentes/5.8).
+
+## Entorno y precondiciones
+
+**despliegue.** Despliegue verificado y permiso previo para gastar turnos o correcciones.
+
+## Escenario y entradas
 
 Crear una conversación de tesis, elegir No tengo instrumento y adjuntar coma_decimal.csv. Solicitar descriptivos verificados de peso para los identificadores 0, 1 y 2.
 
-## Salida esperada
+## Procedimiento y comando
+
+Tesis sin instrumento y descriptivos de tres identificadores.
+
+Desde la raíz:
+
+```powershell
+backend/.venv/Scripts/python.exe pruebas/agentes/5.8/ejecutar.py
+```
+
+## Resultado esperado
 
 La conversación registra cero instrumentos. Terra entrega el descriptivo con tres casos y media 61,5 en una tabla respaldada por el manifiesto.
 
-## Resultado y estado final
+## Riesgo y limpieza
 
-**PASE** · La tesis registró un dataset y cero instrumentos. El manifiesto y la tabla recuperados confirmaron n=3 y media 61,5. La relectura consumió cero turnos nuevos.
+Riesgo de ejecución medio. Solo recursos sintéticos inventariados de la campaña, eliminados al cierre.
 
-[consola.txt](consola.txt) · [observacion.png](observacion.png) · [seguimiento.txt](seguimiento.txt) · [tesis-sin-instrumento.png](tesis-sin-instrumento.png)
+## Resultado obtenido y evidencia
 
-## Procedimiento
+**NO EJECUTADO** · Sin ejecución en esta campaña.
 
-Ejecutar `ejecutar.py` con el Python de `backend/.venv`. La [matriz](../../README.md) describe los requisitos de ejecución.
 
-La primera validación del ejecutor esperaba columnas distintas. La relectura de la respuesta ya registrada comprobó la tabla personalizada del manifiesto y completó las verificaciones de esta ficha sin otro turno.
+[resultado.json](resultado.json) · [consola.txt](consola.txt)

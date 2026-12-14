@@ -1,23 +1,42 @@
 # 1.10 Primer listado del panel tras autenticarse
 
-- **Tipo** · humo
-- **Área** · Acceso
-- **Severidad** · 1
+## Objetivo y trazabilidad
 
-## Escenario, datos de entrada y entorno
+Tipo humo · área Acceso · severidad 1.
+
+Acceso. Arranque, salud, origen del frontend, rutas protegidas y navegación inicial. Disponibilidad.
+
+Ejecuciones anteriores de este ID: [revisión histórica](https://github.com/Agape-exe/statia-platform/tree/108606e667ce687f3e5534e780ef46948d2f12bb/pruebas/humo/1.10).
+
+## Entorno y precondiciones
+
+**despliegue.** Despliegue verificado; la propietaria inicia sesión a mano cuando el caso la requiere.
+
+## Escenario y entradas
 
 Entrar desde Edge local con la cuenta autorizada y observar el GET de proyectos del panel al iniciar sesión.
 
-## Salida esperada
+## Procedimiento y comando
+
+Observar el GET de proyectos del panel en el mismo inicio de sesión que 1.3.
+
+Desde la raíz:
+
+```powershell
+backend/.venv/Scripts/python.exe pruebas/humo/1.10/ejecutar.py
+```
+
+## Resultado esperado
 
 Auth y el listado devuelven HTTP 200, el panel carga y muestra el control de sesión.
 
-## Resultado y estado final
+## Riesgo y limpieza
 
-**PASE** · El inicio de sesión abrió el panel. La consulta de proyectos del navegador devolvió HTTP 200 y el control de sesión apareció.
+Riesgo de ejecución bajo. Solo recursos sintéticos inventariados de la campaña, eliminados al cierre.
 
-[consola.txt](consola.txt) · [consola-sandbox.txt](consola-sandbox.txt) · [panel-enmascarado.png](panel-enmascarado.png)
+## Resultado obtenido y evidencia
 
-## Procedimiento
+**NO EJECUTADO** · Sin ejecución en esta campaña.
 
-Ejecutar `ejecutar.py` con el Python de `backend/.venv`. La [matriz](../../README.md) describe los requisitos de ejecución.
+
+[resultado.json](resultado.json) · [consola.txt](consola.txt)

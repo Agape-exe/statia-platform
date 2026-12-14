@@ -1,27 +1,42 @@
 # 2.21 Acceso a contenido de un archivo ajeno
 
-- **Tipo** · integracion
-- **Área** · Proyectos y contexto
-- **Severidad** · 1
+## Objetivo y trazabilidad
 
-## Escenario, datos de entrada y entorno
+Tipo integracion · área Proyectos y contexto · severidad 1.
+
+Proyectos y contexto. React, FastAPI, Supabase y Terra. Interoperabilidad, integridad y confidencialidad.
+
+Ejecuciones anteriores de este ID: [revisión histórica](https://github.com/Agape-exe/statia-platform/tree/108606e667ce687f3e5534e780ef46948d2f12bb/pruebas/integracion/2.21).
+
+## Entorno y precondiciones
+
+**despliegue.** Despliegue verificado; sesión de la campaña en un archivo temporal fuera del repositorio cuando el caso la requiere.
+
+## Escenario y entradas
 
 Una propietaria sube un archivo sintético a su proyecto temporal. Consultar registros y descarga con la propietaria y con una segunda cuenta autorizada.
 
-## Salida esperada
+## Procedimiento y comando
+
+Subir un archivo sintético y pedir registros y descarga con las dos cuentas.
+
+Desde la raíz:
+
+```powershell
+backend/.venv/Scripts/python.exe pruebas/integracion/2.21/ejecutar.py
+```
+
+## Resultado esperado
 
 Las dos consultas devuelven 200 a la propietaria y 404 a la segunda cuenta. Ninguna cuenta ajena recibe el archivo.
 
-## Resultado y estado final
+## Riesgo y limpieza
 
-**PASE** · La propietaria obtuvo 200 en registros y descarga. La segunda cuenta obtuvo 404 en ambas rutas.
+Riesgo de ejecución alto. Solo recursos sintéticos inventariados de la campaña, eliminados al cierre.
 
-[consola.txt](consola.txt)
+## Resultado obtenido y evidencia
 
-## Procedimiento
+**NO EJECUTADO** · Sin ejecución en esta campaña.
 
-Ejecutar `ejecutar.py` con el Python de `backend/.venv`. La [matriz](../../README.md) describe los requisitos de ejecución.
 
-## Limpieza de Storage
-
-Storage listado y vinculado a la subida de esta ejecución antes de borrar: [propietaria]/b1377662-3e84-48c3-8481-21dd31ad9b34/9fc1c736-f9cb-4bd5-87b1-b5ffef75a381/encuesta.tsv, [propietaria]/b1377662-3e84-48c3-8481-21dd31ad9b34/9fc1c736-f9cb-4bd5-87b1-b5ffef75a381/statia-derivado-0.parquet. DELETE 200, listado posterior vacío y GET directo [400, 400].
+[resultado.json](resultado.json) · [consola.txt](consola.txt)

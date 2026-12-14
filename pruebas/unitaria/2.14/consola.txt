@@ -1,13 +1,9 @@
-$ npm.cmd test -- --no-color src/test/api.test.ts src/test/providers.test.tsx
+Caso 2.14 · campaña C1-2026-12-14 · local/CI
+Revisión de pruebas: 3ad0717 + cambios sin commit
+Inicio UTC: sin ejecución
+Precondiciones: Dependencias del repositorio instaladas; sin acceso a datos ni cuentas reales.
 
-> frontend@0.0.0 test
-> vitest run --no-color src/test/api.test.ts src/test/providers.test.tsx
+Sin ejecución en esta campaña.
 
-
- RUN  v5.1.1 ./frontend
-
-
- Test Files  2 passed (2)
-      Tests  12 passed (12)
-   Start at  22:26:58
-   Duration  10.71s (environment 87%, setup 12%)
+Estado: NO EJECUTADO (salida 3)
+Limpieza: Sin recursos creados.

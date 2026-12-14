@@ -3,9 +3,9 @@ import assert from 'node:assert/strict'
 import { readFile, readdir } from 'node:fs/promises'
 import { createRequire } from 'node:module'
 
-const require = createRequire(new URL('../supabase/package.json', import.meta.url))
+const require = createRequire(new URL('../../supabase/package.json', import.meta.url))
 const { PGlite } = require('@electric-sql/pglite')
-const migrations = new URL('../supabase/migrations/', import.meta.url)
+const migrations = new URL('../../supabase/migrations/', import.meta.url)
 const owner = '00000000-0000-4000-8000-000000000001'
 const other = '00000000-0000-4000-8000-000000000002'
 const project = '10000000-0000-4000-8000-000000000001'

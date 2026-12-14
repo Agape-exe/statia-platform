@@ -1,23 +1,42 @@
 # 3.4 Adjuntar instrumento y dataset
 
-- **Tipo** · funcional
-- **Área** · Ingesta e instrumentos
-- **Severidad** · 1
+## Objetivo y trazabilidad
 
-## Escenario, datos de entrada y entorno
+Tipo funcional · área Ingesta e instrumentos · severidad 1.
+
+Ingesta e instrumentos. Acceso, proyectos, contexto, Datos, Resultados, Corrección y Notebooks. Adecuación funcional y usabilidad.
+
+Ejecuciones anteriores de este ID: [revisión histórica](https://github.com/Agape-exe/statia-platform/tree/108606e667ce687f3e5534e780ef46948d2f12bb/pruebas/funcional/3.4).
+
+## Entorno y precondiciones
+
+**despliegue.** Despliegue verificado; la propietaria inicia sesión a mano cuando el caso la requiere.
+
+## Escenario y entradas
 
 En una conversación de tesis, adjuntar instrumento y CSV de prueba desde el clip, sin envío al proveedor durante este caso.
 
-## Salida esperada
+## Procedimiento y comando
+
+Adjuntar instrumento y CSV sintéticos desde el clip sin enviar mensaje.
+
+Desde la raíz:
+
+```powershell
+backend/.venv/Scripts/python.exe pruebas/funcional/3.4/ejecutar.py
+```
+
+## Resultado esperado
 
 Ambos archivos se asocian, quedan listos y aparecen con sus roles; el dataset está disponible en Datos.
 
-## Resultado y estado final
+## Riesgo y limpieza
 
-**PASE** · DOCX y CSV asociados con roles distintos. El CSV quedó perfilado con cuatro filas y apareció en Datos.
+Riesgo de ejecución medio. Solo recursos sintéticos inventariados de la campaña, eliminados al cierre.
 
-[consola.txt](consola.txt) · [instrumento-y-dataset.png](instrumento-y-dataset.png)
+## Resultado obtenido y evidencia
 
-## Procedimiento
+**NO EJECUTADO** · Sin ejecución en esta campaña.
 
-Ejecutar `ejecutar.py` con el Python de `backend/.venv`. La [matriz](../../README.md) describe los requisitos de ejecución.
+
+[resultado.json](resultado.json) · [consola.txt](consola.txt)

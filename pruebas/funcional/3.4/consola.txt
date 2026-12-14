@@ -1,5 +1,9 @@
-Entorno local: http://127.0.0.1:64431 · API http://127.0.0.1:64430
-El frontend intentó un turno tras adjuntar; interceptado para aislar la ingesta.
-Adjunto taller-instrumento.docx: rol instrument; ingesta sin estado de ingesta.
-Adjunto taller-puntajes.csv: rol dataset; ingesta listo.
-DOCX y CSV asociados con roles distintos. El CSV quedó perfilado con cuatro filas y apareció en Datos.
+Caso 3.4 · campaña C1-2026-12-14 · despliegue
+Revisión de pruebas: 3ad0717 + cambios sin commit
+Inicio UTC: sin ejecución
+Precondiciones: Despliegue verificado; la propietaria inicia sesión a mano cuando el caso la requiere.
+
+Sin ejecución en esta campaña.
+
+Estado: NO EJECUTADO (salida 3)
+Limpieza: Sin recursos creados.

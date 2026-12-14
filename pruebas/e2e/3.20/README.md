@@ -1,27 +1,42 @@
 # 3.20 Dataset sin instrumento hasta Datos
 
-- **Tipo** · e2e
-- **Área** · Ingesta e instrumentos
-- **Severidad** · 1
+## Objetivo y trazabilidad
 
-## Escenario, datos de entrada y entorno
+Tipo e2e · área Ingesta e instrumentos · severidad 1.
+
+Ingesta e instrumentos. Recorridos completos, persistencia y recuperación tras recarga. Adecuación funcional y fiabilidad.
+
+Ejecuciones anteriores de este ID: [revisión histórica](https://github.com/Agape-exe/statia-platform/tree/108606e667ce687f3e5534e780ef46948d2f12bb/pruebas/e2e/3.20).
+
+## Entorno y precondiciones
+
+**despliegue.** Despliegue verificado; la propietaria inicia sesión a mano cuando el caso la requiere.
+
+## Escenario y entradas
 
 Crear una conversación de tesis, elegir No tengo instrumento y adjuntar un CSV sintético de Formatos. Ir a Datos sin usar IA.
 
-## Salida esperada
+## Procedimiento y comando
+
+Elegir No tengo instrumento, adjuntar un CSV sintético y abrir Datos.
+
+Desde la raíz:
+
+```powershell
+backend/.venv/Scripts/python.exe pruebas/e2e/3.20/ejecutar.py
+```
+
+## Resultado esperado
 
 La conversación contiene un dataset listo y cero instrumentos. Datos permite abrir sus registros.
 
-## Resultado y estado final
+## Riesgo y limpieza
 
-**PASE** · La opción No tengo instrumento dejó un solo dataset listo y los registros de peso se abrieron en Datos.
+Riesgo de ejecución medio. Solo recursos sintéticos inventariados de la campaña, eliminados al cierre.
 
-[consola.txt](consola.txt) · [dataset-sin-instrumento.png](dataset-sin-instrumento.png)
+## Resultado obtenido y evidencia
 
-## Procedimiento
+**NO EJECUTADO** · Sin ejecución en esta campaña.
 
-Ejecutar `ejecutar.py` con el Python de `backend/.venv`. La [matriz](../../README.md) describe los requisitos de ejecución.
 
-## Limpieza de Storage
-
-Storage listado y vinculado a la subida de esta ejecución antes de borrar: [propietaria]/3e7513a4-7b27-4bc1-9037-752a30055697/34412f0d-aea1-414b-a9e0-3eec77912b4c/coma_decimal.csv, [propietaria]/3e7513a4-7b27-4bc1-9037-752a30055697/34412f0d-aea1-414b-a9e0-3eec77912b4c/statia-derivado-0.parquet. DELETE 200, listado posterior vacío y GET directo [400, 400].
+[resultado.json](resultado.json) · [consola.txt](consola.txt)

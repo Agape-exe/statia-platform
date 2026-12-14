@@ -1,23 +1,42 @@
 # 3.14 CSV con encabezados y sin registros
 
-- **Tipo** · caja-negra
-- **Área** · Ingesta e instrumentos
-- **Severidad** · 2
+## Objetivo y trazabilidad
 
-## Escenario, datos de entrada y entorno
+Tipo caja-negra · área Ingesta e instrumentos · severidad 2.
+
+Ingesta e instrumentos. Equivalencias, límites, archivos válidos e inválidos y contratos visibles. Corrección y tolerancia a errores.
+
+Ejecuciones anteriores de este ID: [revisión histórica](https://github.com/Agape-exe/statia-platform/tree/108606e667ce687f3e5534e780ef46948d2f12bb/pruebas/caja-negra/3.14).
+
+## Entorno y precondiciones
+
+**despliegue.** Despliegue verificado; sesión de la campaña en un archivo temporal fuera del repositorio cuando el caso la requiere.
+
+## Escenario y entradas
 
 Pasar al subproceso un CSV con dos encabezados y ninguna fila de datos.
 
-## Salida esperada
+## Procedimiento y comando
+
+Subir un CSV con encabezados y sin filas.
+
+Desde la raíz:
+
+```powershell
+backend/.venv/Scripts/python.exe pruebas/caja-negra/3.14/ejecutar.py
+```
+
+## Resultado esperado
 
 Informa que no hay registros y no genera un perfil con filas inexistentes.
 
-## Resultado y estado final
+## Riesgo y limpieza
 
-**PASE** · pytest ejecutó 1 aprobadas, 0 fallidas, 0 errores y 0 omitidas. CSV con encabezados sin registros → 422: La tabla no contiene registros.
+Riesgo de ejecución medio. Solo recursos sintéticos inventariados de la campaña, eliminados al cierre.
 
-[consola.txt](consola.txt)
+## Resultado obtenido y evidencia
 
-## Procedimiento
+**NO EJECUTADO** · Sin ejecución en esta campaña.
 
-Ejecutar `ejecutar.py` con el Python de `backend/.venv`. La [matriz](../../README.md) describe los requisitos de ejecución.
+
+[resultado.json](resultado.json) · [consola.txt](consola.txt)

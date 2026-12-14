@@ -1,2 +1,9 @@
-OPENAI_API_KEY configurada: sí. Solicitudes a OpenAI: 0.
-La clave de OpenAI está configurada. La comprobación leyó su presencia y realizó cero solicitudes.
+Caso 1.11 · campaña C1-2026-12-14 · local/CI
+Revisión de pruebas: 3ad0717 + cambios sin commit
+Inicio UTC: sin ejecución
+Precondiciones: Dependencias del repositorio instaladas; sin acceso a datos ni cuentas reales.
+
+Sin ejecución en esta campaña.
+
+Estado: NO EJECUTADO (salida 3)
+Limpieza: Sin recursos creados.

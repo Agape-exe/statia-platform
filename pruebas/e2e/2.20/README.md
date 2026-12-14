@@ -1,35 +1,42 @@
 # 2.20 Proyecto de tesis con contexto y análisis
 
-- **Tipo** · e2e
-- **Área** · Proyectos y contexto
-- **Severidad** · 1
+## Objetivo y trazabilidad
 
-## Escenario, datos de entrada y entorno
+Tipo e2e · área Proyectos y contexto · severidad 1.
+
+Proyectos y contexto. Recorridos completos, persistencia y recuperación tras recarga. Adecuación funcional y fiabilidad.
+
+Ejecuciones anteriores de este ID: [revisión histórica](https://github.com/Agape-exe/statia-platform/tree/108606e667ce687f3e5534e780ef46948d2f12bb/pruebas/e2e/2.20).
+
+## Entorno y precondiciones
+
+**despliegue.** Despliegue verificado y permiso previo para gastar turnos o correcciones.
+
+## Escenario y entradas
 
 Crear tesis, guardar un título metodológico, adjuntar encuesta SPSS sintética y pedir descriptivos de edad con el título como referencia.
 
-## Salida esperada
+## Procedimiento y comando
+
+Tesis con título guardado, SAV sintético y un turno de descriptivos.
+
+Desde la raíz:
+
+```powershell
+backend/.venv/Scripts/python.exe pruebas/e2e/2.20/ejecutar.py
+```
+
+## Resultado esperado
 
 Contexto conserva el título y el análisis de edad queda enlazado a la conversación con el número válido de observaciones.
 
-## Resultado y estado final
+## Riesgo y limpieza
 
-**PASE** · El título guardado se recuperó y se usó en chat. El manifiesto de edad verificó 58 observaciones y 2 perdidos declarados.
+Riesgo de ejecución medio. Solo recursos sintéticos inventariados de la campaña, eliminados al cierre.
 
-[consola.txt](consola.txt) · [tesis-con-contexto.png](tesis-con-contexto.png)
+## Resultado obtenido y evidencia
 
-## Procedimiento
+**NO EJECUTADO** · Sin ejecución en esta campaña.
 
-Ejecutar `ejecutar.py` con el Python de `backend/.venv`. La [matriz](../../README.md) describe los requisitos de ejecución.
 
-## Presupuesto de OpenAI
-
-La ejecución con IA requiere `--autorizar-turno` y registra el intento antes del envío. El ejecutor bloquea cualquier repetición de un caso que ya tenga un turno en el registro.
-
-El [primer intento](previo-sin-turno.txt) se detuvo antes del envío explícito. El ejecutor bloqueó la descripción automática y la primera ejecución se interrumpió al recibir ese bloqueo. El registro de turnos permaneció en 19 en ese intento.
-
-## Limpieza de Storage
-
-Storage listado y vinculado a la subida de esta ejecución antes de borrar: [propietaria]/3cc700c8-2bcb-499b-b798-43c18cbaec59/17562ab8-51d9-46c4-b9cd-738074bc9fcd/encuesta_spss.sav, [propietaria]/3cc700c8-2bcb-499b-b798-43c18cbaec59/17562ab8-51d9-46c4-b9cd-738074bc9fcd/statia-derivado-0.parquet. DELETE 200, listado posterior vacío y GET directo [400, 400].
-
-Storage listado y vinculado a la subida de esta ejecución antes de borrar: [propietaria]/899b7eda-cc5d-4cfd-830f-9a058e59ad86/e8a2f2f6-6d82-4c64-ac2a-47e6af311760/encuesta_spss.sav, [propietaria]/899b7eda-cc5d-4cfd-830f-9a058e59ad86/e8a2f2f6-6d82-4c64-ac2a-47e6af311760/statia-derivado-0.parquet. DELETE 200, listado posterior vacío y GET directo [400, 400].
+[resultado.json](resultado.json) · [consola.txt](consola.txt)

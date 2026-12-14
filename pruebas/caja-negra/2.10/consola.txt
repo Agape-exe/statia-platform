@@ -1,3 +1,9 @@
-API y Vite efímeros: http://127.0.0.1:52749 y http://127.0.0.1:5184. Proveedores de IA deshabilitados.
-Descripción (opcional): se observó el paso 1999→2000 y el intento 2001 se truncó a 2000. POST interceptado localmente.
-El campo admitió 2000 caracteres y bloqueó el siguiente. Se interceptó un alta cuyo campo tenía la longitud límite.
+Caso 2.10 · campaña C1-2026-12-14 · despliegue
+Revisión de pruebas: 3ad0717 + cambios sin commit
+Inicio UTC: sin ejecución
+Precondiciones: Despliegue verificado; la propietaria inicia sesión a mano cuando el caso la requiere.
+
+Sin ejecución en esta campaña.
+
+Estado: NO EJECUTADO (salida 3)
+Limpieza: Sin recursos creados.

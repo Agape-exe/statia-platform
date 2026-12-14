@@ -1,23 +1,42 @@
 # 4.11 Corregir dataset con formatos no admitidos
 
-- **Tipo** · funcional
-- **Área** · Datos y resultados
-- **Severidad** · 2
+## Objetivo y trazabilidad
 
-## Escenario, datos de entrada y entorno
+Tipo funcional · área Datos y resultados · severidad 2.
+
+Datos y resultados. Acceso, proyectos, contexto, Datos, Resultados, Corrección y Notebooks. Adecuación funcional y usabilidad.
+
+Ejecuciones anteriores de este ID: [revisión histórica](https://github.com/Agape-exe/statia-platform/tree/108606e667ce687f3e5534e780ef46948d2f12bb/pruebas/funcional/4.11).
+
+## Entorno y precondiciones
+
+**despliegue.** Despliegue verificado; la propietaria inicia sesión a mano cuando el caso la requiere.
+
+## Escenario y entradas
 
 En Edge local, seleccionar DOC y ODS sintéticos de Formatos. Ambas solicitudes usan un servidor de prueba sin salida a OpenAI.
 
-## Salida esperada
+## Procedimiento y comando
+
+Elegir DOC y ODS sintéticos en Corregir dataset.
+
+Desde la raíz:
+
+```powershell
+backend/.venv/Scripts/python.exe pruebas/funcional/4.11/ejecutar.py
+```
+
+## Resultado esperado
 
 La API rechaza ambos formatos con indicación de formatos admitidos, no abre revisión y el original se conserva.
 
-## Resultado y estado final
+## Riesgo y limpieza
 
-**PASE** · DOC y ODS se rechazaron con HTTP 422 antes del diagnóstico. La API no creó trabajos y los originales conservaron su SHA-256.
+Riesgo de ejecución bajo. Solo recursos sintéticos inventariados de la campaña, eliminados al cierre.
 
-[consola.txt](consola.txt) · [doc-rechazado.png](doc-rechazado.png) · [ods-rechazado.png](ods-rechazado.png)
+## Resultado obtenido y evidencia
 
-## Procedimiento
+**NO EJECUTADO** · Sin ejecución en esta campaña.
 
-Ejecutar `ejecutar.py` con el Python de `backend/.venv`. La [matriz](../../README.md) describe los requisitos de ejecución.
+
+[resultado.json](resultado.json) · [consola.txt](consola.txt)

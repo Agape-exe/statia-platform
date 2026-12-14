@@ -1,29 +1,42 @@
 # 4.10 Buscar archivos con acentos y recargar listado
 
-- **Tipo** · funcional
-- **Área** · Datos y resultados
-- **Severidad** · 2
+## Objetivo y trazabilidad
 
-## Escenario, datos de entrada y entorno
+Tipo funcional · área Datos y resultados · severidad 2.
+
+Datos y resultados. Acceso, proyectos, contexto, Datos, Resultados, Corrección y Notebooks. Adecuación funcional y usabilidad.
+
+Ejecuciones anteriores de este ID: [revisión histórica](https://github.com/Agape-exe/statia-platform/tree/108606e667ce687f3e5534e780ef46948d2f12bb/pruebas/funcional/4.10).
+
+## Entorno y precondiciones
+
+**despliegue.** Despliegue verificado; la propietaria inicia sesión a mano cuando el caso la requiere.
+
+## Escenario y entradas
 
 Abrir Datos con más de un archivo sintético conocido. Buscar ENCUESTA con tildes, buscar un nombre que no existe, borrar el filtro y actualizar.
 
-## Salida esperada
+## Procedimiento y comando
+
+Filtrar por nombre con tildes, sin coincidencias, limpiar y actualizar.
+
+Desde la raíz:
+
+```powershell
+backend/.venv/Scripts/python.exe pruebas/funcional/4.10/ejecutar.py
+```
+
+## Resultado esperado
 
 La coincidencia ignora tildes y mayúsculas, el término ajeno muestra estado vacío del filtro y el listado real se recupera.
 
-## Resultado y estado final
+## Riesgo y limpieza
 
-**PASE** · La consulta con tildes encontró solo el TSV, la búsqueda ajena mostró cero coincidencias y Actualizar recuperó los dos archivos.
+Riesgo de ejecución bajo. Solo recursos sintéticos inventariados de la campaña, eliminados al cierre.
 
-[consola.txt](consola.txt) · [filtro-sin-tildes.png](filtro-sin-tildes.png) · [sin-coincidencias.png](sin-coincidencias.png)
+## Resultado obtenido y evidencia
 
-## Procedimiento
+**NO EJECUTADO** · Sin ejecución en esta campaña.
 
-Ejecutar `ejecutar.py` con el Python de `backend/.venv`. La [matriz](../../README.md) describe los requisitos de ejecución.
 
-## Limpieza de Storage
-
-Storage listado y vinculado a la subida de esta ejecución antes de borrar: [propietaria]/b1377662-3e84-48c3-8481-21dd31ad9b34/9fc1c736-f9cb-4bd5-87b1-b5ffef75a381/encuesta.tsv, [propietaria]/b1377662-3e84-48c3-8481-21dd31ad9b34/9fc1c736-f9cb-4bd5-87b1-b5ffef75a381/statia-derivado-0.parquet. DELETE 200, listado posterior vacío y GET directo [400, 400].
-
-Storage listado y vinculado a la subida de esta ejecución antes de borrar: [propietaria]/b1377662-3e84-48c3-8481-21dd31ad9b34/b1d2ca43-5fa5-4c1a-93b6-dd329641f3cc/statia-derivado-0.parquet, [propietaria]/b1377662-3e84-48c3-8481-21dd31ad9b34/b1d2ca43-5fa5-4c1a-93b6-dd329641f3cc/utf8_bom_barras.csv. DELETE 200, listado posterior vacío y GET directo [400, 400].
+[resultado.json](resultado.json) · [consola.txt](consola.txt)

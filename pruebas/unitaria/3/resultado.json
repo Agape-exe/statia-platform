@@ -1,12 +1,18 @@
 {
-  "estado": "PASE",
-  "detalle": "Una invocación de la suite con módulos en procesos secuenciales en 83 min 59 s. 1048 pruebas contabilizadas, 1047 aprobadas, 0 fallos, 0 errores y 1 omisiones. La omisión declarada corresponde a STATIA_WELCH_CSV.",
+  "id": "3",
+  "campaña": "C1-2026-12-14",
+  "entorno": "local/CI",
+  "revisión_pruebas": "3ad0717 + cambios sin commit",
+  "revisión_despliegue": null,
+  "inicio_utc": null,
+  "duración_ms": null,
+  "salida": 3,
+  "estado": "NO EJECUTADO",
+  "criterios": [],
+  "resultado_obtenido": "Sin ejecución en esta campaña.",
+  "métricas": {},
+  "limpieza": "Sin recursos creados.",
   "evidencia": [
-    "suite-estabilizada.txt",
-    "suite-completa.txt",
-    "diagnostico-repeticion.txt",
-    "consola.txt",
-    "repeticiones.txt",
-    "repeticion-datasets-grandes.txt"
+    "consola.txt"
   ]
 }

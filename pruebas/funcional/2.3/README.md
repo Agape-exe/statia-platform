@@ -1,23 +1,42 @@
 # 2.3 Importar, guardar y recuperar contexto de tesis
 
-- **Tipo** · funcional
-- **Área** · Proyectos y contexto
-- **Severidad** · 1
+## Objetivo y trazabilidad
 
-## Escenario, datos de entrada y entorno
+Tipo funcional · área Proyectos y contexto · severidad 1.
+
+Proyectos y contexto. Acceso, proyectos, contexto, Datos, Resultados, Corrección y Notebooks. Adecuación funcional y usabilidad.
+
+Ejecuciones anteriores de este ID: [revisión histórica](https://github.com/Agape-exe/statia-platform/tree/108606e667ce687f3e5534e780ef46948d2f12bb/pruebas/funcional/2.3).
+
+## Entorno y precondiciones
+
+**despliegue.** Despliegue verificado; la propietaria inicia sesión a mano cuando el caso la requiere.
+
+## Escenario y entradas
 
 Importar JSON sintético de 100.001 y 100.000 bytes, revisar, confirmar y recargar desde el navegador con Supabase real.
 
-## Salida esperada
+## Procedimiento y comando
+
+Importar los JSON de 100.001 y 100.000 bytes, confirmar y recargar.
+
+Desde la raíz:
+
+```powershell
+backend/.venv/Scripts/python.exe pruebas/funcional/2.3/ejecutar.py
+```
+
+## Resultado esperado
 
 Rechaza el exceso, admite el límite exacto como borrador y recupera los dos valores al guardar con confirmación.
 
-## Resultado y estado final
+## Riesgo y limpieza
 
-**PASE** · El navegador rechazó 100.001 bytes y aceptó 100.000. El contexto se guardó al confirmarlo y se recuperó al recargar.
+Riesgo de ejecución medio. Solo recursos sintéticos inventariados de la campaña, eliminados al cierre.
 
-[consola.txt](consola.txt) · [limite-de-importacion.png](limite-de-importacion.png) · [revisar-contexto.png](revisar-contexto.png) · [contexto-confirmado.png](contexto-confirmado.png)
+## Resultado obtenido y evidencia
 
-## Procedimiento
+**NO EJECUTADO** · Sin ejecución en esta campaña.
 
-Ejecutar `ejecutar.py` con el Python de `backend/.venv`. La [matriz](../../README.md) describe los requisitos de ejecución.
+
+[resultado.json](resultado.json) · [consola.txt](consola.txt)

@@ -1,31 +1,9 @@
-Medición base
+Caso 3.8 · campaña C1-2026-12-14 · local/CI
+Revisión de pruebas: 3ad0717 + cambios sin commit
+Inicio UTC: sin ejecución
+Precondiciones: Dependencias del repositorio instaladas; sin acceso a datos ni cuentas reales.
 
-$ Python instrumentado -m pytest -q --tb=short tests/test_profiling.py::test_decimal_comma_is_numeric_and_declared
-.                                                                        [100%]
-1 passed in 46.75s
-Salida 0
+Sin ejecución en esta campaña.
 
-$ coverage combine
-Combined 2 files
-Salida 0
-
-$ coverage json -o <temporal>\medicion.json
-Wrote JSON report to <temporal>\medicion.json
-Salida 0
-
-Medición ampliada
-
-$ Python instrumentado -m pytest -q --tb=short tests/test_profiling.py::test_decimal_comma_is_numeric_and_declared .\pruebas\taller_caja_blanca.py::test_text_encoding_without_bom .\pruebas\taller_caja_blanca.py::test_delimiter_ignores_incomplete_sample_line
-.....                                                                    [100%]
-5 passed in 40.67s
-Salida 0
-
-$ coverage combine
-Combined 2 files
-Salida 0
-
-$ coverage json -o <temporal>\medicion.json
-Wrote JSON report to <temporal>\medicion.json
-Salida 0
-
-text_tables.py: líneas 160/292 (54.8%, base 142), ramas 54/132 (40.9%, base 47).
+Estado: NO EJECUTADO (salida 3)
+Limpieza: Sin recursos creados.

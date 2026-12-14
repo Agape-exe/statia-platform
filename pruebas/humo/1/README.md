@@ -1,23 +1,42 @@
 # 1 Arranque y protección mínima
 
-- **Tipo** · humo
-- **Área** · Acceso
-- **Severidad** · 1
+## Objetivo y trazabilidad
 
-## Escenario, datos de entrada y entorno
+Tipo humo · área Acceso · severidad 1.
 
-API y navegador local. GET /health, pantalla de acceso y ruta privada sin sesión.
+Acceso. Arranque, salud, origen del frontend, rutas protegidas y navegación inicial. Disponibilidad.
 
-## Salida esperada
+Ejecuciones anteriores de este ID: [revisión histórica](https://github.com/Agape-exe/statia-platform/tree/108606e667ce687f3e5534e780ef46948d2f12bb/pruebas/humo/1).
+
+## Entorno y precondiciones
+
+**despliegue.** Despliegue verificado; la propietaria inicia sesión a mano cuando el caso la requiere.
+
+## Escenario y entradas
+
+https://api.statia.me y https://app.statia.me sin sesión: salud, ruta privada y pantalla de acceso.
+
+## Procedimiento y comando
+
+GET /health y GET anónimo de una ruta privada; en el navegador sin sesión, abrir /dashboard.
+
+Desde la raíz:
+
+```powershell
+backend/.venv/Scripts/python.exe pruebas/humo/1/ejecutar.py
+```
+
+## Resultado esperado
 
 HTTP 200 con status ok, la pantalla de acceso carga, una ruta privada devuelve 401 y el navegador redirige a /login.
 
-## Resultado y estado final
+## Riesgo y limpieza
 
-**PASE** · Salud HTTP 200, ruta privada HTTP 401 y redirección a /login verificada en Edge.
+Riesgo de ejecución bajo. Solo recursos sintéticos inventariados de la campaña, eliminados al cierre.
 
-[consola.txt](consola.txt) · [acceso-local.png](acceso-local.png)
+## Resultado obtenido y evidencia
 
-## Procedimiento
+**NO EJECUTADO** · Sin ejecución en esta campaña.
 
-Ejecutar `ejecutar.py` con el Python de `backend/.venv`. La [matriz](../../README.md) describe los requisitos de ejecución.
+
+[resultado.json](resultado.json) · [consola.txt](consola.txt)

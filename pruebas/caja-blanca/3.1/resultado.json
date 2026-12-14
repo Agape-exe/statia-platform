@@ -1,9 +1,18 @@
 {
-  "estado": "PASE",
-  "detalle": "Cobertura de líneas y ramas 39% con la selección de pytest. Medición directa del proceso de ingesta: 64% en perfilado y lectura.",
+  "id": "3.1",
+  "campaña": "C1-2026-12-14",
+  "entorno": "local/CI",
+  "revisión_pruebas": "3ad0717 + cambios sin commit",
+  "revisión_despliegue": null,
+  "inicio_utc": null,
+  "duración_ms": null,
+  "salida": 3,
+  "estado": "NO EJECUTADO",
+  "criterios": [],
+  "resultado_obtenido": "Sin ejecución en esta campaña.",
+  "métricas": {},
+  "limpieza": "Sin recursos creados.",
   "evidencia": [
-    "consola.txt",
-    "cobertura-lectores.txt",
-    "consola-inicial.txt"
+    "consola.txt"
   ]
 }

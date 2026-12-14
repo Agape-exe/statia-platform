@@ -1,2 +1,9 @@
-Entorno local: http://127.0.0.1:5184 · API http://127.0.0.1:8011
-Salud HTTP 200, ruta privada HTTP 401 y redirección a /login verificada en Edge.
+Caso 1 · campaña C1-2026-12-14 · despliegue
+Revisión de pruebas: 3ad0717 + cambios sin commit
+Inicio UTC: sin ejecución
+Precondiciones: Despliegue verificado; la propietaria inicia sesión a mano cuando el caso la requiere.
+
+Sin ejecución en esta campaña.
+
+Estado: NO EJECUTADO (salida 3)
+Limpieza: Sin recursos creados.

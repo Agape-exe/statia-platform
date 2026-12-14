@@ -1,23 +1,42 @@
 # 2.1 CRUD general y tesis
 
-- **Tipo** · funcional
-- **Área** · Proyectos y contexto
-- **Severidad** · 1
+## Objetivo y trazabilidad
 
-## Escenario, datos de entrada y entorno
+Tipo funcional · área Proyectos y contexto · severidad 1.
+
+Proyectos y contexto. Acceso, proyectos, contexto, Datos, Resultados, Corrección y Notebooks. Adecuación funcional y usabilidad.
+
+Ejecuciones anteriores de este ID: [revisión histórica](https://github.com/Agape-exe/statia-platform/tree/108606e667ce687f3e5534e780ef46948d2f12bb/pruebas/funcional/2.1).
+
+## Entorno y precondiciones
+
+**despliegue.** Despliegue verificado; la propietaria inicia sesión a mano cuando el caso la requiere.
+
+## Escenario y entradas
 
 Crear un proyecto de cada tipo desde el dashboard, editar un nombre, abrir ambos y borrarlos al cierre.
 
-## Salida esperada
+## Procedimiento y comando
+
+Crear un proyecto de cada tipo, editar un nombre, abrir ambos y borrarlos al cierre.
+
+Desde la raíz:
+
+```powershell
+backend/.venv/Scripts/python.exe pruebas/funcional/2.1/ejecutar.py
+```
+
+## Resultado esperado
 
 Persisten tipo y edición; Contexto aparece en tesis; los proyectos creados desaparecen tras su eliminación.
 
-## Resultado y estado final
+## Riesgo y limpieza
 
-**PASE** · Creación de proyectos general y de tesis, disponibilidad de Contexto y edición persistente confirmadas.
+Riesgo de ejecución medio. Solo recursos sintéticos inventariados de la campaña, eliminados al cierre.
 
-[consola.txt](consola.txt) · [proyecto-general.png](proyecto-general.png) · [proyecto-tesis.png](proyecto-tesis.png) · [proyectos-guardados.png](proyectos-guardados.png)
+## Resultado obtenido y evidencia
 
-## Procedimiento
+**NO EJECUTADO** · Sin ejecución en esta campaña.
 
-Ejecutar `ejecutar.py` con el Python de `backend/.venv`. La [matriz](../../README.md) describe los requisitos de ejecución.
+
+[resultado.json](resultado.json) · [consola.txt](consola.txt)

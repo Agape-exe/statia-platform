@@ -6,8 +6,8 @@ import sys
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
-from ejecutar import BACKEND, ENV_AISLADO, PYTHON, comando
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from soporte.local import BACKEND, ENTORNO, PYTHON, comando
 
 ENTRADAS = {
     "normal.csv": b"id,peso,grupo\n007,60.5,A\n012,61.1,B\n021,NA,A\n",
@@ -27,7 +27,7 @@ def main():
         sys.stdout.reconfigure(errors="backslashreplace")
     with TemporaryDirectory(prefix="statia-cobertura-lectores-") as tmp:
         raiz = Path(tmp)
-        entorno = {**ENV_AISLADO, "COVERAGE_FILE": str(raiz / ".coverage")}
+        entorno = {**ENTORNO, "COVERAGE_FILE": str(raiz / ".coverage")}
         for i, (nombre, datos) in enumerate(ENTRADAS.items(), 1):
             carpeta = raiz / str(i)
             carpeta.mkdir()

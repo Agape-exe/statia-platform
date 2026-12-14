@@ -1,23 +1,42 @@
 # 4.2 Chat, análisis y descarga de resultados
 
-- **Tipo** · e2e
-- **Área** · Datos y resultados
-- **Severidad** · 1
+## Objetivo y trazabilidad
 
-## Escenario, datos de entrada y entorno
+Tipo e2e · área Datos y resultados · severidad 1.
+
+Datos y resultados. Recorridos completos, persistencia y recuperación tras recarga. Adecuación funcional y fiabilidad.
+
+Ejecuciones anteriores de este ID: [revisión histórica](https://github.com/Agape-exe/statia-platform/tree/108606e667ce687f3e5534e780ef46948d2f12bb/pruebas/e2e/4.2).
+
+## Entorno y precondiciones
+
+**despliegue.** Despliegue verificado y permiso previo para gastar turnos o correcciones.
+
+## Escenario y entradas
 
 Pedir descriptivos y un histograma sobre una columna con media conocida en navegador local, abrir Resultados y descargar ZIP.
 
-## Salida esperada
+## Procedimiento y comando
+
+Guion canónico de descriptivos e histograma; Resultados y ZIP.
+
+Desde la raíz:
+
+```powershell
+backend/.venv/Scripts/python.exe pruebas/e2e/4.2/ejecutar.py
+```
+
+## Resultado esperado
 
 La respuesta incluye tabla respaldada, media esperada e histograma. Resultados recupera el registro de la conversación y el ZIP contiene CSV, PNG y resumen.
 
-## Resultado y estado final
+## Riesgo y limpieza
 
-**PASE** · Media 25 con cuatro observaciones, histograma mostrado en chat y ZIP con CSV, PNG y resumen.
+Riesgo de ejecución medio. Solo recursos sintéticos inventariados de la campaña, eliminados al cierre.
 
-[consola.txt](consola.txt) · [consola-tabla.txt](consola-tabla.txt) · [chat-analisis.png](chat-analisis.png) · [resultados-y-zip.png](resultados-y-zip.png)
+## Resultado obtenido y evidencia
 
-## Procedimiento
+**NO EJECUTADO** · Sin ejecución en esta campaña.
 
-Ejecutar `ejecutar.py` con el Python de `backend/.venv`. La [matriz](../../README.md) describe los requisitos de ejecución.
+
+[resultado.json](resultado.json) · [consola.txt](consola.txt)

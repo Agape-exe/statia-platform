@@ -1,4 +1,9 @@
-4.2/consola.txt: traza de OpenAI, media 25, n=4, 1 tabla, 1 gráfico(s), Miembros del ZIP: resumen.md, tablas/01_Resumen_numérico.csv, graficos/01_Distribución_de_puntaje.png.
-4.2/consola-tabla.txt: traza de OpenAI, media 25, n=4, 1 tabla, 0 gráfico(s), Miembros del ZIP: resumen.md, tablas/01_Resumen_numérico.csv.
-Turnos históricos del caso: [1, 15, 17]. Evidencia: proyección del manifiesto recuperado, en la consola; sin JSON crudo histórico.
-La evidencia real de 4.2 concilió media, n, marcadores y contenido del ZIP en las dos variantes. Cero turnos nuevos.
+Caso 5.6 · campaña C1-2026-12-14 · despliegue
+Revisión de pruebas: 3ad0717 + cambios sin commit
+Inicio UTC: sin ejecución
+Precondiciones: La evidencia del caso productor de la misma campaña.
+
+Sin ejecución en esta campaña.
+
+Estado: NO EJECUTADO (salida 3)
+Limpieza: Sin recursos creados.

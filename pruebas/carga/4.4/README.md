@@ -1,23 +1,42 @@
 # 4.4 Concurrencia HTTP sin OpenAI
 
-- **Tipo** · carga
-- **Área** · Datos y resultados
-- **Severidad** · 2
+## Objetivo y trazabilidad
 
-## Escenario, datos de entrada y entorno
+Tipo carga · área Datos y resultados · severidad 2.
+
+Datos y resultados. Sesiones, latencias, errores, estabilidad y margen. Eficiencia y disponibilidad.
+
+Ejecuciones anteriores de este ID: [revisión histórica](https://github.com/Agape-exe/statia-platform/tree/108606e667ce687f3e5534e780ef46948d2f12bb/pruebas/carga/4.4).
+
+## Entorno y precondiciones
+
+**despliegue.** Despliegue verificado y permiso previo para cada escalón.
+
+## Escenario y entradas
 
 Treinta solicitudes locales con diez usuarios concurrentes, a salud y a lista de archivos sin credencial.
 
-## Salida esperada
+## Procedimiento y comando
+
+Trazabilidad de la sonda anterior; se concilia con la campaña de 4.16.
+
+Desde la raíz:
+
+```powershell
+backend/.venv/Scripts/python.exe pruebas/carga/4.4/ejecutar.py
+```
+
+## Resultado esperado
 
 Códigos esperados 200 y 401; medir mediana, p95 y RSS de Uvicorn. No se aplica un SLA externo.
 
-## Resultado y estado final
+## Riesgo y limpieza
 
-**PASE** · 15 HTTP 200 y 15 HTTP 401; mediana 16.8 ms, p95 395.1 ms, RSS muestreado 89.4 MiB.
+Riesgo de ejecución alto. Solo recursos sintéticos inventariados de la campaña, eliminados al cierre.
 
-[consola.txt](consola.txt)
+## Resultado obtenido y evidencia
 
-## Procedimiento
+**NO EJECUTADO** · Sin ejecución en esta campaña.
 
-Ejecutar `ejecutar.py` con el Python de `backend/.venv`. La [matriz](../../README.md) describe los requisitos de ejecución.
+
+[resultado.json](resultado.json) · [consola.txt](consola.txt)

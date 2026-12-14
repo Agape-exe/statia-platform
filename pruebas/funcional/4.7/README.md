@@ -1,23 +1,42 @@
 # 4.7 Estados vacíos de Datos y Resultados
 
-- **Tipo** · funcional
-- **Área** · Datos y resultados
-- **Severidad** · 2
+## Objetivo y trazabilidad
 
-## Escenario, datos de entrada y entorno
+Tipo funcional · área Datos y resultados · severidad 2.
+
+Datos y resultados. Acceso, proyectos, contexto, Datos, Resultados, Corrección y Notebooks. Adecuación funcional y usabilidad.
+
+Ejecuciones anteriores de este ID: [revisión histórica](https://github.com/Agape-exe/statia-platform/tree/108606e667ce687f3e5534e780ef46948d2f12bb/pruebas/funcional/4.7).
+
+## Entorno y precondiciones
+
+**despliegue.** Despliegue verificado; la propietaria inicia sesión a mano cuando el caso la requiere.
+
+## Escenario y entradas
 
 En un proyecto nuevo sin archivos ni análisis, abrir ambos módulos en Edge local.
 
-## Salida esperada
+## Procedimiento y comando
+
+Abrir Datos y Resultados de un proyecto sin archivos.
+
+Desde la raíz:
+
+```powershell
+backend/.venv/Scripts/python.exe pruebas/funcional/4.7/ejecutar.py
+```
+
+## Resultado esperado
 
 Los dos muestran el mensaje vacío correspondiente y no ofrecen contenido inexistente.
 
-## Resultado y estado final
+## Riesgo y limpieza
 
-**PASE** · Datos mostró el estado sin archivos y Resultados el estado sin análisis.
+Riesgo de ejecución bajo. Solo recursos sintéticos inventariados de la campaña, eliminados al cierre.
 
-[consola.txt](consola.txt) · [datos-vacio.png](datos-vacio.png) · [resultados-vacio.png](resultados-vacio.png)
+## Resultado obtenido y evidencia
 
-## Procedimiento
+**NO EJECUTADO** · Sin ejecución en esta campaña.
 
-Ejecutar `ejecutar.py` con el Python de `backend/.venv`. La [matriz](../../README.md) describe los requisitos de ejecución.
+
+[resultado.json](resultado.json) · [consola.txt](consola.txt)

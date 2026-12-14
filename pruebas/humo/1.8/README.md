@@ -1,23 +1,42 @@
 # 1.8 Disponibilidad de Supabase Auth
 
-- **Tipo** · humo
-- **Área** · Acceso
-- **Severidad** · 1
+## Objetivo y trazabilidad
 
-## Escenario, datos de entrada y entorno
+Tipo humo · área Acceso · severidad 1.
+
+Acceso. Arranque, salud, origen del frontend, rutas protegidas y navegación inicial. Disponibilidad.
+
+Ejecuciones anteriores de este ID: [revisión histórica](https://github.com/Agape-exe/statia-platform/tree/108606e667ce687f3e5534e780ef46948d2f12bb/pruebas/humo/1.8).
+
+## Entorno y precondiciones
+
+**despliegue.** Despliegue verificado; la propietaria inicia sesión a mano cuando el caso la requiere.
+
+## Escenario y entradas
 
 Consultar los ajustes públicos de Auth con la clave publicable del entorno local de pruebas.
 
-## Salida esperada
+## Procedimiento y comando
+
+Iniciar sesión a mano y observar la respuesta de Auth y del listado propio.
+
+Desde la raíz:
+
+```powershell
+backend/.venv/Scripts/python.exe pruebas/humo/1.8/ejecutar.py
+```
+
+## Resultado esperado
 
 Auth devuelve HTTP 200 y declara habilitado el acceso por correo.
 
-## Resultado y estado final
+## Riesgo y limpieza
 
-**PASE** · Supabase Auth respondió HTTP 200 y confirmó que el proveedor de correo está habilitado.
+Riesgo de ejecución bajo. Solo recursos sintéticos inventariados de la campaña, eliminados al cierre.
 
-[consola.txt](consola.txt) · [consola-sandbox.txt](consola-sandbox.txt)
+## Resultado obtenido y evidencia
 
-## Procedimiento
+**NO EJECUTADO** · Sin ejecución en esta campaña.
 
-Ejecutar `ejecutar.py` con el Python de `backend/.venv`. La [matriz](../../README.md) describe los requisitos de ejecución.
+
+[resultado.json](resultado.json) · [consola.txt](consola.txt)

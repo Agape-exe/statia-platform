@@ -1,23 +1,42 @@
 # 4.5 Contrato de exportación de resultados
 
-- **Tipo** · unitaria
-- **Área** · Datos y resultados
-- **Severidad** · 1
+## Objetivo y trazabilidad
 
-## Escenario, datos de entrada y entorno
+Tipo unitaria · área Datos y resultados · severidad 1.
+
+Datos y resultados. Funciones y componentes aislados. Corrección y mantenibilidad.
+
+Ejecuciones anteriores de este ID: [revisión histórica](https://github.com/Agape-exe/statia-platform/tree/108606e667ce687f3e5534e780ef46948d2f12bb/pruebas/unitaria/4.5).
+
+## Entorno y precondiciones
+
+**local/CI.** Dependencias del repositorio instaladas; sin acceso a datos ni cuentas reales.
+
+## Escenario y entradas
 
 Ejecutar el caso existente de resultados, filtrado y ZIP con proveedores de prueba.
 
-## Salida esperada
+## Procedimiento y comando
+
+pytest con la selección `tests/test_chat_terra.py::test_results_module_lists_filters_and_exports_without_code`, sin credenciales ni proveedores.
+
+Desde la raíz:
+
+```powershell
+backend/.venv/Scripts/python.exe pruebas/unitaria/4.5/ejecutar.py
+```
+
+## Resultado esperado
 
 Los artefactos y el resumen se recuperan y el código de análisis queda fuera de la API.
 
-## Resultado y estado final
+## Riesgo y limpieza
 
-**PASE** · Contrato aislado de resultados. 1 passed, 1 warning in 11.76s
+Riesgo de ejecución bajo. Los archivos sintéticos viven en carpetas temporales que se eliminan al terminar.
 
-[consola.txt](consola.txt)
+## Resultado obtenido y evidencia
 
-## Procedimiento
+**NO EJECUTADO** · Sin ejecución en esta campaña.
 
-Ejecutar `ejecutar.py` con el Python de `backend/.venv`. La [matriz](../../README.md) describe los requisitos de ejecución.
+
+[resultado.json](resultado.json) · [consola.txt](consola.txt)

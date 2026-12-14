@@ -1,12 +1,18 @@
 {
-  "estado": "PASE",
-  "detalle": "Los cinco CSV de hasta 500 columnas generaron perfil, registros y exploración. Las tablas de 300 y 500 columnas se procesaron en 7,2 y 17,6 s. La tabla de 1000 conservó el original en 7,7 s. Datos mostró el aviso y descargó 10.044.001 bytes idénticos. La limpieza se confirmó con una consulta sin caché.",
+  "id": "4.3",
+  "campaña": "C1-2026-12-14",
+  "entorno": "local/CI",
+  "revisión_pruebas": "3ad0717 + cambios sin commit",
+  "revisión_despliegue": null,
+  "inicio_utc": null,
+  "duración_ms": null,
+  "salida": 3,
+  "estado": "NO EJECUTADO",
+  "criterios": [],
+  "resultado_obtenido": "Sin ejecución en esta campaña.",
+  "métricas": {},
+  "limpieza": "Sin recursos creados.",
   "evidencia": [
-    "medicion-repetida.txt",
-    "aviso-y-descarga.txt",
-    "tabla-ancha-en-datos.png",
-    "limpieza-verificada.txt",
-    "diagnostico.txt",
     "consola.txt"
   ]
 }

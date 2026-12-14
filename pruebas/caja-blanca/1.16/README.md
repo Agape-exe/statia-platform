@@ -1,23 +1,42 @@
 # 1.16 Ramas de validación de sesión
 
-- **Tipo** · caja-blanca
-- **Área** · Acceso
-- **Severidad** · 1
+## Objetivo y trazabilidad
 
-## Escenario, datos de entrada y entorno
+Tipo caja-blanca · área Acceso · severidad 1.
+
+Acceso. Condiciones, rutas de error y flujos internos. Mantenibilidad y fiabilidad.
+
+Ejecuciones anteriores de este ID: [revisión histórica](https://github.com/Agape-exe/statia-platform/tree/108606e667ce687f3e5534e780ef46948d2f12bb/pruebas/caja-blanca/1.16).
+
+## Entorno y precondiciones
+
+**local/CI.** Dependencias del repositorio instaladas; sin acceso a datos ni cuentas reales.
+
+## Escenario y entradas
 
 Medir app/core/auth.py con cobertura de ramas. Comparar una selección base con ramas de configuración ausente, red y cierre de sesión con un doble.
 
-## Salida esperada
+## Procedimiento y comando
+
+Coverage.py con ramas: selección base y ampliada.
+
+Desde la raíz:
+
+```powershell
+backend/.venv/Scripts/python.exe pruebas/caja-blanca/1.16/ejecutar.py
+```
+
+## Resultado esperado
 
 Coverage.py registra líneas y ramas por separado. Los casos añadidos pasan.
 
-## Resultado y estado final
+## Riesgo y limpieza
 
-**PASE** · auth.py: líneas 28/28 (100.0%, base 17), ramas 4/4 (100.0%, base 1).
+Riesgo de ejecución bajo. Los archivos sintéticos viven en carpetas temporales que se eliminan al terminar.
 
-[consola.txt](consola.txt) · [Líneas y ramas por archivo en JSON](cobertura.json)
+## Resultado obtenido y evidencia
 
-## Procedimiento
+**NO EJECUTADO** · Sin ejecución en esta campaña.
 
-Ejecutar `ejecutar.py` con el Python de `backend/.venv`. La [matriz](../../README.md) describe los requisitos de ejecución.
+
+[resultado.json](resultado.json) · [consola.txt](consola.txt)

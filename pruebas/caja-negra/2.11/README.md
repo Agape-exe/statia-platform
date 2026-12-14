@@ -1,23 +1,42 @@
 # 2.11 Longitud total exacta del contexto
 
-- **Tipo** · caja-negra
-- **Área** · Proyectos y contexto
-- **Severidad** · 2
+## Objetivo y trazabilidad
 
-## Escenario, datos de entrada y entorno
+Tipo caja-negra · área Proyectos y contexto · severidad 2.
+
+Proyectos y contexto. Equivalencias, límites, archivos válidos e inválidos y contratos visibles. Corrección y tolerancia a errores.
+
+Ejecuciones anteriores de este ID: [revisión histórica](https://github.com/Agape-exe/statia-platform/tree/108606e667ce687f3e5534e780ef46948d2f12bb/pruebas/caja-negra/2.11).
+
+## Entorno y precondiciones
+
+**despliegue.** Despliegue verificado; sesión de la campaña en un archivo temporal fuera del repositorio cuando el caso la requiere.
+
+## Escenario y entradas
 
 Enviar a FastAPI ASGI dos documentos sintéticos con JSON canónico de 16.000 y 16.001 caracteres, cada campo bajo su límite, con almacenamiento doble.
 
-## Salida esperada
+## Procedimiento y comando
+
+PUT de contexto con JSON canónico de 16.000 y 16.001 caracteres y lectura posterior.
+
+Desde la raíz:
+
+```powershell
+backend/.venv/Scripts/python.exe pruebas/caja-negra/2.11/ejecutar.py
+```
+
+## Resultado esperado
 
 El límite exacto devuelve 200 y el exceso devuelve 422. Se registra una sola escritura.
 
-## Resultado y estado final
+## Riesgo y limpieza
 
-**PASE** · pytest ejecutó 1 aprobadas, 0 fallidas, 0 errores y 0 omitidas. JSON del contexto de 16000 caracteres → HTTP 200 JSON del contexto de 16001 caracteres → HTTP 422
+Riesgo de ejecución medio. Solo recursos sintéticos inventariados de la campaña, eliminados al cierre.
 
-[consola.txt](consola.txt)
+## Resultado obtenido y evidencia
 
-## Procedimiento
+**NO EJECUTADO** · Sin ejecución en esta campaña.
 
-Ejecutar `ejecutar.py` con el Python de `backend/.venv`. La [matriz](../../README.md) describe los requisitos de ejecución.
+
+[resultado.json](resultado.json) · [consola.txt](consola.txt)

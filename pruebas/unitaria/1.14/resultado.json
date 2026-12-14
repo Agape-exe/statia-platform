@@ -1,6 +1,17 @@
 {
-  "estado": "PASE",
-  "detalle": "pytest ejecutó 3 aprobadas, 0 fallidas, 0 errores y 0 omitidas.",
+  "id": "1.14",
+  "campaña": "C1-2026-12-14",
+  "entorno": "local/CI",
+  "revisión_pruebas": "3ad0717 + cambios sin commit",
+  "revisión_despliegue": null,
+  "inicio_utc": null,
+  "duración_ms": null,
+  "salida": 3,
+  "estado": "NO EJECUTADO",
+  "criterios": [],
+  "resultado_obtenido": "Sin ejecución en esta campaña.",
+  "métricas": {},
+  "limpieza": "Sin recursos creados.",
   "evidencia": [
     "consola.txt"
   ]

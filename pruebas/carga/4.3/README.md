@@ -1,31 +1,42 @@
 # 4.3 Ingesta y consulta con datos grandes
 
-- **Tipo** · carga
-- **Área** · Datos y resultados
-- **Severidad** · 2
+## Objetivo y trazabilidad
 
-## Escenario, datos de entrada y entorno
+Tipo carga · área Datos y resultados · severidad 2.
 
-El medidor ejecuta seis CSV sintéticos en Windows. Se conservan los tres escenarios angostos de 1700, 6300 y 200 000 filas (25 MiB), y se comparan tablas de 5000 filas con 300, 500 y 1000 columnas. Se verifica en Statia local con Supabase la descarga del original de 1000 columnas. Se usaron cero turnos de OpenAI.
+Datos y resultados. Sesiones, latencias, errores, estabilidad y margen. Eficiencia y disponibilidad.
 
-## Salida esperada
+Ejecuciones anteriores de este ID: [revisión histórica](https://github.com/Agape-exe/statia-platform/tree/108606e667ce687f3e5534e780ef46948d2f12bb/pruebas/carga/4.3).
 
-Los CSV angostos y los de 300 y 500 columnas generan perfil, última página de 50 registros y exploración. El de 1000 queda listo con el original y un aviso visible en Datos. La descarga debe coincidir byte a byte. Se registran tiempo y pico de RSS de ingesta.
+## Entorno y precondiciones
 
-## Resultado y estado final
+**local/CI.** Dependencias del repositorio instaladas; sin acceso a datos ni cuentas reales.
 
-**PASE** · Los cinco escenarios con vista previa dieron 50 filas en la última página y completaron la exploración. La tabla de 1000 quedó lista y Datos mostró «Tabla demasiado ancha para la vista previa: se guardó y se analizará desde el original.». La descarga coincidió con los 10.044.001 bytes de la muestra.
+## Escenario y entradas
 
-| Columnas | Ingesta | RSS hijo | RSS combinado | Vista previa |
-| ---: | ---: | ---: | ---: | --- |
-| 300 | 7,2 s | 139,2 MiB | 187,0 MiB | Sí |
-| 500 | 17,6 s | 199,9 MiB | 249,5 MiB | Sí |
-| 1000 | 7,7 s | 46,3 MiB | 98,2 MiB | Se conserva el original |
+Ingesta real en subproceso con CSV sintéticos de 1.700, 6.300 y 200.000 filas y de 300, 500 y 1.000 columnas; aviso de Datos en jsdom.
 
-El diagnóstico previo registró `OutOfMemoryException` al escribir el Parquet. Statia ahora valida los registros de ese tamaño y conserva el original sin iniciar esa escritura. El primer intento de navegador recibió 503 al abrir el chat con Terra deshabilitada. La repetición usó una configuración sin credencial válida y bloqueó antes de FastAPI los envíos que requieren modelo. Al verificar Storage se repitió la lectura con una URL nueva porque el GET inmediato devolvió 200 tras la descarga. El listado quedó vacío y el GET posterior devolvió 400 para los dos objetos exactos.
+## Procedimiento y comando
 
-[Medición repetida](medicion-repetida.txt) · [Aviso y descarga](aviso-y-descarga.txt) · [Captura en Datos](tabla-ancha-en-datos.png) · [Limpieza verificada](limpieza-verificada.txt) · [Diagnóstico](diagnostico.txt) · [Primer intento de navegador](aviso-primer-intento.txt) · [Medición anterior](consola.txt)
+Procesos locales de ingesta y lectura con archivos sintéticos generados en una carpeta temporal.
 
-## Procedimiento
+Desde la raíz:
 
-Ejecutar `ejecutar.py` con el Python de `backend/.venv`. La opción `--repetir-aviso` conserva la medición y vuelve a comprobar Datos. La [matriz](../../README.md) describe los requisitos de ejecución.
+```powershell
+backend/.venv/Scripts/python.exe pruebas/carga/4.3/ejecutar.py
+```
+
+## Resultado esperado
+
+Se registran tiempo y RSS. Los de 300 y 500 columnas generan perfil, última página y exploración. El de 1.000 conserva su original y queda sin vista previa. La interfaz explica el aviso.
+
+## Riesgo y limpieza
+
+Riesgo de ejecución medio. Los archivos sintéticos viven en carpetas temporales que se eliminan al terminar.
+
+## Resultado obtenido y evidencia
+
+**NO EJECUTADO** · Sin ejecución en esta campaña.
+
+
+[resultado.json](resultado.json) · [consola.txt](consola.txt)

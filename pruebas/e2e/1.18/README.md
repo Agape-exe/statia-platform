@@ -1,23 +1,42 @@
 # 1.18 Cerrar sesión y retomar una conversación
 
-- **Tipo** · e2e
-- **Área** · Acceso
-- **Severidad** · 1
+## Objetivo y trazabilidad
 
-## Escenario, datos de entrada y entorno
+Tipo e2e · área Acceso · severidad 1.
+
+Acceso. Recorridos completos, persistencia y recuperación tras recarga. Adecuación funcional y fiabilidad.
+
+Ejecuciones anteriores de este ID: [revisión histórica](https://github.com/Agape-exe/statia-platform/tree/108606e667ce687f3e5534e780ef46948d2f12bb/pruebas/e2e/1.18).
+
+## Entorno y precondiciones
+
+**despliegue.** Despliegue verificado; la propietaria inicia sesión a mano cuando el caso la requiere.
+
+## Escenario y entradas
 
 Cuenta principal y conversación de prueba renombrada. Cerrar sesión, abrir su enlace directo y entrar de nuevo desde Edge local.
 
-## Salida esperada
+## Procedimiento y comando
+
+Cerrar sesión, abrir el enlace de una conversación propia renombrada y volver a entrar a mano.
+
+Desde la raíz:
+
+```powershell
+backend/.venv/Scripts/python.exe pruebas/e2e/1.18/ejecutar.py
+```
+
+## Resultado esperado
 
 El enlace privado queda protegido tras salir y la conversación con su título vuelve a estar disponible al entrar de nuevo.
 
-## Resultado y estado final
+## Riesgo y limpieza
 
-**PASE** · Sin sesión el enlace redirigió al login. Tras volver a entrar, se recuperó la misma conversación con su título guardado.
+Riesgo de ejecución bajo. Solo recursos sintéticos inventariados de la campaña, eliminados al cierre.
 
-[consola.txt](consola.txt) · [conversacion-recuperada.png](conversacion-recuperada.png)
+## Resultado obtenido y evidencia
 
-## Procedimiento
+**NO EJECUTADO** · Sin ejecución en esta campaña.
 
-Ejecutar `ejecutar.py` con el Python de `backend/.venv`. La [matriz](../../README.md) describe los requisitos de ejecución.
+
+[resultado.json](resultado.json) · [consola.txt](consola.txt)

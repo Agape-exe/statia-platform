@@ -1,3 +1,9 @@
-Local: http://127.0.0.1:5184 · http://127.0.0.1:64609.
-Guardar sin cambiar tipo → HTTP 200.
-Ambos radios quedaron deshabilitados. El PATCH omitió el tipo y el proyecto siguió en modo general.
+Caso 2.18 · campaña C1-2026-12-14 · despliegue
+Revisión de pruebas: 3ad0717 + cambios sin commit
+Inicio UTC: sin ejecución
+Precondiciones: Despliegue verificado; la propietaria inicia sesión a mano cuando el caso la requiere.
+
+Sin ejecución en esta campaña.
+
+Estado: NO EJECUTADO (salida 3)
+Limpieza: Sin recursos creados.

@@ -1,10 +1,18 @@
 {
-  "estado": "PASE",
-  "detalle": "El navegador rechazó 100.001 bytes y aceptó 100.000. El contexto se guardó al confirmarlo y se recuperó al recargar.",
+  "id": "2.3",
+  "campaña": "C1-2026-12-14",
+  "entorno": "despliegue",
+  "revisión_pruebas": "3ad0717 + cambios sin commit",
+  "revisión_despliegue": "108606e667ce687f3e5534e780ef46948d2f12bb",
+  "inicio_utc": null,
+  "duración_ms": null,
+  "salida": 3,
+  "estado": "NO EJECUTADO",
+  "criterios": [],
+  "resultado_obtenido": "Sin ejecución en esta campaña.",
+  "métricas": {},
+  "limpieza": "Sin recursos creados.",
   "evidencia": [
-    "consola.txt",
-    "limite-de-importacion.png",
-    "revisar-contexto.png",
-    "contexto-confirmado.png"
+    "consola.txt"
   ]
 }

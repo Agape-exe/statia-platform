@@ -1,3 +1,9 @@
-GET https://api.statia.me/health → HTTP 200, formato application/json, comprobación True
-GET https://app.statia.me → HTTP 200, formato text/html; charset=utf-8, comprobación True
-GET de salud público devolvió HTTP 200 con status ok. GET de app.statia.me devolvió HTTP 200 con HTML.
+Caso 1.12 · campaña C1-2026-12-14 · despliegue
+Revisión de pruebas: 3ad0717 + cambios sin commit
+Inicio UTC: sin ejecución
+Precondiciones: Despliegue verificado; sesión de la campaña en un archivo temporal fuera del repositorio cuando el caso la requiere.
+
+Sin ejecución en esta campaña.
+
+Estado: NO EJECUTADO (salida 3)
+Limpieza: Sin recursos creados.

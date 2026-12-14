@@ -1,27 +1,42 @@
 # 1.19 Rutas privadas sin credencial
 
-- **Tipo** · integracion
-- **Área** · Acceso
-- **Severidad** · 1
+## Objetivo y trazabilidad
 
-## Escenario, datos de entrada y entorno
+Tipo integracion · área Acceso · severidad 1.
 
-Uvicorn local. Consultar conversaciones, resultados, corrección y contexto de un UUID de prueba sin Authorization.
+Acceso. React, FastAPI, Supabase y Terra. Interoperabilidad, integridad y confidencialidad.
 
-## Salida esperada
+Ejecuciones anteriores de este ID: [revisión histórica](https://github.com/Agape-exe/statia-platform/tree/108606e667ce687f3e5534e780ef46948d2f12bb/pruebas/integracion/1.19).
+
+## Entorno y precondiciones
+
+**despliegue.** Despliegue verificado; sesión de la campaña en un archivo temporal fuera del repositorio cuando el caso la requiere.
+
+## Escenario y entradas
+
+API publicada, peticiones sin Authorization a conversaciones, resultados, corrección y contexto.
+
+## Procedimiento y comando
+
+Cuatro GET sin Authorization sobre el UUID del proyecto sintético de la campaña.
+
+Desde la raíz:
+
+```powershell
+backend/.venv/Scripts/python.exe pruebas/integracion/1.19/ejecutar.py
+```
+
+## Resultado esperado
 
 Las cuatro rutas devuelven 401 con el mensaje de sesión y sin inventar una cuenta.
 
-## Resultado y estado final
+## Riesgo y limpieza
 
-**PASE** · Conversaciones, resultados, corrección y contexto devolvieron HTTP 401 con la indicación de iniciar sesión.
+Riesgo de ejecución bajo. Solo recursos sintéticos inventariados de la campaña, eliminados al cierre.
 
-[consola.txt](consola.txt)
+## Resultado obtenido y evidencia
 
-## Procedimiento
+**NO EJECUTADO** · Sin ejecución en esta campaña.
 
-Ejecutar `ejecutar.py` con el Python de `backend/.venv`. La [matriz](../../README.md) describe los requisitos de ejecución.
 
-## Primer arranque
-
-Edge no abrió en el entorno restringido. Se conserva la [salida inicial](arranque-inicial.txt) y se repitió en Edge con acceso permitido.
+[resultado.json](resultado.json) · [consola.txt](consola.txt)

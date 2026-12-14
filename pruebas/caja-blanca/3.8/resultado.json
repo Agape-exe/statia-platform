@@ -1,6 +1,17 @@
 {
-  "estado": "PASE",
-  "detalle": "text_tables.py: líneas 160/292 (54.8%, base 142), ramas 54/132 (40.9%, base 47).",
+  "id": "3.8",
+  "campaña": "C1-2026-12-14",
+  "entorno": "local/CI",
+  "revisión_pruebas": "3ad0717 + cambios sin commit",
+  "revisión_despliegue": null,
+  "inicio_utc": null,
+  "duración_ms": null,
+  "salida": 3,
+  "estado": "NO EJECUTADO",
+  "criterios": [],
+  "resultado_obtenido": "Sin ejecución en esta campaña.",
+  "métricas": {},
+  "limpieza": "Sin recursos creados.",
   "evidencia": [
     "consola.txt"
   ]

@@ -2,6 +2,8 @@
 
 Los generadores usan las fichas y evidencias de `pruebas/` y funcionan sin abrir una sesión en Statia ni llamar a servicios externos. Las referencias de ChemicalLab definen el formato de los informes.
 
+> Estos generadores leen el formato de la campaña anterior. Hasta adaptarlos en la sesión 3, ejecútalos desde la revisión `108606e`.
+
 ## Repetir la generación
 
 ### Informes con fichas ilustradas

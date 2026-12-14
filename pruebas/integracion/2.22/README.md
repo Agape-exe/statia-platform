@@ -1,23 +1,42 @@
 # 2.22 Reaplicación ordenada de migraciones en base nueva
 
-- **Tipo** · integracion
-- **Área** · Proyectos y contexto
-- **Severidad** · 1
+## Objetivo y trazabilidad
 
-## Escenario, datos de entrada y entorno
+Tipo integracion · área Proyectos y contexto · severidad 1.
+
+Proyectos y contexto. React, FastAPI, Supabase y Terra. Interoperabilidad, integridad y confidencialidad.
+
+Ejecuciones anteriores de este ID: [revisión histórica](https://github.com/Agape-exe/statia-platform/tree/108606e667ce687f3e5534e780ef46948d2f12bb/pruebas/integracion/2.22).
+
+## Entorno y precondiciones
+
+**local/CI.** Dependencias del repositorio instaladas; sin acceso a datos ni cuentas reales.
+
+## Escenario y entradas
 
 PostgreSQL local en PGlite con Auth y Storage emulados. Aplicar las trece migraciones en orden y reaplicar la última. Medir catálogo, formato y privacidad del bucket.
 
-## Salida esperada
+## Procedimiento y comando
+
+PGlite con las migraciones del repositorio (soporte/sql.mjs, modo `migraciones`).
+
+Desde la raíz:
+
+```powershell
+backend/.venv/Scripts/python.exe pruebas/integracion/2.22/ejecutar.py
+```
+
+## Resultado esperado
 
 Aplican las trece en orden. Reaplicar 013 conserva catálogo, bucket privado y tipos de formatos habilitados.
 
-## Resultado y estado final
+## Riesgo y limpieza
 
-**PASE** · Las 13 migraciones aplicaron en una base nueva. Reaplicar 013 mantuvo las restricciones, MIME y privacidad.
+Riesgo de ejecución bajo. Los archivos sintéticos viven en carpetas temporales que se eliminan al terminar.
 
-[consola.txt](consola.txt)
+## Resultado obtenido y evidencia
 
-## Procedimiento
+**NO EJECUTADO** · Sin ejecución en esta campaña.
 
-Ejecutar `ejecutar.py` con el Python de `backend/.venv`. La [matriz](../../README.md) describe los requisitos de ejecución.
+
+[resultado.json](resultado.json) · [consola.txt](consola.txt)
