@@ -362,7 +362,8 @@ def test_results_module_lists_filters_and_exports_without_code(api):
     assert (first["has_more"], second["has_more"]) == (True, False)
     assert first["items"] + second["items"] == page["items"]
     item = client.get(results, params={"analysis_type": "descriptivo"}).json()["items"][0]
-    assert (item["title"], item["filtros"], item["n_usado"]) == (title, ["sexo = F"], 7)
+    # Hay siete filas del grupo F, una sin peso. Las cinco del otro grupo también se excluyen.
+    assert (item["title"], item["filtros"], item["n_usado"], item["n_excluido"]) == (title, ["sexo = F"], 6, 6)
     assert item["datos"][0]["archivo"] == "pesos.csv"
     assert client.get(results, params={"conversation_id": str(uuid4())}).json()["items"] == []
     assert client.get(results, params={"analysis_type": "inventado"}).status_code == 422

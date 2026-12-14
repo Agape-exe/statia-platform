@@ -699,7 +699,7 @@ async def get_rows(project_id: UUID, file_id: UUID, request: Request, user: Curr
     if file['file_type'] in WORKBOOKS and sheet not in (file['metadata'].get('sheets') or [sheet]):
         raise HTTPException(422, 'La hoja seleccionada no existe en el original.')
     page = await request.app.state.row_pages.read(user.store, request.app.state, file, sheet, offset, limit)
-    return Response(page, media_type='application/json', headers={'Cache-Control': 'private, no-store'})
+    return Response(page, media_type='application/json', headers={'Cache-Control': 'no-store'})
 
 
 @router.get('/files/{file_id}/exploration', summary='Explorar una tabla completa para la vista Datos, sin enviar datos a IA')
