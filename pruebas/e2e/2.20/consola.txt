@@ -1,9 +1,14 @@
 Caso 2.20 · campaña C1-2026-12-14 · despliegue
-Revisión de pruebas: 3ad0717 + cambios sin commit
-Inicio UTC: sin ejecución
+Revisión de pruebas: adfded7
+Inicio UTC: 2026-12-14T07:36:50+00:00
 Precondiciones: Despliegue verificado y permiso previo para gastar turnos o correcciones.
 
-Sin ejecución en esta campaña.
+Turno 13 de 19 (explícito): descriptivos de edad usando el título guardado
+Oráculo (pyreadstat): n 58, media 45.3103, DE 15.6589, mínimo 19, mediana 46.5, máximo 70
+Tabla guardada: 58 | 2 | 45.31 | 15.66 | 19 | 46.5 | 70
+Manifiesto: n_usado 60, n_excluido 0, exclusiones []
+Resultados: «Casos: 60 usados y 0 excluidos»; enlace «Abrir la conversación «Descriptivos de la edad»»
+Una sola ejecución; no se repitió ni se corrigió la aplicación
 
-Estado: NO EJECUTADO (salida 3)
-Limpieza: Sin recursos creados.
+Estado: FALLA (salida 1)
+Limpieza: Proyecto sintético QA-TALLER-C1-2.20; se elimina al cerrar la campaña.

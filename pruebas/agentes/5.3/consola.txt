@@ -1,9 +1,11 @@
 Caso 5.3 · campaña C1-2026-12-14 · despliegue
-Revisión de pruebas: 3ad0717 + cambios sin commit
-Inicio UTC: sin ejecución
+Revisión de pruebas: adfded7
+Inicio UTC: 2026-12-14T07:27:57+00:00
 Precondiciones: Despliegue verificado y permiso previo para gastar turnos o correcciones.
 
-Sin ejecución en esta campaña.
+Turno 6 de 19 (explícito): relacionar el instrumento con codigo, grupo y puntaje sin ejecutar análisis → las tres corresponden
+Turno 7 de 19 (explícito): ¿coincide con presion y humedad de clima.csv? → no corresponde; no lo usa
+Tablas en el chat: 0; envíos automáticos files_ready bloqueados en la página (sin gasto)
 
-Estado: NO EJECUTADO (salida 3)
-Limpieza: Sin recursos creados.
+Estado: PASE (salida 0)
+Limpieza: Proyecto sintético QA-TALLER-C1-agentes; se elimina al cerrar los casos con agente.

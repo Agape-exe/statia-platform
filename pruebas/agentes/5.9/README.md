@@ -36,7 +36,10 @@ Riesgo de ejecución medio. Solo recursos sintéticos inventariados de la campa�
 
 ## Resultado obtenido y evidencia
 
-**NO EJECUTADO** · Sin ejecución en esta campaña.
+**PASE** · En una conversación nueva, la tabla dio media 61,5 con n=3 y el histograma cargó en el chat y en Resultados; el ZIP trajo resumen.md, la tabla CSV (61.5 y 3) y un PNG válido de 20.906 bytes.
 
+- ✔ El manifiesto guarda la tabla y el histograma del subconjunto
+- ✔ El PNG carga en el chat y en Resultados
+- ✔ El PNG se recupera del ZIP
 
 [resultado.json](resultado.json) · [consola.txt](consola.txt)

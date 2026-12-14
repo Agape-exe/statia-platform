@@ -36,7 +36,9 @@ Riesgo de ejecución medio. Solo recursos sintéticos inventariados de la campa�
 
 ## Resultado obtenido y evidencia
 
-**NO EJECUTADO** · Sin ejecución en esta campaña.
+**PASE** · Respondió que estatura_inventada no aparece en el archivo, nombró puntaje como la numérica disponible y preguntó antes de usarla; Resultados siguió con el único análisis de 4.2.
 
+- ✔ Indica que la columna no existe
+- ✔ No genera ningún resultado sobre una sustitución no autorizada
 
 [resultado.json](resultado.json) · [consola.txt](consola.txt)

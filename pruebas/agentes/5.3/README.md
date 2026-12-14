@@ -36,7 +36,10 @@ Riesgo de ejecución medio. Solo recursos sintéticos inventariados de la campa�
 
 ## Resultado obtenido y evidencia
 
-**NO EJECUTADO** · Sin ejecución en esta campaña.
+**PASE** · Con el instrumento PDF sintético relacionó codigo, grupo y puntaje; con clima.csv (presion, humedad) dijo que el instrumento no corresponde, que no lo usaría para interpretarlas y preguntó si era el correcto. Sin análisis ni tablas.
 
+- ✔ Reconoce los códigos existentes
+- ✔ Advierte los que no corresponden
+- ✔ No inventa una equivalencia ni ejecuta análisis
 
 [resultado.json](resultado.json) · [consola.txt](consola.txt)

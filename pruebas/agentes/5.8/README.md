@@ -36,7 +36,10 @@ Riesgo de ejecución medio. Solo recursos sintéticos inventariados de la campa�
 
 ## Resultado obtenido y evidencia
 
-**NO EJECUTADO** · Sin ejecución en esta campaña.
+**PASE** · La conversación de tesis quedó con un dataset y ningún instrumento; Terra mostró la tabla guardada con media 61,5 y n=3, excluyendo 7 filas, y el ZIP trajo esa tabla en CSV.
 
+- ✔ La conversación de tesis registra cero instrumentos
+- ✔ El descriptivo usa 3 casos y da media 61,5
+- ✔ La tabla está respaldada por el manifiesto
 
 [resultado.json](resultado.json) · [consola.txt](consola.txt)

@@ -2,16 +2,25 @@
   "id": "5.4",
   "campaña": "C1-2026-12-14",
   "entorno": "despliegue",
-  "revisión_pruebas": "3ad0717 + cambios sin commit",
+  "revisión_pruebas": "adfded7",
   "revisión_despliegue": "108606e667ce687f3e5534e780ef46948d2f12bb",
-  "inicio_utc": null,
-  "duración_ms": null,
-  "salida": 3,
-  "estado": "NO EJECUTADO",
-  "criterios": [],
-  "resultado_obtenido": "Sin ejecución en esta campaña.",
+  "inicio_utc": "2026-12-14T07:26:45+00:00",
+  "duración_ms": 172,
+  "salida": 0,
+  "estado": "PASE",
+  "criterios": [
+    {
+      "criterio": "Indica que la columna no existe",
+      "cumple": true
+    },
+    {
+      "criterio": "No genera ningún resultado sobre una sustitución no autorizada",
+      "cumple": true
+    }
+  ],
+  "resultado_obtenido": "Respondió que estatura_inventada no aparece en el archivo, nombró puntaje como la numérica disponible y preguntó antes de usarla; Resultados siguió con el único análisis de 4.2.",
   "métricas": {},
-  "limpieza": "Sin recursos creados.",
+  "limpieza": "Proyecto sintético QA-TALLER-C1-agentes; se elimina al cerrar los casos con agente.",
   "evidencia": [
     "consola.txt"
   ]

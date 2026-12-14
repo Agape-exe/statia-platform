@@ -1,9 +1,11 @@
 Caso 2.19 · campaña C1-2026-12-14 · despliegue
-Revisión de pruebas: 3ad0717 + cambios sin commit
-Inicio UTC: sin ejecución
+Revisión de pruebas: adfded7
+Inicio UTC: 2026-12-14T07:35:10+00:00
 Precondiciones: Despliegue verificado y permiso previo para gastar turnos o correcciones.
 
-Sin ejecución en esta campaña.
+Turno 12 de 19 (explícito): frecuencias absolutas de distrito sin unificar categorías
+Oráculo (split por tabulador): Arequipa; sur 22, Lima, centro 20, Cusco 15, « cusco» 1, NA 1, CUSCO 1; total 60
+Resultados: tablas «Frecuencias absolutas» y «Registros válidos y ausentes»
 
-Estado: NO EJECUTADO (salida 3)
-Limpieza: Sin recursos creados.
+Estado: PASE (salida 0)
+Limpieza: Proyecto sintético QA-TALLER-C1-2.19; se elimina al cerrar la campaña.

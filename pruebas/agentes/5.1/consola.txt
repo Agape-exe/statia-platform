@@ -1,9 +1,11 @@
 Caso 5.1 · campaña C1-2026-12-14 · despliegue
-Revisión de pruebas: 3ad0717 + cambios sin commit
-Inicio UTC: sin ejecución
+Revisión de pruebas: adfded7
+Inicio UTC: 2026-12-14T07:26:44+00:00
 Precondiciones: Despliegue verificado y permiso previo para gastar turnos o correcciones.
 
-Sin ejecución en esta campaña.
+Turno 3 de 19 (automático al adjuntar puntajes.csv: codigo,grupo,puntaje; 4 filas)
+Turno 4 de 19 (explícito): «Describe el archivo sin calcular ningún estadístico.»
+Tablas y gráficos en el chat: 0 · Resultados: solo el análisis de 4.2
 
-Estado: NO EJECUTADO (salida 3)
-Limpieza: Sin recursos creados.
+Estado: PASE (salida 0)
+Limpieza: Proyecto sintético QA-TALLER-C1-agentes; se elimina al cerrar los casos con agente.

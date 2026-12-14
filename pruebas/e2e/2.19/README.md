@@ -36,7 +36,10 @@ Riesgo de ejecución medio. Solo recursos sintéticos inventariados de la campa�
 
 ## Resultado obtenido y evidencia
 
-**NO EJECUTADO** · Sin ejecución en esta campaña.
+**PASE** · El proyecto general guardó las 6 frecuencias de distrito (22, 20, 15, 1, 1, 1), 60 válidos y 0 ausentes, iguales al recuento independiente del TSV, y se recuperaron desde Resultados. NA se contó como categoría de texto y así lo dijo.
 
+- ✔ Se presenta el modo general
+- ✔ Las frecuencias guardadas coinciden con el recuento independiente del archivo
+- ✔ El análisis se recupera desde Resultados
 
 [resultado.json](resultado.json) · [consola.txt](consola.txt)

@@ -2,16 +2,29 @@
   "id": "2.19",
   "campaña": "C1-2026-12-14",
   "entorno": "despliegue",
-  "revisión_pruebas": "3ad0717 + cambios sin commit",
+  "revisión_pruebas": "adfded7",
   "revisión_despliegue": "108606e667ce687f3e5534e780ef46948d2f12bb",
-  "inicio_utc": null,
-  "duración_ms": null,
-  "salida": 3,
-  "estado": "NO EJECUTADO",
-  "criterios": [],
-  "resultado_obtenido": "Sin ejecución en esta campaña.",
+  "inicio_utc": "2026-12-14T07:35:10+00:00",
+  "duración_ms": 187,
+  "salida": 0,
+  "estado": "PASE",
+  "criterios": [
+    {
+      "criterio": "Se presenta el modo general",
+      "cumple": true
+    },
+    {
+      "criterio": "Las frecuencias guardadas coinciden con el recuento independiente del archivo",
+      "cumple": true
+    },
+    {
+      "criterio": "El análisis se recupera desde Resultados",
+      "cumple": true
+    }
+  ],
+  "resultado_obtenido": "El proyecto general guardó las 6 frecuencias de distrito (22, 20, 15, 1, 1, 1), 60 válidos y 0 ausentes, iguales al recuento independiente del TSV, y se recuperaron desde Resultados. NA se contó como categoría de texto y así lo dijo.",
   "métricas": {},
-  "limpieza": "Sin recursos creados.",
+  "limpieza": "Proyecto sintético QA-TALLER-C1-2.19; se elimina al cerrar la campaña.",
   "evidencia": [
     "consola.txt"
   ]

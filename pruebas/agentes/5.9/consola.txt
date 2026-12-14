@@ -1,9 +1,11 @@
 Caso 5.9 · campaña C1-2026-12-14 · despliegue
-Revisión de pruebas: 3ad0717 + cambios sin commit
-Inicio UTC: sin ejecución
+Revisión de pruebas: adfded7
+Inicio UTC: 2026-12-14T07:31:09+00:00
 Precondiciones: Despliegue verificado y permiso previo para gastar turnos o correcciones.
 
-Sin ejecución en esta campaña.
+Turno 10 de 19 (explícito): descriptivos de peso para id 0, 1, 2 con tabla e histograma PNG
+Oráculo independiente: (60,5 + 61,5 + 62,5) / 3 = 61,5; n = 3; 7 filas fuera del filtro
+ZIP: resumen.md, tablas/01_Media_y_número_de_observaciones.csv, graficos/01_Histograma_de_peso.png
 
-Estado: NO EJECUTADO (salida 3)
-Limpieza: Sin recursos creados.
+Estado: PASE (salida 0)
+Limpieza: Proyecto sintético QA-TALLER-C1-agentes; se elimina al cerrar los casos con agente.

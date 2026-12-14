@@ -36,7 +36,10 @@ Riesgo de ejecución bajo. Solo recursos sintéticos inventariados de la campañ
 
 ## Resultado obtenido y evidencia
 
-**NO EJECUTADO** · Sin ejecución en esta campaña.
+**PASE** · Tras recargar Resultados y filtrar por la conversación, reapareció el análisis con 4 casos usados y 2 excluidos y su enlace abrió la conversación de origen con la respuesta de media 25. Sin turno nuevo.
 
+- ✔ El tamaño muestral coincide con el subconjunto (4 de 6)
+- ✔ El resultado reaparece en Resultados tras recargar y con el filtro por conversación
+- ✔ El resultado enlaza a su conversación
 
 [resultado.json](resultado.json) · [consola.txt](consola.txt)

@@ -36,7 +36,10 @@ Riesgo de ejecución medio. Solo recursos sintéticos inventariados de la campa�
 
 ## Resultado obtenido y evidencia
 
-**NO EJECUTADO** · Sin ejecución en esta campaña.
+**PASE** · El turno de 4.2 terminó y su análisis, construido desde el manifiesto, se recuperó después por GET /projects/<id>/chat-analyses y su detalle, incluso tras recargar.
 
+- ✔ El turno real de 4.2 completa
+- ✔ El resultado de Code Interpreter pasa por el manifiesto y queda persistido en Supabase
+- ✔ Se recupera de la API
 
 [resultado.json](resultado.json) · [consola.txt](consola.txt)

@@ -2,16 +2,29 @@
   "id": "5.5",
   "campaña": "C1-2026-12-14",
   "entorno": "despliegue",
-  "revisión_pruebas": "3ad0717 + cambios sin commit",
+  "revisión_pruebas": "adfded7",
   "revisión_despliegue": "108606e667ce687f3e5534e780ef46948d2f12bb",
-  "inicio_utc": null,
-  "duración_ms": null,
-  "salida": 3,
-  "estado": "NO EJECUTADO",
-  "criterios": [],
-  "resultado_obtenido": "Sin ejecución en esta campaña.",
+  "inicio_utc": "2026-12-14T07:28:54+00:00",
+  "duración_ms": 172,
+  "salida": 0,
+  "estado": "PASE",
+  "criterios": [
+    {
+      "criterio": "La respuesta declara los ajustes observados en el perfil",
+      "cumple": true
+    },
+    {
+      "criterio": "No presenta una limpieza",
+      "cumple": true
+    },
+    {
+      "criterio": "El original no cambia",
+      "cumple": true
+    }
+  ],
+  "resultado_obtenido": "Declaró UTF-8 con punto y coma, la columna vacía ignorada, la coma decimal en peso y talla, NA como ausente e id como identificador, aclarando que no calculó ni corrigió; el original descargado coincidió byte a byte (63 bytes).",
   "métricas": {},
-  "limpieza": "Sin recursos creados.",
+  "limpieza": "Proyecto sintético QA-TALLER-C1-agentes; se elimina al cerrar los casos con agente.",
   "evidencia": [
     "consola.txt"
   ]

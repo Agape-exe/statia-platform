@@ -2,16 +2,29 @@
   "id": "5.9",
   "campaña": "C1-2026-12-14",
   "entorno": "despliegue",
-  "revisión_pruebas": "3ad0717 + cambios sin commit",
+  "revisión_pruebas": "adfded7",
   "revisión_despliegue": "108606e667ce687f3e5534e780ef46948d2f12bb",
-  "inicio_utc": null,
-  "duración_ms": null,
-  "salida": 3,
-  "estado": "NO EJECUTADO",
-  "criterios": [],
-  "resultado_obtenido": "Sin ejecución en esta campaña.",
+  "inicio_utc": "2026-12-14T07:31:09+00:00",
+  "duración_ms": 172,
+  "salida": 0,
+  "estado": "PASE",
+  "criterios": [
+    {
+      "criterio": "El manifiesto guarda la tabla y el histograma del subconjunto",
+      "cumple": true
+    },
+    {
+      "criterio": "El PNG carga en el chat y en Resultados",
+      "cumple": true
+    },
+    {
+      "criterio": "El PNG se recupera del ZIP",
+      "cumple": true
+    }
+  ],
+  "resultado_obtenido": "En una conversación nueva, la tabla dio media 61,5 con n=3 y el histograma cargó en el chat y en Resultados; el ZIP trajo resumen.md, la tabla CSV (61.5 y 3) y un PNG válido de 20.906 bytes.",
   "métricas": {},
-  "limpieza": "Sin recursos creados.",
+  "limpieza": "Proyecto sintético QA-TALLER-C1-agentes; se elimina al cerrar los casos con agente.",
   "evidencia": [
     "consola.txt"
   ]

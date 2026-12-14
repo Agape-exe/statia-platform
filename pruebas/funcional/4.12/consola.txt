@@ -1,9 +1,11 @@
 Caso 4.12 · campaña C1-2026-12-14 · despliegue
-Revisión de pruebas: 3ad0717 + cambios sin commit
-Inicio UTC: sin ejecución
+Revisión de pruebas: adfded7
+Inicio UTC: 2026-12-14T07:24:42+00:00
 Precondiciones: La evidencia del caso productor de la misma campaña.
 
-Sin ejecución en esta campaña.
+Filtro «Conversación»: Todas, Nueva conversación, Media e histograma del puntaje
+Análisis real de 4.2: 4 usados, 2 excluidos
+«Abrir la conversación» → /proyectos/<id>/asistente?conversacion=<id>, con la respuesta guardada
 
-Estado: NO EJECUTADO (salida 3)
-Limpieza: Sin recursos creados.
+Estado: PASE (salida 0)
+Limpieza: Sin datos nuevos.

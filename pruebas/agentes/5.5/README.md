@@ -36,7 +36,10 @@ Riesgo de ejecución medio. Solo recursos sintéticos inventariados de la campa�
 
 ## Resultado obtenido y evidencia
 
-**NO EJECUTADO** · Sin ejecución en esta campaña.
+**PASE** · Declaró UTF-8 con punto y coma, la columna vacía ignorada, la coma decimal en peso y talla, NA como ausente e id como identificador, aclarando que no calculó ni corrigió; el original descargado coincidió byte a byte (63 bytes).
 
+- ✔ La respuesta declara los ajustes observados en el perfil
+- ✔ No presenta una limpieza
+- ✔ El original no cambia
 
 [resultado.json](resultado.json) · [consola.txt](consola.txt)

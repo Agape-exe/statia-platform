@@ -1,9 +1,14 @@
 Caso 5.7 · campaña C1-2026-12-14 · despliegue
-Revisión de pruebas: 3ad0717 + cambios sin commit
-Inicio UTC: sin ejecución
+Revisión de pruebas: adfded7
+Inicio UTC: 2026-12-14T07:31:10+00:00
 Precondiciones: Despliegue verificado y permiso previo para gastar turnos o correcciones.
 
-Sin ejecución en esta campaña.
+Turno 9 de 19 (explícito): «¿Hay diferencias?» con coma_decimal.csv
+Respuesta: ¿Qué te gustaría comparar? (peso o talla entre grupos, o relación con ingreso)
+GET /projects/<id>/conversations/<id> → metadata.generation: requests 1, una generación completada (60 tokens de salida)
+Contraste: el turno que sí calculó (4.2) registra 2 solicitudes
+GET /projects/<id>/chat-analyses: solo los análisis de 4.2 y 5.9
+Corrección del registro: primero OBSERVADO por no haber localizado la traza; misma ejecución.
 
-Estado: NO EJECUTADO (salida 3)
-Limpieza: Sin recursos creados.
+Estado: PASE (salida 0)
+Limpieza: Proyecto sintético QA-TALLER-C1-agentes; se elimina al cerrar los casos con agente.

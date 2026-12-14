@@ -36,7 +36,11 @@ Riesgo de ejecución medio. Solo recursos sintéticos inventariados de la campa�
 
 ## Resultado obtenido y evidencia
 
-**NO EJECUTADO** · Sin ejecución en esta campaña.
+**PASE** · La conversación nueva mostró la bienvenida y las preguntas locales sin turno; al adjuntar puntajes.csv Terra describió 4 filas y 3 variables y preguntó qué análisis se quería; la descripción pedida enumeró las variables sin estadísticos. Sin tablas, gráficos ni análisis en Resultados.
 
+- ✔ Antes de adjuntar o escribir se muestra la bienvenida local
+- ✔ Al adjuntar, Terra describe y pregunta qué análisis se desea
+- ✔ La descripción pedida expresamente tampoco calcula
+- ✔ No se guarda ningún análisis
 
 [resultado.json](resultado.json) · [consola.txt](consola.txt)

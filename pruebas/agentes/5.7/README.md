@@ -36,7 +36,10 @@ Riesgo de ejecución medio. Solo recursos sintéticos inventariados de la campa�
 
 ## Resultado obtenido y evidencia
 
-**NO EJECUTADO** · Sin ejecución en esta campaña.
+**PASE** · Preguntó qué comparar y ofreció peso, talla e ingreso, sin ejecutar Python; la traza guardada registra una sola solicitud a OpenAI y el proyecto no tiene análisis de esa conversación. El registro inicial lo dejó OBSERVADO por creer la traza no observable; se corrigió al hallarla en la metadata de la conversación, sin turno nuevo.
 
+- ✔ Pide aclarar con opciones de las columnas antes de calcular
+- ✔ La API devuelve cero análisis para la conversación
+- ✔ La traza acredita una sola solicitud de decisión a OpenAI
 
 [resultado.json](resultado.json) · [consola.txt](consola.txt)

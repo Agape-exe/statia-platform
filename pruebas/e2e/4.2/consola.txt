@@ -1,9 +1,12 @@
 Caso 4.2 · campaña C1-2026-12-14 · despliegue
-Revisión de pruebas: 3ad0717 + cambios sin commit
-Inicio UTC: sin ejecución
+Revisión de pruebas: adfded7
+Inicio UTC: 2026-12-14T07:22:02+00:00
 Precondiciones: Despliegue verificado y permiso previo para gastar turnos o correcciones.
 
-Sin ejecución en esta campaña.
+Turno 1 de 19 (mensaje explícito): media y número de observaciones de las filas 1-4 de descriptivo.csv, con tabla e histograma
+Respuesta: media 25.0 con 4 observaciones; tabla «Media y observaciones»; histograma cargado (742 px)
+Resultados: tarjeta «Media e histograma de puntaje», 4 casos usados y 2 excluidos
+ZIP: resumen.md, tablas/01_Media_y_observaciones.csv (25.0 y 4.0), tablas/02_Valores_del_histograma.csv (10,20,30,40), graficos/01_Histograma_de_puntaje.png (firma PNG válida)
 
-Estado: NO EJECUTADO (salida 3)
-Limpieza: Sin recursos creados.
+Estado: PASE (salida 0)
+Limpieza: Proyecto sintético QA-TALLER-C1-agentes; se elimina al cerrar los casos con agente.

@@ -2,16 +2,29 @@
   "id": "4.12",
   "campaña": "C1-2026-12-14",
   "entorno": "despliegue",
-  "revisión_pruebas": "3ad0717 + cambios sin commit",
+  "revisión_pruebas": "adfded7",
   "revisión_despliegue": "108606e667ce687f3e5534e780ef46948d2f12bb",
-  "inicio_utc": null,
-  "duración_ms": null,
-  "salida": 3,
-  "estado": "NO EJECUTADO",
-  "criterios": [],
-  "resultado_obtenido": "Sin ejecución en esta campaña.",
+  "inicio_utc": "2026-12-14T07:24:42+00:00",
+  "duración_ms": 172,
+  "salida": 0,
+  "estado": "PASE",
+  "criterios": [
+    {
+      "criterio": "El tamaño muestral coincide con el subconjunto (4 de 6)",
+      "cumple": true
+    },
+    {
+      "criterio": "El resultado reaparece en Resultados tras recargar y con el filtro por conversación",
+      "cumple": true
+    },
+    {
+      "criterio": "El resultado enlaza a su conversación",
+      "cumple": true
+    }
+  ],
+  "resultado_obtenido": "Tras recargar Resultados y filtrar por la conversación, reapareció el análisis con 4 casos usados y 2 excluidos y su enlace abrió la conversación de origen con la respuesta de media 25. Sin turno nuevo.",
   "métricas": {},
-  "limpieza": "Sin recursos creados.",
+  "limpieza": "Sin datos nuevos.",
   "evidencia": [
     "consola.txt"
   ]

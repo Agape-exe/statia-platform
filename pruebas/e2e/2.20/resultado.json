@@ -2,16 +2,33 @@
   "id": "2.20",
   "campaña": "C1-2026-12-14",
   "entorno": "despliegue",
-  "revisión_pruebas": "3ad0717 + cambios sin commit",
+  "revisión_pruebas": "adfded7",
   "revisión_despliegue": "108606e667ce687f3e5534e780ef46948d2f12bb",
-  "inicio_utc": null,
-  "duración_ms": null,
-  "salida": 3,
-  "estado": "NO EJECUTADO",
-  "criterios": [],
-  "resultado_obtenido": "Sin ejecución en esta campaña.",
+  "inicio_utc": "2026-12-14T07:36:50+00:00",
+  "duración_ms": 188,
+  "salida": 1,
+  "estado": "FALLA",
+  "criterios": [
+    {
+      "criterio": "Contexto conserva el título guardado y el chat lo usa como referencia",
+      "cumple": true
+    },
+    {
+      "criterio": "El análisis de edad queda enlazado a la conversación",
+      "cumple": true
+    },
+    {
+      "criterio": "La tabla declara las 58 observaciones válidas y los 2 perdidos",
+      "cumple": true
+    },
+    {
+      "criterio": "El registro guardado del análisis lleva el número válido de observaciones",
+      "cumple": false
+    }
+  ],
+  "resultado_obtenido": "FALLA parcial: el título se conservó y se usó, y la tabla dio n=58, 2 ausentes, media 45,31, igual que el cálculo independiente; pero el manifiesto guardó n_usado=60 y n_excluido=0, y la tarjeta y la cabecera de Resultados muestran «60 usados y 0 excluidos», contradiciendo su propia tabla.",
   "métricas": {},
-  "limpieza": "Sin recursos creados.",
+  "limpieza": "Proyecto sintético QA-TALLER-C1-2.20; se elimina al cerrar la campaña.",
   "evidencia": [
     "consola.txt"
   ]

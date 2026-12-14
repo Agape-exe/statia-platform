@@ -36,7 +36,11 @@ Riesgo de ejecución medio. Solo recursos sintéticos inventariados de la campa�
 
 ## Resultado obtenido y evidencia
 
-**NO EJECUTADO** · Sin ejecución en esta campaña.
+**FALLA** · FALLA parcial: el título se conservó y se usó, y la tabla dio n=58, 2 ausentes, media 45,31, igual que el cálculo independiente; pero el manifiesto guardó n_usado=60 y n_excluido=0, y la tarjeta y la cabecera de Resultados muestran «60 usados y 0 excluidos», contradiciendo su propia tabla.
 
+- ✔ Contexto conserva el título guardado y el chat lo usa como referencia
+- ✔ El análisis de edad queda enlazado a la conversación
+- ✔ La tabla declara las 58 observaciones válidas y los 2 perdidos
+- ✘ El registro guardado del análisis lleva el número válido de observaciones
 
 [resultado.json](resultado.json) · [consola.txt](consola.txt)
