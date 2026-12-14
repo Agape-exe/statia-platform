@@ -4,8 +4,9 @@ Los generadores leen las fichas y la evidencia de `pruebas/` (`matriz.json`, `RE
 
 | Archivo | Produce |
 | --- | --- |
-| `fuentes.py` | Lectura común de los casos: estados, identificadores `CP-x.y`, capturas asignadas y control de datos privados |
-| `textos.py` | Textos redactados a mano: objetivos, causa e impacto de lo que no es PASE, caja negra y perfil de cada informe |
+| `fuentes.py` | Lectura común de los casos: estados, campaña y revisión de cada resultado, identificadores `CP-x.y`, capturas asignadas (`FIGURAS`) y control de datos privados |
+| `textos.py` | Textos redactados a mano: objetivos, hallazgos corregidos (`CORREGIDOS`), salvedades (`SALVEDADES`), observaciones, caja negra y perfil de cada informe |
+| `consolas.py` | Imagen de consola de cada caso a partir de su `consola.txt`, sin cambiar el texto; las líneas omitidas se indican en la imagen |
 | `informes.py` | Nueve informes en Word y `resumen_resultados.md` |
 | `exportar_office.ps1` | PDF con índice y paginación actualizados (Word de escritorio) |
 | `actualizar_excel.py` | `casos de prueba.xlsx` sobre la plantilla del curso |
@@ -33,10 +34,11 @@ Requiere Python con `python-docx`, `openpyxl` y Pillow (`$python`), el entorno d
 $entrega = 'C:\ruta\a\EntregablesTaller'
 $anterior = Join-Path $entrega 'anteriores\<copia>'
 $trabajo = Join-Path $env:TEMP 'statia-entrega'
+$capturas = Join-Path $entrega 'capturas-nuevas'
 ```
 
 ```powershell
-& $python pruebas/documentos/informes.py $trabajo --manual (Join-Path $entrega 'Manual de usuario de Statia.docx')
+& $python pruebas/documentos/informes.py $trabajo --capturas $capturas
 ```
 
 ```powershell
@@ -52,10 +54,14 @@ backend/.venv/Scripts/python.exe pruebas/documentos/grafico.py (Join-Path $traba
 ```
 
 ```powershell
-& $python pruebas/documentos/capstone.py (Join-Path $anterior 'Informe Capstone Statia.docx') (Join-Path $trabajo 'Informe Capstone Statia.docx') (Join-Path $trabajo 'grafico.png')
+& $python pruebas/documentos/capstone.py (Join-Path $anterior 'Informe Capstone Statia.docx') (Join-Path $trabajo 'Informe Capstone Statia.docx') (Join-Path $trabajo 'grafico.png') --capturas $capturas
 ```
 
-Abre el Capstone generado en Word, actualiza campos e índices y expórtalo a PDF. Copia el resultado a `$entrega` y comprueba:
+```powershell
+.\pruebas\documentos\exportar_office.ps1 -Carpeta $trabajo -Capstone
+```
+
+`-Capstone` actualiza solo la numeración de tablas y figuras y los índices. Con `-Informes CA` se rehace un solo informe, igual que con `informes.py … --informes CA`. Copia el resultado a `$entrega` y comprueba:
 
 ```powershell
 & $python pruebas/documentos/verificar.py $entrega
@@ -65,12 +71,12 @@ Revisa los PDF página por página: el verificador no ve cortes, páginas en bla
 
 ## Capturas
 
-No se toman capturas al generar. Los informes reutilizan las de la campaña anterior desde la revisión `108606e`, rotuladas con su fecha, y las del manual de usuario para Notebooks, rotuladas como tales. Ninguna cambia el estado de un caso. `TAPADOS`, en `informes.py`, cubre zonas sensibles de capturas antiguas.
+No se toman capturas al generar. Se leen de la carpeta `--capturas`, fuera del repositorio, y deben llegar con los correos ya tapados. `FIGURAS`, en `fuentes.py`, asigna cada archivo a su caso e indica si se tomó al comprobarlo o después; en el segundo caso la fuente dice que solo ilustra la pantalla. Ninguna cambia el estado de un caso: la evidencia es siempre la consola. Si falta un archivo, la generación se detiene.
 
 ## Ampliar la matriz
 
 1. Añadir el caso a `matriz.json` y su carpeta con `README.md`, `resultado.json` y `consola.txt`.
-2. Añadir su objetivo en `textos.py`; si es de caja negra, también su ficha; si no es PASE, causa e impacto.
+2. Añadir su objetivo en `textos.py`; si es de caja negra, también su ficha; si se corrigió y se repitió, su entrada en `CORREGIDOS`.
 3. Declarar en `fuentes.py` si usa sesión anónima o dos cuentas.
 4. Regenerar y ajustar las cifras de esta tabla. `capstone.py` sustituye frases concretas del informe anterior y se detiene si no las encuentra.
 

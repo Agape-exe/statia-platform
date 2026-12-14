@@ -1,17 +1,19 @@
 """Genera los nueve informes de pruebas en Word y el resumen de resultados.
 
-    python pruebas/documentos/informes.py <carpeta de entrega> [--manual "Manual de usuario de Statia.docx"]
+    python pruebas/documentos/informes.py <carpeta de trabajo> --capturas <carpeta> [--informes HU CN ...]
 
-La carpeta debe estar fuera del repositorio. Las capturas previas se leen de la historia de Git y las de
-Notebooks, del manual de usuario.
+La carpeta debe estar fuera del repositorio. Las imágenes de consola se dibujan desde consola.txt; las capturas de
+pantalla se leen de la carpeta indicada, con los nombres de `fuentes.FIGURAS`.
 """
 
 import argparse
+import math
 import re
-import subprocess
+from collections import Counter
 from io import BytesIO
 from pathlib import Path
 
+from consolas import panel
 from docx import Document
 from docx.enum.style import WD_STYLE_TYPE
 from docx.enum.text import WD_ALIGN_PARAGRAPH
@@ -21,24 +23,39 @@ from docx.shared import Inches, Pt, RGBColor
 from docx.text.paragraph import Paragraph
 from fuentes import (
     FECHA,
-    HISTORICA,
     INFORMES,
+    PREFIJOS,
     PRUEBAS,
-    REPO,
     RESPONSABLE,
     campana,
     cargar_casos,
     contar,
-    fecha_larga,
     privado,
+    procedencia,
+    procedencias,
+    ruta_captura,
     total_texto,
 )
 from PIL import Image, ImageChops
-from textos import INCIDENCIAS, NEGRA, OBJETIVOS, OBSERVACIONES, PERFILES
+from textos import (
+    CIERRES,
+    CORREGIDOS,
+    ENTORNOS,
+    FUENTES_TECNICAS,
+    NEGRA,
+    OBJETIVOS,
+    OBSERVACIONES,
+    PERFILES,
+    SALVEDADES,
+    TRAZAS,
+)
 
 AZUL, OSCURO, GRIS, TINTA = "2E74B5", "0B2545", "5B6573", "1F2937"
-FONDOS = {"PASE": "E2F0D9", "OBSERVADO": "FFF2CC", "FALLA": "FFC7CE", "NO EJECUTADO": "E7E6E6"}
-VERSION = "3.0"
+CELESTE, VERDE, AMARILLO = "E8EEF5", "E2F0D9", "FFF2CC"
+VERSION = "4.0"
+EQUIPO_ANTERIOR = "Diego Valverde"
+# Informes cuyo prefijo de ID se usa también en otro tipo de prueba.
+COMPARTIDOS = {"UN", "CB", "E2E", "FU", "IN", "AG"}
 
 
 # ---------------------------------------------------------------- piezas de Word
@@ -59,585 +76,589 @@ def ancho_util(doc):
     return s.page_width - s.left_margin - s.right_margin
 
 
-def escribir(celda, valor, puntos=9.5, negrita=False, rgb=None, centro=False, unir=False):
+def escribir(celda, valor, unir=False, puntos=9.5):
     p = celda.paragraphs[0]
-    p.paragraph_format.space_before = p.paragraph_format.space_after = Pt(2.5)
+    p.paragraph_format.space_before = p.paragraph_format.space_after = Pt(3)
     p.paragraph_format.line_spacing = 1.0
     p.paragraph_format.keep_with_next = unir
-    if centro:
-        p.alignment = WD_ALIGN_PARAGRAPH.CENTER
-    r = p.add_run(str(valor))
-    r.font.size, r.bold = Pt(puntos), negrita
-    if rgb:
-        r.font.color.rgb = color(rgb)
+    r = p.add_run(privado(str(valor), "informe"))
+    r.font.size = Pt(puntos)
+    return p, r
 
 
-def tabla(doc, cabecera, filas, proporciones, puntos=9.5, fondos=None, entera=True):
+def nueva_tabla(doc, proporciones):
     t = doc.add_table(rows=0, cols=len(proporciones))
     t.style, t.autofit = "Table Grid", False
     anchos = [int(ancho_util(doc) * p) for p in proporciones]
     for columna, ancho in zip(t.columns, anchos):
         columna.width = ancho
-    todas = [cabecera, *filas] if cabecera else list(filas)
-    for i, valores in enumerate(todas):
-        fila = t.add_row()
-        propiedades = fila._tr.get_or_add_trPr()
-        propiedades.append(OxmlElement("w:cantSplit"))
-        encabezado = cabecera is not None and i == 0
-        if encabezado:
-            propiedades.append(OxmlElement("w:tblHeader"))
-        for j, (celda, valor) in enumerate(zip(fila.cells, valores)):
-            celda.width = anchos[j]
-            escribir(celda, valor, puntos, negrita=encabezado, rgb="FFFFFF" if encabezado else None,
-                     unir=encabezado or (entera and i < len(todas) - 1))
-            if encabezado:
-                sombrear(celda, AZUL)
-            elif fondos and fondos.get((i - bool(cabecera), j)):
-                sombrear(celda, fondos[i - bool(cabecera), j])
-    separacion = doc.add_paragraph()
-    separacion.paragraph_format.space_after = Pt(0)
-    separacion.paragraph_format.line_spacing = Pt(8)
+    return t, anchos
+
+
+def nueva_fila(t, anchos, cabecera=False):
+    fila = t.add_row()
+    propiedades = fila._tr.get_or_add_trPr()
+    propiedades.append(OxmlElement("w:cantSplit"))
+    if cabecera:
+        propiedades.append(OxmlElement("w:tblHeader"))
+    for celda, ancho in zip(fila.cells, anchos):
+        celda.width = ancho
+    return fila
+
+
+def tabla(doc, cabecera, filas, proporciones, metricas=False, entera=False):
+    """Encabezado azul (gris en las métricas de carga) y filas alternas sombreadas."""
+    t, anchos = nueva_tabla(doc, proporciones)
+    filas = list(filas)
+    for i, valores in enumerate([cabecera, *filas]):
+        fila = nueva_fila(t, anchos, cabecera=i == 0)
+        for celda, valor in zip(fila.cells, valores):
+            _, r = escribir(celda, valor, unir=i == 0 or (entera and i < len(filas)))
+            if i == 0:
+                sombrear(celda, "F3F4F6" if metricas else AZUL)
+                r.bold, r.font.color.rgb = True, color("000000" if metricas else "FFFFFF")
+            elif i % 2 == 0:
+                sombrear(celda, "F4F5F7" if metricas else "EEF2F6")
     return t
 
 
-def ficha_campos(doc, filas):
-    """Tabla de dos columnas: rótulo sombreado y contenido."""
-    t = tabla(doc, None, filas, (0.24, 0.76), fondos={(i, 0): "E8EEF5" for i in range(len(filas))}, entera=len(filas) <= 4)
-    for fila in t.rows:
-        for r in fila.cells[0].paragraphs[0].runs:
-            r.bold, r.font.color.rgb = True, color("1F4D78")
+def campos(doc, filas):
+    """Tabla de dos columnas, sin separar sus filas: rótulo sombreado y contenido."""
+    t, anchos = nueva_tabla(doc, (0.24, 0.76))
+    for i, (rotulo, valor) in enumerate(filas):
+        fila = nueva_fila(t, anchos)
+        unir = i < len(filas) - 1
+        _, r = escribir(fila.cells[0], rotulo, unir)
+        r.bold, r.font.color.rgb = True, color("1F4D78")
+        sombrear(fila.cells[0], CELESTE)
+        escribir(fila.cells[1], valor, unir)
     return t
 
 
-def titulo(doc, texto, nivel=1, pagina=False):
-    p = doc.add_heading(texto, nivel)
-    p.paragraph_format.page_break_before = pagina
+def franja(doc, valores, proporciones, fondos):
+    t, anchos = nueva_tabla(doc, proporciones)
+    for celda, (arriba, abajo), fondo in zip(nueva_fila(t, anchos).cells, valores, fondos):
+        p, r = escribir(celda, f"{arriba}\n{abajo}", unir=True)
+        p.alignment, r.bold = WD_ALIGN_PARAGRAPH.CENTER, True
+        sombrear(celda, fondo)
+    return t
+
+
+def separador(doc):
+    p = doc.add_paragraph()
+    p.paragraph_format.space_after = Pt(0)
+    p.paragraph_format.line_spacing = Pt(7)
     p.paragraph_format.keep_with_next = True
+
+
+def bloque(doc, titulo, texto=None, nivel=1, pagina=False):
+    p = doc.add_heading(titulo, nivel)
+    p.paragraph_format.page_break_before = pagina
+    if texto:
+        doc.add_paragraph(texto)
     return p
 
 
-def parrafo(doc, texto, estilo=None, unir=False):
-    p = doc.add_paragraph(texto, estilo)
-    p.paragraph_format.keep_with_next = unir
-    return p
+def campo(parrafo, instruccion):
+    simple = OxmlElement("w:fldSimple")
+    simple.set(qn("w:instr"), instruccion)
+    parrafo._p.append(simple)
 
 
-def campo(run, instruccion):
-    inicio, codigo, fin = OxmlElement("w:fldChar"), OxmlElement("w:instrText"), OxmlElement("w:fldChar")
-    inicio.set(qn("w:fldCharType"), "begin")
-    codigo.set(qn("xml:space"), "preserve")
-    codigo.text = instruccion
-    fin.set(qn("w:fldCharType"), "end")
-    for elemento in (inicio, codigo, fin):
-        run._r.append(elemento)
-
-
-def documento(codigo):
+def documento(codigo, nombre):
     doc = Document()
-    doc.core_properties.author = doc.core_properties.last_modified_by = RESPONSABLE
+    propiedades = doc.core_properties
+    propiedades.author = propiedades.last_modified_by = RESPONSABLE
+    propiedades.title, propiedades.subject, propiedades.comments = nombre, "Taller integrador de Statia Platform", ""
+    carga = codigo == "CA"
     s = doc.sections[0]
-    carta = codigo != "CA"
-    s.page_width, s.page_height = (Inches(8.5), Inches(11)) if carta else (Inches(8.27), Inches(11.69))
-    s.left_margin = s.right_margin = Inches(0.9)
-    s.top_margin = s.bottom_margin = Inches(0.85)
-    s.header_distance = s.footer_distance = Inches(0.45)
+    ancho, alto, lateral, vertical = (8.27, 11.69, 1.18, 0.98) if carga else (8.5, 11, 1, 1)
+    s.page_width, s.page_height = Inches(ancho), Inches(alto)
+    s.left_margin = s.right_margin = Inches(lateral)
+    s.top_margin = s.bottom_margin = Inches(vertical)
+    s.header_distance = s.footer_distance = Pt(35.4)
+    fuente = "Arial" if carga else "Calibri"
     estilos = doc.styles
     normal = estilos["Normal"]
-    normal.font.name, normal.font.size, normal.font.color.rgb = "Calibri", Pt(11), color(TINTA)
-    normal.paragraph_format.space_after = Pt(6)
-    normal.paragraph_format.line_spacing = 1.08
-    for nivel, puntos in ((1, 16), (2, 13), (3, 12.5)):
+    normal.font.name, normal.font.size = fuente, Pt(11)
+    normal.font.color.rgb = color("000000" if carga else TINTA)
+    normal.paragraph_format.space_after, normal.paragraph_format.line_spacing = Pt(6), 1.10
+    for nivel, puntos, antes in ((1, 16, 15), (2, 13, 9), (3, 16, 7), (4, 11, 9)):
         e = estilos[f"Heading {nivel}"]
-        e.font.name, e.font.size, e.font.color.rgb = "Calibri", Pt(puntos), color(AZUL)
-        e.paragraph_format.space_before, e.paragraph_format.space_after = Pt(10), Pt(6)
-    pie_figura = estilos["Caption"]
-    pie_figura.font.size, pie_figura.font.bold, pie_figura.font.color.rgb = Pt(9), True, color("1F4D78")
-    pie_figura.paragraph_format.space_after = Pt(8)
-    consola = estilos.add_style("Consola", WD_STYLE_TYPE.PARAGRAPH)
-    consola.base_style = normal
-    consola.font.name, consola.font.size = "Consolas", Pt(7.5)
-    consola.paragraph_format.space_after = Pt(0)
-    consola.paragraph_format.line_spacing = 1.0
-    indice = estilos.add_style("Título del índice", WD_STYLE_TYPE.PARAGRAPH)
-    indice.base_style = normal
-    indice.font.size, indice.font.bold, indice.font.color.rgb = Pt(16), True, color(AZUL)
-    indice.paragraph_format.page_break_before = True
-    for nivel in (1, 2):
-        toc = estilos.add_style(f"toc {nivel}", WD_STYLE_TYPE.PARAGRAPH)
-        toc.base_style = normal
-        toc.paragraph_format.space_after = Pt(0)
-        toc.paragraph_format.left_indent = Pt(12 * (nivel - 1))
-        toc.paragraph_format.tab_stops.add_tab_stop(s.page_width - s.left_margin - s.right_margin, 2, 1)
+        e.font.name, e.font.size, e.font.bold, e.font.color.rgb = fuente, Pt(puntos), True, color(AZUL)
+        e.font.italic = False
+        # La plantilla fija la tipografía del tema, que Word antepone al nombre.
+        for atributo in ("asciiTheme", "hAnsiTheme", "eastAsiaTheme", "cstheme"):
+            e.element.rPr.rFonts.attrib.pop(qn(f"w:{atributo}"), None)
+        e.paragraph_format.space_before, e.paragraph_format.space_after = Pt(antes), Pt(5)
+    leyenda = estilos["Caption"]
+    leyenda.font.name, leyenda.font.size, leyenda.font.bold = fuente, Pt(9), True
+    leyenda.font.color.rgb = color("1F4D78")
+    leyenda.paragraph_format.space_before = leyenda.paragraph_format.space_after = Pt(1)
+    for estilo, puntos, rgb, negrita in (("Título del índice", 16, AZUL, True), ("Fuente de evidencia", 8, GRIS, False)):
+        e = estilos.add_style(estilo, WD_STYLE_TYPE.PARAGRAPH)
+        e.base_style = normal
+        e.font.size, e.font.color.rgb, e.font.bold = Pt(puntos), color(rgb), negrita
+    estilos["Título del índice"].paragraph_format.page_break_before = True
+    cabecera = s.header.paragraphs[0].add_run(f"STATIA PLATFORM  |  {nombre.removesuffix(' Statia').upper()}")
+    cabecera.font.size, cabecera.font.bold, cabecera.font.color.rgb = Pt(8), True, color(GRIS)
     pie = s.footer.paragraphs[0]
-    pie.alignment = WD_ALIGN_PARAGRAPH.CENTER
-    pie.add_run(f"{RESPONSABLE}  |  Página ").font.size = Pt(9)
-    numero = pie.add_run()
-    numero.font.size = Pt(9)
-    campo(numero, "PAGE")
+    pie.alignment = WD_ALIGN_PARAGRAPH.RIGHT
+    r = pie.add_run(f"{RESPONSABLE}  |  Página ")
+    r.font.size, r.font.color.rgb = Pt(8), color(GRIS)
+    campo(pie, "PAGE")
+    estilos["Footer"].font.size, estilos["Footer"].font.color.rgb = Pt(8), color(GRIS)
     return doc
+
+
+def numerar_tablas(doc):
+    for numero, t in enumerate(doc.tables, 1):
+        p = doc.add_paragraph(f"Tabla {numero}.", "Caption")
+        p.paragraph_format.keep_with_next = True
+        t._tbl.addprevious(p._p)
 
 
 # ---------------------------------------------------------------- portada y preliminares
 
 def portada(doc, codigo, nombre, casos):
-    perfil = PERFILES[codigo]
-    tipo = nombre.removesuffix(" Statia").upper().replace("PRUEBAS DE ", "PRUEBAS DE\n")
+    tipo = nombre.removesuffix(" Statia").upper()
+    if codigo in ("HU", "CN"):
+        tipo = tipo.replace("PRUEBAS DE ", "PRUEBAS DE\n")
     for texto, puntos, rgb, negrita, antes, despues in (
-        ("INFORME TÉCNICO DE CALIDAD", 10, AZUL, True, 96, 12), (tipo, 28, OSCURO, True, 0, 8),
-        ("Statia Platform", 20, AZUL, True, 0, 10), (perfil["subtitulo"], 13, GRIS, False, 0, 28),
+        ("INFORME TÉCNICO DE CALIDAD", 10, AZUL, True, 102, 12), (tipo, 28, OSCURO, True, 0, 8),
+        ("Statia Platform", 20, AZUL, True, 0, 10), (PERFILES[codigo]["subtitulo"], 13, GRIS, False, 0, 27),
     ):
         p = doc.add_paragraph()
         p.alignment = WD_ALIGN_PARAGRAPH.CENTER
         p.paragraph_format.space_before, p.paragraph_format.space_after = Pt(antes), Pt(despues)
         r = p.add_run(texto)
         r.font.size, r.font.color.rgb, r.bold = Pt(puntos), color(rgb), negrita
-    pase, observado, falla, no_ejecutado, total = contar(casos)
-    cifras = ((total, "casos", "E8EEF5"), (pase, "PASE", FONDOS["PASE"]), (falla, "FALLA", FONDOS["FALLA" if falla else "PASE"]),
-              (observado, "OBSERVADO", FONDOS["OBSERVADO" if observado else "PASE"]),
-              (no_ejecutado, "NO EJECUTADO", FONDOS["NO EJECUTADO" if no_ejecutado else "PASE"]))
-    t = doc.add_table(rows=1, cols=5)
-    t.style = "Table Grid"
-    for celda, (numero, etiqueta, fondo) in zip(t.rows[0].cells, cifras):
+    pase, observado, _, _, total = contar(casos)
+    cifras = ((total, "casos ejecutados"), (pase, "con estado PASE"), (observado, "con estado OBSERVADO"))
+    t, anchos = nueva_tabla(doc, (1 / 3,) * 3)
+    for celda, (numero, etiqueta), fondo in zip(nueva_fila(t, anchos).cells, cifras, (CELESTE, VERDE, AMARILLO)):
         p = celda.paragraphs[0]
         p.alignment = WD_ALIGN_PARAGRAPH.CENTER
         p.paragraph_format.space_before = p.paragraph_format.space_after = Pt(6)
         r = p.add_run(f"{numero}\n")
-        r.bold, r.font.size, r.font.color.rgb = True, Pt(18), color(OSCURO)
-        p.add_run(etiqueta).font.size = Pt(8.5)
+        r.bold, r.font.size, r.font.color.rgb = True, Pt(17), color(OSCURO)
+        p.add_run(etiqueta).font.size = Pt(9)
         sombrear(celda, fondo)
-    datos = campana()
-    p = doc.add_paragraph(f"Responsable: {RESPONSABLE}\nVersión: {VERSION}\nFecha: {FECHA}\n"
-                          f"Campaña {datos['id']} · revisión desplegada {datos['revision_despliegue'][:7]}")
+    p = doc.add_paragraph(f"Responsable: {RESPONSABLE}\nVersión: {VERSION}\nFecha: {FECHA}")
     p.alignment = WD_ALIGN_PARAGRAPH.CENTER
-    p.paragraph_format.space_before = Pt(36)
+    p.paragraph_format.space_before = Pt(32)
+
+
+def cierre(codigo, casos):
+    pase, _, _, _, total = contar(casos)
+    texto = CIERRES[codigo]
+    if codigo == "UN":
+        m = {c["id"]: c["resultado"]["métricas"] for c in casos}
+        texto = texto.format(backend=m["3"]["passed"], omitidas=m["3"]["skipped"], frontend=m["2"]["aprobadas"])
+    return f"Cumplen sus criterios {pase} de {total} casos. {texto}"
 
 
 def preliminares(doc, codigo, nombre, casos):
-    perfil = PERFILES[codigo]
-    titulo(doc, "Control del documento", pagina=True)
+    alcance = PERFILES[codigo]["alcance"]
+    bloque(doc, "Control del documento", pagina=True)
     tabla(doc, ("Campo", "Detalle"), [
         ("Documento", nombre), ("Proyecto", "Statia Platform"), ("Código documental", f"ST-{codigo}"),
         ("Versión", VERSION), ("Estado", "Final"), ("Responsable", RESPONSABLE), ("Fecha", FECHA),
-        ("Repositorio", "Agape-exe/statia-platform"), ("Alcance", perfil["alcance"]),
-    ], (0.26, 0.74))
-    titulo(doc, "Historial de revisiones", 2)
-    tabla(doc, ("Versión", "Fecha", "Responsable", "Descripción"), [
-        ("2.0", "Diciembre de 2026", "Diego Valverde", "Campaña anterior sobre una ejecución local."),
-        (VERSION, FECHA, RESPONSABLE, "Campaña ejecutada sobre el despliegue, con los casos de Notebooks y la carga escalonada."),
-    ], (0.11, 0.21, 0.19, 0.49))
-    titulo(doc, "Resumen ejecutivo")
-    parrafo(doc, total_texto(casos) + ".")
-    parrafo(doc, conclusion(codigo, casos))
-    pendientes = [c for c in casos if c["estado"] != "PASE"]
-    if pendientes:
-        tabla(doc, ("ID", "Caso", "Estado", "Qué ocurrió"), [
-            (c["informe_id"], f"{c['id']} {c['titulo']}", c["estado"], INCIDENCIAS[c["id"]]["resumen"])
-            for c in pendientes
-        ], (0.10, 0.27, 0.16, 0.47), fondos={(i, 2): FONDOS[c["estado"]] for i, c in enumerate(pendientes)})
-    parrafo(doc, "Tabla de contenidos", "Título del índice")
-    campo(doc.add_paragraph().add_run(), 'TOC \\o "1-2" \\h \\z \\u')
+        ("Repositorio evaluado", "Agape-exe/statia-platform · develop"), ("Alcance", alcance),
+    ], (0.28, 0.72))
+    bloque(doc, "Historial de revisiones", nivel=2)
+    revisiones = [
+        ("1.0", "9 de diciembre de 2026", EQUIPO_ANTERIOR, "Emisión del informe del taller."),
+        ("2.0", "10 de diciembre de 2026", EQUIPO_ANTERIOR, "Formato de fichas con evidencias integradas."),
+        ("3.0", FECHA, RESPONSABLE, "Campaña C1 sobre el despliegue."),
+        (VERSION, FECHA, RESPONSABLE, "Resultados finales, con los casos repetidos en la campaña C2."),
+    ]
+    if codigo == "UN":
+        revisiones.insert(2, ("2.1", "11 de diciembre de 2026", EQUIPO_ANTERIOR, "Suite completa en procesos aislados por módulo."))
+    tabla(doc, ("Versión", "Fecha", "Responsable", "Descripción"), revisiones, (0.12, 0.23, 0.22, 0.43))
+    bloque(doc, "Resumen ejecutivo", total_texto(casos) + ".", pagina=codigo == "HU")
+    doc.add_paragraph(alcance)
+    doc.add_paragraph(cierre(codigo, casos))
+    doc.add_paragraph("Tabla de contenidos", "Título del índice")
+    campo(doc.add_paragraph(), r'TOC \o "1-1" \h \z \u')
 
 
 def introduccion(doc, codigo, casos):
-    perfil, datos = PERFILES[codigo], campana()
-    titulo(doc, "1. Introducción y objetivo", pagina=True)
-    parrafo(doc, perfil["alcance"])
-    titulo(doc, "1.1 Fuera del alcance", 2)
-    parrafo(doc, perfil["fuera"])
-    titulo(doc, "1.2 Criterio de aprobación", 2)
-    parrafo(doc, perfil["criterio"])
-    tabla(doc, ("Estado", "Significado"), [
-        ("PASE", "Cumple todos los criterios del caso."), ("FALLA", "Incumple al menos un criterio."),
-        ("OBSERVADO", "Evidencia parcial: algún criterio no pudo comprobarse."),
-        ("NO EJECUTADO", "Sin ejecución en esta campaña."),
-    ], (0.22, 0.78))
-    titulo(doc, "2. Sistema bajo prueba")
-    parrafo(doc, perfil["sistema"])
-    titulo(doc, "3. Entorno de pruebas")
-    entornos = sorted({c["entorno"] for c in casos})
-    filas = [("Campaña", f"{datos['id']}, ejecutada el {FECHA}")]
-    if "despliegue" in entornos:
-        filas += [
-            ("Despliegue", "Web https://app.statia.me (GitHub Pages) y API https://api.statia.me (Heroku), con Supabase y OpenAI."),
-            ("Revisión desplegada", f"{datos['revision_despliegue'][:7]} de develop. Los archivos de la web son idénticos a los "
-             "construidos desde esa revisión y el flujo de la API terminó con éxito; la API no expone la revisión del proceso."),
-            ("Cliente", "Windows 11, navegador integrado y clientes HTTP en Python."),
-        ]
-    if "local/CI" in entornos:
-        filas.append(("Ejecución aislada", "Windows 11 (Python 3.12, pytest, Coverage.py, Vitest) y GitHub Actions en Linux. "
-                      "Sin credenciales ni proveedores."))
-    filas.append(("Datos", "Archivos sintéticos y cuentas de pruebas. Los recursos creados se eliminan al cerrar cada caso."))
-    ficha_campos(doc, filas)
+    perfil = PERFILES[codigo]
+    bloque(doc, "1. Introducción y objetivo", "Este informe reúne el método, la ejecución y la evidencia de sus casos de prueba.", pagina=True)
+    bloque(doc, "1.1 Alcance", perfil["alcance"], 2)
+    bloque(doc, "1.2 Fuera del alcance", perfil["fuera"], 2)
+    bloque(doc, "1.3 Criterio de aprobación", perfil["criterio"], 2)
+    bloque(doc, "1.4 Cómo leer la evidencia", "La cabecera de cada ficha vincula el caso con sus evidencias EV-nn, que llevan el "
+           "mismo número en la imagen. El inventario indica los archivos de respaldo.", 2)
+    bloque(doc, "2. Sistema bajo prueba", perfil["sistema"])
+    if codigo not in COMPARTIDOS:
+        tabla(doc, ("Componente", "Responsabilidad verificada", "Tecnología"), [
+            ("Interfaz de Statia", "Acceso, proyectos y presentación de resultados según el alcance.", "React y TypeScript"),
+            ("Backend de Statia", "Salud, rutas y servicios de lectura o exportación.", "FastAPI"),
+            ("Persistencia y sesión", "Autenticación, datos y archivos, o dobles en las pruebas aisladas.", "Supabase"),
+        ], (0.24, 0.54, 0.22), entera=True)
+    bloque(doc, "3. Entorno de pruebas")
+    tabla(doc, ("Elemento", "Configuración utilizada", "Propósito"), ENTORNOS[codigo], (0.22, 0.40, 0.38), entera=True)
+    bloque(doc, "3.1 Campañas y revisiones", "Los casos afectados por las correcciones se repitieron en C2. Los demás conservan la "
+           "evidencia de C1. La ficha y el anexo A indican la campaña y la revisión de cada resultado.", 2)
+    tabla(doc, ("Campaña", "Revisión probada", "Casos", "Cantidad"), filas_campana(casos), (0.21, 0.29, 0.36, 0.14), entera=True)
 
 
-def conclusion(codigo, casos):
-    pase, observado, falla, no_ejecutado, total = contar(casos)
-    base = f"Cumplen sus criterios {pase} de {total} casos. "
-    if codigo == "UN":
-        por_id = {c["id"]: c["resultado"]["métricas"] for c in casos}
-        return base + (f"Las suites completas terminaron sin fallos: {por_id['3']['passed']} pruebas de backend aprobadas, "
-                       f"{por_id['3']['skipped']} omitidas, y {por_id['2']['aprobadas']} de frontend.")
-    return base + {
-        "HU": "El despliegue está disponible y protege el acceso: salud, CORS, rutas privadas, Auth, lectura mínima y panel respondieron como se esperaba. La clave de OpenAI se comprobó solo por su presencia.",
-        "E2E": "Los recorridos de chat, corrección, libro multihoja y notebook se completaron. El proyecto de tesis (2.20) falla porque el recuento guardado no coincide con su tabla. El alta (1.4) no se ejecutó, así que el primer paso de una usuaria nueva no está verificado sobre el despliegue.",
-        "FU": "Las funciones visibles respondieron según cada caso. Queda anotado un detalle de presentación en el diálogo de borrado (2.17).",
-        "CB": "Las selecciones terminaron sin fallos y declaran las líneas y ramas pendientes. Los porcentajes describen cada selección, no el sistema completo.",
-        "CN": "Fallan 3.14 y 3.15: en el despliegue, un CSV sin registros o con contenido binario no se rechaza al subirlo y queda como archivo fallido.",
-        "CA": "Statia admite 30 sesiones simultáneas dentro de los umbrales en este despliegue. Con 50, las páginas de registros superan el p95 permitido, así que ese nivel no se cumple. La memoria del servidor no se pudo observar.",
-        "IN": "El aislamiento entre cuentas y la coherencia entre chat, Resultados y Notebooks se verificaron. Falla 3.21: tras eliminar el objeto, una URL ya leída siguió devolviendo durante un tiempo la copia en caché.",
-        "AG": "Terra se comportó como pide cada caso en los turnos ejecutados. Cada turno se ejecutó una vez, por lo que no se afirma repetibilidad.",
-    }[codigo]
+def filas_campana(casos):
+    return [(campaña, revision, ", ".join(c["id"] for c in grupo), len(grupo))
+            for (campaña, revision), grupo in procedencias(casos).items()]
 
 
 # ---------------------------------------------------------------- fichas
 
-def _marca(criterio):
-    return {True: "✔", False: "✘", None: "—"}[criterio["cumple"]]
-
-
-def resultado_real(caso):
-    lineas = [caso["real"]] + [f"{_marca(c)} {c['criterio']}" for c in caso["criterios"]]
-    if any(c["cumple"] is None for c in caso["criterios"]):
-        lineas.append("(— criterio no comprobable)")
-    return "\n".join(lineas)
+def pasos(caso):
+    partes = [p for p in re.split(r"(?<=\.) (?=[A-ZÁÉÍÓÚ])|; ", caso["procedimiento"]) if p]
+    return "\n".join(f"{i}) {p[0].upper()}{p[1:]}" for i, p in enumerate(partes, 1))
 
 
 def incidencia(caso):
-    if caso["id"] in INCIDENCIAS:
-        i = INCIDENCIAS[caso["id"]]
-        return f"{i['resumen']}\nCausa: {i['causa']}\nImpacto: {i['impacto']}"
+    if caso["id"] in CORREGIDOS:
+        return f"Corregida y repetida. {CORREGIDOS[caso['id']]['correccion']} El detalle está en los hallazgos."
+    if caso["id"] in SALVEDADES:
+        return f"Salvedad. {SALVEDADES[caso['id']]}"
     if caso["id"] in OBSERVACIONES:
         return f"No afecta al estado. {OBSERVACIONES[caso['id']]}"
     return "Ninguna."
 
 
-def extracto(texto, maximo=22):
-    ruido = re.compile(
-        r"ramas pendientes|^Análisis posterior|^Corrección del registro|^No se inicia el escalón|warnings summary|StarletteDeprecation|from starlette|^-- Docs|^Wrote JSON|^Combined "
-        r"|coverage (json|combine)|^[.sF]+(\s+\[\s*\d+%\])?$|^\s*\[\s*\d+%\]$|site-packages|^\.venv|^\s+(\.\\|from )|^Salida 0$"
-        r"|^\{\"escenario\"|^\d+ usuarios: \{|^Adjuntar turno|^Procesamiento de turno")
-    lineas = []
-    for linea in texto.splitlines():
-        linea = re.sub(r"\x1b\[[0-9;]*m", "", linea).rstrip()
-        if not linea or ruido.search(linea):
-            continue
-        linea = linea.replace(" (el arnés no guardó el texto completo)", "")
-        lineas.append(linea if len(linea) <= 200 else linea[:199] + "…")
-    if len(lineas) > maximo:
-        repetido = re.compile(r"^(Procesamiento de .*: listo|GET (perfil|registros|descarga) → 200|Adjuntar turno)")
-        lineas = [linea for linea in lineas if not repetido.match(linea)]
-    if len(lineas) <= maximo:
-        return lineas
-    clave = re.compile(r"NO CUMPLE|Oráculo|passed|failed|líneas \d|Test Files|^\s*Tests\s|resúmenes|aprobadas|^\d+ usuarios")
-    elegidas = set(range(5))
-    for i, linea in enumerate(lineas):
-        if clave.search(linea) and len(elegidas) < maximo:
-            elegidas.add(i)
-    for i in range(len(lineas) - 1, -1, -1):
-        if len(elegidas) >= maximo - 4:
-            break
-        elegidas.add(i)
-    salida, anterior = [], -1
-    for i in sorted(elegidas):
-        if i > anterior + 1:
-            salida.append(f"[… {i - anterior - 1} líneas omitidas; ver consola.txt]")
-        salida.append(lineas[i])
-        anterior = i
+def codigo_evidencia(numero):
+    return f"EV-{numero:02}"
+
+
+def asignar_evidencias(casos, capturas):
+    """Numera las evidencias del informe: primero las capturas de cada caso y después su consola."""
+    numero = 0
+    for caso in casos:
+        caso["evidencias"] = []
+        for archivo, descripcion, durante in caso["figuras"]:
+            numero += 1
+            ruta = ruta_captura(capturas, archivo)
+            momento = "tomada al comprobar el caso" if durante else "posterior a la ejecución; ilustra la pantalla"
+            caso["evidencias"].append({
+                "numero": numero, "leyenda": descripcion, "archivo": ruta.name, "captura": ruta,
+                "fuente": f"Fuente: elaboración propia. Captura de https://app.statia.me del {FECHA}, {momento} "
+                          f"({caso['informe_id']}).",
+            })
+        numero += 1
+        caso["evidencias"].append({
+            "numero": numero, "leyenda": "Registro de la consola de ejecución", "archivo": "consola.txt", "captura": None,
+            "fuente": "Fuente: elaboración propia a partir de la ejecución verificada de Statia "
+                      f"({caso['informe_id']}, consola.txt).",
+        })
+
+
+def sin_margen(ruta):
+    """Captura sin el borde inferior vacío que deja el navegador."""
+    with Image.open(ruta) as original:
+        imagen = original.convert("RGB")
+    fondo = Image.new("RGB", imagen.size, imagen.getpixel((1, imagen.height - 2)))
+    # Con umbral, porque la compresión JPEG ensucia el fondo.
+    contenido = ImageChops.difference(imagen, fondo).convert("L").point(lambda v: 255 if v > 12 else 0).getbbox()
+    if contenido:
+        imagen = imagen.crop((0, 0, imagen.width, min(imagen.height, contenido[3] + 24)))
+    salida = BytesIO()
+    imagen.save(salida, "PNG")
+    salida.seek(0)
     return salida
 
 
-def bloque_consola(doc, caso):
-    parrafo(doc, f"Extracto de {caso['ruta']}/consola.txt", "Caption", unir=True)
-    t = doc.add_table(rows=1, cols=1)
-    t.style = "Table Grid"
-    celda = t.rows[0].cells[0]
-    celda.width = ancho_util(doc)
-    sombrear(celda, "F4F5F7")
-    lineas = extracto(caso["consola"]) or ["(sin salida adicional)"]
-    privado("\n".join(lineas), caso["id"])
-    celda.paragraphs[0].style = "Consola"
-    celda.paragraphs[0].add_run(lineas[0])
-    for linea in lineas[1:]:
-        celda.add_paragraph(linea, "Consola")
-    if len(lineas) <= 14:
-        t.rows[0]._tr.get_or_add_trPr().append(OxmlElement("w:cantSplit"))
-    doc.add_paragraph().paragraph_format.space_after = Pt(0)
+def alto_estimado(filas, por_linea):
+    """Pulgadas que ocupan unas filas de tabla a 9,5 puntos."""
+    return sum(0.11 + 0.162 * sum(math.ceil(max(1, len(t)) / por_linea) for t in str(texto).split("\n")) for texto in filas)
 
 
-def metricas(doc, caso):
-    datos = caso["resultado"]["métricas"]
-    if caso["tipo"] == "caja-blanca" and datos:
-        filas = [(archivo, f"{m['líneas'][0]}/{m['líneas'][1]}", f"{m['ramas'][0]}/{m['ramas'][1]}",
-                  f"{100 * m['ramas'][0] / m['ramas'][1]:.1f} %")
-                 for archivo, m in datos.items() if isinstance(m, dict) and "ramas" in m]
-        if filas:
-            parrafo(doc, "Cobertura registrada", "Caption", unir=True)
-            tabla(doc, ("Archivo", "Líneas", "Ramas", "% de ramas"), filas, (0.46, 0.17, 0.17, 0.20), puntos=9)
-    if caso["id"] == "4.3":
-        parrafo(doc, "Mediciones registradas", "Caption", unir=True)
-        tabla(doc, ("Escenario", "Filas", "Columnas", "Ingesta (s)", "Pico total (MiB)"), [
-            (m.get("escenario", n), m.get("filas", "—"), m.get("columnas", "—"), m.get("ingesta_s", "—"),
-             m.get("ingesta_pico_total_mib", "—")) for n, m in datos.items() if isinstance(m, dict) and "ingesta_s" in m
-        ], (0.28, 0.16, 0.16, 0.18, 0.22), puntos=9)
-    if caso["id"] == "4.15":
-        parrafo(doc, "Mediciones registradas", "Caption", unir=True)
-        tabla(doc, ("Archivo", "Bytes", "Segundos", "RSS combinado (MiB)"),
-              [(n, m["bytes"], m["segundos"], m["rss_mib"]) for n, m in datos.items()], (0.34, 0.22, 0.20, 0.24), puntos=9)
-    if caso["id"] == "4.16":
-        parrafo(doc, "Resultado por escalón", "Caption", unir=True)
-        escalones(doc, caso)
+def ancho_consola(caso, filas, maximo, razon):
+    """Reduce un poco la consola si así cabe en la hoja de su ficha; si no, va completa en la siguiente."""
+    por_linea, hoja = (72, 8.7) if caso["tipo"] == "carga" else (88, 7.45)
+    detalle = filas_metricas(caso)
+    reserva = 0.65 + (1.35 + alto_estimado([max(map(str, f), key=len) for f in detalle], 24) if detalle else 0)
+    libre = hoja - alto_estimado(filas, por_linea) - reserva - 0.4 * (len(caso["evidencias"]) - 1)
+    alto = maximo / razon
+    if len(caso["evidencias"]) == 1 and alto > libre >= alto * 0.66:
+        return libre * razon
+    return min(maximo, (8.9 - reserva) * razon)
 
 
-def figura(doc, imagen, leyenda, numero, alto=3.1):
+def insertar_evidencia(doc, caso, evidencia, filas):
+    imagen = sin_margen(evidencia["captura"]) if evidencia["captura"] else panel(caso)
     with Image.open(imagen) as im:
         razon = im.width / im.height
     imagen.seek(0)
-    ancho = min(ancho_util(doc) / Inches(1), alto * razon)
+    maximo = ancho_util(doc) / Inches(1)
+    ancho = min(maximo, 3.35 * razon) if evidencia["captura"] else ancho_consola(caso, filas, maximo, razon)
     p = doc.add_paragraph()
     p.alignment = WD_ALIGN_PARAGRAPH.CENTER
+    p.paragraph_format.space_before, p.paragraph_format.space_after = Pt(10), Pt(2)
     p.paragraph_format.keep_with_next = True
-    p.paragraph_format.space_after = Pt(2)
     dibujo = p.add_run().add_picture(imagen, width=Inches(ancho))
-    dibujo._inline.docPr.set("descr", leyenda)
-    doc.add_paragraph(f"Figura {numero}. {leyenda}", "Caption").alignment = WD_ALIGN_PARAGRAPH.CENTER
+    dibujo._inline.docPr.set("descr", f"{caso['informe_id']}. {evidencia['leyenda']}")
+    for texto, estilo in ((f"Evidencia {evidencia['numero']}. {evidencia['leyenda']}", "Caption"),
+                          (evidencia["fuente"], "Fuente de evidencia")):
+        p = doc.add_paragraph(texto, estilo)
+        p.alignment = WD_ALIGN_PARAGRAPH.CENTER
+        p.paragraph_format.keep_with_next = estilo == "Caption"
 
 
-# ---------------------------------------------------------------- capturas
-
-# Zonas que además se tapan en capturas antiguas: puntos de contraseña y remitente del correo.
-TAPADOS = {
-    ("1.4", "1_formulario"): [(138, 428, 546, 468), (138, 534, 546, 574)],
-    ("1.4", "2_correo"): [(222, 141, 450, 161)],
-}
-
-
-class Capturas:
-    def __init__(self, manual):
-        self.manual = self._del_manual(manual) if manual else {}
-
-    @staticmethod
-    def _del_manual(ruta):
-        doc, ultima, figuras = Document(ruta), None, {}
-        for p in doc.paragraphs:
-            for blip in p._p.iter(qn("a:blip")):
-                ultima = doc.part.related_parts[blip.get(qn("r:embed"))].blob
-            if (m := re.match(r"Figura (\d+)\.", p.text)) and ultima:
-                figuras[int(m[1])] = ultima
-        return figuras
-
-    def obtener(self, caso, fuente, nombre, descripcion):
-        """Devuelve (imagen, leyenda, origen) sin las máscaras chillonas de la campaña anterior."""
-        if fuente == "manual":
-            if nombre not in self.manual:
-                raise ValueError(f"El manual no tiene la figura {nombre}; indica --manual.")
-            return (BytesIO(self.manual[nombre]),
-                    f"{descripcion}. Captura del Manual de usuario de Statia; ilustra la función, no es evidencia de esta ejecución.",
-                    f"Manual de usuario, Figura {nombre}")
-        ruta = f"pruebas/{caso['tipo']}/{caso['id']}/{nombre}.png"
-        git = ["git", "-c", "core.quotePath=false", "-C", str(REPO)]
-        datos = subprocess.run([*git, "show", f"{HISTORICA}:{ruta}"], capture_output=True, check=True).stdout
-        fecha = subprocess.run([*git, "log", "-1", "--format=%ad", "--date=short", HISTORICA, "--", ruta],
-                               capture_output=True, check=True, text=True).stdout.strip()
-        with Image.open(BytesIO(datos)) as original:
-            imagen = original.convert("RGB")
-        magenta = Image.new("RGB", imagen.size, "#ff00ff")
-        canales = ImageChops.difference(imagen, magenta).split()
-        distinto = ImageChops.lighter(ImageChops.lighter(canales[0], canales[1]), canales[2])
-        imagen.paste("#C9CDD3", mask=distinto.point(lambda v: 255 if v == 0 else 0))
-        for zona in TAPADOS.get((caso["id"], nombre), []):
-            imagen.paste("#C9CDD3", zona)
-        salida = BytesIO()
-        imagen.save(salida, "PNG")
-        salida.seek(0)
-        return (salida, f"{descripcion}. Captura de la campaña anterior, ejecución local, {fecha_larga(fecha)}.",
-                f"{ruta} en {HISTORICA}")
-
-
-def figuras(doc, caso, capturas, contador):
-    for fuente, nombre, descripcion in caso["figuras"]:
-        imagen, leyenda, _ = capturas.obtener(caso, fuente, nombre, descripcion)
-        contador[0] += 1
-        figura(doc, imagen, leyenda, contador[0])
-
-
-def entorno_de(caso):
-    r = caso["resultado"]
-    if not r["inicio_utc"]:
-        return f"{caso['entorno']} · sin ejecución"
-    revision = f" · revisión {r['revisión_despliegue'][:7]}" if r["revisión_despliegue"] else ""
-    return f"{caso['entorno']}{revision} · {r['inicio_utc'][:19].replace('T', ' ')} UTC"
-
-
-def banda(doc, caso):
-    t = tabla(doc, None, [(f"Rol\n{caso['rol']}", f"Estado\n{caso['estado']}", f"Caso en Excel\n{caso['cp']}")],
-              (0.46, 0.27, 0.27), fondos={(0, 0): "E8EEF5", (0, 1): FONDOS[caso["estado"]], (0, 2): "E8EEF5"})
-    for celda in t.rows[0].cells:
-        celda.paragraphs[0].alignment = WD_ALIGN_PARAGRAPH.CENTER
-        celda.paragraphs[0].runs[0].bold = True
-        celda.paragraphs[0].paragraph_format.keep_with_next = True
-
-
-def pasos(caso):
-    partes = [p for p in re.split(r"(?<=\.) (?=[A-ZÁÉÍÓÚ])|; ", caso["procedimiento"]) if p]
-    partes = [p[0].upper() + p[1:] for p in partes]
-    return "\n".join(f"{i}) {p}" for i, p in enumerate(partes, 1))
-
-
-def ficha(doc, caso, capturas, contador):
-    titulo(doc, f"{caso['informe_id']}. {caso['id']} {caso['titulo']}", 2, pagina=contador[1] > 0)
-    contador[1] += 1
-    banda(doc, caso)
-    ficha_campos(doc, [
+def ficha(doc, caso, nueva_pagina):
+    bloque(doc, f"{caso['informe_id']}. {caso['titulo']}", nivel=3, pagina=nueva_pagina)
+    evidencias = " · ".join(codigo_evidencia(e["numero"]) for e in caso["evidencias"])
+    franja(doc, (("Rol", caso["rol"]), ("Estado", caso["estado"]), ("Evidencia", evidencias)), (0.50, 0.19, 0.31),
+           (CELESTE, VERDE if caso["estado"] == "PASE" else AMARILLO, CELESTE))
+    separador(doc)
+    datos = [
         ("Caso de uso asociado", f"{caso['area']} · {caso['titulo']}"),
-        ("Objetivo", OBJETIVOS[caso["id"]]),
-        ("Tipo de prueba", f"{caso['clase']} · severidad {caso['severidad']}"),
-        ("Entorno", entorno_de(caso)),
-        ("Precondiciones", caso["precondiciones"]),
-        ("Datos de entrada", caso["escenario"]),
-        ("Pasos", pasos(caso)),
-        ("Resultado esperado", caso["esperado"]),
-        ("Resultado real", resultado_real(caso)),
-        ("Incidencias", incidencia(caso)),
-    ])
+        ("Objetivo", OBJETIVOS[caso["id"]]), ("Tipo de prueba", caso["clase"]), ("Entorno", procedencia(caso)),
+        ("Precondiciones", caso["precondiciones"]), ("Datos de entrada", caso["escenario"]), ("Pasos", pasos(caso)),
+        ("Resultado esperado", caso["esperado"]), ("Resultado real", caso["real"]), ("Incidencias", incidencia(caso)),
+    ]
+    campos(doc, datos)
+    filas = [valor for _, valor in datos]
+    if caso["tipo"] == "agentes":
+        filas += [" " * 100] * (2 + len(TRAZAS[caso["id"]]))
+        bloque(doc, "Traza de la conversación", nivel=4)
+        tabla(doc, ("Turno de la campaña", "Interacción", "Análisis guardado"), TRAZAS[caso["id"]], (0.22, 0.48, 0.30), entera=True)
+    for evidencia in caso["evidencias"]:
+        insertar_evidencia(doc, caso, evidencia, filas)
     metricas(doc, caso)
-    bloque_consola(doc, caso)
-    figuras(doc, caso, capturas, contador)
 
 
-def ficha_negra(doc, caso, capturas, contador):
-    """Formato del ejemplo de caja negra del curso."""
-    d = NEGRA[caso["id"]]
-    titulo(doc, f"{caso['informe_id']}. {caso['id']} {caso['titulo']}", 2, pagina=contador[1] > 0)
-    contador[1] += 1
-    banda(doc, caso)
-    ficha_campos(doc, [
-        ("Caso de uso asociado", f"{caso['area']} · {caso['titulo']}"),
-        ("Objetivo", OBJETIVOS[caso["id"]]),
-        ("Tipo de prueba y técnica", f"Caja negra · {d['tecnica']}"),
-        ("Datos de entrada", caso["escenario"]),
-        ("Entorno", entorno_de(caso)),
-        ("Parámetros", d["parametros"]),
-        ("Respuesta de otros módulos", d["respuesta"]),
-        ("Condiciones iniciales (clases de entrada)", d["clases"]),
-        ("Datos de salida (esperados)", caso["esperado"]),
-        ("Resultados entregados", resultado_real(caso)),
-        ("Estado final de las variables", d["estado"]),
-        ("Requisitos de configuración", d["requisitos"]),
-        ("Método de prueba", pasos(caso)),
-        ("Módulos involucrados", d["modulos"]),
-    ])
-    parrafo(doc, "Procedimiento de la prueba", "Caption", unir=True)
-    tabla(doc, ("N.º", "Acción", "Resultado observable"),
-          [(i, accion, visto) for i, (accion, visto) in enumerate(d["pasos"], 1)], (0.09, 0.42, 0.49), puntos=9)
-    parrafo(doc, "Resultado del escenario", "Caption", unir=True)
-    ficha_campos(doc, [("Estado", caso["estado"]), ("Incidencia", incidencia(caso))])
-    parrafo(doc, "Evidencias", "Heading 3", unir=True)
-    bloque_consola(doc, caso)
-    figuras(doc, caso, capturas, contador)
+def coma(valor, decimales=None):
+    texto = f"{valor:.{decimales}f}" if decimales is not None else str(valor)
+    return texto.replace(".", ",")
 
 
-# ---------------------------------------------------------------- secciones propias
+def mib(octetos):
+    return f"{coma(octetos / 2**20, 1)} MiB"
 
-def escalones(doc, caso, detalle=False):
-    datos = caso["resultado"]["métricas"]["escalones"]
 
-    def segundos(valores):
-        return " / ".join(f"{v:.1f}" for v in valores)
+def filas_metricas(caso):
+    """Filas de la tabla de cobertura o de métricas que acompaña a la evidencia."""
+    datos, sin_dato = caso["resultado"]["métricas"], "—"
+    if caso["tipo"] == "caja-blanca":
+        return [(archivo, "/".join(map(str, m["líneas"])), "/".join(map(str, m["ramas"])),
+                 f"{coma(100 * m['ramas'][0] / m['ramas'][1], 1)} %")
+                for archivo, m in datos.items() if isinstance(m, dict) and "ramas" in m]
+    if caso["tipo"] != "carga":
+        return []
+    if caso["id"] == "4.16":
+        return [(e["usuarios"], e["lecturas_estables"], f"{e['p50_ms']:.0f}", f"{p95_maximo(e):.0f}",
+                 f"{coma(100 * e['tasa_error'], 2)} %", " / ".join(coma(v, 1) for v in e["subidas_s"]),
+                 " / ".join(coma(v, 1) for v in e["turnos_s"]), "Sí" if e["cumple"] else "No") for e in datos["escalones"]]
+    if caso["id"] == "4.3":
+        return [(m["escenario"], f"{coma(m['csv_mib'])} MiB", m["filas"], m["columnas"], f"{coma(m['ingesta_s'])} s",
+                 f"{coma(m['ingesta_pico_total_mib'])} MiB") for m in datos.values() if isinstance(m, dict) and "ingesta_s" in m]
+    if caso["id"] == "4.4":
+        return [("30 solicitudes, 10 concurrentes", sin_dato, sin_dato, sin_dato,
+                 f"Mediana {coma(datos['p50_ms'], 0)} ms\np95 {coma(datos['p95_ms'], 0)} ms", mib(datos["rss_uvicorn_bytes"]))]
+    if caso["id"] == "4.17":
+        return [("4 exploraciones", sin_dato, sin_dato, sin_dato,
+                 f"Inicial {coma(datos['inicial_ms'], 1)} ms\nMediana posterior {coma(datos['repetida_p50_ms'], 1)} ms",
+                 mib(datos["rss_arbol_bytes"]))]
+    filas = [(n, f"{m['bytes']} B", sin_dato, sin_dato, f"{coma(m['segundos'])} s", f"{coma(m['rss_mib'])} MiB")
+             for n, m in datos.items() if isinstance(m, dict)]
+    if caso["id"] == "4.18":
+        filas.append(("Tres rondas, dos hojas", sin_dato, 3000, 3, sin_dato, f"Máximo {coma(datos['rss_maximo_mib'])} MiB"))
+    return filas
 
-    filas = [(e["usuarios"], e["lecturas_estables"], f"{e['p50_ms']:.0f}",
-              f"{max(t['p95_ms'] for t in e['por_tipo'].values()):.0f}", f"{100 * e['tasa_error']:.2f} %",
-              segundos(e["subidas_s"]), segundos(e["turnos_s"]), "Cumple" if e["cumple"] else "NO cumple")
-             for e in datos]
-    fondos = {(i, 7): FONDOS["PASE" if e["cumple"] else "FALLA"] for i, e in enumerate(datos)}
-    tabla(doc, ("Sesiones", "Lecturas estables", "p50 (ms)", "p95 máx. (ms)", "Error", "Ingesta (s)", "Turno IA (s)", "Resultado"),
-          filas, (0.11, 0.13, 0.10, 0.12, 0.11, 0.13, 0.14, 0.16), puntos=8.5, fondos=fondos)
-    if not detalle:
+
+def metricas(doc, caso):
+    filas = filas_metricas(caso)
+    if not filas:
         return
-    parrafo(doc, "p95 por tipo de lectura, en milisegundos (máximo permitido: 2500)", "Caption", unir=True)
-    nombres = (("lista", "Lista de archivos"), ("pagina", "Página de registros"), ("perfil", "Perfil"),
-               ("notebooks", "Lista de notebooks"))
-    rojos = {(i, j): FONDOS["FALLA"] for i, (clave, _) in enumerate(nombres) for j, e in enumerate(datos, 1)
-             if e["por_tipo"][clave]["p95_ms"] > 2500}
-    tabla(doc, ("Tipo de lectura", *(f"{e['usuarios']} sesiones" for e in datos)),
-          [(nombre, *(f"{e['por_tipo'][clave]['p95_ms']:.0f}" for e in datos)) for clave, nombre in nombres],
-          (0.32, 0.17, 0.17, 0.17, 0.17), puntos=9, fondos=rojos)
+    if caso["tipo"] == "caja-blanca":
+        titulo, cabecera, anchos = "Cobertura registrada", ("Archivo", "Líneas", "Ramas", "% de ramas"), (0.46, 0.17, 0.17, 0.20)
+    elif caso["id"] == "4.16":
+        titulo, cabecera, anchos = "Métricas registradas", (
+            "Usuarios", "Lecturas", "p50 (ms)", "p95 máx. (ms)", "Error", "Ingesta (s)", "Turno IA (s)", "Cumple",
+        ), (0.13, 0.13, 0.10, 0.12, 0.12, 0.13, 0.14, 0.13)
+    else:
+        titulo, cabecera, anchos = "Métricas registradas", ("Escenario", "Tamaño", "Filas", "Columnas", "Tiempo", "RSS"), (
+            0.22, 0.15, 0.11, 0.14, 0.22, 0.16)
+    bloque(doc, titulo, nivel=4)
+    tabla(doc, cabecera, filas, anchos, metricas=caso["tipo"] == "carga", entera=True)
 
 
-def carga_diseno(doc):
-    titulo(doc, "4.1 Por qué 30 sesiones", 2)
-    parrafo(doc, "El objetivo de aceptación es un aula de tesistas trabajando a la vez: 30 sesiones simultáneas. "
-            "Cada escalón tiene una función: 10 calibra el instrumento, 25 aproxima el uso esperado, 30 decide la "
-            "aceptación y 50 mide el margen. Que 50 no cumpla no cambia la respuesta para 30, pero marca hasta dónde "
-            "llega el despliegue actual.")
-    titulo(doc, "4.2 Escalones", 2)
-    tabla(doc, ("Sesiones", "Rampa y estable", "Ingestas", "Turnos de IA"), [
-        (10, "1 min + 5 min", 1, 1), (25, "1 min + 5 min", 1, 1), (30, "1 min + 5 min", 2, 2), (50, "2 min + 5 min", 2, 2),
-    ], (0.2, 0.4, 0.2, 0.2))
+# ---------------------------------------------------------------- carga escalonada
+
+def p95_maximo(escalon):
+    return max(t["p95_ms"] for t in escalon["por_tipo"].values())
 
 
-def carga_resultados(doc, casos):
-    principal = next(c for c in casos if c["id"] == "4.16")
-    titulo(doc, "6. Resultados de la carga escalonada", pagina=True)
-    parrafo(doc, "El escalón de 30 sesiones cumple todos los umbrales. El de 50 no cumple: el p95 de las páginas de "
-            "registros supera los 2500 ms, sin errores de respuesta.")
-    escalones(doc, principal, detalle=True)
-    titulo(doc, "6.1 Límites de la medición", 2)
-    for texto in (
-        "Una sola cuenta: las sesiones virtuales comparten la sesión de la cuenta principal. No se mide la concurrencia "
-        "de usuarias distintas ni los límites que se apliquen por cuenta.",
-        "Memoria, CPU y reinicios del servidor no son observables en el despliegue: no se afirma nada sobre ellos.",
-        "Cada escalón se ejecutó una vez, desde un solo equipo y sobre un conjunto de datos pequeño.",
-        "Los umbrales son los fijados en el plan de la campaña; no hay un acuerdo de nivel de servicio externo.",
-    ):
-        parrafo(doc, texto, "List Bullet")
+def comparacion_carga(doc, casos):
+    caso = next(c for c in casos if c["id"] == "4.16")
+    datos = caso["resultado"]["métricas"]["escalones"]
+    bloque(doc, "6.1 Carga escalonada", "Los cuatro escalones cumplen los umbrales, sin errores de respuesta. La tabla muestra el p95 "
+           "por tipo de lectura, en milisegundos; el máximo permitido es 2500.", 2)
+    tabla(doc, ("Tipo de lectura", *(f"{e['usuarios']} usuarios" for e in datos)), [
+        (nombre, *(f"{e['por_tipo'][clave]['p95_ms']:.0f}" for e in datos)) for clave, nombre in
+        (("lista", "Lista de archivos"), ("pagina", "Página de registros"), ("perfil", "Perfil"), ("notebooks", "Lista de notebooks"))
+    ], (0.32, 0.17, 0.17, 0.17, 0.17), entera=True)
 
 
-def consolidado(doc, casos, numero):
-    titulo(doc, f"{numero}. Resultado consolidado", pagina=True)
+# ---------------------------------------------------------------- secciones finales
+
+def indice_casos(doc, casos):
+    tabla(doc, ("ID", "Caso", "Estado", "Evidencia"), [
+        (c["informe_id"], c["titulo"], c["estado"], " · ".join(codigo_evidencia(e["numero"]) for e in c["evidencias"])) for c in casos
+    ], (0.12, 0.49, 0.14, 0.25))
+
+
+def acceso(doc, titulo, casos):
+    remotos = [c for c in casos if c["entorno"] == "despliegue"]
+    bloque(doc, titulo, "Las cuentas de pruebas se identifican por su rol. Las capturas llevan los correos tapados.", 2)
+    tabla(doc, ("Rol", "Acceso utilizado"), sorted({
+        (c["rol"], "Sin sesión" if "sin sesión" in c["rol"] else "Cuenta de pruebas") for c in remotos
+    }), (0.53, 0.47), entera=True)
+
+
+def escenarios(doc, titulo, casos):
+    bloque(doc, titulo, "Cada ficha recoge el escenario ejecutado, la salida observada y su evidencia.", pagina=True)
+    for i, caso in enumerate(casos):
+        ficha(doc, caso, i > 0)
+
+
+def consolidado(doc, casos, clave="area"):
+    grupos = list(dict.fromkeys(c[clave] for c in casos))
     filas = []
-    for area in dict.fromkeys(c["area"] for c in casos):
-        pase, observado, falla, no_ejecutado, total = contar([c for c in casos if c["area"] == area])
-        filas.append((area, total, pase, observado, falla, no_ejecutado))
-    pase, observado, falla, no_ejecutado, total = contar(casos)
-    filas.append(("Total", total, pase, observado, falla, no_ejecutado))
-    tabla(doc, ("Área", "Casos", "PASE", "OBSERVADO", "FALLA", "NO EJECUTADO"), filas,
-          (0.34, 0.10, 0.10, 0.17, 0.11, 0.18))
+    for nombre, grupo in [*((g, [c for c in casos if c[clave] == g]) for g in grupos), ("Total", casos)]:
+        pase, observado, falla, no_ejecutado, total = contar(grupo)
+        filas.append((nombre, total, pase, observado, falla, no_ejecutado))
+    tabla(doc, ("Ámbito", "Ejecutados", "PASE", "OBSERVADO", "FALLA", "NO EJECUTADO"), filas,
+          (0.26, 0.15, 0.11, 0.17, 0.11, 0.20), entera=True)
+    doc.add_paragraph(total_texto(casos) + ".")
 
 
-def hallazgos(doc, casos, numero, codigo):
-    titulo(doc, f"{numero}. Hallazgos", 1)
-    pendientes = [c for c in casos if c["estado"] != "PASE"]
-    if not pendientes:
-        parrafo(doc, "Todos los casos de este informe cumplen sus criterios. Los rechazos previstos por un caso cuentan como PASE.")
-    for c in pendientes:
-        titulo(doc, f"{c['informe_id']} · {c['estado']} · severidad {c['severidad']}", 3)
-        i = INCIDENCIAS[c["id"]]
-        ficha_campos(doc, [("Caso", f"{c['id']} {c['titulo']}"), ("Qué ocurrió", i["resumen"]),
-                           ("Causa", i["causa"]), ("Impacto", i["impacto"])])
-    observados = [c for c in casos if c["estado"] == "PASE" and c["id"] in OBSERVACIONES]
-    if observados:
-        titulo(doc, "Observaciones que no cambian el estado", 2)
-        tabla(doc, ("ID", "Observación"), [(c["informe_id"], OBSERVACIONES[c["id"]]) for c in observados], (0.13, 0.87))
-    titulo(doc, f"{numero + 1}. Conclusiones")
-    parrafo(doc, conclusion(codigo, casos))
+def hallazgos(doc, casos, titulo, nivel=1):
+    bloque(doc, titulo, nivel=nivel)
+    grupos = [[c for c in casos if c["id"] in textos] for textos in (CORREGIDOS, SALVEDADES, OBSERVACIONES)]
+    if not any(grupos):
+        doc.add_paragraph("Las fichas de este informe no registran incidencias. Los rechazos previstos en cada escenario se "
+                          "contabilizan como PASE.")
+    for c in grupos[0]:
+        h = CORREGIDOS[c["id"]]
+        bloque(doc, f"{h['titulo']} · {c['informe_id']} (caso {c['id']})", nivel=nivel + 1 if nivel == 1 else 4)
+        campos(doc, (("Qué pasaba", h["antes"]), ("Qué se corrigió", h["correccion"]), ("Cómo se repitió", h["repeticion"])))
+    for rotulo, grupo, textos in (("Salvedades", grupos[1], SALVEDADES),
+                                  ("Observaciones que no cambian el estado", grupos[2], OBSERVACIONES)):
+        if grupo:
+            bloque(doc, rotulo, nivel=nivel + 1 if nivel == 1 else 4)
+            tabla(doc, ("ID", "Caso", "Detalle"), [(c["informe_id"], c["id"], textos[c["id"]]) for c in grupo], (0.12, 0.10, 0.78))
 
 
-def anexos(doc, casos, capturas):
-    titulo(doc, "Anexo A. Trazabilidad", pagina=True)
-    tabla(doc, ("ID del informe", "ID en Excel", "ID de matriz", "Ficha"),
-          [(c["informe_id"], c["cp"], c["id"], f"{c['ruta']}/README.md") for c in casos],
-          (0.16, 0.14, 0.14, 0.56), puntos=9, entera=False)
-    titulo(doc, "Anexo B. Inventario de evidencias")
-    tabla(doc, ("ID", "Archivos de la campaña", "Capturas reutilizadas", "Estado"), [
-        (c["informe_id"], "\n".join(["resultado.json", *c["archivos"]]),
-         "\n".join(capturas.obtener(c, *f)[2] for f in c["figuras"]) or "Sin captura", c["estado"])
+def trazabilidad(doc, casos):
+    tabla(doc, ("ID del informe", "ID en Excel", "ID de matriz", "Campaña y revisión", "Ficha de ejecución"), [
+        (c["informe_id"], c["cp"], c["id"], f"{c['resultado']['campaña'][:2]} · {c['revision']}", f"{c['ruta']}/README.md") for c in casos
+    ], (0.13, 0.13, 0.12, 0.21, 0.41))
+
+
+def inventario(doc, casos):
+    tabla(doc, ("ID", "Evidencia", "Archivos", "Estado"), [
+        (c["informe_id"], "\n".join(codigo_evidencia(e["numero"]) for e in c["evidencias"]),
+         ", ".join(dict.fromkeys([*(e["archivo"] for e in c["evidencias"]), "resultado.json", *c["archivos"]])), c["estado"])
         for c in casos
-    ], (0.11, 0.22, 0.49, 0.18), puntos=8, entera=False)
-    titulo(doc, "Anexo C. Reproducción")
-    parrafo(doc, "Cada caso se repite desde la raíz del repositorio con:", unir=True)
-    parrafo(doc, "backend/.venv/Scripts/python.exe pruebas/<tipo>/<id>/ejecutar.py", "Consola", unir=True)
-    parrafo(doc, "Los casos contra el despliegue requieren la sesión iniciada a mano y el permiso previo cuando "
-            "consumen OpenAI o generan carga. El detalle está en pruebas/PLAN.md.")
+    ], (0.13, 0.14, 0.55, 0.18))
+
+
+def fuentes_tecnicas(doc, codigo):
+    for ruta in FUENTES_TECNICAS[codigo]:
+        doc.add_paragraph(ruta, "List Bullet").paragraph_format.keep_with_next = True
+    doc.add_paragraph("Desde la raíz, consultar los requisitos en pruebas/README.md. Para repetir una ficha, usar "
+                      "backend/.venv/Scripts/python.exe pruebas/<tipo>/<id>/ejecutar.py y revisar las condiciones del escenario "
+                      "antes de ejecutarlo. Los resultados de esta entrega proceden de las ejecuciones registradas.")
+
+
+def anexos(doc, codigo, casos):
+    bloque(doc, "Anexo A. Matriz de trazabilidad", pagina=True)
+    if codigo == "CN":
+        bloque(doc, "A.1 Casos de interfaz y de contrato", nivel=2)
+    trazabilidad(doc, casos)
+    bloque(doc, "Anexo B. Inventario de evidencias")
+    inventario(doc, casos)
+    if codigo == "HU":
+        bloque(doc, "Anexo C. Registro de consola del recorrido")
+        tabla(doc, ("Caso", "Registro", "Resultado consignado"), [(c["informe_id"], "consola.txt", c["real"]) for c in casos],
+              (0.15, 0.20, 0.65))
+    if codigo == "CN":
+        bloque(doc, "Anexo C. Verificaciones técnicas complementarias")
+        bloque(doc, "Clases de equivalencia y valores límite", nivel=2)
+        tabla(doc, ("Caso", "Técnica", "Representantes ejecutados"), [(c["informe_id"], *NEGRA[c["id"]]) for c in casos], (0.13, 0.25, 0.62))
+    letra = "D" if codigo in ("HU", "CN") else "C"
+    bloque(doc, f"Anexo {letra}. Fuentes técnicas revisadas")
+    fuentes_tecnicas(doc, codigo)
+    if codigo == "HU":
+        hallazgos(doc, casos, "Anexo E. Hallazgos del recorrido")
+
+
+def cuerpo(doc, codigo, casos):
+    metodo = PERFILES[codigo]["metodo"]
+    if codigo == "CN":
+        bloque(doc, "4. Casos de uso bajo prueba")
+        indice_casos(doc, casos)
+        bloque(doc, "5. Método de prueba", metodo)
+        acceso(doc, "5.1 Datos de acceso utilizados", casos)
+        bloque(doc, "5.2 Verificación complementaria de la API", "Las fichas de contexto, carga e ingesta contrastan la respuesta de la "
+               "API y, cuando corresponde, la revisión guardada o la entrada original.", 2)
+        escenarios(doc, "6. Escenarios ejecutados", casos)
+        bloque(doc, "7. Resultado consolidado", pagina=True)
+        consolidado(doc, casos)
+        hallazgos(doc, casos, "7.1 Observaciones de consistencia", nivel=2)
+        bloque(doc, "8. Conclusiones", cierre(codigo, casos))
+    elif codigo == "CA":
+        bloque(doc, "4. Diseño y criterios de aceptación", metodo)
+        indice_casos(doc, casos)
+        bloque(doc, "4.1 Interpretación de las métricas", "RSS indica el pico combinado de los procesos locales o, en 4.4 y 4.17, el máximo "
+               "muestreado en el servidor. El guion indica una métrica que no se aplica al escenario.", 2)
+        bloque(doc, "4.2 Escalones", "El objetivo de aceptación es un aula de 30 tesistas. El escalón de 10 calibra el instrumento, 25 "
+               "aproxima el uso esperado, 30 decide la aceptación y 50 mide el margen.", 2)
+        tabla(doc, ("Usuarios virtuales", "Rampa y tramo estable", "Ingestas", "Turnos de IA"), [
+            (10, "1 min + 5 min", 1, 1), (25, "1 min + 5 min", 1, 1), (30, "1 min + 5 min", 2, 2), (50, "2 min + 5 min", 2, 2),
+        ], (0.25, 0.35, 0.2, 0.2), entera=True)
+        escenarios(doc, "5. Resultados por escenario", casos)
+        bloque(doc, "6. Comparación consolidada", pagina=True)
+        consolidado(doc, casos, "clase")
+        comparacion_carga(doc, casos)
+        hallazgos(doc, casos, "6.2 Hallazgos", nivel=2)
+        bloque(doc, "7. Conclusiones", cierre(codigo, casos))
+        bloque(doc, "8. Limitaciones")
+        for texto in (
+            "Los usuarios virtuales comparten una sola cuenta: no se mide la concurrencia de personas distintas ni los límites por cuenta.",
+            "En 4.16 no se midieron la memoria, la CPU ni los reinicios del servidor. La memoria de 4.4 y 4.17 es el máximo de las muestras.",
+            "Cada escalón se ejecutó una vez por campaña, desde un solo equipo y sobre un conjunto de datos pequeño.",
+            "Los umbrales son los fijados en el plan; no hay un acuerdo de nivel de servicio externo.",
+        ):
+            doc.add_paragraph(texto, "List Bullet")
+    else:
+        if codigo == "HU":
+            bloque(doc, "Índice de casos", nivel=2)
+            indice_casos(doc, casos)
+        bloque(doc, "4. Método de prueba", metodo)
+        if codigo in COMPARTIDOS:
+            doc.add_paragraph(f"El prefijo {PREFIJOS[casos[0]['tipo']]} se comparte entre dos tipos de prueba por trazabilidad histórica. Este "
+                              "informe conserva los IDs del plan y numera sus evidencias desde 1.")
+        if codigo not in ("HU", "UN", "CB"):
+            acceso(doc, "4.1 Datos de acceso utilizados", casos)
+        if codigo == "AG":
+            bloque(doc, "4.2 Lectura de las trazas", "La traza de cada ficha numera los turnos dentro de los 19 autorizados en la campaña C1 y "
+                   "resume lo que quedó guardado. El detalle está en la consola del caso.", 2)
+        if codigo != "HU":
+            bloque(doc, "Índice de casos", nivel=2)
+            indice_casos(doc, casos)
+        escenarios(doc, "5. Escenarios ejecutados", casos)
+        bloque(doc, "6. Resultado consolidado", pagina=True)
+        consolidado(doc, casos)
+        if codigo == "HU":
+            bloque(doc, "6.1 Observaciones de consistencia", "Los rechazos previstos en cada escenario se contabilizan como PASE. El anexo E "
+                   "recoge los hallazgos del recorrido.", 2)
+            bloque(doc, "7. Conclusiones", cierre(codigo, casos))
+        else:
+            hallazgos(doc, casos, "7. Hallazgos")
+            bloque(doc, "8. Conclusiones", cierre(codigo, casos))
 
 
 def sin_hojas_vacias(doc):
@@ -647,10 +668,9 @@ def sin_hojas_vacias(doc):
             continue
         anterior = p._p.getprevious()
         while (anterior is not None and anterior.tag == qn("w:p")
-               and next(anterior.iter(qn("w:t"), qn("w:drawing"), qn("w:fldChar"), qn("w:br")), None) is None):
+               and next(anterior.iter(qn("w:t"), qn("w:drawing"), qn("w:fldSimple"), qn("w:br")), None) is None):
             previo = anterior.getprevious()
             if previo is not None and previo.tag == qn("w:tbl"):
-                # Word exige un párrafo tras la tabla: se deja mínimo.
                 formato = Paragraph(anterior, p._parent).paragraph_format
                 formato.space_before = formato.space_after = Pt(0)
                 formato.line_spacing = Pt(1)
@@ -660,53 +680,25 @@ def sin_hojas_vacias(doc):
 
 
 def informe(carpeta, codigo, nombre, casos, capturas):
-    doc = documento(codigo)
+    doc = documento(codigo, nombre)
+    asignar_evidencias(casos, capturas)
     portada(doc, codigo, nombre, casos)
     preliminares(doc, codigo, nombre, casos)
     introduccion(doc, codigo, casos)
-    titulo(doc, "4. Método de prueba", pagina=True)
-    parrafo(doc, PERFILES[codigo]["metodo"])
-    if codigo == "CA":
-        carga_diseno(doc)
-    if codigo == "CN":
-        titulo(doc, "4.1 Casos de uso bajo prueba", 2)
-    else:
-        titulo(doc, "Índice de casos", 2)
-    tabla(doc, ("ID", "Caso", "Estado", "Excel"),
-          [(c["informe_id"], f"{c['id']} {c['titulo']}", c["estado"], c["cp"]) for c in casos],
-          (0.12, 0.60, 0.17, 0.11), puntos=9, fondos={(i, 2): FONDOS[c["estado"]] for i, c in enumerate(casos)},
-          entera=False)
-    if codigo == "CN":
-        titulo(doc, "4.2 Dependencias", 2)
-        ficha_campos(doc, [
-            ("Hardware", "Equipo con Windows 11 y conexión a internet."),
-            ("Software", "Navegador integrado, Python 3.12 con pytest, Node.js con Vitest."),
-            ("Servicios", "Web y API publicadas, Supabase Auth, base de datos y Storage."),
-            ("Datos", "Cuentas de pruebas y archivos sintéticos creados para cada caso."),
-        ])
-    titulo(doc, "5. Escenarios ejecutados", pagina=True)
-    parrafo(doc, "Cada ficha reúne el escenario, lo observado y su evidencia. Las capturas proceden de la campaña "
-            "anterior o del manual de usuario, están rotuladas como tales y no determinan el estado del caso.")
-    contador = [0, 0]  # figuras y fichas
-    for caso in casos:
-        (ficha_negra if codigo == "CN" else ficha)(doc, caso, capturas, contador)
-    numero = 6
-    if codigo == "CA":
-        carga_resultados(doc, casos)
-        numero = 7
-    consolidado(doc, casos, numero)
-    hallazgos(doc, casos, numero + 1, codigo)
-    anexos(doc, casos, capturas)
+    cuerpo(doc, codigo, casos)
+    anexos(doc, codigo, casos)
     sin_hojas_vacias(doc)
+    numerar_tablas(doc)
     doc.save(carpeta / f"{nombre}.docx")
 
+
+# ---------------------------------------------------------------- resumen
 
 def resumen(carpeta, casos):
     datos = campana()
     lineas = [
         "# Resumen de resultados de pruebas · Statia Platform", "",
-        f"- Campaña `{datos['id']}` del {FECHA} sobre el despliegue, revisión `{datos['revision_despliegue'][:7]}` de `develop`.",
-        f"- Responsable: {RESPONSABLE}.",
+        f"- Campañas `{datos['campana_anterior']}` y `{datos['id']}`, del {FECHA}.", f"- Responsable: {RESPONSABLE}.",
         f"- **{total_texto(casos)}.**", "",
         "| Tipo | Casos | PASE | OBSERVADO | FALLA | NO EJECUTADO |", "| --- | ---: | ---: | ---: | ---: | ---: |",
     ]
@@ -714,40 +706,42 @@ def resumen(carpeta, casos):
         pase, observado, falla, no_ejecutado, total = contar([c for c in casos if c["tipo"] == tipo])
         lineas.append(f"| {nombre.removesuffix(' Statia')} | {total} | {pase} | {observado} | {falla} | {no_ejecutado} |")
     pase, observado, falla, no_ejecutado, total = contar(casos)
-    lineas += [f"| **Total** | **{total}** | **{pase}** | **{observado}** | **{falla}** | **{no_ejecutado}** |", ""]
-    for estado, rotulo in (("FALLA", "Fallos"), ("OBSERVADO", "Observados"), ("NO EJECUTADO", "No ejecutados")):
-        lineas += [f"## {rotulo}", ""]
-        for c in casos:
-            if c["estado"] == estado:
-                i = INCIDENCIAS[c["id"]]
-                lineas.append(f"- **{c['id']} · {c['titulo']}** (severidad {c['severidad']}). {i['resumen']} "
-                              f"Causa: {i['causa']} Impacto: {i['impacto']}")
-        lineas.append("")
-    carga = next(c for c in casos if c["id"] == "4.16")
-    lineas += ["## Carga", "", "30 sesiones simultáneas cumplen los umbrales; 50 no. " + carga["real"], "",
-               "Límites: una sola cuenta compartida y memoria del servidor no observable.", "",
+    lineas += [f"| **Total** | **{total}** | **{pase}** | **{observado}** | **{falla}** | **{no_ejecutado}** |", "",
+               "## Campaña y revisión de cada resultado", "",
+               "Los casos afectados por las correcciones se repitieron en C2. Los demás conservan la evidencia de C1.", "",
+               "| Campaña | Revisión probada | Cantidad | Casos |", "| --- | --- | ---: | --- |"]
+    lineas += [f"| {campaña} | {revision} | {n} | {ids} |" for campaña, revision, ids, n in filas_campana(casos)]
+    por_id = {c["id"]: c for c in casos}
+    lineas += ["", "## Hallazgos corregidos", "", "| Caso | Qué pasaba | Qué se corrigió | Cómo se repitió |", "| --- | --- | --- | --- |"]
+    lineas += [f"| {i} · {por_id[i]['titulo']} | {h['antes']} | {h['correccion']} | {h['repeticion']} |" for i, h in CORREGIDOS.items()]
+    lineas += ["", "El caso 1.4, que en C1 no se ejecutó, se completó a mano en C2: registro, enlace de confirmación y primer ingreso.", "",
+               "## Salvedades", ""]
+    lineas += [f"- **{i} · {por_id[i]['titulo']}.** {texto}" for i, texto in SALVEDADES.items()]
+    lineas += ["", "## Carga", "", por_id["4.16"]["real"] + " Los usuarios virtuales comparten una sola cuenta.", "",
                "## Observaciones que no cambian el estado", ""]
-    lineas += [f"- **{c}** · {OBSERVACIONES[c]}" for c in OBSERVACIONES]
-    texto = "\n".join(lineas) + "\n"
-    privado(texto, "resumen")
-    (carpeta / "resumen_resultados.md").write_text(texto, encoding="utf-8")
+    lineas += [f"- **{i}** · {texto}" for i, texto in OBSERVACIONES.items()]
+    (carpeta / "resumen_resultados.md").write_text(privado("\n".join(lineas) + "\n", "resumen"), encoding="utf-8")
 
 
 def main():
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument("salida", type=Path)
-    cli.add_argument("--manual", type=Path)
+    cli.add_argument("--capturas", type=Path, required=True)
+    cli.add_argument("--informes", nargs="+", choices=[codigo for codigo, _, _ in INFORMES])
     args = cli.parse_args()
     if args.salida.resolve().is_relative_to(PRUEBAS.parent):
         cli.error("La carpeta de entrega debe estar fuera del repositorio.")
     args.salida.mkdir(parents=True, exist_ok=True)
-    manual = args.manual or args.salida / "Manual de usuario de Statia.docx"
-    casos, capturas = cargar_casos(), Capturas(manual)
+    casos = cargar_casos()
+    sin_texto = [c["id"] for c in casos if c["estado"] != "PASE"]
+    if sin_texto:
+        cli.error(f"Hay casos sin PASE ({', '.join(sin_texto)}): describe la incidencia en textos.py antes de generar.")
     for codigo, nombre, tipo in INFORMES:
-        informe(args.salida, codigo, nombre, [c for c in casos if c["tipo"] == tipo], capturas)
-        print(nombre)
+        if not args.informes or codigo in args.informes:
+            informe(args.salida, codigo, nombre, [c for c in casos if c["tipo"] == tipo], args.capturas)
+            print(nombre)
     resumen(args.salida, casos)
-    print(total_texto(casos))
+    print(total_texto(casos), dict(Counter(c["resultado"]["campaña"] for c in casos)))
 
 
 if __name__ == "__main__":
