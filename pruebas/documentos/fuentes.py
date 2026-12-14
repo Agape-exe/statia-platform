@@ -10,9 +10,8 @@ from textos import REDACCION
 
 PRUEBAS = Path(__file__).resolve().parents[1]
 REPO = PRUEBAS.parent
-RESPONSABLE = "Melissa Yengle"
+RESPONSABLE = "Andrea Yengle"
 FECHA = "14 de diciembre de 2026"
-HISTORICA = "108606e"  # revisión con las capturas de la campaña anterior
 AREAS = ("Acceso", "Proyectos y contexto", "Ingesta e instrumentos", "Datos y resultados", "Terra")
 TIPOS = {
     "humo": "Humo", "e2e": "E2E", "funcional": "Funcional", "unitaria": "Unitaria",
@@ -47,62 +46,44 @@ PRIVADO = re.compile(
 ANONIMOS = {"1", "1.1", "1.6", "1.7", "1.12", "1.13", "1.19", "4.4"}
 DOS_CUENTAS = {"2.4", "2.21", "3.21", "4.24"}
 
-# Capturas existentes: ninguna se tomó en esta campaña y ninguna cambia el estado de un caso.
-# ("previa", archivo en la carpeta del caso en HISTORICA, descripción) o ("manual", número de figura, descripción).
-_PREVIAS = {
-    "1": [("acceso-local", "Pantalla de acceso tras abrir una ruta privada")],
-    "1.7": [("acceso", "Formulario de acceso tras la redirección desde Datos")],
-    "1.10": [("panel-enmascarado", "Panel de proyectos tras el inicio de sesión")],
-    "1.1": [("validacion-local", "Validación local del formulario de acceso"),
-            ("credencial-rechazada", "Rechazo de una credencial incorrecta")],
-    "1.2": [("contraseñas-discrepantes", "Aviso al confirmar una contraseña distinta")],
-    "1.13": [("validacion-enmascarada", "Validación de contraseña vacía")],
-    "2.8": [("nombre-vacio", "Validación del nombre de proyecto")],
-    "2.9": [("longitud-limite", "Nombre de proyecto en su longitud límite")],
-    "2.10": [("longitud-limite", "Descripción en su longitud límite")],
-    "4.3": [("tabla-ancha-en-datos", "Aviso de Datos para una tabla demasiado ancha")],
-    "1.18": [("conversacion-recuperada", "Conversación recuperada tras volver a entrar")],
-    "1.4": [("1_formulario", "Formulario de registro"), ("2_correo", "Correo de confirmación recibido"),
-            ("3_confirmado_panel", "Panel tras confirmar la cuenta")],
-    "2.19": [("frecuencias-en-resultados", "Frecuencias guardadas en Resultados")],
-    "2.20": [("tesis-con-contexto", "Chat del proyecto de tesis; la pantalla de Resultados que falla no tiene captura")],
-    "3.20": [("dataset-sin-instrumento", "Dataset adjunto sin instrumento")],
-    "4.13": [("diagnostico-sav", "Revisión del archivo SAV"), ("copia-xlsx-disponible", "Copia XLSX disponible")],
-    "4.14": [("segunda-hoja-recuperada", "Segunda hoja recuperada tras recargar")],
-    "4.2": [("chat-analisis", "Análisis en el chat"), ("resultados-y-zip", "Resultados y descarga del ZIP")],
-    "1.5": [("cierre-de-sesion", "Pantalla tras cerrar la sesión")],
-    "2.1": [("proyectos-guardados", "Proyectos general y de tesis en el panel")],
-    "2.16": [("descripcion-persistida", "Descripción conservada tras recargar")],
-    "2.17": [("enlace-eliminado", "Enlace de un proyecto eliminado")],
-    "2.18": [("tipo-bloqueado", "Tipo de proyecto bloqueado al editar")],
-    "2.3": [("revisar-contexto", "Revisión del contexto importado"), ("limite-de-importacion", "Límite de importación"),
-            ("contexto-confirmado", "Contexto confirmado")],
-    "3.4": [("instrumento-y-dataset", "Instrumento y dataset adjuntos")],
-    "4": [("datos-y-registros", "Perfil y registros en Datos")],
-    "4.1": [("revision-correccion", "Revisión previa a la corrección"), ("archivo-corregido", "Archivo corregido")],
-    "4.10": [("filtro-sin-tildes", "Búsqueda que ignora tildes"), ("sin-coincidencias", "Filtro sin coincidencias")],
-    "4.11": [("doc-rechazado", "Rechazo de un DOC"), ("ods-rechazado", "Rechazo de un ODS")],
-    "4.12": [("filtro-tras-recargar", "Resultados filtrados tras recargar")],
-    "4.7": [("datos-vacio", "Datos sin archivos"), ("resultados-vacio", "Resultados sin análisis")],
-    "4.8": [("error-listado", "Error al listar archivos"), ("listado-recuperado", "Listado recuperado al reintentar")],
-    "4.9": [("descarga-instrumento", "Descarga del instrumento")],
-    "5.1": [("bienvenida-sin-analisis", "Bienvenida sin análisis"), ("descripcion-sin-calculo", "Descripción sin cálculo")],
-    "5.2": [("codigo-no-expuesto", "Respuesta sin código")],
-    "5.3": [("instrumento-correspondiente", "Instrumento que corresponde"),
-            ("instrumento-no-correspondiente", "Instrumento que no corresponde")],
-    "5.4": [("columna-inexistente", "Columna inexistente")],
-    "5.5": [("ajustes-de-lectura", "Ajustes de lectura declarados")],
-    "5.7": [("repeticion-aclaracion", "Terra pide aclarar la comparación")],
-    "5.8": [("tesis-sin-instrumento", "Análisis de tesis sin instrumento")],
-    "5.9": [("histograma-en-chat", "Histograma en el chat"), ("histograma-en-resultados", "Histograma en Resultados")],
+# Capturas tomadas el 14 de diciembre de 2026 en la web publicada, guardadas fuera del repositorio.
+# (archivo, descripción, tomada durante la comprobación del caso). Ninguna cambia el estado de un caso.
+FIGURAS = {
+    "1": [("1_acceso_desde_dashboard", "Pantalla de acceso tras abrir el panel sin sesión", False)],
+    "1.1": [("1.1_correo_no_valido", "Validación del correo en el formulario de acceso", False)],
+    "1.4": [("1.4_formulario_y_aviso", "Registro con el aviso de confirmación", True),
+            ("1.4_panel_tras_confirmar", "Panel tras confirmar la cuenta", True)],
+    "1.7": [("1.7_acceso_desde_datos", "Formulario de acceso tras la redirección desde Datos", False)],
+    "1.10": [("1.10_panel_de_proyectos", "Panel de proyectos tras iniciar sesión", False)],
+    "1.13": [("1.13_contrasena_vacia", "Validación de contraseña vacía", False)],
+    "1.18": [("1.18_conversacion_recuperada", "Conversación con su tabla recuperada al volver a entrar", False)],
+    "2.1": [("2.1_panel_con_ambos_tipos", "Panel con un proyecto de tesis y otro general", False)],
+    "2.3": [("2.3_revision_del_contexto", "Revisión del contexto antes de guardarlo", False),
+            ("2.3_contexto_confirmado", "Contexto confirmado después de recargar", False)],
+    "2.8": [("2.8_nombre_vacio", "Aviso al crear un proyecto sin nombre", False)],
+    "2.9": [("2.9_nombre_en_el_limite", "Nombre detenido en 120 caracteres", False)],
+    "2.16": [("2.16_proyecto_actualizado", "Descripción guardada en el panel", False)],
+    "2.17": [("2.17_confirmacion_de_borrado", "Confirmación antes de eliminar un proyecto", False),
+             ("2.17_enlace_antiguo", "Enlace de un proyecto ya eliminado", False)],
+    "2.18": [("2.18_tipo_bloqueado", "Tipo de proyecto bloqueado al editar", False)],
+    "3.4": [("3.4_dataset_e_instrumento_en_datos", "Dataset e instrumento en Datos", False)],
+    "3.20": [("3.20_sin_instrumento", "Conversación sin instrumento", False),
+             ("3.20_registros_y_perfil", "Registros y perfil del dataset en Datos", False)],
+    "4": [("4_registros_en_datos", "Registros originales en Datos", False)],
+    "4.2": [("4.2_histograma_chat", "Histograma en el chat publicado", True)],
+    "4.7": [("4.7_datos_vacio", "Datos sin archivos", False),
+            ("4.7_resultados_vacio", "Resultados sin análisis", False)],
+    "4.9": [("4.9_instrumento_en_datos", "Instrumento Excel con su descarga original", False)],
+    "4.10": [("4.10_filtro_con_tilde", "Búsqueda con mayúsculas y tilde", False),
+             ("4.10_filtro_sin_coincidencias", "Búsqueda sin coincidencias", False)],
+    "4.11": [("4.11_formato_doc_rechazado", "Aviso ante un archivo DOC", False),
+             ("4.11_formato_ods_rechazado", "Aviso ante un archivo ODS", False)],
+    "4.12": [("4.12_analisis_recuperado", "Análisis guardado en Resultados, con sus filtros", False)],
+    "4.14": [("4.14_hoja2_despues_de_recargar", "Hoja2 en Datos después de recargar", True)],
+    "4.19": [("4.19_notebook_de_la_conversacion", "Notebook de una conversación con su descarga", False)],
+    "4.23": [("4.23_notebooks_vacio", "Notebooks sin análisis", True)],
+    "5.9": [("5.9_grafico_en_el_chat", "Gráfico de barras en el chat", False)],
 }
-_MANUAL = {
-    "4.19": [(11, "Notebooks: conversación, código, resultados guardados y descarga")],
-    "4.20": [(14, "Confirmación de la carga del archivo original en el notebook")],
-    "4.22": [(16, "Tabla y gráfico calculados por el notebook en Google Colab")],
-}
-FIGURAS = {caso: [("previa", a, d) for a, d in lista] for caso, lista in _PREVIAS.items()}
-FIGURAS.update({caso: [("manual", n, d) for n, d in lista] for caso, lista in _MANUAL.items()})
 
 
 def leer(ruta):
@@ -173,6 +154,7 @@ def cargar_casos():
             "cp": f"CP-{AREAS.index(area) + 1}.{por_area[area]}",
             "informe_id": f"{PREFIJOS[tipo]}-{por_prefijo[PREFIJOS[tipo]]:02}",
             "rol": _rol(ident, r["entorno"]), "entorno": r["entorno"],
+            "revision": (r["revisión_despliegue"] or r["revisión_pruebas"])[:7],
             "precondiciones": plano(secciones["Entorno y precondiciones"]).split(". ", 1)[-1],
             "escenario": plano(secciones["Escenario y entradas"]),
             "procedimiento": plano(secciones["Procedimiento y comando"].split("Desde la raíz")[0]),
@@ -186,6 +168,34 @@ def cargar_casos():
         privado("\n".join([caso["escenario"], caso["procedimiento"], caso["esperado"], caso["real"],
                            caso["consola"]]), caso["id"])
     return casos
+
+
+def procedencia(caso):
+    """Entorno, campaña, revisión y momento de la ejecución que respalda el resultado."""
+    r = caso["resultado"]
+    inicio = r["inicio_utc"]
+    lugar, revision = (("Despliegue", "revisión desplegada") if r["entorno"] == "despliegue"
+                       else ("Local o integración continua", "revisión de pruebas"))
+    return (f"{lugar} · campaña {r['campaña']} · {revision} {caso['revision']} · "
+            f"{inicio[8:10]}/{inicio[5:7]}/{inicio[:4]}, {inicio[11:16]} UTC")
+
+
+def procedencias(casos):
+    """Casos agrupados por campaña y revisión probada; el despliegue va primero."""
+    grupos = {}
+    for caso in casos:
+        r = caso["resultado"]
+        lugar = f"Despliegue {caso['revision']}" if r["entorno"] == "despliegue" else "Local o integración continua"
+        grupos.setdefault((r["campaña"], lugar), []).append(caso)
+    return dict(sorted(grupos.items(), key=lambda g: (g[0][0], g[0][1].startswith("Local"), g[1][0]["resultado"]["inicio_utc"])))
+
+
+def ruta_captura(carpeta, nombre):
+    rutas = [carpeta / f"{nombre}{final}" for final in ("_2026-12-14.png", ".png", ".jpg")]
+    encontrada = next((ruta for ruta in rutas if ruta.is_file()), None)
+    if encontrada is None:
+        raise FileNotFoundError(f"Falta la captura {nombre} en {carpeta}.")
+    return encontrada
 
 
 def contar(casos):
