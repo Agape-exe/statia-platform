@@ -36,7 +36,11 @@ Riesgo de ejecución alto. Solo recursos sintéticos inventariados de la campañ
 
 ## Resultado obtenido y evidencia
 
-**NO EJECUTADO** · Sin ejecución en esta campaña.
+**FALLA** · 10: 291 lecturas, p50 344.0 ms, p95 máx. 1093.0 ms, error 0.00%; 25: 717 lecturas, p50 375.0 ms, p95 máx. 1453.0 ms, error 0.00%; 30: 857 lecturas, p50 344.0 ms, p95 máx. 1469.0 ms, error 0.00%; 50: 1405 lecturas, p50 313.0 ms, p95 máx. 2656.0 ms, error 0.00% (no cumple: p95 por tipo ≤ 2500 ms). Turnos de OpenAI enviados: 6. Memoria y reinicios del servidor no observables.
 
+- ✔ El escalón de 10 cumple los umbrales
+- ✔ El escalón de 25 cumple los umbrales
+- ✔ El escalón de 30 cumple los umbrales
+- ✘ El escalón de 50 cumple los umbrales
 
-[resultado.json](resultado.json) · [consola.txt](consola.txt)
+[resultado.json](resultado.json) · [consola.txt](consola.txt) · [muestras.csv](muestras.csv)

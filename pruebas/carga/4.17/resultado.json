@@ -2,16 +2,32 @@
   "id": "4.17",
   "campaña": "C1-2026-12-14",
   "entorno": "despliegue",
-  "revisión_pruebas": "3ad0717 + cambios sin commit",
+  "revisión_pruebas": "b61b609 + cambios sin commit",
   "revisión_despliegue": "108606e667ce687f3e5534e780ef46948d2f12bb",
-  "inicio_utc": null,
-  "duración_ms": null,
-  "salida": 3,
-  "estado": "NO EJECUTADO",
-  "criterios": [],
-  "resultado_obtenido": "Sin ejecución en esta campaña.",
-  "métricas": {},
-  "limpieza": "Sin recursos creados.",
+  "inicio_utc": "2026-12-14T09:27:43+00:00",
+  "duración_ms": 11953,
+  "salida": 2,
+  "estado": "OBSERVADO",
+  "criterios": [
+    {
+      "criterio": "Las cuatro consultas devuelven 200 y el mismo perfil",
+      "cumple": true
+    },
+    {
+      "criterio": "Se registran los tiempos inicial y repetidos",
+      "cumple": true
+    },
+    {
+      "criterio": "Se registra la memoria",
+      "cumple": null
+    }
+  ],
+  "resultado_obtenido": "Cuatro exploraciones del mismo derivado: inicial 798.6 ms, mediana repetida 231.5 ms. Memoria del servidor no observable en el despliegue.",
+  "métricas": {
+    "inicial_ms": 798.6,
+    "repetida_p50_ms": 231.5
+  },
+  "limpieza": "Eliminados y verificados 1 proyectos sintéticos y sus archivos.",
   "evidencia": [
     "consola.txt"
   ]

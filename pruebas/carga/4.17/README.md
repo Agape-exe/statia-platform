@@ -36,7 +36,10 @@ Riesgo de ejecución alto. Solo recursos sintéticos inventariados de la campañ
 
 ## Resultado obtenido y evidencia
 
-**NO EJECUTADO** · Sin ejecución en esta campaña.
+**OBSERVADO** · Cuatro exploraciones del mismo derivado: inicial 798.6 ms, mediana repetida 231.5 ms. Memoria del servidor no observable en el despliegue.
 
+- ✔ Las cuatro consultas devuelven 200 y el mismo perfil
+- ✔ Se registran los tiempos inicial y repetidos
+- — Se registra la memoria
 
 [resultado.json](resultado.json) · [consola.txt](consola.txt)

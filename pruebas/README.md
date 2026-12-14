@@ -2,18 +2,18 @@
 
 Campaña `C1-2026-12-14` · despliegue `108606e` de `develop` · [plan](PLAN.md) · [estado y continuación](CONTINUAR.md) · [ejecuciones anteriores](https://github.com/Agape-exe/statia-platform/tree/108606e667ce687f3e5534e780ef46948d2f12bb/pruebas).
 
-**104 casos** · 93 PASE, 4 FALLA, 1 OBSERVADO, 6 NO EJECUTADO.
+**104 casos** · 96 PASE, 5 FALLA, 2 OBSERVADO, 1 NO EJECUTADO.
 
 | Tipo | PASE | FALLA | OBSERVADO | NO EJECUTADO | Total |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | humo | 9 | 0 | 0 | 0 | 9 |
-| caja-negra | 16 | 2 | 0 | 1 | 19 |
+| caja-negra | 17 | 2 | 0 | 0 | 19 |
 | funcional | 17 | 0 | 0 | 0 | 17 |
-| e2e | 6 | 1 | 0 | 2 | 9 |
+| e2e | 7 | 1 | 0 | 1 | 9 |
 | unitaria | 13 | 0 | 0 | 0 | 13 |
-| integracion | 10 | 1 | 0 | 1 | 12 |
+| integracion | 11 | 1 | 0 | 0 | 12 |
 | caja-blanca | 11 | 0 | 0 | 0 | 11 |
-| carga | 3 | 0 | 1 | 2 | 6 |
+| carga | 3 | 1 | 2 | 0 | 6 |
 | agentes | 8 | 0 | 0 | 0 | 8 |
 
 PASE cumple todos los criterios. FALLA incumple al menos uno. OBSERVADO es evidencia parcial. NO EJECUTADO todavía no tiene ejecución en esta campaña. La severidad va de 1 (crítica) a 2 (acotada).
@@ -103,15 +103,15 @@ PASE cumple todos los criterios. FALLA incumple al menos uno. OBSERVADO es evide
 | [4.13](e2e/4.13/README.md) | Corrección de un formato convertible y descarga XLSX | Datos y resultados | e2e | despliegue | PASE | 1 | El diagnóstico no propuso cambios (distrito estaba limpio) y se pidió uno a mano; el XLSX trajo Datos (60 filas) y Etiquetas con los perdidos, cambió solo 23 celdas de distrito (coincide celda a celda con el cálculo independiente) y el SAV conservó su hash. |
 | [4.14](e2e/4.14/README.md) | Volver a un libro multihoja después de recargar | Datos y resultados | e2e | despliegue | PASE | 1 | Hoja2 mostró sus 3 filas antes y después de recargar y la descarga devolvió 5.632 bytes con la misma huella SHA-256 que el original. El XLS sintético se adjuntó por la API, porque el navegador integrado no adjunta archivos; la descarga se comparó en memoria. |
 | [4.15](carga/4.15/README.md) | Derivación en tres tamaños de archivo de prueba | Datos y resultados | carga | local/CI | PASE | 2 | pequeno.csv: 1709 bytes, 1.405 s, RSS hijo 80.7 MiB, combinado 135.4 MiB. mediano.tsv: 208911 bytes, 1.640 s, RSS hijo 89.5 MiB, combinado 144.2 MiB. sintetico.xls: 380928 bytes, 1.447 s, RSS hijo 89.1 MiB, combinado 143.8 MiB. |
-| [4.16](carga/4.16/README.md) | Registros concurrentes con sesión y sin IA | Datos y resultados | carga | despliegue | NO EJECUTADO | 2 | Sin ejecución en esta campaña. |
-| [4.17](carga/4.17/README.md) | Exploración inicial y repetida | Datos y resultados | carga | despliegue | NO EJECUTADO | 2 | Sin ejecución en esta campaña. |
+| [4.16](carga/4.16/README.md) | Registros concurrentes con sesión y sin IA | Datos y resultados | carga | despliegue | FALLA | 2 | 10: 291 lecturas, p50 344.0 ms, p95 máx. 1093.0 ms, error 0.00%; 25: 717 lecturas, p50 375.0 ms, p95 máx. 1453.0 ms, error 0.00%; 30: 857 lecturas, p50 344.0 ms, p95 máx. 1469.0 ms, error 0.00%; 50: 1405 lecturas, p50 313.0 ms, p95 máx. 2656.0 ms, error 0.00% (no cumple: p95 por tipo ≤ 2500 ms). Turnos de OpenAI enviados: 6. Memoria y reinicios del servidor no observables. |
+| [4.17](carga/4.17/README.md) | Exploración inicial y repetida | Datos y resultados | carga | despliegue | OBSERVADO | 2 | Cuatro exploraciones del mismo derivado: inicial 798.6 ms, mediana repetida 231.5 ms. Memoria del servidor no observable en el despliegue. |
 | [4.18](carga/4.18/README.md) | Memoria al recorrer todas las hojas | Datos y resultados | carga | local/CI | PASE | 2 | sintetico.xls: 380928 bytes, ingesta en 1.53 s. Tres rondas sobre dos hojas de 3 columnas y 3000 filas, conteos estables y RSS combinado máximo 123.9 MiB. |
 | [4.19](funcional/4.19/README.md) | Consultar y descargar un notebook | Datos y resultados | funcional | despliegue | PASE | 2 | Notebooks listó solo la conversación analizada (1 análisis, Descriptivos), no la vacía; mostró código y resultados guardados, los conservó al recargar y entregó Media_e_histograma_del_puntaje.ipynb (187.616 bytes). El estado vacío sin descarga se comprobó en 4.23. La rama de análisis irrepetible no se puede provocar en el despliegue y queda cubierta por 4.25 en local. |
-| [4.20](caja-negra/4.20/README.md) | Archivo original exigido por el notebook | Datos y resultados | caja-negra | despliegue | NO EJECUTADO | 1 | Sin ejecución en esta campaña. |
+| [4.20](caja-negra/4.20/README.md) | Archivo original exigido por el notebook | Datos y resultados | caja-negra | despliegue | PASE | 1 | El original renombrado se admitió, la copia alterada detuvo la ejecución y sin análisis la descarga dio 404. |
 | [4.21](integracion/4.21/README.md) | Coherencia entre chat, Resultados y Notebooks | Datos y resultados | integracion | despliegue | PASE | 1 | La celda de análisis es idéntica al código del detalle (1.232 caracteres); detalle y descarga responden private, no-store, con adjunto notebook.ipynb; las cuatro celdas de código no tienen salidas; no hay correos, JWT, claves, UUID ni el id del proyecto, ni las filas del CSV. Los únicos enlaces son los tres espacios de nombres OOXML del código de apoyo. Las respuestas de conversación, chat-analyses y analysis-runs no traen código. La sección de interpretación repite la que escribió el chat, como documenta ARCHITECTURE. |
-| [4.22](e2e/4.22/README.md) | Del CSV al notebook ejecutado fuera de Statia | Datos y resultados | e2e | despliegue | NO EJECUTADO | 1 | Sin ejecución en esta campaña. |
+| [4.22](e2e/4.22/README.md) | Del CSV al notebook ejecutado fuera de Statia | Datos y resultados | e2e | despliegue | PASE | 1 | El notebook se ejecutó en un contenedor python:3.12-slim desechable: media [25.0], n [4.0], PNG válido True. |
 | [4.23](humo/4.23/README.md) | Notebooks vacío y protegido | Datos y resultados | humo | despliegue | PASE | 2 | Con sesión, Notebooks de un proyecto vacío mostró los módulos y «Aún no hay notebooks»; sin sesión redirigió a /login y GET /notebooks sin credencial devolvió 401. |
-| [4.24](integracion/4.24/README.md) | Aislamiento de Notebooks entre cuentas | Datos y resultados | integracion | despliegue | NO EJECUTADO | 1 | Sin ejecución en esta campaña. |
+| [4.24](integracion/4.24/README.md) | Aislamiento de Notebooks entre cuentas | Datos y resultados | integracion | despliegue | PASE | 1 | La propietaria recibió 200; la cuenta ajena 404 y sin sesión 401, sin contenido. |
 | [4.25](unitaria/4.25/README.md) | Selecciones de Notebooks | Datos y resultados | unitaria | local/CI | PASE | 2 | pytest: 26 aprobadas, 0 fallidas, 0 errores, 0 omitidas. Vitest: Test Files  1 passed (1) · Tests  3 passed (3) |
 | [4.26](caja-blanca/4.26/README.md) | Ramas de generación de notebooks | Datos y resultados | caja-blanca | local/CI | PASE | 2 | services/notebooks.py: líneas 256/269, ramas 82/98 (83.7%). api/notebooks.py: líneas 65/67, ramas 9/12 (75.0%). services/notebook_runtime.py: líneas 48/312, ramas 1/96 (1.0%). Ramas pendientes declaradas: la página llena con consulta de la siguiente y la huella original ausente, entre otras; notebook_runtime.py corre en otro proceso y no queda medido aquí (su ejecución la comprueban las pruebas de 4.25). |
 | [5](integracion/5/README.md) | Integración de FastAPI con OpenAI | Terra | integracion | despliegue | PASE | 1 | El turno de 4.2 terminó y su análisis, construido desde el manifiesto, se recuperó después por GET /projects/<id>/chat-analyses y su detalle, incluso tras recargar. |
