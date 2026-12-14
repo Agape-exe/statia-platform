@@ -38,9 +38,14 @@ Riesgo de ejecución medio. Solo recursos sintéticos inventariados de la campa�
 
 **OBSERVADO** · La API publicó páginas distintas para ambas hojas, devolvió la misma Hoja2 al repetir la solicitud y la descarga coincidió byte a byte. Queda por observar la recarga visual.
 
+- — La segunda hoja se puede consultar antes de recargar
+- — La segunda hoja se puede consultar después de recargar
+- ✔ La descarga conserva el original exacto
+
+Comprobaciones adicionales
+
 - ✔ Cada hoja devuelve sus propias tres filas y la segunda conserva la misma página al volver a solicitarla
 - ✔ La descarga conserva exactamente el original
-- — Recarga de Datos en una sesión autenticada de navegador
 
 [resultado.json](resultado.json) · [consola.txt](consola.txt)
 

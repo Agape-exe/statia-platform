@@ -14,8 +14,13 @@
       "cumple": true
     },
     {
-      "criterio": "No hay perfil con filas inexistentes ni archivo asociado",
+      "criterio": "No genera un perfil con filas inexistentes",
       "cumple": true
+    },
+    {
+      "criterio": "No hay perfil con filas inexistentes ni archivo asociado",
+      "cumple": true,
+      "extra": true
     }
   ],
   "resultado_obtenido": "Subida: HTTP 422 · La tabla no contiene registros..",

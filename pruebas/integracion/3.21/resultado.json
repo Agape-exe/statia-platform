@@ -34,16 +34,18 @@
       "cumple": true
     },
     {
-      "criterio": "La página de registros se pudo leer y repetir antes del borrado",
-      "cumple": true
-    },
-    {
       "criterio": "La API confirma la eliminación y el objeto deja de leerse",
       "cumple": false
     },
     {
+      "criterio": "La página de registros se pudo leer y repetir antes del borrado",
+      "cumple": true,
+      "extra": true
+    },
+    {
       "criterio": "La página de registros ya leída responde 404 después del borrado",
-      "cumple": true
+      "cumple": true,
+      "extra": true
     }
   ],
   "resultado_obtenido": "Incumplido: La API confirma la eliminación y el objeto deja de leerse. Storage respondió 200 al pedir la misma URL después del borrado; la API respondió 404.",
@@ -51,5 +53,6 @@
   "limpieza": "Eliminados y verificados 1 proyectos sintéticos y sus archivos.",
   "evidencia": [
     "consola.txt"
-  ]
+  ],
+  "nota_criterios": "**Ajuste autorizado para C2.** «La API confirma la eliminación y el objeto deja de leerse» se comprueba con la descarga de FastAPI en 404 y una petición autenticada nueva a Storage sin reutilizar la caché. Se conserva como diagnóstico la respuesta de la misma URL ya consultada. Supabase documenta que su CDN puede servir una respuesta anterior sin volver a comprobar el acceso. El ajuste distingue esa copia del estado del objeto en Storage. [Documentación de Supabase](https://supabase.com/kb/troubleshooting/storage-private-bucket-files-still-accessible-after-remove-access-or-logout)"
 }

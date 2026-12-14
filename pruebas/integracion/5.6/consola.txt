@@ -5,5 +5,10 @@ Precondiciones: La evidencia del caso productor de la misma campaña.
 
 Verificación por API con el análisis real de 4.2, sin otro turno. Media 25.0, n 4.0, ZIP 19600 bytes; notebook 189482 bytes.
 
-Estado: PASE (salida 0)
+Revisión de los criterios de develop
+Pendiente · El análisis con tabla y gráfico concuerda entre marcadores, manifiesto y ZIP
+Pendiente · El contraste de solo tabla concuerda
+Comprobado · Se identifica el alcance de la evidencia conservada
+
+Estado: OBSERVADO (salida 2)
 Limpieza: Recursos sintéticos compartidos con 4.2; se eliminan al cerrar su bloque. Cierre de C2 verificado: el proyecto sintético compartido y sus objetos se eliminaron.

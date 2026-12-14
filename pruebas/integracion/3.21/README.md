@@ -30,6 +30,8 @@ backend/.venv/Scripts/python.exe pruebas/integracion/3.21/ejecutar.py
 
 La propietaria recibe contenido idéntico al original y la lectura ajena y pública se deniegan. La API confirma la eliminación de los objetos creados.
 
+**Ajuste autorizado para C2.** «La API confirma la eliminación y el objeto deja de leerse» se comprueba con la descarga de FastAPI en 404 y una petición autenticada nueva a Storage sin reutilizar la caché. Se conserva como diagnóstico la respuesta de la misma URL ya consultada. Supabase documenta que su CDN puede servir una respuesta anterior sin volver a comprobar el acceso. El ajuste distingue esa copia del estado del objeto en Storage. [Documentación de Supabase](https://supabase.com/kb/troubleshooting/storage-private-bucket-files-still-accessible-after-remove-access-or-logout)
+
 ## Riesgo y limpieza
 
 Riesgo de ejecución alto. Solo recursos sintéticos inventariados de la campaña, eliminados al cierre.
@@ -44,8 +46,11 @@ Riesgo de ejecución alto. Solo recursos sintéticos inventariados de la campañ
 - ✔ Storage con la propietaria: contenido idéntico
 - ✔ Storage con la cuenta ajena: denegado sin contenido
 - ✔ Storage por la ruta pública: denegado sin contenido
-- ✔ La página de registros se pudo leer y repetir antes del borrado
 - ✘ La API confirma la eliminación y el objeto deja de leerse
+
+Comprobaciones adicionales
+
+- ✔ La página de registros se pudo leer y repetir antes del borrado
 - ✔ La página de registros ya leída responde 404 después del borrado
 
 [resultado.json](resultado.json) · [consola.txt](consola.txt)

@@ -39,6 +39,10 @@ Riesgo de ejecución medio. Solo recursos sintéticos inventariados de la campa�
 **PASE** · Subida: HTTP 422 · La tabla no contiene registros..
 
 - ✔ Informa que no hay registros
+- ✔ No genera un perfil con filas inexistentes
+
+Comprobaciones adicionales
+
 - ✔ No hay perfil con filas inexistentes ni archivo asociado
 
 [resultado.json](resultado.json) · [consola.txt](consola.txt)

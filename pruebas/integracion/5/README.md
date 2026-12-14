@@ -38,6 +38,12 @@ Riesgo de ejecución medio. Solo recursos sintéticos inventariados de la campa�
 
 **PASE** · Verificación por API con el análisis real de 4.2, sin otro turno. Media 25.0, n 4.0, ZIP 19600 bytes; notebook 189482 bytes.
 
+- ✔ El turno real de 4.2 completa
+- ✔ El resultado de Code Interpreter pasa por el manifiesto y queda persistido en Supabase
+- ✔ Se recupera de la API
+
+Comprobaciones adicionales
+
 - ✔ La respuesta se recupera con el análisis de Terra enlazado
 - ✔ El manifiesto recuperado contiene tablas, histograma y conteos válidos
 

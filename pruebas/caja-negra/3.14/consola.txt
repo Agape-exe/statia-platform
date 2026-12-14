@@ -9,5 +9,9 @@ CUMPLE: Informa que no hay registros
 CUMPLE: No hay perfil con filas inexistentes ni archivo asociado
 Limpieza: archivos 204, proyecto 200, filas restantes 0, acceso posterior 404.
 
+Revisión de los criterios de develop
+Comprobado · Informa que no hay registros
+Comprobado · No genera un perfil con filas inexistentes
+
 Estado: PASE (salida 0)
 Limpieza: Eliminados y verificados 1 proyectos sintéticos y sus archivos.

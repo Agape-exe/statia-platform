@@ -13,5 +13,12 @@ CUMPLE: El chat referencia un histograma servido como PNG
 CUMPLE: Resultados recupera el registro de la conversación
 CUMPLE: El ZIP contiene CSV con datos, PNG y resumen concordante
 
-Estado: PASE (salida 0)
+Revisión de los criterios de develop
+Comprobado · La respuesta incluye una tabla respaldada
+Comprobado · La media es la esperada (25 con 4 observaciones)
+Pendiente · Se muestra el histograma
+Comprobado · Resultados recupera el registro de la conversación
+Comprobado · El ZIP contiene CSV, PNG y resumen
+
+Estado: OBSERVADO (salida 2)
 Limpieza: Proyecto sintético inventariado. Se conserva hasta que terminen las pruebas que comparten este análisis. Cierre de C2 verificado: el proyecto sintético compartido y sus objetos se eliminaron.

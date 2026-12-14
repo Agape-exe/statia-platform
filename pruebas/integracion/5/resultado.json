@@ -10,12 +10,26 @@
   "estado": "PASE",
   "criterios": [
     {
-      "criterio": "La respuesta se recupera con el análisis de Terra enlazado",
+      "criterio": "El turno real de 4.2 completa",
       "cumple": true
     },
     {
-      "criterio": "El manifiesto recuperado contiene tablas, histograma y conteos válidos",
+      "criterio": "El resultado de Code Interpreter pasa por el manifiesto y queda persistido en Supabase",
       "cumple": true
+    },
+    {
+      "criterio": "Se recupera de la API",
+      "cumple": true
+    },
+    {
+      "criterio": "La respuesta se recupera con el análisis de Terra enlazado",
+      "cumple": true,
+      "extra": true
+    },
+    {
+      "criterio": "El manifiesto recuperado contiene tablas, histograma y conteos válidos",
+      "cumple": true,
+      "extra": true
     }
   ],
   "resultado_obtenido": "Verificación por API con el análisis real de 4.2, sin otro turno. Media 25.0, n 4.0, ZIP 19600 bytes; notebook 189482 bytes.",

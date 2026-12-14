@@ -10,7 +10,7 @@
   "estado": "PASE",
   "criterios": [
     {
-      "criterio": "Contexto conserva el título y el chat lo usa",
+      "criterio": "Contexto conserva el título guardado y el chat lo usa como referencia",
       "cumple": true
     },
     {
@@ -18,16 +18,32 @@
       "cumple": true
     },
     {
-      "criterio": "La tabla declara 58 válidos y 2 perdidos",
+      "criterio": "La tabla declara las 58 observaciones válidas y los 2 perdidos",
       "cumple": true
+    },
+    {
+      "criterio": "El registro guardado del análisis lleva el número válido de observaciones",
+      "cumple": true
+    },
+    {
+      "criterio": "Contexto conserva el título y el chat lo usa",
+      "cumple": true,
+      "extra": true
+    },
+    {
+      "criterio": "La tabla declara 58 válidos y 2 perdidos",
+      "cumple": true,
+      "extra": true
     },
     {
       "criterio": "La media coincide con la lectura independiente a la precisión mostrada",
-      "cumple": true
+      "cumple": true,
+      "extra": true
     },
     {
       "criterio": "El listado y el manifiesto persistido guardan 58 usados y 2 excluidos",
-      "cumple": true
+      "cumple": true,
+      "extra": true
     }
   ],
   "resultado_obtenido": "Tabla con n=58.0, perdidos=2.0 y media=44.46551724137931. Resultados guardó 58 usados y 2 excluidos.",

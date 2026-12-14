@@ -103,10 +103,17 @@ def escribir_ficha(caso):
     _, tipo, area, titulo, severidad, *_ = MATRIZ[caso]
     resultado = leer(caso)
     enlaces = " · ".join(f"[{n}]({n})" for n in ["resultado.json", *resultado["evidencia"]])
-    criterios = "".join(
-        f"\n- {'✔' if c['cumple'] else '✘' if c['cumple'] is False else '—'} {c['criterio']}"
-        for c in resultado["criterios"]
-    )
+    def lista(criterios):
+        return "".join(
+            f"\n- {'✔' if c['cumple'] else '✘' if c['cumple'] is False else '—'} {c['criterio']}"
+            for c in criterios
+        )
+
+    criterios = lista(c for c in resultado["criterios"] if not c.get("extra"))
+    extras = lista(c for c in resultado["criterios"] if c.get("extra"))
+    if extras:
+        criterios += "\n\nComprobaciones adicionales\n" + extras
+    nota = resultado.get("nota_criterios")
     anterior = (f"\n\n[Resultado de {CAMPANA['campana_anterior']}]({ANTERIOR}/{tipo}/{caso}/resultado.json)."
                 if resultado["campaña"] == CAMPANA["id"] else "")
     secciones = [
@@ -120,7 +127,7 @@ def escribir_ficha(caso):
         ("Procedimiento y comando",
          (f"{ficha['procedimiento']}\n\nDesde la raíz:\n\n```powershell\n"
          f"backend/.venv/Scripts/python.exe pruebas/{tipo}/{caso}/ejecutar.py\n```")),
-        ("Resultado esperado", ficha["esperado"]),
+        ("Resultado esperado", ficha["esperado"] + (f"\n\n{nota}" if nota else "")),
         ("Riesgo y limpieza", f"Riesgo de ejecución {ficha['riesgo']}. {ficha['limpieza']}"),
         ("Resultado obtenido y evidencia",
          f"**{resultado['estado']}** · {resultado['resultado_obtenido']}\n{criterios}\n\n{enlaces}{anterior}"),

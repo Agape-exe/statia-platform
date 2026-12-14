@@ -36,12 +36,19 @@ Riesgo de ejecución medio. Solo recursos sintéticos inventariados de la campa�
 
 ## Resultado obtenido y evidencia
 
-**PASE** · Chat y Resultados devolvieron media 25.0 con n=4.0, histograma PNG y ZIP de 19600 bytes.
+**OBSERVADO** · Chat y Resultados devolvieron media 25.0 con n=4.0, histograma PNG y ZIP de 19600 bytes. Revisión de criterios: Se comprobó el marcador y la entrega del PNG por API. Faltó observar el histograma en la interfaz.
+
+- ✔ La respuesta incluye una tabla respaldada
+- ✔ La media es la esperada (25 con 4 observaciones)
+- — Se muestra el histograma
+- ✔ Resultados recupera el registro de la conversación
+- ✔ El ZIP contiene CSV, PNG y resumen
+
+Comprobaciones adicionales
 
 - ✔ La respuesta incluye una tabla respaldada por el análisis
 - ✔ La media esperada es 25 con cuatro observaciones y dos excluidas
 - ✔ El chat referencia un histograma servido como PNG
-- ✔ Resultados recupera el registro de la conversación
 - ✔ El ZIP contiene CSV con datos, PNG y resumen concordante
 
 [resultado.json](resultado.json) · [consola.txt](consola.txt)

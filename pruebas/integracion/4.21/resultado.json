@@ -6,27 +6,55 @@
   "revisión_despliegue": "58a294f22fb01bfdbf7973cf1097de1fd6467d2c",
   "inicio_utc": "2026-12-14T11:52:41+00:00",
   "duración_ms": null,
-  "salida": 0,
-  "estado": "PASE",
+  "salida": 2,
+  "estado": "OBSERVADO",
   "criterios": [
     {
-      "criterio": "El análisis del listado, chat y Resultados se conserva en Notebooks",
+      "criterio": "La celda coincide con el código guardado, retirando solo %%analisis 1",
+      "cumple": null
+    },
+    {
+      "criterio": "Detalle y descarga llevan cabeceras privadas, MIME y adjunto correctos",
+      "cumple": null
+    },
+    {
+      "criterio": "Las celdas no tienen salidas",
       "cumple": true
+    },
+    {
+      "criterio": "El archivo no lleva datos, claves, correos ni identificadores de cuenta o proyecto",
+      "cumple": null
+    },
+    {
+      "criterio": "Resultados y Notebooks muestran las mismas cifras",
+      "cumple": true
+    },
+    {
+      "criterio": "Chat y Resultados no devuelven código",
+      "cumple": null
+    },
+    {
+      "criterio": "El análisis del listado, chat y Resultados se conserva en Notebooks",
+      "cumple": true,
+      "extra": true
     },
     {
       "criterio": "La celda conserva literalmente el código de Notebooks",
-      "cumple": true
+      "cumple": null,
+      "extra": true
     },
     {
       "criterio": "Detalle y descarga tienen cabeceras privadas, MIME y nombre esperados",
-      "cumple": true
+      "cumple": null,
+      "extra": true
     },
     {
       "criterio": "Chat y Resultados no devuelven código; el cuaderno omite salidas, archivos y credenciales",
-      "cumple": true
+      "cumple": null,
+      "extra": true
     }
   ],
-  "resultado_obtenido": "Verificación por API con el análisis real de 4.2, sin otro turno. Media 25.0, n 4.0, ZIP 19600 bytes; notebook 189482 bytes.",
+  "resultado_obtenido": "Verificación por API con el análisis real de 4.2, sin otro turno. Media 25.0, n 4.0, ZIP 19600 bytes; notebook 189482 bytes. Revisión de criterios: La comparación aplicó strip() y eliminó espacios además del prefijo. No demuestra identidad literal. Se comprobaron las cabeceras privadas, el MIME y la presencia de attachment. Faltó el nombre exacto del adjunto. El arnés buscó algunos formatos de claves y el CSV literal. Faltó comprobar correos, identificadores y otras representaciones de los datos. Se revisó el campo code en el listado, detalle y análisis del chat. No se comprobó el contenido completo de las respuestas.",
   "métricas": {},
   "limpieza": "Recursos sintéticos compartidos con 4.2; se eliminan al cerrar su bloque. Cierre de C2 verificado: el proyecto sintético compartido y sus objetos se eliminaron.",
   "evidencia": [

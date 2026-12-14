@@ -5,5 +5,13 @@ Precondiciones: La evidencia del caso productor de la misma campaña.
 
 Verificación por API con el análisis real de 4.2, sin otro turno. Media 25.0, n 4.0, ZIP 19600 bytes; notebook 189482 bytes.
 
-Estado: PASE (salida 0)
+Revisión de los criterios de develop
+Pendiente · La celda coincide con el código guardado, retirando solo %%analisis 1
+Pendiente · Detalle y descarga llevan cabeceras privadas, MIME y adjunto correctos
+Comprobado · Las celdas no tienen salidas
+Pendiente · El archivo no lleva datos, claves, correos ni identificadores de cuenta o proyecto
+Comprobado · Resultados y Notebooks muestran las mismas cifras
+Pendiente · Chat y Resultados no devuelven código
+
+Estado: OBSERVADO (salida 2)
 Limpieza: Recursos sintéticos compartidos con 4.2; se eliminan al cerrar su bloque. Cierre de C2 verificado: el proyecto sintético compartido y sus objetos se eliminaron.

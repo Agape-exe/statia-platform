@@ -10,16 +10,30 @@
   "estado": "OBSERVADO",
   "criterios": [
     {
-      "criterio": "La API autenticada devuelve 200 y una lista vacía",
+      "criterio": "Con sesión muestra navegación y estado vacío",
+      "cumple": null
+    },
+    {
+      "criterio": "Sin sesión redirige al acceso",
       "cumple": true
+    },
+    {
+      "criterio": "La API deniega sin credencial",
+      "cumple": true
+    },
+    {
+      "criterio": "No se gasta ningún turno",
+      "cumple": true
+    },
+    {
+      "criterio": "La API autenticada devuelve 200 y una lista vacía",
+      "cumple": true,
+      "extra": true
     },
     {
       "criterio": "Sin sesión, el navegador va a /login y la API devuelve 401",
-      "cumple": true
-    },
-    {
-      "criterio": "La vista del proyecto vacío muestra el estado vacío en el navegador autenticado",
-      "cumple": null
+      "cumple": true,
+      "extra": true
     }
   ],
   "resultado_obtenido": "Con sesión, la API devolvió HTTP 200 para el proyecto vacío; anónima, HTTP 401. En navegador anónimo, la ruta redirigió a /login. Queda por observar el estado vacío de la vista autenticada.",

@@ -38,6 +38,9 @@ Riesgo de ejecución medio. Solo recursos sintéticos inventariados de la campa�
 
 **PASE** · Prueba manual informada por la usuaria. Se mostró el aviso de confirmación; abrió el enlace recibido y pudo iniciar sesión. El panel mostró «Mis proyectos» sin proyectos. La usuaria volvió a introducir la dirección tras un error de escritura en el primer intento.
 
+
+Comprobaciones adicionales
+
 - ✔ El registro avisa que hay que confirmar el correo
 - ✔ La titular confirma la cuenta desde el enlace recibido
 - ✔ Puede iniciar sesión y abrir el panel de proyectos

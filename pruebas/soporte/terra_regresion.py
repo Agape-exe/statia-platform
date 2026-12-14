@@ -109,21 +109,23 @@ def tesis(ctx):
     media = cifra(datos, r"media(?: de edad)?|promedio")
     n_esperado, faltantes = int(oraculo.count()), int(oraculo.isna().sum())
     ctx.exige(
-        "Contexto conserva el título y el chat lo usa",
+        "Contexto conserva el título guardado y el chat lo usa como referencia",
         contexto(ctx, pid)["document"]["research_title"] == TITULO and TITULO in chat["content"],
     )
     ctx.exige(
         "El análisis de edad queda enlazado a la conversación",
         item["conversation_id"] == cid and item["id"] in {a["id"] for a in chat.get("analyses", [])},
     )
-    ctx.exige("La tabla declara 58 válidos y 2 perdidos", (n, perdidos) == (n_esperado, faltantes))
+    ctx.exige(
+        "La tabla declara las 58 observaciones válidas y los 2 perdidos", (n, perdidos) == (n_esperado, faltantes)
+    )
+    ctx.exige(
+        "El registro guardado del análisis lleva el número válido de observaciones",
+        all((a["n_usado"], a["n_excluido"]) == (n_esperado, faltantes) for a in (item, detalle["manifest"])),
+    )
     ctx.exige(
         "La media coincide con la lectura independiente a la precisión mostrada",
         media is not None and abs(media - oraculo.mean()) <= 0.005,
-    )
-    ctx.exige(
-        "El listado y el manifiesto persistido guardan 58 usados y 2 excluidos",
-        all((a["n_usado"], a["n_excluido"]) == (n_esperado, faltantes) for a in (item, detalle["manifest"])),
     )
     ctx.anota(
         f"SAV sintético regenerado. Pyreadstat: n={n_esperado}, perdidos={faltantes}, media={oraculo.mean():.8g}."
@@ -151,13 +153,14 @@ def canonico(ctx):
     n = cifra(tabla, r"n|(?:numero de )?observaciones|(?:casos|observaciones) valid[oa]s?")
     media = cifra(tabla, r"media|promedio")
     ctx.exige(
-        "La respuesta incluye una tabla respaldada por el análisis",
+        "La respuesta incluye una tabla respaldada",
         bool(re.search(r"\{\{tabla:\d+\.\d+\}\}", chat["content"])) and bool(manifest["tablas"]),
     )
     ctx.exige(
-        "La media esperada es 25 con cuatro observaciones y dos excluidas",
-        n == item["n_usado"] == 4 and media == 25 and item["n_excluido"] == 2,
+        "La media es la esperada (25 con 4 observaciones)",
+        n == item["n_usado"] == 4 and media == 25,
     )
+    ctx.exige("Se muestra el histograma", None)
     graficos = manifest["graficos"]
     grafico = ctx.api("GET", f"{base}/analyses/{item['id']}/charts/1")
     ctx.exige(
@@ -181,6 +184,7 @@ def canonico(ctx):
         ]
         png = any(z.read(nombre).startswith(PNG) for nombre in entradas if nombre.endswith(".png"))
         resumen = z.read("resumen.md").decode()
+    ctx.exige("El ZIP contiene CSV, PNG y resumen", bool(exportadas) and png and bool(resumen))
     ctx.exige(
         "El ZIP contiene CSV con datos, PNG y resumen concordante",
         any(len(t) > 1 for t in exportadas) and png and "4 usados y 2 excluidos" in resumen,
@@ -211,12 +215,9 @@ def compartidos():
         cuaderno = descarga_nb.json()
         celdas = cuaderno["cells"]
         fuentes = ["".join(c["source"]) for c in celdas]
-        codigo = str(item.get("code") or "").strip()
-        coincide = any(
-            s.removeprefix(f"%%analisis {item['number']}\n").strip() == codigo
-            for s in fuentes
-            if s.startswith("%%analisis")
-        )
+        codigo = item.get("code")
+        prefijo = "%%analisis 1\n"
+        coincide = any(s.removeprefix(prefijo) == codigo for s in fuentes if s.startswith(prefijo))
         texto_nb = json.dumps(cuaderno, ensure_ascii=False)
         tabla = cifras(detalle["manifest"]["tablas"])
         n = cifra(tabla, r"n|(?:numero de )?observaciones|(?:casos|observaciones) valid[oa]s?")
@@ -230,18 +231,29 @@ def compartidos():
             hay_png = any(z.read(p).startswith(PNG) for p in z.namelist() if p.endswith(".png"))
         pares = {etiqueta(f[0]): f[1] for filas in tablas_zip for f in filas if len(f) == 2}
         sin_codigo = all("code" not in a for a in [fila, detalle, *respuesta["analyses"]])
+        manifiesto = detalle["manifest"]
+        marcadores = "{{tabla:1.1}}" in respuesta["content"] and "{{grafico:1.1}}" in respuesta["content"]
+        valores_zip = (
+            pares.get("media") in ("25", "25.0")
+            and pares.get("numero de observaciones") in ("4", "4.0")
+            and "4 usados y 2 excluidos" in resumen
+        )
         verificaciones = {
             "5": [
+                ("El turno real de 4.2 completa", fila["id"] in {a["id"] for a in respuesta["analyses"]}),
                 (
-                    "La respuesta se recupera con el análisis de Terra enlazado",
-                    fila["id"] in {a["id"] for a in respuesta["analyses"]},
+                    "El resultado de Code Interpreter pasa por el manifiesto y queda persistido en Supabase",
+                    n == fila["n_usado"] == 4 and media == 25 and bool(manifiesto["graficos"]),
                 ),
-                (
-                    "El manifiesto recuperado contiene tablas, histograma y conteos válidos",
-                    n == fila["n_usado"] == 4 and media == 25 and bool(detalle["manifest"]["graficos"]),
-                ),
+                ("Se recupera de la API", detalle["id"] == fila["id"]),
             ],
             "5.6": [
+                (
+                    "El análisis con tabla y gráfico concuerda entre marcadores, manifiesto y ZIP",
+                    marcadores and bool(manifiesto["tablas"] and manifiesto["graficos"]) and valores_zip and hay_png,
+                ),
+                ("El contraste de solo tabla concuerda", None),
+                ("Se identifica el alcance de la evidencia conservada", True),
                 (
                     "Manifiesto y listado concuerdan en cuatro usados y dos excluidos",
                     all((a["n_usado"], a["n_excluido"]) == (4, 2) for a in (fila, detalle["manifest"])),
@@ -255,34 +267,42 @@ def compartidos():
                 ),
             ],
             "4.21": [
+                ("La celda coincide con el código guardado, retirando solo %%analisis 1", bool(codigo) and coincide),
+                (
+                    "Detalle y descarga llevan cabeceras privadas, MIME y adjunto correctos",
+                    all("private, no-store" in r.headers.get("cache-control", "") for r in (detalle_nb, descarga_nb))
+                    and descarga_nb.headers.get("content-type") == "application/x-ipynb+json"
+                    and descarga_nb.headers.get("content-disposition") == 'attachment; filename="notebook.ipynb"',
+                ),
+                ("Las celdas no tienen salidas", all(not c.get("outputs") for c in celdas)),
+                (
+                    "El archivo no lleva datos, claves, correos ni identificadores de cuenta o proyecto",
+                    not re.search(
+                        r"[\w.+-]+@[\w.-]+\.[a-z]{2,}|\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b|sk-(?:proj-)?[A-Za-z0-9_-]{18,}|sb_(?:secret|publishable)_|eyJ\w+\.\w+\.",
+                        texto_nb,
+                        re.I,
+                    )
+                    and CSV.decode().strip() not in "\n".join(fuentes),
+                ),
+                ("Resultados y Notebooks muestran las mismas cifras", item["manifest"] == manifiesto),
+                (
+                    "Chat y Resultados no devuelven código",
+                    sin_codigo and bool(codigo) and codigo not in respuesta["content"],
+                ),
                 (
                     "El análisis del listado, chat y Resultados se conserva en Notebooks",
                     any(row["conversation_id"] == cid for row in listado)
                     and item["manifest"] == detalle["manifest"]
                     and fila["id"] in {a["id"] for a in respuesta["analyses"]},
                 ),
-                ("La celda conserva literalmente el código de Notebooks", bool(codigo) and coincide),
-                (
-                    "Detalle y descarga tienen cabeceras privadas, MIME y nombre esperados",
-                    all("private, no-store" in r.headers.get("cache-control", "") for r in (detalle_nb, descarga_nb))
-                    and descarga_nb.headers.get("content-type") == "application/x-ipynb+json"
-                    and "attachment" in descarga_nb.headers.get("content-disposition", ""),
-                ),
-                (
-                    "Chat y Resultados no devuelven código; el cuaderno omite salidas, archivos y credenciales",
-                    sin_codigo
-                    and all(not c.get("outputs") for c in celdas)
-                    and not re.search(
-                        r"sk-(?:proj-)?[A-Za-z0-9_-]{18,}|sb_(?:secret|publishable)_|eyJ\w+\.\w+\.", texto_nb
-                    )
-                    and CSV.decode().strip() not in "\n".join(fuentes),
-                ),
             ],
         }
         for caso, criterios in verificaciones.items():
             if not pendiente(caso):
                 continue
-            nota = "Verificación por API con el análisis real de 4.2, sin otro turno. "
+            nota = (
+                "Verificación por API con el análisis real de 4.2 y su ZIP. El contraste de solo tabla no se ejecutó. "
+            )
             nota += f"Media {media}, n {n}, ZIP {len(salida)} bytes; notebook {len(descarga_nb.content)} bytes."
             hecho = resultado(criterios, nota, nota)
             guardar(

@@ -38,8 +38,14 @@ Riesgo de ejecución medio. Solo recursos sintéticos inventariados de la campa�
 
 **PASE** · Tabla con n=58.0, perdidos=2.0 y media=44.46551724137931. Resultados guardó 58 usados y 2 excluidos.
 
-- ✔ Contexto conserva el título y el chat lo usa
+- ✔ Contexto conserva el título guardado y el chat lo usa como referencia
 - ✔ El análisis de edad queda enlazado a la conversación
+- ✔ La tabla declara las 58 observaciones válidas y los 2 perdidos
+- ✔ El registro guardado del análisis lleva el número válido de observaciones
+
+Comprobaciones adicionales
+
+- ✔ Contexto conserva el título y el chat lo usa
 - ✔ La tabla declara 58 válidos y 2 perdidos
 - ✔ La media coincide con la lectura independiente a la precisión mostrada
 - ✔ El listado y el manifiesto persistido guardan 58 usados y 2 excluidos

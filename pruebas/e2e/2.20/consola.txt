@@ -15,5 +15,11 @@ CUMPLE: El listado y el manifiesto persistido guardan 58 usados y 2 excluidos
 SAV sintético regenerado. Pyreadstat: n=58, perdidos=2, media=44.465517.
 Limpieza: archivos 204, proyecto 200, filas restantes 0, acceso posterior 404.
 
+Revisión de los criterios de develop
+Comprobado · Contexto conserva el título guardado y el chat lo usa como referencia
+Comprobado · El análisis de edad queda enlazado a la conversación
+Comprobado · La tabla declara las 58 observaciones válidas y los 2 perdidos
+Comprobado · El registro guardado del análisis lleva el número válido de observaciones
+
 Estado: PASE (salida 0)
 Limpieza: Eliminados y verificados 1 proyectos sintéticos y sus archivos.
