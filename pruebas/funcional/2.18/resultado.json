@@ -2,16 +2,29 @@
   "id": "2.18",
   "campaña": "C1-2026-12-14",
   "entorno": "despliegue",
-  "revisión_pruebas": "3ad0717 + cambios sin commit",
+  "revisión_pruebas": "551c1cd",
   "revisión_despliegue": "108606e667ce687f3e5534e780ef46948d2f12bb",
-  "inicio_utc": null,
-  "duración_ms": null,
-  "salida": 3,
-  "estado": "NO EJECUTADO",
-  "criterios": [],
-  "resultado_obtenido": "Sin ejecución en esta campaña.",
+  "inicio_utc": "2026-12-14T06:57:45+00:00",
+  "duración_ms": 156,
+  "salida": 0,
+  "estado": "PASE",
+  "criterios": [
+    {
+      "criterio": "Los dos radios de tipo están deshabilitados",
+      "cumple": true
+    },
+    {
+      "criterio": "La solicitud PATCH omite project_type",
+      "cumple": true
+    },
+    {
+      "criterio": "El proyecto general sigue sin Contexto",
+      "cumple": true
+    }
+  ],
+  "resultado_obtenido": "Al editar, los dos radios estaban deshabilitados con «Datasets generales» marcado; el PATCH envió solo nombre y descripción (200) y el proyecto no mostró el módulo Contexto.",
   "métricas": {},
-  "limpieza": "Sin recursos creados.",
+  "limpieza": "Cambio sobre el proyecto sintético QA-TALLER-C1-2.10; se elimina al cerrar los casos de navegador.",
   "evidencia": [
     "consola.txt"
   ]

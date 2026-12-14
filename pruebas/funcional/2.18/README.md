@@ -36,7 +36,10 @@ Riesgo de ejecución medio. Solo recursos sintéticos inventariados de la campa�
 
 ## Resultado obtenido y evidencia
 
-**NO EJECUTADO** · Sin ejecución en esta campaña.
+**PASE** · Al editar, los dos radios estaban deshabilitados con «Datasets generales» marcado; el PATCH envió solo nombre y descripción (200) y el proyecto no mostró el módulo Contexto.
 
+- ✔ Los dos radios de tipo están deshabilitados
+- ✔ La solicitud PATCH omite project_type
+- ✔ El proyecto general sigue sin Contexto
 
 [resultado.json](resultado.json) · [consola.txt](consola.txt)

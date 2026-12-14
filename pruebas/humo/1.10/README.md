@@ -36,7 +36,10 @@ Riesgo de ejecución bajo. Solo recursos sintéticos inventariados de la campañ
 
 ## Resultado obtenido y evidencia
 
-**NO EJECUTADO** · Sin ejecución en esta campaña.
+**PASE** · En el mismo inicio de sesión que 1.3, Auth y el primer listado respondieron 200 y el panel mostró «Cerrar sesión». Navegador integrado de la aplicación de escritorio, no Edge.
 
+- ✔ Auth responde HTTP 200
+- ✔ El listado de proyectos responde HTTP 200
+- ✔ El panel carga y muestra el control de sesión
 
 [resultado.json](resultado.json) · [consola.txt](consola.txt)

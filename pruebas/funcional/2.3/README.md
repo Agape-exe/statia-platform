@@ -36,7 +36,10 @@ Riesgo de ejecución medio. Solo recursos sintéticos inventariados de la campa�
 
 ## Resultado obtenido y evidencia
 
-**NO EJECUTADO** · Sin ejecución en esta campaña.
+**PASE** · El archivo de 100.001 bytes mostró «El archivo supera los 100 KB permitidos. El borrador se conserva.»; el de 100.000 quedó como borrador sin peticiones y, tras confirmar (PUT 200) y recargar, se recuperaron título y objetivo. Los archivos sintéticos se colocaron en el selector por script, porque el navegador integrado no adjunta archivos.
 
+- ✔ El JSON de 100.001 bytes se rechaza y el borrador no cambia
+- ✔ El JSON de 100.000 bytes se admite como borrador sin guardar
+- ✔ Al confirmar y recargar se recuperan los dos valores
 
 [resultado.json](resultado.json) · [consola.txt](consola.txt)

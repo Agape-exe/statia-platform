@@ -1,9 +1,10 @@
 Caso 4.7 · campaña C1-2026-12-14 · despliegue
-Revisión de pruebas: 3ad0717 + cambios sin commit
-Inicio UTC: sin ejecución
+Revisión de pruebas: 551c1cd
+Inicio UTC: 2026-12-14T06:57:11+00:00
 Precondiciones: Despliegue verificado; la propietaria inicia sesión a mano cuando el caso la requiere.
 
-Sin ejecución en esta campaña.
+/proyectos/<id>/datos → «Aún no hay archivos. Adjunta tus datasets e instrumentos desde el asistente.»
+/proyectos/<id>/resultados → «Aún no hay resultados» y enlace «Abrir asistente»
 
-Estado: NO EJECUTADO (salida 3)
-Limpieza: Sin recursos creados.
+Estado: PASE (salida 0)
+Limpieza: Solo lecturas sobre el proyecto sintético QA-TALLER-C1-2.10; se elimina al cerrar los casos de navegador.

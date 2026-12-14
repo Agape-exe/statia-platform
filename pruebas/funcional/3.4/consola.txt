@@ -1,9 +1,13 @@
 Caso 3.4 · campaña C1-2026-12-14 · despliegue
-Revisión de pruebas: 3ad0717 + cambios sin commit
-Inicio UTC: sin ejecución
+Revisión de pruebas: 551c1cd
+Inicio UTC: 2026-12-14T07:02:51+00:00
 Precondiciones: Despliegue verificado; la propietaria inicia sesión a mano cuando el caso la requiere.
 
-Sin ejecución en esta campaña.
+«Sí, utilicé un instrumento» → POST turns 200 (acción determinista)
+Adjuntar instrumento-qa.xlsx → asociado
+«Continuar con los datasets» y adjuntar encuesta-qa.csv → asociado
+Turno automático files_ready bloqueado en la página antes de salir a la red
+Datos: encuesta-qa.csv (Dataset · CSV · 6 filas y 3 columnas) e instrumento-qa.xlsx (Instrumento · XLSX · 3.6 KB)
 
-Estado: NO EJECUTADO (salida 3)
-Limpieza: Sin recursos creados.
+Estado: PASE (salida 0)
+Limpieza: Archivos sintéticos en QA-TALLER-C1-2.1-tesis; se eliminan con el proyecto al cerrar los casos de navegador.

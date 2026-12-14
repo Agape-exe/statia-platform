@@ -36,7 +36,9 @@ Riesgo de ejecución bajo. Solo recursos sintéticos inventariados de la campañ
 
 ## Resultado obtenido y evidencia
 
-**NO EJECUTADO** · Sin ejecución en esta campaña.
+**PASE** · Datos mostró instrumento-qa.xlsx como Instrumento · XLSX y la descarga devolvió 3.701 bytes idénticos a los adjuntados. El XLSForm sintético se colocó en el selector del clip por script y la descarga se comparó en memoria, sin guardarla en disco.
 
+- ✔ El instrumento aparece en Datos con su rol
+- ✔ La descarga Excel coincide byte a byte con el original
 
 [resultado.json](resultado.json) · [consola.txt](consola.txt)

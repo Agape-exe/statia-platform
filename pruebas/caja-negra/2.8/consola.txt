@@ -1,9 +1,11 @@
 Caso 2.8 · campaña C1-2026-12-14 · despliegue
-Revisión de pruebas: 3ad0717 + cambios sin commit
-Inicio UTC: sin ejecución
+Revisión de pruebas: 551c1cd
+Inicio UTC: 2026-12-14T06:56:18+00:00
 Precondiciones: Despliegue verificado; la propietaria inicia sesión a mano cuando el caso la requiere.
 
-Sin ejecución en esta campaña.
+Envío con nombre vacío → mensaje de longitud
+Envío con cinco espacios → mensaje de longitud
+Peticiones registradas en la página tras el segundo envío: ninguna
 
-Estado: NO EJECUTADO (salida 3)
-Limpieza: Sin recursos creados.
+Estado: PASE (salida 0)
+Limpieza: No se creó nada.

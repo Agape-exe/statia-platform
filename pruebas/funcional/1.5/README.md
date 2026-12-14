@@ -36,7 +36,10 @@ Riesgo de ejecución bajo. Solo recursos sintéticos inventariados de la campañ
 
 ## Resultado obtenido y evidencia
 
-**NO EJECUTADO** · Sin ejecución en esta campaña.
+**PASE** · «Cerrar sesión» llamó a Auth (204), dejó la página en /login sin sesión guardada y abrir una ruta privada de proyecto volvió a /login sin llamar a la API.
 
+- ✔ Cerrar sesión devuelve al acceso
+- ✔ La sesión se pierde
+- ✔ La ruta privada redirige al acceso
 
 [resultado.json](resultado.json) · [consola.txt](consola.txt)

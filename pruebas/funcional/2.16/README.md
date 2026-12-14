@@ -36,7 +36,10 @@ Riesgo de ejecución medio. Solo recursos sintéticos inventariados de la campa�
 
 ## Resultado obtenido y evidencia
 
-**NO EJECUTADO** · Sin ejecución en esta campaña.
+**PASE** · Se guardó «Descripción uno» con un PATCH 200; la segunda edición cancelada no envió ninguno y tras recargar el formulario mostró la primera.
 
+- ✔ Al guardar sale un PATCH
+- ✔ Cancelar cierra el formulario sin otro PATCH
+- ✔ La descripción guardada reaparece al recargar
 
 [resultado.json](resultado.json) · [consola.txt](consola.txt)

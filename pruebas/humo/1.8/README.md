@@ -36,7 +36,9 @@ Riesgo de ejecución bajo. Solo recursos sintéticos inventariados de la campañ
 
 ## Resultado obtenido y evidencia
 
-**NO EJECUTADO** · Sin ejecución en esta campaña.
+**PASE** · Los ajustes públicos de Auth respondieron 200 con el acceso por correo habilitado; el inicio a mano obtuvo 200 en Auth y en el listado propio.
 
+- ✔ Auth devuelve HTTP 200
+- ✔ Auth declara habilitado el acceso por correo
 
 [resultado.json](resultado.json) · [consola.txt](consola.txt)

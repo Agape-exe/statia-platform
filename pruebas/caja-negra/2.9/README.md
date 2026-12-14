@@ -36,7 +36,10 @@ Riesgo de ejecución medio. Solo recursos sintéticos inventariados de la campa�
 
 ## Resultado obtenido y evidencia
 
-**NO EJECUTADO** · Sin ejecución en esta campaña.
+**PASE** · El campo aceptó 119 y 120 caracteres, ignoró el 121 y el alta real envió 120 y respondió 201.
 
+- ✔ El campo admite 119 y 120 caracteres
+- ✔ El carácter 121 no se puede ingresar
+- ✔ La solicitud de alta envía un nombre de 120 caracteres
 
 [resultado.json](resultado.json) · [consola.txt](consola.txt)

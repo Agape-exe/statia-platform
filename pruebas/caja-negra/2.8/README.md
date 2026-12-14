@@ -36,7 +36,10 @@ Riesgo de ejecución medio. Solo recursos sintéticos inventariados de la campa�
 
 ## Resultado obtenido y evidencia
 
-**NO EJECUTADO** · Sin ejecución en esta campaña.
+**PASE** · Con nombre vacío y con solo espacios apareció «El nombre debe tener entre 1 y 120 caracteres.», el formulario siguió abierto y no salió ninguna petición.
 
+- ✔ El nombre vacío muestra la validación de longitud
+- ✔ El nombre de solo espacios muestra la validación de longitud
+- ✔ No se envía ningún alta
 
 [resultado.json](resultado.json) · [consola.txt](consola.txt)

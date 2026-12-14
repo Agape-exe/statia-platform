@@ -1,9 +1,11 @@
 Caso 4.10 · campaña C1-2026-12-14 · despliegue
-Revisión de pruebas: 3ad0717 + cambios sin commit
-Inicio UTC: sin ejecución
+Revisión de pruebas: 551c1cd
+Inicio UTC: 2026-12-14T07:05:13+00:00
 Precondiciones: Despliegue verificado; la propietaria inicia sesión a mano cuando el caso la requiere.
 
-Sin ejecución en esta campaña.
+Filtro «ENCUÉSTA» → encuesta-qa.csv
+Filtro «no-existe-zzz» → «Ningún archivo coincide.»
+Filtro vacío y «Actualizar archivos» → GET /projects/<id>/files 200, tres archivos
 
-Estado: NO EJECUTADO (salida 3)
-Limpieza: Sin recursos creados.
+Estado: PASE (salida 0)
+Limpieza: Solo lecturas sobre QA-TALLER-C1-2.1-tesis; se elimina al cerrar los casos de navegador.

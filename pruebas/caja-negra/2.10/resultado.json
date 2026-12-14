@@ -2,16 +2,29 @@
   "id": "2.10",
   "campaña": "C1-2026-12-14",
   "entorno": "despliegue",
-  "revisión_pruebas": "3ad0717 + cambios sin commit",
+  "revisión_pruebas": "551c1cd",
   "revisión_despliegue": "108606e667ce687f3e5534e780ef46948d2f12bb",
-  "inicio_utc": null,
-  "duración_ms": null,
-  "salida": 3,
-  "estado": "NO EJECUTADO",
-  "criterios": [],
-  "resultado_obtenido": "Sin ejecución en esta campaña.",
+  "inicio_utc": "2026-12-14T06:56:56+00:00",
+  "duración_ms": 171,
+  "salida": 0,
+  "estado": "PASE",
+  "criterios": [
+    {
+      "criterio": "El campo admite 1.999 y 2.000 caracteres",
+      "cumple": true
+    },
+    {
+      "criterio": "El carácter 2.001 no se puede ingresar",
+      "cumple": true
+    },
+    {
+      "criterio": "La solicitud de alta envía una descripción de 2.000 caracteres",
+      "cumple": true
+    }
+  ],
+  "resultado_obtenido": "El campo aceptó 1.999 y 2.000 caracteres, ignoró el 2.001 y el alta real envió 2.000 y respondió 201.",
   "métricas": {},
-  "limpieza": "Sin recursos creados.",
+  "limpieza": "Proyecto sintético QA-TALLER-C1-2.10 creado; se elimina al cerrar los casos de navegador.",
   "evidencia": [
     "consola.txt"
   ]

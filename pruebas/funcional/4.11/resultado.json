@@ -2,16 +2,33 @@
   "id": "4.11",
   "campaña": "C1-2026-12-14",
   "entorno": "despliegue",
-  "revisión_pruebas": "3ad0717 + cambios sin commit",
+  "revisión_pruebas": "551c1cd",
   "revisión_despliegue": "108606e667ce687f3e5534e780ef46948d2f12bb",
-  "inicio_utc": null,
-  "duración_ms": null,
-  "salida": 3,
-  "estado": "NO EJECUTADO",
-  "criterios": [],
-  "resultado_obtenido": "Sin ejecución en esta campaña.",
+  "inicio_utc": "2026-12-14T07:06:11+00:00",
+  "duración_ms": 157,
+  "salida": 0,
+  "estado": "PASE",
+  "criterios": [
+    {
+      "criterio": "DOC se rechaza indicando a qué formato convertirlo",
+      "cumple": true
+    },
+    {
+      "criterio": "ODS se rechaza indicando a qué formato convertirlo",
+      "cumple": true
+    },
+    {
+      "criterio": "No se abre ninguna revisión",
+      "cumple": true
+    },
+    {
+      "criterio": "El original se conserva",
+      "cumple": true
+    }
+  ],
+  "resultado_obtenido": "En Corregir dataset, DOC mostró «El formato Word antiguo .doc no se interpreta. Convierte el documento a DOCX o PDF.» y ODS «El formato ODS no se admite. Ábrelo y guárdalo como XLSX.»; no se abrió revisión (job nulo) y no hubo envío a OpenAI, porque el rechazo ocurre por la extensión antes de crear el trabajo. Los archivos ficticios solo existían en la página. Se ejecutó contra el despliegue, no contra un servidor de prueba.",
   "métricas": {},
-  "limpieza": "Sin recursos creados.",
+  "limpieza": "No se creó ningún archivo ni revisión.",
   "evidencia": [
     "consola.txt"
   ]

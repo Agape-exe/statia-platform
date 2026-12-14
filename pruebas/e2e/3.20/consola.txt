@@ -1,9 +1,12 @@
 Caso 3.20 · campaña C1-2026-12-14 · despliegue
-Revisión de pruebas: 3ad0717 + cambios sin commit
-Inicio UTC: sin ejecución
+Revisión de pruebas: 551c1cd
+Inicio UTC: 2026-12-14T07:04:21+00:00
 Precondiciones: Despliegue verificado; la propietaria inicia sesión a mano cuando el caso la requiere.
 
-Sin ejecución en esta campaña.
+«Cargar archivos nuevos» y «No tengo instrumento» → acciones deterministas
+Adjuntar sin-instrumento-qa.csv; turno automático files_ready bloqueado
+API: la conversación lista [sin-instrumento-qa.csv, dataset] y ningún instrumento
+Datos → Ver datos: filas 1–3 de 3, columnas id y puntaje, media 20
 
-Estado: NO EJECUTADO (salida 3)
-Limpieza: Sin recursos creados.
+Estado: PASE (salida 0)
+Limpieza: Archivos sintéticos en QA-TALLER-C1-2.1-tesis; se eliminan con el proyecto al cerrar los casos de navegador.

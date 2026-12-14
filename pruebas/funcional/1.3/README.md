@@ -36,7 +36,9 @@ Riesgo de ejecución bajo. Solo recursos sintéticos inventariados de la campañ
 
 ## Resultado obtenido y evidencia
 
-**NO EJECUTADO** · Sin ejecución en esta campaña.
+**PASE** · La propietaria inició sesión a mano; se abrió /dashboard con el control «Cerrar sesión» y al recargar se mantuvo, con el listado en 200 y sin nueva petición de acceso.
 
+- ✔ Se abre el dashboard con sesión
+- ✔ Tras recargar, el panel sigue accesible sin volver a pedir credenciales
 
 [resultado.json](resultado.json) · [consola.txt](consola.txt)

@@ -1,9 +1,11 @@
 Caso 4.23 · campaña C1-2026-12-14 · despliegue
-Revisión de pruebas: 3ad0717 + cambios sin commit
-Inicio UTC: sin ejecución
+Revisión de pruebas: 551c1cd
+Inicio UTC: 2026-12-14T07:08:04+00:00
 Precondiciones: Despliegue verificado; la propietaria inicia sesión a mano cuando el caso la requiere.
 
-Sin ejecución en esta campaña.
+Con sesión: /proyectos/<id>/notebooks → «Aún no hay notebooks» y enlace «Abrir asistente»
+Sin sesión: la misma ruta → /login
+GET /projects/<id>/notebooks sin credencial → 401 «Inicia sesión para utilizar el asistente.»
 
-Estado: NO EJECUTADO (salida 3)
-Limpieza: Sin recursos creados.
+Estado: PASE (salida 0)
+Limpieza: Solo lecturas sobre QA-TALLER-C1-2.10.

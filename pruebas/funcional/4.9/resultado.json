@@ -2,16 +2,25 @@
   "id": "4.9",
   "campaña": "C1-2026-12-14",
   "entorno": "despliegue",
-  "revisión_pruebas": "3ad0717 + cambios sin commit",
+  "revisión_pruebas": "551c1cd",
   "revisión_despliegue": "108606e667ce687f3e5534e780ef46948d2f12bb",
-  "inicio_utc": null,
-  "duración_ms": null,
-  "salida": 3,
-  "estado": "NO EJECUTADO",
-  "criterios": [],
-  "resultado_obtenido": "Sin ejecución en esta campaña.",
+  "inicio_utc": "2026-12-14T07:03:05+00:00",
+  "duración_ms": 157,
+  "salida": 0,
+  "estado": "PASE",
+  "criterios": [
+    {
+      "criterio": "El instrumento aparece en Datos con su rol",
+      "cumple": true
+    },
+    {
+      "criterio": "La descarga Excel coincide byte a byte con el original",
+      "cumple": true
+    }
+  ],
+  "resultado_obtenido": "Datos mostró instrumento-qa.xlsx como Instrumento · XLSX y la descarga devolvió 3.701 bytes idénticos a los adjuntados. El XLSForm sintético se colocó en el selector del clip por script y la descarga se comparó en memoria, sin guardarla en disco.",
   "métricas": {},
-  "limpieza": "Sin recursos creados.",
+  "limpieza": "Archivo sintético en QA-TALLER-C1-2.1-tesis; se elimina con el proyecto al cerrar los casos de navegador.",
   "evidencia": [
     "consola.txt"
   ]

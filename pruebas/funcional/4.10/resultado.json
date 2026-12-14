@@ -2,16 +2,29 @@
   "id": "4.10",
   "campaña": "C1-2026-12-14",
   "entorno": "despliegue",
-  "revisión_pruebas": "3ad0717 + cambios sin commit",
+  "revisión_pruebas": "551c1cd",
   "revisión_despliegue": "108606e667ce687f3e5534e780ef46948d2f12bb",
-  "inicio_utc": null,
-  "duración_ms": null,
-  "salida": 3,
-  "estado": "NO EJECUTADO",
-  "criterios": [],
-  "resultado_obtenido": "Sin ejecución en esta campaña.",
+  "inicio_utc": "2026-12-14T07:05:13+00:00",
+  "duración_ms": 156,
+  "salida": 0,
+  "estado": "PASE",
+  "criterios": [
+    {
+      "criterio": "La coincidencia ignora tildes y mayúsculas",
+      "cumple": true
+    },
+    {
+      "criterio": "Un término ajeno muestra el estado vacío del filtro",
+      "cumple": true
+    },
+    {
+      "criterio": "Al limpiar y actualizar se recupera el listado real",
+      "cumple": true
+    }
+  ],
+  "resultado_obtenido": "«ENCUÉSTA» dejó solo encuesta-qa.csv; un término sin coincidencias mostró «Ningún archivo coincide.» y al limpiar y actualizar volvieron los tres archivos.",
   "métricas": {},
-  "limpieza": "Sin recursos creados.",
+  "limpieza": "Solo lecturas sobre QA-TALLER-C1-2.1-tesis; se elimina al cerrar los casos de navegador.",
   "evidencia": [
     "consola.txt"
   ]

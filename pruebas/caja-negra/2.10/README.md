@@ -36,7 +36,10 @@ Riesgo de ejecución medio. Solo recursos sintéticos inventariados de la campa�
 
 ## Resultado obtenido y evidencia
 
-**NO EJECUTADO** · Sin ejecución en esta campaña.
+**PASE** · El campo aceptó 1.999 y 2.000 caracteres, ignoró el 2.001 y el alta real envió 2.000 y respondió 201.
 
+- ✔ El campo admite 1.999 y 2.000 caracteres
+- ✔ El carácter 2.001 no se puede ingresar
+- ✔ La solicitud de alta envía una descripción de 2.000 caracteres
 
 [resultado.json](resultado.json) · [consola.txt](consola.txt)

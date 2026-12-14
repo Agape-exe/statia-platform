@@ -36,7 +36,10 @@ Riesgo de ejecución bajo. Solo recursos sintéticos inventariados de la campañ
 
 ## Resultado obtenido y evidencia
 
-**NO EJECUTADO** · Sin ejecución en esta campaña.
+**PASE** · «ENCUÉSTA» dejó solo encuesta-qa.csv; un término sin coincidencias mostró «Ningún archivo coincide.» y al limpiar y actualizar volvieron los tres archivos.
 
+- ✔ La coincidencia ignora tildes y mayúsculas
+- ✔ Un término ajeno muestra el estado vacío del filtro
+- ✔ Al limpiar y actualizar se recupera el listado real
 
 [resultado.json](resultado.json) · [consola.txt](consola.txt)

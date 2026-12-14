@@ -36,7 +36,10 @@ Riesgo de ejecución medio. Solo recursos sintéticos inventariados de la campa�
 
 ## Resultado obtenido y evidencia
 
-**NO EJECUTADO** · Sin ejecución en esta campaña.
+**PASE** · Hoja2 mostró sus 3 filas antes y después de recargar y la descarga devolvió 5.632 bytes con la misma huella SHA-256 que el original. El XLS sintético se adjuntó por la API, porque el navegador integrado no adjunta archivos; la descarga se comparó en memoria.
 
+- ✔ La segunda hoja se puede consultar antes de recargar
+- ✔ La segunda hoja se puede consultar después de recargar
+- ✔ La descarga conserva el original exacto
 
 [resultado.json](resultado.json) · [consola.txt](consola.txt)

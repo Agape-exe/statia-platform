@@ -36,7 +36,11 @@ Riesgo de ejecución medio. Solo recursos sintéticos inventariados de la campa�
 
 ## Resultado obtenido y evidencia
 
-**NO EJECUTADO** · Sin ejecución en esta campaña.
+**PASE** · Datos mostró las 6 filas y 3 columnas de encuesta-qa.csv, puntaje con media 40, mediana 35 y desviación 26,08, grupo A/B al 50 %, y la descarga devolvió 59 bytes idénticos. La vista no envió turnos. La descarga se comparó en memoria, sin guardarla en disco.
 
+- ✔ El perfil refleja el CSV
+- ✔ Los registros reflejan el CSV
+- ✔ La descarga coincide byte a byte con la entrada
+- ✔ La vista no usa OpenAI
 
 [resultado.json](resultado.json) · [consola.txt](consola.txt)

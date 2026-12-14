@@ -1,9 +1,11 @@
 Caso 2.18 · campaña C1-2026-12-14 · despliegue
-Revisión de pruebas: 3ad0717 + cambios sin commit
-Inicio UTC: sin ejecución
+Revisión de pruebas: 551c1cd
+Inicio UTC: 2026-12-14T06:57:45+00:00
 Precondiciones: Despliegue verificado; la propietaria inicia sesión a mano cuando el caso la requiere.
 
-Sin ejecución en esta campaña.
+Radios de tipo → deshabilitados: sí, sí
+PATCH /rest/v1/projects {description, name} → 200
+Módulos del proyecto: Asistente, Datos, Corregir dataset, Resultados, Notebooks
 
-Estado: NO EJECUTADO (salida 3)
-Limpieza: Sin recursos creados.
+Estado: PASE (salida 0)
+Limpieza: Cambio sobre el proyecto sintético QA-TALLER-C1-2.10; se elimina al cerrar los casos de navegador.

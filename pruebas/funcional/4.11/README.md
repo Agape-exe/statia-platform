@@ -36,7 +36,11 @@ Riesgo de ejecución bajo. Solo recursos sintéticos inventariados de la campañ
 
 ## Resultado obtenido y evidencia
 
-**NO EJECUTADO** · Sin ejecución en esta campaña.
+**PASE** · En Corregir dataset, DOC mostró «El formato Word antiguo .doc no se interpreta. Convierte el documento a DOCX o PDF.» y ODS «El formato ODS no se admite. Ábrelo y guárdalo como XLSX.»; no se abrió revisión (job nulo) y no hubo envío a OpenAI, porque el rechazo ocurre por la extensión antes de crear el trabajo. Los archivos ficticios solo existían en la página. Se ejecutó contra el despliegue, no contra un servidor de prueba.
 
+- ✔ DOC se rechaza indicando a qué formato convertirlo
+- ✔ ODS se rechaza indicando a qué formato convertirlo
+- ✔ No se abre ninguna revisión
+- ✔ El original se conserva
 
 [resultado.json](resultado.json) · [consola.txt](consola.txt)

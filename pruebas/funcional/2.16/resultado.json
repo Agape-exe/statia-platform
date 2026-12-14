@@ -2,16 +2,29 @@
   "id": "2.16",
   "campaña": "C1-2026-12-14",
   "entorno": "despliegue",
-  "revisión_pruebas": "3ad0717 + cambios sin commit",
+  "revisión_pruebas": "551c1cd",
   "revisión_despliegue": "108606e667ce687f3e5534e780ef46948d2f12bb",
-  "inicio_utc": null,
-  "duración_ms": null,
-  "salida": 3,
-  "estado": "NO EJECUTADO",
-  "criterios": [],
-  "resultado_obtenido": "Sin ejecución en esta campaña.",
+  "inicio_utc": "2026-12-14T06:58:13+00:00",
+  "duración_ms": 156,
+  "salida": 0,
+  "estado": "PASE",
+  "criterios": [
+    {
+      "criterio": "Al guardar sale un PATCH",
+      "cumple": true
+    },
+    {
+      "criterio": "Cancelar cierra el formulario sin otro PATCH",
+      "cumple": true
+    },
+    {
+      "criterio": "La descripción guardada reaparece al recargar",
+      "cumple": true
+    }
+  ],
+  "resultado_obtenido": "Se guardó «Descripción uno» con un PATCH 200; la segunda edición cancelada no envió ninguno y tras recargar el formulario mostró la primera.",
   "métricas": {},
-  "limpieza": "Sin recursos creados.",
+  "limpieza": "Cambio sobre el proyecto sintético QA-TALLER-C1-2.10; se elimina al cerrar los casos de navegador.",
   "evidencia": [
     "consola.txt"
   ]

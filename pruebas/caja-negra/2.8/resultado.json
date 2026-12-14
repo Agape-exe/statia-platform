@@ -2,16 +2,29 @@
   "id": "2.8",
   "campaña": "C1-2026-12-14",
   "entorno": "despliegue",
-  "revisión_pruebas": "3ad0717 + cambios sin commit",
+  "revisión_pruebas": "551c1cd",
   "revisión_despliegue": "108606e667ce687f3e5534e780ef46948d2f12bb",
-  "inicio_utc": null,
-  "duración_ms": null,
-  "salida": 3,
-  "estado": "NO EJECUTADO",
-  "criterios": [],
-  "resultado_obtenido": "Sin ejecución en esta campaña.",
+  "inicio_utc": "2026-12-14T06:56:18+00:00",
+  "duración_ms": 157,
+  "salida": 0,
+  "estado": "PASE",
+  "criterios": [
+    {
+      "criterio": "El nombre vacío muestra la validación de longitud",
+      "cumple": true
+    },
+    {
+      "criterio": "El nombre de solo espacios muestra la validación de longitud",
+      "cumple": true
+    },
+    {
+      "criterio": "No se envía ningún alta",
+      "cumple": true
+    }
+  ],
+  "resultado_obtenido": "Con nombre vacío y con solo espacios apareció «El nombre debe tener entre 1 y 120 caracteres.», el formulario siguió abierto y no salió ninguna petición.",
   "métricas": {},
-  "limpieza": "Sin recursos creados.",
+  "limpieza": "No se creó nada.",
   "evidencia": [
     "consola.txt"
   ]

@@ -36,7 +36,11 @@ Riesgo de ejecución bajo. Solo recursos sintéticos inventariados de la campañ
 
 ## Resultado obtenido y evidencia
 
-**NO EJECUTADO** · Sin ejecución en esta campaña.
+**PASE** · Con sesión, Notebooks de un proyecto vacío mostró los módulos y «Aún no hay notebooks»; sin sesión redirigió a /login y GET /notebooks sin credencial devolvió 401.
 
+- ✔ Con sesión muestra navegación y estado vacío
+- ✔ Sin sesión redirige al acceso
+- ✔ La API deniega sin credencial
+- ✔ No se gasta ningún turno
 
 [resultado.json](resultado.json) · [consola.txt](consola.txt)
