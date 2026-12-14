@@ -14,7 +14,7 @@ Ejecuciones anteriores de este ID: [revisión histórica](https://github.com/Aga
 
 ## Escenario y entradas
 
-Probar por teclado 119, 120 y 121 caracteres y observar el alta interceptada localmente.
+Escribir 119, 120 y 121 caracteres en el nombre y observar la solicitud de alta de la web publicada.
 
 ## Procedimiento y comando
 
@@ -28,7 +28,7 @@ backend/.venv/Scripts/python.exe pruebas/caja-negra/2.9/ejecutar.py
 
 ## Resultado esperado
 
-Admite 120, impide ingresar el carácter 121 y envía 120 en la solicitud interceptada.
+Admite 120, impide ingresar el carácter 121 y envía 120 en la solicitud de alta.
 
 ## Riesgo y limpieza
 

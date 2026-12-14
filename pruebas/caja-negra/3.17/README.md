@@ -14,7 +14,7 @@ Ejecuciones anteriores de este ID: [revisión histórica](https://github.com/Aga
 
 ## Escenario y entradas
 
-Ingerir la misma tabla de dos filas como UTF-8 con BOM y UTF-16 BE sin BOM, separada por barras verticales.
+La misma tabla de dos filas, separada por barras verticales, como UTF-8 con BOM y como UTF-16 BE sin BOM, subida por la API publicada.
 
 ## Procedimiento y comando
 

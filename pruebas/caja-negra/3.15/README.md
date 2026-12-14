@@ -14,7 +14,7 @@ Ejecuciones anteriores de este ID: [revisión histórica](https://github.com/Aga
 
 ## Escenario y entradas
 
-Ejecutar la ingesta sobre unos bytes binarios con cabecera PDF y extensión CSV.
+Bytes binarios con cabecera PDF y extensión CSV subidos por la API publicada.
 
 ## Procedimiento y comando
 

@@ -14,7 +14,7 @@ Ejecuciones anteriores de este ID: [revisión histórica](https://github.com/Aga
 
 ## Escenario y entradas
 
-Probar por teclado 1.999, 2.000 y 2.001 caracteres y observar el alta interceptada localmente.
+Escribir 1.999, 2.000 y 2.001 caracteres en la descripción y observar la solicitud de alta de la web publicada.
 
 ## Procedimiento y comando
 
@@ -28,7 +28,7 @@ backend/.venv/Scripts/python.exe pruebas/caja-negra/2.10/ejecutar.py
 
 ## Resultado esperado
 
-Admite 2.000, impide ingresar el carácter 2.001 y envía 2.000 en la solicitud interceptada.
+Admite 2.000, impide ingresar el carácter 2.001 y envía 2.000 en la solicitud de alta.
 
 ## Riesgo y limpieza
 

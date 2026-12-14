@@ -14,7 +14,7 @@ Ejecuciones anteriores de este ID: [revisión histórica](https://github.com/Aga
 
 ## Escenario y entradas
 
-Formulario local con arroba doble, dominio sin punto, espacio interno y correo válido con etiqueta pero contraseña vacía.
+Formulario de acceso publicado, sin sesión: arroba doble, dominio sin punto, espacio interno y correo válido con etiqueta pero contraseña vacía.
 
 ## Procedimiento y comando
 

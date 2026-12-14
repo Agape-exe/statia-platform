@@ -14,7 +14,7 @@ Ejecuciones anteriores de este ID: [revisión histórica](https://github.com/Aga
 
 ## Escenario y entradas
 
-Entrar desde Edge local con la cuenta autorizada y observar el GET de proyectos del panel al iniciar sesión.
+Entrar en el navegador integrado con la cuenta autorizada y observar el GET de proyectos del panel.
 
 ## Procedimiento y comando
 

@@ -14,7 +14,7 @@ Ejecuciones anteriores de este ID: [revisión histórica](https://github.com/Aga
 
 ## Escenario y entradas
 
-Abrir la creación de proyecto general en Edge local. Probar nombre vacío y nombre formado solo por espacios.
+Creación de proyecto general en la web publicada: nombre vacío y nombre formado solo por espacios.
 
 ## Procedimiento y comando
 

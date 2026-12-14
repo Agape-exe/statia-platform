@@ -14,7 +14,7 @@ Ejecuciones anteriores de este ID: [revisión histórica](https://github.com/Aga
 
 ## Escenario y entradas
 
-Pasar al subproceso un CSV con dos encabezados y ninguna fila de datos.
+CSV con dos encabezados y ninguna fila de datos subido por la API publicada.
 
 ## Procedimiento y comando
 

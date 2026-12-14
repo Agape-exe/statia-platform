@@ -14,7 +14,7 @@ Ejecuciones anteriores de este ID: [revisión histórica](https://github.com/Aga
 
 ## Escenario y entradas
 
-Ingesta aislada con SAV, DTA, TSV, XLS y ODS de DatasetPrueba/Formatos; sin copiar archivos al repositorio.
+SAV, DTA, TSV, XLS y ODS sintéticos subidos por la API publicada.
 
 ## Procedimiento y comando
 

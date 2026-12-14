@@ -14,7 +14,7 @@ Ejecuciones anteriores de este ID: [revisión histórica](https://github.com/Aga
 
 ## Escenario y entradas
 
-Entregar al subproceso de ingesta un CSV temporal vacío y comprobar la entrada después.
+CSV de cero bytes subido por la API publicada.
 
 ## Procedimiento y comando
 

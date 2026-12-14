@@ -14,7 +14,7 @@ Ejecuciones anteriores de este ID: [revisión histórica](https://github.com/Aga
 
 ## Escenario y entradas
 
-En un proyecto nuevo sin archivos ni análisis, abrir ambos módulos en Edge local.
+Proyecto nuevo sin archivos ni análisis: abrir Datos y Resultados en la web publicada.
 
 ## Procedimiento y comando
 

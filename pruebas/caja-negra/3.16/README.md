@@ -14,7 +14,7 @@ Ejecuciones anteriores de este ID: [revisión histórica](https://github.com/Aga
 
 ## Escenario y entradas
 
-Ingerir un CSV sintético con tres encabezados del mismo nombre y dos filas de valores distintos.
+CSV sintético con tres encabezados del mismo nombre y dos filas, subido por la API publicada.
 
 ## Procedimiento y comando
 

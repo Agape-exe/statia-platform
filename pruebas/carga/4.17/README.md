@@ -14,11 +14,11 @@ Ejecuciones anteriores de este ID: [revisión histórica](https://github.com/Aga
 
 ## Escenario y entradas
 
-Cuatro GET de exploración del mismo derivado recién subido. Medir primera llamada, repetidas y RSS del árbol local de procesos.
+Cuatro exploraciones del mismo derivado recién subido a la API publicada.
 
 ## Procedimiento y comando
 
-Muestra etiquetada de exploración inicial y repetida del mismo derivado.
+Subir un CSV y pedir cuatro veces su exploración, midiendo cada consulta.
 
 Desde la raíz:
 
@@ -28,7 +28,7 @@ backend/.venv/Scripts/python.exe pruebas/carga/4.17/ejecutar.py
 
 ## Resultado esperado
 
-Todas las consultas devuelven el mismo perfil y se registran tiempos y memoria. No hay umbral de aceleración.
+Las cuatro devuelven 200 y el mismo perfil. Se registran los tiempos; la memoria solo si es observable.
 
 ## Riesgo y limpieza
 

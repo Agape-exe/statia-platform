@@ -14,11 +14,11 @@ Ejecuciones anteriores de este ID: [revisión histórica](https://github.com/Aga
 
 ## Escenario y entradas
 
-Treinta solicitudes locales con diez usuarios concurrentes, a salud y a lista de archivos sin credencial.
+Treinta solicitudes al despliegue con diez concurrentes, a salud y a la lista de archivos sin credencial.
 
 ## Procedimiento y comando
 
-Trazabilidad de la sonda anterior; se concilia con la campaña de 4.16.
+Treinta solicitudes con diez concurrentes a la salud y a la lista de archivos sin credencial.
 
 Desde la raíz:
 
@@ -28,7 +28,7 @@ backend/.venv/Scripts/python.exe pruebas/carga/4.4/ejecutar.py
 
 ## Resultado esperado
 
-Códigos esperados 200 y 401; medir mediana, p95 y RSS de Uvicorn. No se aplica un SLA externo.
+Códigos 200 y 401; se miden mediana y p95. La memoria de Uvicorn solo se registra si es observable. No se aplica un SLA externo.
 
 ## Riesgo y limpieza
 

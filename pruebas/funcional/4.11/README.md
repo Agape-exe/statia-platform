@@ -14,7 +14,7 @@ Ejecuciones anteriores de este ID: [revisión histórica](https://github.com/Aga
 
 ## Escenario y entradas
 
-En Edge local, seleccionar DOC y ODS sintéticos de Formatos. Ambas solicitudes usan un servidor de prueba sin salida a OpenAI.
+En Corregir dataset de la web publicada, seleccionar un DOC y un ODS sintéticos, sin envío a OpenAI.
 
 ## Procedimiento y comando
 
@@ -28,7 +28,7 @@ backend/.venv/Scripts/python.exe pruebas/funcional/4.11/ejecutar.py
 
 ## Resultado esperado
 
-La API rechaza ambos formatos con indicación de formatos admitidos, no abre revisión y el original se conserva.
+Ambos formatos se rechazan con indicación de los admitidos, no se abre revisión y el original se conserva.
 
 ## Riesgo y limpieza
 

@@ -1,4 +1,4 @@
-# 1.6 Arranque local, salud y CORS
+# 1.6 Salud y CORS de la API publicada
 
 ## Objetivo y trazabilidad
 

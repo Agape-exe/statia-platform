@@ -14,7 +14,7 @@ Ejecuciones anteriores de este ID: [revisión histórica](https://github.com/Aga
 
 ## Escenario y entradas
 
-Subir un dataset sintético desde Statia local. Leer el objeto exacto con la propietaria, una cuenta ajena y desde la ruta pública. Limpiar solo los objetos de esta ejecución.
+Subir un dataset sintético por la API publicada. Leer el objeto exacto con la propietaria, una cuenta ajena, sin sesión y por la ruta pública, y después eliminarlo.
 
 ## Procedimiento y comando
 

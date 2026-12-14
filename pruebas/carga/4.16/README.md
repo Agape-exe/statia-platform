@@ -1,4 +1,4 @@
-# 4.16 Registros concurrentes con sesión y sin IA
+# 4.16 Carga escalonada de sesiones simultáneas
 
 ## Objetivo y trazabilidad
 
@@ -14,7 +14,7 @@ Ejecuciones anteriores de este ID: [revisión histórica](https://github.com/Aga
 
 ## Escenario y entradas
 
-Ocho GET de registros con cuatro conexiones autorizadas en FastAPI local sobre un dataset conocido. Medir estado, filas, mediana y percentil 95.
+Sesiones virtuales sobre la API publicada con la cuenta principal, en escalones de 10, 25, 30 y 50: lecturas continuas, ingestas y turnos de IA.
 
 ## Procedimiento y comando
 
@@ -28,7 +28,7 @@ backend/.venv/Scripts/python.exe pruebas/carga/4.16/ejecutar.py
 
 ## Resultado esperado
 
-Las ocho solicitudes devuelven los registros correctos y 200 y dejan sus latencias y memoria muestreada.
+Cada escalón: error ≤ 1 %, p50 de lectura ≤ 800 ms, p95 por tipo de lectura ≤ 2500 ms, ingesta ≤ 45 s y turno ≤ 120 s. El escalón de 30 decide la aceptación y el de 50 mide el margen.
 
 ## Riesgo y limpieza
 

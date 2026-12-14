@@ -14,7 +14,7 @@ Ejecuciones anteriores de este ID: [revisión histórica](https://github.com/Aga
 
 ## Escenario y entradas
 
-Obtener sesión con la cuenta de pruebas y listar una fila de proyectos propia y un objeto del bucket privado como máximo.
+Con la sesión de la cuenta de pruebas, listar los proyectos propios y descargar un original sintético.
 
 ## Procedimiento y comando
 
@@ -28,7 +28,7 @@ backend/.venv/Scripts/python.exe pruebas/humo/1.9/ejecutar.py
 
 ## Resultado esperado
 
-REST y Storage devuelven HTTP 200 y listas JSON; una lista vacía es válida.
+El listado propio responde 200 con la fila sintética y la descarga 200 con los mismos bytes.
 
 ## Riesgo y limpieza
 

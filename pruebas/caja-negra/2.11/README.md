@@ -14,7 +14,7 @@ Ejecuciones anteriores de este ID: [revisión histórica](https://github.com/Aga
 
 ## Escenario y entradas
 
-Enviar a FastAPI ASGI dos documentos sintéticos con JSON canónico de 16.000 y 16.001 caracteres, cada campo bajo su límite, con almacenamiento doble.
+PUT contra la API publicada de dos documentos con JSON canónico de 16.000 y 16.001 caracteres, con cada campo bajo su límite.
 
 ## Procedimiento y comando
 

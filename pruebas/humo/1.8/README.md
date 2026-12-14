@@ -14,7 +14,7 @@ Ejecuciones anteriores de este ID: [revisión histórica](https://github.com/Aga
 
 ## Escenario y entradas
 
-Consultar los ajustes públicos de Auth con la clave publicable del entorno local de pruebas.
+Auth del despliegue: ajustes públicos con la clave publicable y el inicio de sesión hecho a mano.
 
 ## Procedimiento y comando
 

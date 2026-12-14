@@ -19,6 +19,56 @@ REQUISITOS = {
 
 # Sustituyen el texto de la matriz cuando el entorno o los datos cambian en esta campaña.
 CAMBIOS = {
+    # Casos cuyo texto de la matriz describía otro entorno; la ficha declara lo que se ejecutó.
+    "1.7": ("Abrir en el navegador integrado, sin sesión, la URL profunda de Datos de un ID sintético.", None),
+    "1.8": ("Auth del despliegue: ajustes públicos con la clave publicable y el inicio de sesión hecho a mano.", None),
+    "1.9": ("Con la sesión de la cuenta de pruebas, listar los proyectos propios y descargar un original sintético.",
+            "El listado propio responde 200 con la fila sintética y la descarga 200 con los mismos bytes."),
+    "1.10": ("Entrar en el navegador integrado con la cuenta autorizada y observar el GET de proyectos del panel.", None),
+    "1.13": (("Formulario de acceso publicado, sin sesión: arroba doble, dominio sin punto, espacio interno y correo "
+              "válido con etiqueta pero contraseña vacía."), None),
+    "1.18": (("Cuenta principal y conversación de prueba renombrada. Cerrar sesión, abrir su enlace directo y entrar "
+              "de nuevo en el navegador integrado."), None),
+    "1.20": ("Ruta de conversaciones de la API publicada con un Bearer inválido y con la sesión de la propietaria.", None),
+    "2.2": (("PUT de contexto contra la API publicada en un proyecto de tesis sintético: 2000/2001 caracteres, 20/21 "
+             "ítems, documento de más de 16000 y confirmación omitida o falsa."), None),
+    "2.8": ("Creación de proyecto general en la web publicada: nombre vacío y nombre formado solo por espacios.", None),
+    "2.9": ("Escribir 119, 120 y 121 caracteres en el nombre y observar la solicitud de alta de la web publicada.",
+            "Admite 120, impide ingresar el carácter 121 y envía 120 en la solicitud de alta."),
+    "2.10": (("Escribir 1.999, 2.000 y 2.001 caracteres en la descripción y observar la solicitud de alta de la web "
+              "publicada."), "Admite 2.000, impide ingresar el carácter 2.001 y envía 2.000 en la solicitud de alta."),
+    "2.11": (("PUT contra la API publicada de dos documentos con JSON canónico de 16.000 y 16.001 caracteres, con cada "
+              "campo bajo su límite."), None),
+    "2.16": (("Guardar la descripción de un proyecto temporal en la web publicada, cancelar una segunda edición y "
+              "recargar."), None),
+    "3.2": (("CSV sintéticos en UTF-8, UTF-16 y Windows-1252, con coma, punto y coma y tabulador, encabezados vacíos "
+             "e ID 007, subidos por la API publicada."), None),
+    "3.3": ("SAV, DTA, TSV, XLS y ODS sintéticos subidos por la API publicada.", None),
+    "3.13": ("CSV de cero bytes subido por la API publicada.", None),
+    "3.14": ("CSV con dos encabezados y ninguna fila de datos subido por la API publicada.", None),
+    "3.15": ("Bytes binarios con cabecera PDF y extensión CSV subidos por la API publicada.", None),
+    "3.16": ("CSV sintético con tres encabezados del mismo nombre y dos filas, subido por la API publicada.", None),
+    "3.17": (("La misma tabla de dos filas, separada por barras verticales, como UTF-8 con BOM y como UTF-16 BE sin "
+              "BOM, subida por la API publicada."), None),
+    "3.18": ("Muestra mínima ARFF subida por la API publicada.", None),
+    "3.21": (("Subir un dataset sintético por la API publicada. Leer el objeto exacto con la propietaria, una cuenta "
+              "ajena, sin sesión y por la ruta pública, y después eliminarlo."), None),
+    "4.2": (("Pedir en la web publicada descriptivos y un histograma sobre una columna con media conocida, abrir "
+             "Resultados y descargar el ZIP."), None),
+    "4.4": (("Treinta solicitudes al despliegue con diez concurrentes, a salud y a la lista de archivos sin "
+             "credencial."), ("Códigos 200 y 401; se miden mediana y p95. La memoria de Uvicorn solo se registra si "
+                              "es observable. No se aplica un SLA externo.")),
+    "4.7": ("Proyecto nuevo sin archivos ni análisis: abrir Datos y Resultados en la web publicada.", None),
+    "4.11": ("En Corregir dataset de la web publicada, seleccionar un DOC y un ODS sintéticos, sin envío a OpenAI.",
+             ("Ambos formatos se rechazan con indicación de los admitidos, no se abre revisión y el original se "
+              "conserva.")),
+    "4.16": (("Sesiones virtuales sobre la API publicada con la cuenta principal, en escalones de 10, 25, 30 y 50: "
+              "lecturas continuas, ingestas y turnos de IA."),
+             ("Cada escalón: error ≤ 1 %, p50 de lectura ≤ 800 ms, p95 por tipo de lectura ≤ 2500 ms, ingesta ≤ 45 s "
+              "y turno ≤ 120 s. El escalón de 30 decide la aceptación y el de 50 mide el margen.")),
+    "4.17": ("Cuatro exploraciones del mismo derivado recién subido a la API publicada.",
+             ("Las cuatro devuelven 200 y el mismo perfil. Se registran los tiempos; la memoria solo si es "
+              "observable.")),
     "1": ("https://api.statia.me y https://app.statia.me sin sesión: salud, ruta privada y pantalla de acceso.", None),
     "1.2": (("Formulario de registro en jsdom con el alta sustituida por un doble: mínimo menos uno, mínimo exacto y "
             "confirmación distinta."), ("El formulario rechaza la longitud inferior y la confirmación distinta. La longitud "
@@ -120,7 +170,7 @@ DESPLIEGUE = {
     "1.19": ("api", "Cuatro GET sin Authorization sobre el UUID del proyecto sintético de la campaña."),
     "1.20": ("api", "GET de conversaciones con un Bearer inválido de prueba y con la sesión de la propietaria."),
     "2.1": ("navegador", "Crear un proyecto de cada tipo, editar un nombre, abrir ambos y borrarlos al cierre."),
-    "2.2": ("api", "PUT de contexto en un proyecto de tesis sintético con los límites de la matriz."),
+    "2.2": ("api", "PUT de contexto en un proyecto de tesis sintético con los límites del contrato."),
     "2.3": ("navegador", "Importar los JSON de 100.001 y 100.000 bytes, confirmar y recargar."),
     "2.4": ("api", "Con dos sesiones, consultar un proyecto sintético de la propietaria desde la otra cuenta."),
     "2.8": ("navegador", "Probar el nombre vacío y de solo espacios en el alta."),
@@ -147,7 +197,7 @@ DESPLIEGUE = {
     "4": ("navegador", "Abrir Datos de un CSV sintético, ver perfil y registros y descargar el original."),
     "4.1": ("agente", "Corregir dataset: diagnóstico y aplicación explícita (dos operaciones de corrección)."),
     "4.2": ("agente", "Guion canónico de descriptivos e histograma; Resultados y ZIP."),
-    "4.4": ("carga", "Trazabilidad de la sonda anterior; se concilia con la campaña de 4.16."),
+    "4.4": ("carga", "Treinta solicitudes con diez concurrentes a la salud y a la lista de archivos sin credencial."),
     "4.7": ("navegador", "Abrir Datos y Resultados de un proyecto sin archivos."),
     "4.9": ("navegador", "Adjuntar un XLSForm sintético como instrumento y descargarlo en Datos."),
     "4.10": ("navegador", "Filtrar por nombre con tildes, sin coincidencias, limpiar y actualizar."),
@@ -156,7 +206,7 @@ DESPLIEGUE = {
     "4.13": ("agente", "Corregir un SAV sintético y descargar XLSX (dos operaciones de corrección)."),
     "4.14": ("navegador", "Adjuntar un XLS de dos hojas, abrir la segunda, recargar y descargar."),
     "4.16": ("carga", "Escalones de 10, 25, 30 y 50 usuarios virtuales con permiso previo para cada uno."),
-    "4.17": ("carga", "Muestra etiquetada de exploración inicial y repetida del mismo derivado."),
+    "4.17": ("carga", "Subir un CSV y pedir cuatro veces su exploración, midiendo cada consulta."),
     "4.19": ("navegador", "Abrir Notebooks, revisar conversación, código y resultados, recargar y descargar el .ipynb."),
     "4.20": ("compartido", "Ejecutar el notebook de 4.22 con el original renombrado y con una copia alterada."),
     "4.21": ("compartido", "Conciliar manifiesto, Resultados, detalle y descarga de Notebooks del análisis de 4.2."),

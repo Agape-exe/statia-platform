@@ -14,7 +14,7 @@ Ejecuciones anteriores de este ID: [revisión histórica](https://github.com/Aga
 
 ## Escenario y entradas
 
-Edge local y cuenta principal. Guardar la descripción de un proyecto temporal, cancelar una segunda edición y recuperar la primera al recargar.
+Guardar la descripción de un proyecto temporal en la web publicada, cancelar una segunda edición y recargar.
 
 ## Procedimiento y comando
 

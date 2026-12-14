@@ -14,7 +14,7 @@ Ejecuciones anteriores de este ID: [revisión histórica](https://github.com/Aga
 
 ## Escenario y entradas
 
-Consultar la ruta de conversaciones de FastAPI local con una credencial Bearer inválida y con el token real de la propietaria.
+Ruta de conversaciones de la API publicada con un Bearer inválido y con la sesión de la propietaria.
 
 ## Procedimiento y comando
 

@@ -14,7 +14,7 @@ Ejecuciones anteriores de este ID: [revisión histórica](https://github.com/Aga
 
 ## Escenario y entradas
 
-Abrir una URL profunda de Datos con un ID sintético en Edge, con un contexto de navegador sin sesión.
+Abrir en el navegador integrado, sin sesión, la URL profunda de Datos de un ID sintético.
 
 ## Procedimiento y comando
 

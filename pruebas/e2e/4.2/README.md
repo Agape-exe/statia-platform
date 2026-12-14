@@ -14,7 +14,7 @@ Ejecuciones anteriores de este ID: [revisión histórica](https://github.com/Aga
 
 ## Escenario y entradas
 
-Pedir descriptivos y un histograma sobre una columna con media conocida en navegador local, abrir Resultados y descargar ZIP.
+Pedir en la web publicada descriptivos y un histograma sobre una columna con media conocida, abrir Resultados y descargar el ZIP.
 
 ## Procedimiento y comando
 

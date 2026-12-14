@@ -14,7 +14,7 @@ Ejecuciones anteriores de este ID: [revisión histórica](https://github.com/Aga
 
 ## Escenario y entradas
 
-Subproceso real de ingesta con UTF-8, UTF-16, Windows-1252, coma, punto y coma, tabulador, encabezados vacíos e ID 007.
+CSV sintéticos en UTF-8, UTF-16 y Windows-1252, con coma, punto y coma y tabulador, encabezados vacíos e ID 007, subidos por la API publicada.
 
 ## Procedimiento y comando
 

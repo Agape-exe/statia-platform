@@ -14,7 +14,7 @@ Ejecuciones anteriores de este ID: [revisión histórica](https://github.com/Aga
 
 ## Escenario y entradas
 
-Entregar una muestra mínima de ARFF a la ingesta local con la extensión correspondiente.
+Muestra mínima ARFF subida por la API publicada.
 
 ## Procedimiento y comando
 

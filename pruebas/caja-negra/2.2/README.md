@@ -14,11 +14,11 @@ Ejecuciones anteriores de este ID: [revisión histórica](https://github.com/Aga
 
 ## Escenario y entradas
 
-PUT de contexto con servidor ASGI y almacenamiento de prueba: 2000/2001 caracteres, 20/21 ítems, documento >16000 y confirmación omitida o falsa.
+PUT de contexto contra la API publicada en un proyecto de tesis sintético: 2000/2001 caracteres, 20/21 ítems, documento de más de 16000 y confirmación omitida o falsa.
 
 ## Procedimiento y comando
 
-PUT de contexto en un proyecto de tesis sintético con los límites de la matriz.
+PUT de contexto en un proyecto de tesis sintético con los límites del contrato.
 
 Desde la raíz:
 
