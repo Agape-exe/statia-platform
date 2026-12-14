@@ -1,9 +1,9 @@
-Caso 1.19 · campaña C1-2026-12-14 · despliegue
-Revisión de pruebas: 2f1cace
-Inicio UTC: 2026-12-14T06:42:12+00:00
+Caso 1.19 · campaña C2-2026-12-14 · despliegue
+Revisión de pruebas: e05819d
+Inicio UTC: 2026-12-14T11:46:21+00:00
 Precondiciones: Despliegue verificado; sesión de la campaña en un archivo temporal fuera del repositorio cuando el caso la requiere.
 
-Proyecto sintético thesis QA-TALLER-C1-1.19 creado.
+Proyecto sintético thesis QA-TALLER-C2-1.19 creado.
 GET conversations sin sesión → 401 · Inicia sesión para utilizar el asistente.
 CUMPLE: conversations: 401 con mensaje de sesión
 GET chat-analyses sin sesión → 401 · Inicia sesión para utilizar el asistente.

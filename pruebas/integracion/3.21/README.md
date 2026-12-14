@@ -36,7 +36,7 @@ Riesgo de ejecución alto. Solo recursos sintéticos inventariados de la campañ
 
 ## Resultado obtenido y evidencia
 
-**FALLA** · Incumplido: La API confirma la eliminación y el objeto deja de leerse. Solo la propietaria leyó el original; ajena, anónima y ruta pública se denegaron y la eliminación se confirmó. Análisis posterior con una sonda aparte y datos ficticios: tras el DELETE el listado de Storage quedó en 0 y una URL nueva respondió 400; la URL ya leída devolvió la copia en caché (cf-cache-status HIT) y a los 90 s respondió 400. El objeto se borra, pero quien lo había leído con esa sesión puede recibir la copia durante un tiempo corto. En el estado intermedio la descarga por la API respondió 502.
+**FALLA** · Incumplido: La API confirma la eliminación y el objeto deja de leerse. Storage respondió 200 al pedir la misma URL después del borrado; la API respondió 404.
 
 - ✔ API con la propietaria: contenido idéntico
 - ✔ API con la cuenta ajena: denegado sin contenido
@@ -44,6 +44,10 @@ Riesgo de ejecución alto. Solo recursos sintéticos inventariados de la campañ
 - ✔ Storage con la propietaria: contenido idéntico
 - ✔ Storage con la cuenta ajena: denegado sin contenido
 - ✔ Storage por la ruta pública: denegado sin contenido
+- ✔ La página de registros se pudo leer y repetir antes del borrado
 - ✘ La API confirma la eliminación y el objeto deja de leerse
+- ✔ La página de registros ya leída responde 404 después del borrado
 
 [resultado.json](resultado.json) · [consola.txt](consola.txt)
+
+[Resultado de C1-2026-12-14](https://github.com/Agape-exe/statia-platform/tree/1a6fb500c12f12b7f1e8da13c695feea15723391/pruebas/integracion/3.21/resultado.json).

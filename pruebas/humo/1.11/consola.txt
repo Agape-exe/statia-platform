@@ -1,6 +1,6 @@
-Caso 1.11 · campaña C1-2026-12-14 · local/CI
-Revisión de pruebas: 149f78e
-Inicio UTC: 2026-12-14T05:42:13+00:00
+Caso 1.11 · campaña C2-2026-12-14 · local/CI
+Revisión de pruebas: 58a294f + cambios sin commit
+Inicio UTC: 2026-12-14T11:37:16+00:00
 Precondiciones: Dependencias del repositorio instaladas; sin acceso a datos ni cuentas reales.
 
 OPENAI_API_KEY configurada: sí. Solicitudes a OpenAI: 0.

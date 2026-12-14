@@ -1,11 +1,11 @@
 {
   "id": "3.21",
-  "campaña": "C1-2026-12-14",
+  "campaña": "C2-2026-12-14",
   "entorno": "despliegue",
-  "revisión_pruebas": "2f1cace",
-  "revisión_despliegue": "108606e667ce687f3e5534e780ef46948d2f12bb",
-  "inicio_utc": "2026-12-14T06:44:45+00:00",
-  "duración_ms": 12750,
+  "revisión_pruebas": "e05819d",
+  "revisión_despliegue": "58a294f22fb01bfdbf7973cf1097de1fd6467d2c",
+  "inicio_utc": "2026-12-14T11:48:46+00:00",
+  "duración_ms": 17516,
   "salida": 1,
   "estado": "FALLA",
   "criterios": [
@@ -34,11 +34,19 @@
       "cumple": true
     },
     {
+      "criterio": "La página de registros se pudo leer y repetir antes del borrado",
+      "cumple": true
+    },
+    {
       "criterio": "La API confirma la eliminación y el objeto deja de leerse",
       "cumple": false
+    },
+    {
+      "criterio": "La página de registros ya leída responde 404 después del borrado",
+      "cumple": true
     }
   ],
-  "resultado_obtenido": "Incumplido: La API confirma la eliminación y el objeto deja de leerse. Solo la propietaria leyó el original; ajena, anónima y ruta pública se denegaron y la eliminación se confirmó. Análisis posterior con una sonda aparte y datos ficticios: tras el DELETE el listado de Storage quedó en 0 y una URL nueva respondió 400; la URL ya leída devolvió la copia en caché (cf-cache-status HIT) y a los 90 s respondió 400. El objeto se borra, pero quien lo había leído con esa sesión puede recibir la copia durante un tiempo corto. En el estado intermedio la descarga por la API respondió 502.",
+  "resultado_obtenido": "Incumplido: La API confirma la eliminación y el objeto deja de leerse. Storage respondió 200 al pedir la misma URL después del borrado; la API respondió 404.",
   "métricas": {},
   "limpieza": "Eliminados y verificados 1 proyectos sintéticos y sus archivos.",
   "evidencia": [

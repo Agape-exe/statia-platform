@@ -36,7 +36,7 @@ Riesgo de ejecución bajo. Solo recursos sintéticos inventariados de la campañ
 
 ## Resultado obtenido y evidencia
 
-**PASE** · Salud 200 con status ok, ruta privada anónima 401 y /dashboard redirigido a /login en el navegador integrado.
+**PASE** · Salud HTTP 200; ruta privada anónima HTTP 401. El navegador integrado redirigió /dashboard a /login.
 
 - ✔ GET /health devuelve 200 con status ok
 - ✔ La pantalla de acceso carga
@@ -44,3 +44,5 @@ Riesgo de ejecución bajo. Solo recursos sintéticos inventariados de la campañ
 - ✔ El navegador redirige /dashboard a /login
 
 [resultado.json](resultado.json) · [consola.txt](consola.txt)
+
+[Resultado de C1-2026-12-14](https://github.com/Agape-exe/statia-platform/tree/1a6fb500c12f12b7f1e8da13c695feea15723391/pruebas/humo/1/resultado.json).

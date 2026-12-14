@@ -1,16 +1,13 @@
-Caso 3.15 · campaña C1-2026-12-14 · despliegue
-Revisión de pruebas: 2f1cace
-Inicio UTC: 2026-12-14T06:44:04+00:00
+Caso 3.15 · campaña C2-2026-12-14 · despliegue
+Revisión de pruebas: e05819d
+Inicio UTC: 2026-12-14T11:48:03+00:00
 Precondiciones: Despliegue verificado; sesión de la campaña en un archivo temporal fuera del repositorio cuando el caso la requiere.
 
-Proyecto sintético general QA-TALLER-C1-3.15 creado.
-Adjuntar parece-tabla.csv (18 bytes) → 201
-Procesamiento de parece-tabla.csv: fallido
-NO CUMPLE: Se rechaza con 422 y menciona «binarios»
-NO CUMPLE: No queda ningún archivo asociado
+Proyecto sintético general QA-TALLER-C2-3.15 creado.
+Adjuntar parece-tabla.csv (18 bytes) → 422 · El archivo no parece de texto (contiene datos binarios). Expórtalo de nuevo como CSV o JSON.
+CUMPLE: Se rechaza con 422 y menciona «binarios»
+CUMPLE: No queda ningún archivo asociado
 Limpieza: archivos 204, proyecto 200, filas restantes 0, acceso posterior 404.
 
-Estado: FALLA (salida 1)
+Estado: PASE (salida 0)
 Limpieza: Eliminados y verificados 1 proyectos sintéticos y sus archivos.
-
-Análisis posterior, sin repetir el caso: en el despliegue el procesamiento terminó «fallido» y el archivo quedó registrado. La misma entrada en local da «El archivo no parece de texto (contiene datos binarios). Expórtalo de nuevo como CSV o JSON.». En producción INGEST_WAIT_SECONDS=0: la subida responde 201 sin esperar al procesamiento, y docs/ARCHITECTURE.md solo promete rechazar sin dejar registro lo detectado durante esa espera.

@@ -36,11 +36,14 @@ Riesgo de ejecución medio. Solo recursos sintéticos inventariados de la campa�
 
 ## Resultado obtenido y evidencia
 
-**FALLA** · FALLA parcial: el título se conservó y se usó, y la tabla dio n=58, 2 ausentes, media 45,31, igual que el cálculo independiente; pero el manifiesto guardó n_usado=60 y n_excluido=0, y la tarjeta y la cabecera de Resultados muestran «60 usados y 0 excluidos», contradiciendo su propia tabla.
+**PASE** · Tabla con n=58.0, perdidos=2.0 y media=44.46551724137931. Resultados guardó 58 usados y 2 excluidos.
 
-- ✔ Contexto conserva el título guardado y el chat lo usa como referencia
+- ✔ Contexto conserva el título y el chat lo usa
 - ✔ El análisis de edad queda enlazado a la conversación
-- ✔ La tabla declara las 58 observaciones válidas y los 2 perdidos
-- ✘ El registro guardado del análisis lleva el número válido de observaciones
+- ✔ La tabla declara 58 válidos y 2 perdidos
+- ✔ La media coincide con la lectura independiente a la precisión mostrada
+- ✔ El listado y el manifiesto persistido guardan 58 usados y 2 excluidos
 
 [resultado.json](resultado.json) · [consola.txt](consola.txt)
+
+[Resultado de C1-2026-12-14](https://github.com/Agape-exe/statia-platform/tree/1a6fb500c12f12b7f1e8da13c695feea15723391/pruebas/e2e/2.20/resultado.json).

@@ -36,9 +36,11 @@ Riesgo de ejecución bajo. Solo recursos sintéticos inventariados de la campañ
 
 ## Resultado obtenido y evidencia
 
-**PASE** · Los ajustes públicos de Auth respondieron 200 con el acceso por correo habilitado; el inicio a mano obtuvo 200 en Auth y en el listado propio.
+**PASE** · Ajustes públicos de Auth: HTTP 200, acceso por correo habilitado True. Listado propio con sesión manual: HTTP 200.
 
 - ✔ Auth devuelve HTTP 200
 - ✔ Auth declara habilitado el acceso por correo
 
 [resultado.json](resultado.json) · [consola.txt](consola.txt)
+
+[Resultado de C1-2026-12-14](https://github.com/Agape-exe/statia-platform/tree/1a6fb500c12f12b7f1e8da13c695feea15723391/pruebas/humo/1.8/resultado.json).

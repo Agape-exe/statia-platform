@@ -1,6 +1,6 @@
-Caso 1.6 · campaña C1-2026-12-14 · despliegue
-Revisión de pruebas: 149f78e
-Inicio UTC: 2026-12-14T05:42:19+00:00
+Caso 1.6 · campaña C2-2026-12-14 · despliegue
+Revisión de pruebas: 58a294f + cambios sin commit
+Inicio UTC: 2026-12-14T11:37:09+00:00
 Precondiciones: Despliegue verificado; sesión de la campaña en un archivo temporal fuera del repositorio cuando el caso la requiere.
 
 GET /health → 200 {'status': 'ok', 'service': 'statia-platform-api'}

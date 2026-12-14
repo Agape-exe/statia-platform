@@ -36,12 +36,14 @@ Riesgo de ejecución medio. Solo recursos sintéticos inventariados de la campa�
 
 ## Resultado obtenido y evidencia
 
-**PASE** · Un turno devolvió media 25 con 4 observaciones, tabla e histograma cargado; Resultados lo listó con su conversación y el ZIP (19.655 bytes) trajo resumen.md, dos CSV y un PNG válido. Observación: la línea de filtros de Resultados y de resumen.md incluye una tupla en crudo, ('id', 'in', ['1', '2', '3', '4']), junto al texto legible. El CSV se colocó en el selector del clip por script, el turno automático se bloqueó y el ZIP se leyó en memoria.
+**PASE** · Chat y Resultados devolvieron media 25.0 con n=4.0, histograma PNG y ZIP de 19600 bytes.
 
-- ✔ La respuesta incluye una tabla respaldada
-- ✔ La media es la esperada (25 con 4 observaciones)
-- ✔ Se muestra el histograma
+- ✔ La respuesta incluye una tabla respaldada por el análisis
+- ✔ La media esperada es 25 con cuatro observaciones y dos excluidas
+- ✔ El chat referencia un histograma servido como PNG
 - ✔ Resultados recupera el registro de la conversación
-- ✔ El ZIP contiene CSV, PNG y resumen
+- ✔ El ZIP contiene CSV con datos, PNG y resumen concordante
 
 [resultado.json](resultado.json) · [consola.txt](consola.txt)
+
+[Resultado de C1-2026-12-14](https://github.com/Agape-exe/statia-platform/tree/1a6fb500c12f12b7f1e8da13c695feea15723391/pruebas/e2e/4.2/resultado.json).

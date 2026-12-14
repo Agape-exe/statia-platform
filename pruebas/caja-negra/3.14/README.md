@@ -36,9 +36,11 @@ Riesgo de ejecución medio. Solo recursos sintéticos inventariados de la campa�
 
 ## Resultado obtenido y evidencia
 
-**FALLA** · Incumplido: Informa que no hay registros. Se guardó sin vista previa: Análisis posterior, sin repetir el caso: en el despliegue el procesamiento terminó «fallido» y el archivo quedó registrado; el texto «sin vista previa» de arriba es un error de lectura del arnés y no se capturó el mensaje. La misma entrada en local da «La tabla no contiene registros.». En producción INGEST_WAIT_SECONDS=0: la subida responde 201 sin esperar al procesamiento, y docs/ARCHITECTURE.md solo promete rechazar sin dejar registro lo detectado durante esa espera.
+**PASE** · Subida: HTTP 422 · La tabla no contiene registros..
 
-- ✘ Informa que no hay registros
-- ✔ No genera un perfil con filas inexistentes
+- ✔ Informa que no hay registros
+- ✔ No hay perfil con filas inexistentes ni archivo asociado
 
 [resultado.json](resultado.json) · [consola.txt](consola.txt)
+
+[Resultado de C1-2026-12-14](https://github.com/Agape-exe/statia-platform/tree/1a6fb500c12f12b7f1e8da13c695feea15723391/pruebas/caja-negra/3.14/resultado.json).

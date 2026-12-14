@@ -36,10 +36,12 @@ Riesgo de ejecución alto. Solo recursos sintéticos inventariados de la campañ
 
 ## Resultado obtenido y evidencia
 
-**OBSERVADO** · Cuatro exploraciones del mismo derivado: inicial 798.6 ms, mediana repetida 231.5 ms. Memoria del servidor no observable en el despliegue.
+**PASE** · Cuatro exploraciones del mismo derivado: inicial 857.0 ms, mediana repetida 311.2 ms. RSS máximo muestreado de Uvicorn y sus descendientes: 198.0 MiB (4/4 solicitudes).
 
 - ✔ Las cuatro consultas devuelven 200 y el mismo perfil
 - ✔ Se registran los tiempos inicial y repetidos
-- — Se registra la memoria
+- ✔ Se registra la memoria
 
 [resultado.json](resultado.json) · [consola.txt](consola.txt)
+
+[Resultado de C1-2026-12-14](https://github.com/Agape-exe/statia-platform/tree/1a6fb500c12f12b7f1e8da13c695feea15723391/pruebas/carga/4.17/resultado.json).

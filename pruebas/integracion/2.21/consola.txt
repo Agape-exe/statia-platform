@@ -1,9 +1,9 @@
-Caso 2.21 · campaña C1-2026-12-14 · despliegue
-Revisión de pruebas: 2f1cace
-Inicio UTC: 2026-12-14T06:42:39+00:00
+Caso 2.21 · campaña C2-2026-12-14 · despliegue
+Revisión de pruebas: e05819d
+Inicio UTC: 2026-12-14T11:46:41+00:00
 Precondiciones: Despliegue verificado; sesión de la campaña en un archivo temporal fuera del repositorio cuando el caso la requiere.
 
-Proyecto sintético general QA-TALLER-C1-2.21 creado.
+Proyecto sintético general QA-TALLER-C2-2.21 creado.
 Adjuntar ajeno.csv (21 bytes) → 201
 Procesamiento de ajeno.csv: listo
 GET registros (propietaria) → 200

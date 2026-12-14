@@ -1,30 +1,26 @@
 {
   "id": "5",
-  "campaña": "C1-2026-12-14",
+  "campaña": "C2-2026-12-14",
   "entorno": "despliegue",
-  "revisión_pruebas": "adfded7",
-  "revisión_despliegue": "108606e667ce687f3e5534e780ef46948d2f12bb",
-  "inicio_utc": "2026-12-14T07:24:42+00:00",
-  "duración_ms": 187,
+  "revisión_pruebas": "e05819d",
+  "revisión_despliegue": "58a294f22fb01bfdbf7973cf1097de1fd6467d2c",
+  "inicio_utc": "2026-12-14T11:52:41+00:00",
+  "duración_ms": null,
   "salida": 0,
   "estado": "PASE",
   "criterios": [
     {
-      "criterio": "El turno real de 4.2 completa",
+      "criterio": "La respuesta se recupera con el análisis de Terra enlazado",
       "cumple": true
     },
     {
-      "criterio": "El resultado de Code Interpreter pasa por el manifiesto y queda persistido en Supabase",
-      "cumple": true
-    },
-    {
-      "criterio": "Se recupera de la API",
+      "criterio": "El manifiesto recuperado contiene tablas, histograma y conteos válidos",
       "cumple": true
     }
   ],
-  "resultado_obtenido": "El turno de 4.2 terminó y su análisis, construido desde el manifiesto, se recuperó después por GET /projects/<id>/chat-analyses y su detalle, incluso tras recargar.",
+  "resultado_obtenido": "Verificación por API con el análisis real de 4.2, sin otro turno. Media 25.0, n 4.0, ZIP 19600 bytes; notebook 189482 bytes.",
   "métricas": {},
-  "limpieza": "Sin datos nuevos.",
+  "limpieza": "Recursos sintéticos compartidos con 4.2; se eliminan al cerrar su bloque.",
   "evidencia": [
     "consola.txt"
   ]

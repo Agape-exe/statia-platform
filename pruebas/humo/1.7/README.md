@@ -36,7 +36,7 @@ Riesgo de ejecución bajo. Solo recursos sintéticos inventariados de la campañ
 
 ## Resultado obtenido y evidencia
 
-**PASE** · La URL profunda de Datos sin sesión terminó en /login con título, dos campos, botón habilitado y enlace a registro.
+**PASE** · La URL profunda de Datos redirigió a /login. El título, los dos campos, el botón habilitado y el enlace a registro estaban visibles.
 
 - ✔ La URL profunda de Datos redirige a /login
 - ✔ Se muestran título, campo de correo y de contraseña
@@ -44,3 +44,5 @@ Riesgo de ejecución bajo. Solo recursos sintéticos inventariados de la campañ
 - ✔ Hay enlace a registro
 
 [resultado.json](resultado.json) · [consola.txt](consola.txt)
+
+[Resultado de C1-2026-12-14](https://github.com/Agape-exe/statia-platform/tree/1a6fb500c12f12b7f1e8da13c695feea15723391/pruebas/humo/1.7/resultado.json).

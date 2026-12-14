@@ -36,10 +36,12 @@ Riesgo de ejecución alto. Solo recursos sintéticos inventariados de la campañ
 
 ## Resultado obtenido y evidencia
 
-**OBSERVADO** · 30 solicitudes con concurrencia 10: salud Counter({200: 15}), lista sin credencial Counter({401: 15}); mediana 110.0 ms, p95 484.0 ms. Memoria del servidor no observable en el despliegue.
+**PASE** · 30 solicitudes con concurrencia 10: salud Counter({200: 15}), lista sin credencial Counter({401: 15}); mediana 219.0 ms, p95 453.0 ms. RSS máximo muestreado de Uvicorn: 93.6 MiB (30/30 solicitudes).
 
 - ✔ Salud responde 200 y la lista sin credencial 401
 - ✔ Se miden mediana y p95
-- — Se mide la memoria de Uvicorn
+- ✔ Se mide la memoria de Uvicorn
 
 [resultado.json](resultado.json) · [consola.txt](consola.txt)
+
+[Resultado de C1-2026-12-14](https://github.com/Agape-exe/statia-platform/tree/1a6fb500c12f12b7f1e8da13c695feea15723391/pruebas/carga/4.4/resultado.json).

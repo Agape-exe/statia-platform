@@ -1,9 +1,9 @@
-Caso 3.17 · campaña C1-2026-12-14 · despliegue
-Revisión de pruebas: 2f1cace
-Inicio UTC: 2026-12-14T06:44:25+00:00
+Caso 3.17 · campaña C2-2026-12-14 · despliegue
+Revisión de pruebas: e05819d
+Inicio UTC: 2026-12-14T11:48:17+00:00
 Precondiciones: Despliegue verificado; sesión de la campaña en un archivo temporal fuera del repositorio cuando el caso la requiere.
 
-Proyecto sintético general QA-TALLER-C1-3.17 creado.
+Proyecto sintético general QA-TALLER-C2-3.17 creado.
 Adjuntar barras-utf-8-sig.csv (41 bytes) → 201
 Procesamiento de barras-utf-8-sig.csv: listo
 GET perfil → 200

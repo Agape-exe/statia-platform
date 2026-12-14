@@ -1,6 +1,45 @@
 # Continuación de las pruebas de despliegue
 
-## Estado al 14 de diciembre de 2026
+## Campaña C2 · Repetición tras la PR #48
+
+La PR #48 se fusionó en `58a294f`. GitHub Pages desplegó ese commit y Heroku publicó su subárbol de backend
+`e9232514` en el release v20. La portada y `/health` respondieron 200. El índice distingue los casos
+repetidos de los que conservan su evidencia de C1.
+[GitHub Pages](https://github.com/Agape-exe/statia-platform/actions/runs/49276540553) · [Heroku](https://github.com/Agape-exe/statia-platform/actions/runs/49276576854)
+
+- Se autorizó un máximo de ocho turnos, repartidos entre 2.20, el análisis compartido de 4.2 y los cuatro
+  escalones de 4.16. También se autorizó 4.4, 4.17 y cada escalón de 4.16.
+- 4.4 pasó. La mediana fue 219 ms y el p95 fue 453 ms. Las treinta solicitudes tuvieron muestra de RSS,
+  con un máximo muestreado de 93,6 MiB de Uvicorn. [Evidencia](carga/4.4/resultado.json)
+- 4.17 pasó. Las cuatro consultas devolvieron el mismo perfil. La primera tardó 857,0 ms y la mediana de
+  las repetidas fue 311,2 ms. El RSS máximo muestreado del árbol de Uvicorn fue 198,0 MiB.
+  [Evidencia](carga/4.17/resultado.json)
+- Pasó el humo público de acceso, disponibilidad, CORS y redirección de Datos, junto con la comprobación
+  local de configuración de OpenAI. [Índice con evidencias](README.md)
+- 3.14 y 3.15 pasaron. La subida devolvió 422 con los diagnósticos esperados y el listado del proyecto
+  quedó vacío. También pasaron los controles de formatos admitidos y el aislamiento entre las dos
+  cuentas. [CSV sin filas](caja-negra/3.14/resultado.json) · [Contenido binario](caja-negra/3.15/resultado.json)
+- 3.21 sigue en **FALLA**. La URL autenticada de Storage respondió primero 200 con `private, no-store`
+  y `MISS`. Tras el 204 de eliminación, esa misma URL respondió 200 con `HIT` y el original sintético.
+  La descarga y la página de registros de FastAPI ya respondían 404. El criterio exige que el objeto
+  deje de leerse en ese momento. Supabase documenta que su CDN puede omitir una nueva comprobación
+  de acceso y que la purga requiere una clave secreta, plan Pro o superior y tiempo de propagación.
+  [Evidencia](integracion/3.21/consola.txt) · [Caché de recursos privados](https://supabase.com/kb/troubleshooting/storage-private-bucket-files-still-accessible-after-remove-access-or-logout) · [Purga de CDN](https://supabase.com/docs/guides/storage/cdn/purge-cdn-cache)
+- 2.20 pasó en el despliegue. El contexto conservó el título. Terra presentó 58 válidos y 2 perdidos
+  en una encuesta SAV sintética regenerada y Resultados guardó 58 usados y 2 excluidos. La media
+  se verificó con una lectura independiente del mismo SAV. [Evidencia](e2e/2.20/resultado.json)
+- Se repitió 4.2 por la API publicada con un solo turno. Recuperó media 25 y cuatro observaciones,
+  un histograma PNG y el ZIP de Resultados. Se reutilizó el mismo análisis para verificar la integración,
+  la concordancia del ZIP, la separación entre Chat y Notebooks y el aislamiento de Notebooks.
+  [4.2](e2e/4.2/resultado.json) · [5](integracion/5/resultado.json) · [5.6](integracion/5.6/resultado.json) · [4.21](integracion/4.21/resultado.json) · [4.24](integracion/4.24/resultado.json)
+- 1.4 pasó según la observación manual de la usuaria. Hubo aviso de confirmación, el enlace funcionó
+  y el primer ingreso mostró el panel vacío. [Evidencia](e2e/1.4/resultado.json)
+- Para rehacer los documentos después, incorporar los resultados C2 junto a los casos que conserven
+  evidencia C1. Los cambios de producto son el recuento descriptivo verificado, el rechazo previo de CSV
+  inválidos, la política de caché de Storage, la reutilización de páginas de registros y la medición de RSS.
+  Las fichas 4.4 y 4.17 vuelven a exigir memoria. Las evidencias sustituidas enlazan a sus resultados de C1.
+
+## Historial de la campaña C1 al 14 de diciembre de 2026
 
 | Sesión | Estado |
 | --- | --- |
@@ -8,7 +47,8 @@
 | 2 · Preparación y ejecución | **Ejecutada salvo `1.4`** (registro a mano). 96 casos `PASE`, 5 `FALLA` (`2.20`, `3.14`, `3.15`, `3.21`, `4.16`), 2 `OBSERVADO` (`4.4`, `4.17`: memoria no observable). [Índice](README.md). |
 | 3 · Informes y entrega | **Terminada** el 14 de diciembre: entregables regenerados y cotejados. |
 
-PR: [#47](https://github.com/Agape-exe/statia-platform/pull/47), rama `test/pruebas-despliegue`. No fusionar. Commits en español como `Melissa Yengle <188636097+Agape-exe@users.noreply.github.com>`, sin líneas de coautoría ni de herramientas; `gh` con la cuenta `Agape-exe` (comprobar antes de cada operación).
+La [PR #47](https://github.com/Agape-exe/statia-platform/pull/47) quedó fusionada en `1a6fb50`. Ese corte
+conserva los resultados de C1 y el estado de los entregables al cierre de esa campaña.
 
 ## Reglas de la usuaria
 
@@ -35,7 +75,7 @@ PR: [#47](https://github.com/Agape-exe/statia-platform/pull/47), rama `test/prue
 - Limpieza verificada: solo queda «Prueba Notebooks (ficticio)», anterior a la campaña; la segunda cuenta no tiene proyectos; inventario y sesiones eliminados; sesión del navegador cerrada; Docker apagado.
 - Observaciones sin fallo: el diálogo de borrado no parte un nombre largo sin espacios (`2.17`); la línea de filtros de Resultados y de `resumen.md` muestra además una tupla en crudo, `('id', 'in', […])` (`4.2`).
 
-## Fallos abiertos (no corregir ni repetir sin permiso)
+## Hallazgos de C1 antes de la PR #48
 
 - `4.16`: solo el escalón de margen (50) incumple: p95 de la página de registros 2.656 ms frente a 2.500 ms, sin errores. El objetivo de 30 cumple. El plan presenta 50 como margen; el arnés lo cuenta como criterio del caso. Decidir con la usuaria antes de reclasificar.
 - `2.20`: la respuesta y la tabla dan n=58 y 2 perdidos, pero el manifiesto guardó `n_usado=60`, `n_excluido=0` y Resultados muestra «60 usados y 0 excluidos».
@@ -43,7 +83,7 @@ PR: [#47](https://github.com/Agape-exe/statia-platform/pull/47), rama `test/prue
 - `3.21`: tras eliminar, la URL de Storage ya leída devolvió la copia en caché a la propietaria; una URL nueva respondió 400 y a los 90 s también la anterior. El objeto sí se borra.
 - Observación de la sonda de `3.21`: entre `DELETE /projects/{id}/files` y el borrado del proyecto, la descarga por la API responde 502.
 
-## Siguiente
+## Pendientes al cierre de C1
 
 1. `1.4`: la usuaria registra a mano una cuenta nueva y se anota lo observado (modo `manual`).
 2. Revisión de la PR #47. No queda trabajo de documentos pendiente.

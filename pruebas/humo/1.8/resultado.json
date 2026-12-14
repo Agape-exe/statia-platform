@@ -1,11 +1,11 @@
 {
   "id": "1.8",
-  "campaña": "C1-2026-12-14",
+  "campaña": "C2-2026-12-14",
   "entorno": "despliegue",
-  "revisión_pruebas": "551c1cd",
-  "revisión_despliegue": "108606e667ce687f3e5534e780ef46948d2f12bb",
-  "inicio_utc": "2026-12-14T06:55:23+00:00",
-  "duración_ms": 141,
+  "revisión_pruebas": "e05819d",
+  "revisión_despliegue": "58a294f22fb01bfdbf7973cf1097de1fd6467d2c",
+  "inicio_utc": "2026-12-14T11:51:47+00:00",
+  "duración_ms": null,
   "salida": 0,
   "estado": "PASE",
   "criterios": [
@@ -18,9 +18,9 @@
       "cumple": true
     }
   ],
-  "resultado_obtenido": "Los ajustes públicos de Auth respondieron 200 con el acceso por correo habilitado; el inicio a mano obtuvo 200 en Auth y en el listado propio.",
+  "resultado_obtenido": "Ajustes públicos de Auth: HTTP 200, acceso por correo habilitado True. Listado propio con sesión manual: HTTP 200.",
   "métricas": {},
-  "limpieza": "Solo lecturas; no se creó nada.",
+  "limpieza": "Solo lecturas.",
   "evidencia": [
     "consola.txt"
   ]

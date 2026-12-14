@@ -1,9 +1,9 @@
-Caso 3.2 · campaña C1-2026-12-14 · despliegue
-Revisión de pruebas: 2f1cace
-Inicio UTC: 2026-12-14T06:42:50+00:00
+Caso 3.2 · campaña C2-2026-12-14 · despliegue
+Revisión de pruebas: e05819d
+Inicio UTC: 2026-12-14T11:46:53+00:00
 Precondiciones: Despliegue verificado; sesión de la campaña en un archivo temporal fuera del repositorio cuando el caso la requiere.
 
-Proyecto sintético general QA-TALLER-C1-3.2 creado.
+Proyecto sintético general QA-TALLER-C2-3.2 creado.
 Adjuntar coma.csv (46 bytes) → 201
 Procesamiento de coma.csv: listo
 GET perfil → 200

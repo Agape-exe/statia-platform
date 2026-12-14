@@ -1,42 +1,34 @@
 {
   "id": "4.21",
-  "campaña": "C1-2026-12-14",
+  "campaña": "C2-2026-12-14",
   "entorno": "despliegue",
-  "revisión_pruebas": "adfded7",
-  "revisión_despliegue": "108606e667ce687f3e5534e780ef46948d2f12bb",
-  "inicio_utc": "2026-12-14T07:24:04+00:00",
-  "duración_ms": 157,
+  "revisión_pruebas": "e05819d",
+  "revisión_despliegue": "58a294f22fb01bfdbf7973cf1097de1fd6467d2c",
+  "inicio_utc": "2026-12-14T11:52:41+00:00",
+  "duración_ms": null,
   "salida": 0,
   "estado": "PASE",
   "criterios": [
     {
-      "criterio": "La celda coincide con el código guardado, retirando solo %%analisis 1",
+      "criterio": "El análisis del listado, chat y Resultados se conserva en Notebooks",
       "cumple": true
     },
     {
-      "criterio": "Detalle y descarga llevan cabeceras privadas, MIME y adjunto correctos",
+      "criterio": "La celda conserva literalmente el código de Notebooks",
       "cumple": true
     },
     {
-      "criterio": "Las celdas no tienen salidas",
+      "criterio": "Detalle y descarga tienen cabeceras privadas, MIME y nombre esperados",
       "cumple": true
     },
     {
-      "criterio": "El archivo no lleva datos, claves, correos ni identificadores de cuenta o proyecto",
-      "cumple": true
-    },
-    {
-      "criterio": "Resultados y Notebooks muestran las mismas cifras",
-      "cumple": true
-    },
-    {
-      "criterio": "Chat y Resultados no devuelven código",
+      "criterio": "Chat y Resultados no devuelven código; el cuaderno omite salidas, archivos y credenciales",
       "cumple": true
     }
   ],
-  "resultado_obtenido": "La celda de análisis es idéntica al código del detalle (1.232 caracteres); detalle y descarga responden private, no-store, con adjunto notebook.ipynb; las cuatro celdas de código no tienen salidas; no hay correos, JWT, claves, UUID ni el id del proyecto, ni las filas del CSV. Los únicos enlaces son los tres espacios de nombres OOXML del código de apoyo. Las respuestas de conversación, chat-analyses y analysis-runs no traen código. La sección de interpretación repite la que escribió el chat, como documenta ARCHITECTURE.",
+  "resultado_obtenido": "Verificación por API con el análisis real de 4.2, sin otro turno. Media 25.0, n 4.0, ZIP 19600 bytes; notebook 189482 bytes.",
   "métricas": {},
-  "limpieza": "Comprobación en memoria del navegador; nada escrito en disco.",
+  "limpieza": "Recursos sintéticos compartidos con 4.2; se eliminan al cerrar su bloque.",
   "evidencia": [
     "consola.txt"
   ]
