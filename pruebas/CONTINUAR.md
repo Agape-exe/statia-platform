@@ -7,9 +7,8 @@ La PR #48 se fusionó en `58a294f`. GitHub Pages desplegó ese commit y Heroku p
 repetidos de los que conservan su evidencia de C1.
 [GitHub Pages](https://github.com/Agape-exe/statia-platform/actions/runs/49276540553) · [Heroku](https://github.com/Agape-exe/statia-platform/actions/runs/49276576854)
 
-- C2 registró 34 resultados, con 31 `PASE`, 1 `FALLA` y 2 `OBSERVADO`. En la matriz acumulada quedaron
-  101 `PASE`, 1 `FALLA` y 2 `OBSERVADO`. Validaciones de frontend, backend y base de datos completadas
-  para la revisión publicada. [Índice](README.md) · [CI](https://github.com/Agape-exe/statia-platform/actions/runs/49276540526)
+- C2 registró 34 resultados, con 33 `PASE` y 1 `FALLA` (`5.6`). En la matriz acumulada quedan
+  103 `PASE` y 1 `FALLA`. [Índice](README.md) · [Auditoría de criterios](AUDITORIA-C2.md)
 - Se autorizó un máximo de ocho turnos, repartidos entre 2.20, el análisis compartido de 4.2 y los cuatro
   escalones de 4.16. También se autorizó 4.4, 4.17 y cada escalón de 4.16.
 - 4.4 pasó. La mediana fue 219 ms y el p95 fue 453 ms. Las treinta solicitudes tuvieron muestra de RSS,
@@ -27,12 +26,14 @@ repetidos de los que conservan su evidencia de C1.
 - 3.14 y 3.15 pasaron. La subida devolvió 422 con los diagnósticos esperados y el listado del proyecto
   quedó vacío. También pasaron los controles de formatos admitidos y el aislamiento entre las dos
   cuentas. [CSV sin filas](caja-negra/3.14/resultado.json) · [Contenido binario](caja-negra/3.15/resultado.json)
-- 3.21 sigue en **FALLA**. La URL autenticada de Storage respondió primero 200 con `private, no-store`
-  y `MISS`. Tras el 204 de eliminación, esa misma URL respondió 200 con `HIT` y el original sintético.
-  La descarga y la página de registros de FastAPI ya respondían 404. El criterio exige que el objeto
-  deje de leerse en ese momento. Supabase documenta que su CDN puede omitir una nueva comprobación
-  de acceso y que la purga requiere una clave secreta, plan Pro o superior y tiempo de propagación.
-  [Evidencia](integracion/3.21/consola.txt) · [Caché de recursos privados](https://supabase.com/kb/troubleshooting/storage-private-bucket-files-still-accessible-after-remove-access-or-logout) · [Purga de CDN](https://supabase.com/docs/guides/storage/cdn/purge-cdn-cache)
+- 3.21 pasó con el ajuste autorizado: la API responde 404 y una petición nueva a Storage, sin caché, ya no
+  entrega el objeto. **Limitación:** la misma URL ya consultada siguió respondiendo 200 desde el CDN.
+  [Evidencia](integracion/3.21/consola.txt) · [Caché de recursos privados](https://supabase.com/kb/troubleshooting/storage-private-bucket-files-still-accessible-after-remove-access-or-logout)
+- 5.6 está en **FALLA**. En un análisis de solo tabla la respuesta no colocó la tabla y el servidor solo
+  recupera los gráficos olvidados. Se corrige en el producto y se repite el contraste tras desplegar; el
+  proyecto sintético `QA-TALLER-C2-agentes` se conserva para esa repetición. [Evidencia](integracion/5.6/consola.txt)
+- 4.2, 4.21 y 5 se repitieron con un análisis nuevo y pasaron (dos turnos adicionales autorizados, uno de
+  ellos para el contraste de 5.6). El histograma se observó en el chat publicado.
 - 2.20 pasó en el despliegue. El contexto conservó el título. Terra presentó 58 válidos y 2 perdidos
   en una encuesta SAV sintética regenerada y Resultados guardó 58 usados y 2 excluidos. La media
   se verificó con una lectura independiente del mismo SAV. [Evidencia](e2e/2.20/resultado.json)
@@ -44,9 +45,8 @@ repetidos de los que conservan su evidencia de C1.
   del arnés terminó sin registrar el oráculo al buscar una conversación vacía que todavía no existía.
   El arnés ahora crea ese control y la ejecución aislada completó los dos casos con el mismo análisis
   guardado. [Original y copia alterada](caja-negra/4.20/resultado.json) · [Ejecución aislada](e2e/4.22/resultado.json)
-- 4.14 y 4.23 quedaron **OBSERVADO**. Se verificaron las páginas de Excel y la descarga exacta, el listado
-  vacío de Notebooks por API y su protección anónima. Quedaron pendientes la recarga de Excel y el
-  estado vacío de Notebooks en el navegador con sesión. [Excel](e2e/4.14/resultado.json) · [Humo de Notebooks](humo/4.23/resultado.json)
+- 4.14 y 4.23 pasaron tras mirarlos en el navegador con la sesión de la propietaria: Hoja2 antes y después
+  de recargar, y el estado vacío de Notebooks. [Excel](e2e/4.14/resultado.json) · [Notebooks](humo/4.23/resultado.json)
 - 1.4 pasó según la observación manual de la usuaria. Hubo aviso de confirmación, el enlace funcionó
   y el primer ingreso mostró el panel vacío. [Evidencia](e2e/1.4/resultado.json)
 - Los proyectos sintéticos inventariados se eliminaron y el listado verificó cero proyectos de C2

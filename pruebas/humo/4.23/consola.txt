@@ -5,5 +5,8 @@ Precondiciones: Despliegue verificado; la propietaria inicia sesión a mano cuan
 
 Con sesión, la API devolvió HTTP 200 para el proyecto vacío; anónima, HTTP 401. En navegador anónimo, la ruta redirigió a /login. Queda por observar el estado vacío de la vista autenticada.
 
-Estado: OBSERVADO (salida 2)
+Estado: PASE (salida 0)
 Limpieza: Eliminados y verificados 1 proyectos sintéticos y sus archivos.
+
+Observación en el navegador (2026-12-14): Con sesión se vieron la navegación del proyecto y «Aún no hay notebooks». La API respondió 200 con lista vacía y 401 sin credencial.
+Proyecto de la observación: Eliminados y verificados 1 proyectos sintéticos y sus archivos.

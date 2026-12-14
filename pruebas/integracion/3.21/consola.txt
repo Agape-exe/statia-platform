@@ -1,6 +1,6 @@
 Caso 3.21 · campaña C2-2026-12-14 · despliegue
-Revisión de pruebas: e05819d
-Inicio UTC: 2026-12-14T11:48:46+00:00
+Revisión de pruebas: 3f4a7a0
+Inicio UTC: 2026-12-14T12:40:41+00:00
 Precondiciones: Despliegue verificado; sesión de la campaña en un archivo temporal fuera del repositorio cuando el caso la requiere.
 
 Proyecto sintético general QA-TALLER-C2-3.21 creado.
@@ -14,18 +14,19 @@ API sin sesión → 401
 CUMPLE: API sin sesión: denegado sin contenido
 Storage con la propietaria → 200
 CUMPLE: Storage con la propietaria: contenido idéntico
-Storage antes de eliminar: Cache-Control private, no-store; estado CDN MISS.
+Storage antes de eliminar: Cache-Control private, no-store; estado CDN HIT.
 Storage con la cuenta ajena → 400
 CUMPLE: Storage con la cuenta ajena: denegado sin contenido
 Storage por la ruta pública → 400
 CUMPLE: Storage por la ruta pública: denegado sin contenido
 CUMPLE: La página de registros se pudo leer y repetir antes del borrado
 DELETE eliminación de los archivos del proyecto → 204
-Storage con la propietaria tras eliminar → 200; estado CDN HIT.
+Storage con la misma URL tras eliminar → 200; estado CDN HIT.
+Storage con petición nueva tras eliminar → 400; estado CDN BYPASS; objeto ausente True.
 API con la propietaria tras eliminar → 404
-NO CUMPLE: La API confirma la eliminación y el objeto deja de leerse
+CUMPLE: La API confirma la eliminación y el objeto deja de leerse
 CUMPLE: La página de registros ya leída responde 404 después del borrado
 Limpieza: archivos 204, proyecto 200, filas restantes 0, acceso posterior 404.
 
-Estado: FALLA (salida 1)
+Estado: PASE (salida 0)
 Limpieza: Eliminados y verificados 1 proyectos sintéticos y sus archivos.

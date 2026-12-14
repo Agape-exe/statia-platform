@@ -6,12 +6,12 @@
   "revisión_despliegue": "58a294f22fb01bfdbf7973cf1097de1fd6467d2c",
   "inicio_utc": "2026-12-14T12:23:43+00:00",
   "duración_ms": null,
-  "salida": 2,
-  "estado": "OBSERVADO",
+  "salida": 0,
+  "estado": "PASE",
   "criterios": [
     {
       "criterio": "Con sesión muestra navegación y estado vacío",
-      "cumple": null
+      "cumple": true
     },
     {
       "criterio": "Sin sesión redirige al acceso",
@@ -36,10 +36,11 @@
       "extra": true
     }
   ],
-  "resultado_obtenido": "Con sesión, la API devolvió HTTP 200 para el proyecto vacío; anónima, HTTP 401. En navegador anónimo, la ruta redirigió a /login. Queda por observar el estado vacío de la vista autenticada.",
+  "resultado_obtenido": "Con sesión se vieron la navegación del proyecto y «Aún no hay notebooks». La API respondió 200 con lista vacía y 401 sin credencial.",
   "métricas": {},
   "limpieza": "Eliminados y verificados 1 proyectos sintéticos y sus archivos.",
   "evidencia": [
-    "consola.txt"
+    "consola.txt",
+    "evidencia/notebooks_vacio.jpg"
   ]
 }

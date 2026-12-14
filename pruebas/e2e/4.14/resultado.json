@@ -6,16 +6,16 @@
   "revisión_despliegue": "58a294f22fb01bfdbf7973cf1097de1fd6467d2c",
   "inicio_utc": "2026-12-14T12:23:41+00:00",
   "duración_ms": null,
-  "salida": 2,
-  "estado": "OBSERVADO",
+  "salida": 0,
+  "estado": "PASE",
   "criterios": [
     {
       "criterio": "La segunda hoja se puede consultar antes de recargar",
-      "cumple": null
+      "cumple": true
     },
     {
       "criterio": "La segunda hoja se puede consultar después de recargar",
-      "cumple": null
+      "cumple": true
     },
     {
       "criterio": "La descarga conserva el original exacto",
@@ -32,10 +32,12 @@
       "extra": true
     }
   ],
-  "resultado_obtenido": "La API publicó páginas distintas para ambas hojas, devolvió la misma Hoja2 al repetir la solicitud y la descarga coincidió byte a byte. Queda por observar la recarga visual.",
+  "resultado_obtenido": "Datos mostró Hoja2 (puntaje 21, 22, 23) antes y después de recargar. La API devolvió páginas distintas por hoja y la descarga coincidió byte a byte.",
   "métricas": {},
   "limpieza": "Eliminados y verificados 1 proyectos sintéticos y sus archivos.",
   "evidencia": [
-    "consola.txt"
+    "consola.txt",
+    "evidencia/hoja2_antes.jpg",
+    "evidencia/hoja2_despues_de_recargar.jpg"
   ]
 }

@@ -36,16 +36,11 @@ Riesgo de ejecución medio. Solo recursos sintéticos inventariados de la campa�
 
 ## Resultado obtenido y evidencia
 
-**PASE** · Verificación por API con el análisis real de 4.2, sin otro turno. Media 25.0, n 4.0, ZIP 19600 bytes; notebook 189482 bytes.
+**PASE** · Verificación por API con el análisis real de 4.2 y su ZIP. Media 25.0, n 4.0, ZIP 15797 bytes; notebook 189909 bytes.
 
 - ✔ El turno real de 4.2 completa
 - ✔ El resultado de Code Interpreter pasa por el manifiesto y queda persistido en Supabase
 - ✔ Se recupera de la API
-
-Comprobaciones adicionales
-
-- ✔ La respuesta se recupera con el análisis de Terra enlazado
-- ✔ El manifiesto recuperado contiene tablas, histograma y conteos válidos
 
 [resultado.json](resultado.json) · [consola.txt](consola.txt)
 

@@ -36,9 +36,9 @@ Riesgo de ejecución bajo. Solo recursos sintéticos inventariados de la campañ
 
 ## Resultado obtenido y evidencia
 
-**OBSERVADO** · Con sesión, la API devolvió HTTP 200 para el proyecto vacío; anónima, HTTP 401. En navegador anónimo, la ruta redirigió a /login. Queda por observar el estado vacío de la vista autenticada.
+**PASE** · Con sesión se vieron la navegación del proyecto y «Aún no hay notebooks». La API respondió 200 con lista vacía y 401 sin credencial.
 
-- — Con sesión muestra navegación y estado vacío
+- ✔ Con sesión muestra navegación y estado vacío
 - ✔ Sin sesión redirige al acceso
 - ✔ La API deniega sin credencial
 - ✔ No se gasta ningún turno
@@ -48,6 +48,6 @@ Comprobaciones adicionales
 - ✔ La API autenticada devuelve 200 y una lista vacía
 - ✔ Sin sesión, el navegador va a /login y la API devuelve 401
 
-[resultado.json](resultado.json) · [consola.txt](consola.txt)
+[resultado.json](resultado.json) · [consola.txt](consola.txt) · [evidencia/notebooks_vacio.jpg](evidencia/notebooks_vacio.jpg)
 
 [Resultado de C1-2026-12-14](https://github.com/Agape-exe/statia-platform/tree/1a6fb500c12f12b7f1e8da13c695feea15723391/pruebas/humo/4.23/resultado.json).

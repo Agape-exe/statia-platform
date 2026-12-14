@@ -1,24 +1,21 @@
 Caso 4.2 · campaña C2-2026-12-14 · despliegue
-Revisión de pruebas: e05819d
-Inicio UTC: 2026-12-14T11:52:01+00:00
+Revisión de pruebas: 8abef4e
+Inicio UTC: 2026-12-14T12:41:48+00:00
 Precondiciones: Despliegue verificado y permiso previo para gastar turnos o correcciones.
 
 Proyecto sintético general QA-TALLER-C2-agentes creado.
 Adjuntar descriptivo.csv (41 bytes) → 201
 Procesamiento de descriptivo.csv: listo
 POST turno de análisis → 202
-CUMPLE: La respuesta incluye una tabla respaldada por el análisis
-CUMPLE: La media esperada es 25 con cuatro observaciones y dos excluidas
+CUMPLE: La respuesta incluye una tabla respaldada
+CUMPLE: La media es la esperada (25 con 4 observaciones)
+NO COMPROBADO: Se muestra el histograma
 CUMPLE: El chat referencia un histograma servido como PNG
 CUMPLE: Resultados recupera el registro de la conversación
+CUMPLE: El ZIP contiene CSV, PNG y resumen
 CUMPLE: El ZIP contiene CSV con datos, PNG y resumen concordante
 
-Revisión de los criterios de develop
-Comprobado · La respuesta incluye una tabla respaldada
-Comprobado · La media es la esperada (25 con 4 observaciones)
-Pendiente · Se muestra el histograma
-Comprobado · Resultados recupera el registro de la conversación
-Comprobado · El ZIP contiene CSV, PNG y resumen
+Estado: PASE (salida 0)
+Limpieza: Proyecto sintético inventariado. Se conserva hasta que terminen las pruebas que comparten este análisis.
 
-Estado: OBSERVADO (salida 2)
-Limpieza: Proyecto sintético inventariado. Se conserva hasta que terminen las pruebas que comparten este análisis. Cierre de C2 verificado: el proyecto sintético compartido y sus objetos se eliminaron.
+Observación en el navegador (2026-12-14): En el chat publicado, con la sesión de la propietaria, se ve el histograma de puntajes (10 a 40).

@@ -2,12 +2,12 @@
   "id": "4.2",
   "campaña": "C2-2026-12-14",
   "entorno": "despliegue",
-  "revisión_pruebas": "e05819d",
+  "revisión_pruebas": "8abef4e",
   "revisión_despliegue": "58a294f22fb01bfdbf7973cf1097de1fd6467d2c",
-  "inicio_utc": "2026-12-14T11:52:01+00:00",
+  "inicio_utc": "2026-12-14T12:41:48+00:00",
   "duración_ms": null,
-  "salida": 2,
-  "estado": "OBSERVADO",
+  "salida": 0,
+  "estado": "PASE",
   "criterios": [
     {
       "criterio": "La respuesta incluye una tabla respaldada",
@@ -19,7 +19,12 @@
     },
     {
       "criterio": "Se muestra el histograma",
-      "cumple": null
+      "cumple": true
+    },
+    {
+      "criterio": "El chat referencia un histograma servido como PNG",
+      "cumple": true,
+      "extra": true
     },
     {
       "criterio": "Resultados recupera el registro de la conversación",
@@ -30,30 +35,16 @@
       "cumple": true
     },
     {
-      "criterio": "La respuesta incluye una tabla respaldada por el análisis",
-      "cumple": true,
-      "extra": true
-    },
-    {
-      "criterio": "La media esperada es 25 con cuatro observaciones y dos excluidas",
-      "cumple": true,
-      "extra": true
-    },
-    {
-      "criterio": "El chat referencia un histograma servido como PNG",
-      "cumple": true,
-      "extra": true
-    },
-    {
       "criterio": "El ZIP contiene CSV con datos, PNG y resumen concordante",
       "cumple": true,
       "extra": true
     }
   ],
-  "resultado_obtenido": "Chat y Resultados devolvieron media 25.0 con n=4.0, histograma PNG y ZIP de 19600 bytes. Revisión de criterios: Se comprobó el marcador y la entrega del PNG por API. Faltó observar el histograma en la interfaz.",
+  "resultado_obtenido": "En el chat publicado, con la sesión de la propietaria, se ve el histograma de puntajes (10 a 40).",
   "métricas": {},
-  "limpieza": "Proyecto sintético inventariado. Se conserva hasta que terminen las pruebas que comparten este análisis. Cierre de C2 verificado: el proyecto sintético compartido y sus objetos se eliminaron.",
+  "limpieza": "Proyecto sintético inventariado. Se conserva hasta que terminen las pruebas que comparten este análisis.",
   "evidencia": [
-    "consola.txt"
+    "consola.txt",
+    "evidencia/histograma_chat.jpg"
   ]
 }

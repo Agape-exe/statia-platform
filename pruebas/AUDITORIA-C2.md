@@ -2,6 +2,20 @@
 
 Texto de referencia en `develop` (`58a294f`). Evidencia previa a la auditoría en `8d4b731`. Se verificó el orden y el texto literal en los 34 casos repetidos. El estado se calcula con los criterios de referencia. Las comprobaciones adicionales aparecen aparte en cada ficha.
 
+## Cierre posterior
+
+Las tablas de abajo describen el momento de la auditoría. Después se completó lo pendiente:
+
+| Caso | Cómo quedó | Cómo se comprobó |
+| --- | --- | --- |
+| 3.21 | PASE | Petición nueva a Storage sin caché y API en 404; la URL ya consultada sigue en la caché del CDN. |
+| 4.2 | PASE | Histograma observado en el chat publicado. |
+| 4.14 | PASE | Hoja2 observada antes y después de recargar. |
+| 4.21 | PASE | Comprobaciones completas; la celda se compara ignorando solo el salto de línea final que el cuaderno quita. |
+| 4.23 | PASE | Navegación y estado vacío observados con sesión. |
+| 5 | PASE | Análisis nuevo de 4.2. |
+| 5.6 | FALLA | El contraste de solo tabla no colocó la tabla en la respuesta. |
+
 ## Criterios corregidos
 
 | Caso | Redacción o alcance previo en C2 | Criterio de develop restaurado | Estado | Evidencia |

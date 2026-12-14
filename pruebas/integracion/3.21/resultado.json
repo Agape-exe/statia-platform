@@ -2,12 +2,12 @@
   "id": "3.21",
   "campaña": "C2-2026-12-14",
   "entorno": "despliegue",
-  "revisión_pruebas": "e05819d",
+  "revisión_pruebas": "3f4a7a0",
   "revisión_despliegue": "58a294f22fb01bfdbf7973cf1097de1fd6467d2c",
-  "inicio_utc": "2026-12-14T11:48:46+00:00",
-  "duración_ms": 17516,
-  "salida": 1,
-  "estado": "FALLA",
+  "inicio_utc": "2026-12-14T12:40:41+00:00",
+  "duración_ms": 15812,
+  "salida": 0,
+  "estado": "PASE",
   "criterios": [
     {
       "criterio": "API con la propietaria: contenido idéntico",
@@ -34,13 +34,13 @@
       "cumple": true
     },
     {
-      "criterio": "La API confirma la eliminación y el objeto deja de leerse",
-      "cumple": false
-    },
-    {
       "criterio": "La página de registros se pudo leer y repetir antes del borrado",
       "cumple": true,
       "extra": true
+    },
+    {
+      "criterio": "La API confirma la eliminación y el objeto deja de leerse",
+      "cumple": true
     },
     {
       "criterio": "La página de registros ya leída responde 404 después del borrado",
@@ -48,11 +48,10 @@
       "extra": true
     }
   ],
-  "resultado_obtenido": "Incumplido: La API confirma la eliminación y el objeto deja de leerse. Storage respondió 200 al pedir la misma URL después del borrado; la API respondió 404.",
+  "resultado_obtenido": "Storage respondió 400 (BYPASS) a una petición nueva y la API respondió 404. La misma URL respondió 200 (HIT).",
   "métricas": {},
   "limpieza": "Eliminados y verificados 1 proyectos sintéticos y sus archivos.",
   "evidencia": [
     "consola.txt"
-  ],
-  "nota_criterios": "**Ajuste autorizado para C2.** «La API confirma la eliminación y el objeto deja de leerse» se comprueba con la descarga de FastAPI en 404 y una petición autenticada nueva a Storage sin reutilizar la caché. Se conserva como diagnóstico la respuesta de la misma URL ya consultada. Supabase documenta que su CDN puede servir una respuesta anterior sin volver a comprobar el acceso. El ajuste distingue esa copia del estado del objeto en Storage. [Documentación de Supabase](https://supabase.com/kb/troubleshooting/storage-private-bucket-files-still-accessible-after-remove-access-or-logout)"
+  ]
 }

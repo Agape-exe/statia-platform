@@ -1,14 +1,16 @@
 Caso 5.6 · campaña C2-2026-12-14 · despliegue
-Revisión de pruebas: e05819d
-Inicio UTC: 2026-12-14T11:52:41+00:00
+Revisión de pruebas: 8abef4e
+Inicio UTC: 2026-12-14T12:42:58+00:00
 Precondiciones: La evidencia del caso productor de la misma campaña.
 
-Verificación por API con el análisis real de 4.2, sin otro turno. Media 25.0, n 4.0, ZIP 19600 bytes; notebook 189482 bytes.
+Verificación por API con el análisis real de 4.2 y su ZIP. El contraste es un análisis de solo tabla, con un turno propio en un proyecto aparte. Media 25.0, n 4.0, ZIP 15797 bytes; notebook 189909 bytes.
+Marcadores [('tabla', '1', '1'), ('grafico', '1', '1')]; manifiesto {'tabla': 2, 'grafico': 1}; ZIP 2 CSV y 1 PNG; marcadores válidos True, tablas iguales True, gráficos iguales True.
+Proyecto sintético general QA-TALLER-C2-contraste creado.
+Adjuntar descriptivo.csv (41 bytes) → 201
+Procesamiento de descriptivo.csv: listo
+POST turno de análisis → 202
+Marcadores []; manifiesto {'tabla': 1, 'grafico': 0}; ZIP 1 CSV y 0 PNG; marcadores válidos False, tablas iguales True, gráficos iguales True.
+Solo tabla: media 25.0, n 4.0, 1 tabla(s), 0 gráficos.
 
-Revisión de los criterios de develop
-Pendiente · El análisis con tabla y gráfico concuerda entre marcadores, manifiesto y ZIP
-Pendiente · El contraste de solo tabla concuerda
-Comprobado · Se identifica el alcance de la evidencia conservada
-
-Estado: OBSERVADO (salida 2)
-Limpieza: Recursos sintéticos compartidos con 4.2; se eliminan al cerrar su bloque. Cierre de C2 verificado: el proyecto sintético compartido y sus objetos se eliminaron.
+Estado: FALLA (salida 1)
+Limpieza: Recursos sintéticos compartidos con 4.2; se eliminan al cerrar su bloque.

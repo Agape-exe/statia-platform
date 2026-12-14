@@ -2,20 +2,20 @@
   "id": "5.6",
   "campaña": "C2-2026-12-14",
   "entorno": "despliegue",
-  "revisión_pruebas": "e05819d",
+  "revisión_pruebas": "8abef4e",
   "revisión_despliegue": "58a294f22fb01bfdbf7973cf1097de1fd6467d2c",
-  "inicio_utc": "2026-12-14T11:52:41+00:00",
+  "inicio_utc": "2026-12-14T12:42:58+00:00",
   "duración_ms": null,
-  "salida": 2,
-  "estado": "OBSERVADO",
+  "salida": 1,
+  "estado": "FALLA",
   "criterios": [
     {
       "criterio": "El análisis con tabla y gráfico concuerda entre marcadores, manifiesto y ZIP",
-      "cumple": null
+      "cumple": true
     },
     {
       "criterio": "El contraste de solo tabla concuerda",
-      "cumple": null
+      "cumple": false
     },
     {
       "criterio": "Se identifica el alcance de la evidencia conservada",
@@ -32,9 +32,9 @@
       "extra": true
     }
   ],
-  "resultado_obtenido": "Verificación por API con el análisis real de 4.2, sin otro turno. Media 25.0, n 4.0, ZIP 19600 bytes; notebook 189482 bytes. Revisión de criterios: Se verificaron la presencia de los marcadores y las cifras y el PNG del ZIP. Faltó ligar las posiciones exactas de los marcadores a los artefactos exportados. El contraste de solo tabla pertenece a C1. En la repetición C2 solo se analizó la salida con tabla e histograma.",
+  "resultado_obtenido": "El análisis con tabla y gráfico concuerda entre marcadores, manifiesto y ZIP. Falla el contraste de solo tabla: la respuesta no colocó la tabla (manifiesto y ZIP sí la tienen) y el servidor solo recupera al final los gráficos olvidados, así que la tabla pedida no aparece en el chat.",
   "métricas": {},
-  "limpieza": "Recursos sintéticos compartidos con 4.2; se eliminan al cerrar su bloque. Cierre de C2 verificado: el proyecto sintético compartido y sus objetos se eliminaron.",
+  "limpieza": "Recursos sintéticos compartidos con 4.2; se eliminan al cerrar su bloque.",
   "evidencia": [
     "consola.txt"
   ]

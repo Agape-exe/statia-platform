@@ -2,9 +2,9 @@
   "id": "5",
   "campaña": "C2-2026-12-14",
   "entorno": "despliegue",
-  "revisión_pruebas": "e05819d",
+  "revisión_pruebas": "8abef4e",
   "revisión_despliegue": "58a294f22fb01bfdbf7973cf1097de1fd6467d2c",
-  "inicio_utc": "2026-12-14T11:52:41+00:00",
+  "inicio_utc": "2026-12-14T12:42:58+00:00",
   "duración_ms": null,
   "salida": 0,
   "estado": "PASE",
@@ -20,21 +20,11 @@
     {
       "criterio": "Se recupera de la API",
       "cumple": true
-    },
-    {
-      "criterio": "La respuesta se recupera con el análisis de Terra enlazado",
-      "cumple": true,
-      "extra": true
-    },
-    {
-      "criterio": "El manifiesto recuperado contiene tablas, histograma y conteos válidos",
-      "cumple": true,
-      "extra": true
     }
   ],
-  "resultado_obtenido": "Verificación por API con el análisis real de 4.2, sin otro turno. Media 25.0, n 4.0, ZIP 19600 bytes; notebook 189482 bytes.",
+  "resultado_obtenido": "Verificación por API con el análisis real de 4.2 y su ZIP. Media 25.0, n 4.0, ZIP 15797 bytes; notebook 189909 bytes.",
   "métricas": {},
-  "limpieza": "Recursos sintéticos compartidos con 4.2; se eliminan al cerrar su bloque. Cierre de C2 verificado: el proyecto sintético compartido y sus objetos se eliminaron.",
+  "limpieza": "Recursos sintéticos compartidos con 4.2; se eliminan al cerrar su bloque.",
   "evidencia": [
     "consola.txt"
   ]

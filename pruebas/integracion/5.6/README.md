@@ -36,10 +36,10 @@ Riesgo de ejecución bajo. Solo recursos sintéticos inventariados de la campañ
 
 ## Resultado obtenido y evidencia
 
-**OBSERVADO** · Verificación por API con el análisis real de 4.2, sin otro turno. Media 25.0, n 4.0, ZIP 19600 bytes; notebook 189482 bytes. Revisión de criterios: Se verificaron la presencia de los marcadores y las cifras y el PNG del ZIP. Faltó ligar las posiciones exactas de los marcadores a los artefactos exportados. El contraste de solo tabla pertenece a C1. En la repetición C2 solo se analizó la salida con tabla e histograma.
+**FALLA** · El análisis con tabla y gráfico concuerda entre marcadores, manifiesto y ZIP. Falla el contraste de solo tabla: la respuesta no colocó la tabla (manifiesto y ZIP sí la tienen) y el servidor solo recupera al final los gráficos olvidados, así que la tabla pedida no aparece en el chat.
 
-- — El análisis con tabla y gráfico concuerda entre marcadores, manifiesto y ZIP
-- — El contraste de solo tabla concuerda
+- ✔ El análisis con tabla y gráfico concuerda entre marcadores, manifiesto y ZIP
+- ✘ El contraste de solo tabla concuerda
 - ✔ Se identifica el alcance de la evidencia conservada
 
 Comprobaciones adicionales
