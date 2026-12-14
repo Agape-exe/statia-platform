@@ -2,16 +2,41 @@
   "id": "3.3",
   "campaña": "C1-2026-12-14",
   "entorno": "despliegue",
-  "revisión_pruebas": "3ad0717 + cambios sin commit",
+  "revisión_pruebas": "2f1cace",
   "revisión_despliegue": "108606e667ce687f3e5534e780ef46948d2f12bb",
-  "inicio_utc": null,
-  "duración_ms": null,
-  "salida": 3,
-  "estado": "NO EJECUTADO",
-  "criterios": [],
-  "resultado_obtenido": "Sin ejecución en esta campaña.",
+  "inicio_utc": "2026-12-14T06:43:18+00:00",
+  "duración_ms": 32953,
+  "salida": 0,
+  "estado": "PASE",
+  "criterios": [
+    {
+      "criterio": "datos.sav genera una tabla de 3 filas y 3 columnas",
+      "cumple": true
+    },
+    {
+      "criterio": "datos.dta genera una tabla de 3 filas y 3 columnas",
+      "cumple": true
+    },
+    {
+      "criterio": "datos.tsv genera una tabla de 3 filas y 3 columnas",
+      "cumple": true
+    },
+    {
+      "criterio": "datos.xls genera una tabla de 3 filas y 3 columnas",
+      "cumple": true
+    },
+    {
+      "criterio": "ODS se rechaza con 422 y un mensaje que indica a qué convertir",
+      "cumple": true
+    },
+    {
+      "criterio": "El rechazado no queda asociado",
+      "cumple": true
+    }
+  ],
+  "resultado_obtenido": "SAV, DTA, TSV y XLS generaron tablas y ODS se rechazó sin quedar asociado.",
   "métricas": {},
-  "limpieza": "Sin recursos creados.",
+  "limpieza": "Eliminados y verificados 1 proyectos sintéticos y sus archivos.",
   "evidencia": [
     "consola.txt"
   ]

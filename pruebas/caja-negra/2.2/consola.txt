@@ -1,9 +1,23 @@
 Caso 2.2 · campaña C1-2026-12-14 · despliegue
-Revisión de pruebas: 3ad0717 + cambios sin commit
-Inicio UTC: sin ejecución
+Revisión de pruebas: 2f1cace
+Inicio UTC: 2026-12-14T06:42:18+00:00
 Precondiciones: Despliegue verificado; sesión de la campaña en un archivo temporal fuera del repositorio cuando el caso la requiere.
 
-Sin ejecución en esta campaña.
+Proyecto sintético thesis QA-TALLER-C1-2.2 creado.
+2000 caracteres y 20 ítems → 200
+CUMPLE: El límite válido se guarda
+2001 caracteres → 422
+CUMPLE: 2001 caracteres: 422
+21 ítems → 422
+CUMPLE: 21 ítems: 422
+documento de más de 16000 → 422
+CUMPLE: documento de más de 16000: 422
+confirmación omitida → 422
+CUMPLE: confirmación omitida: 422
+confirmación falsa → 422
+CUMPLE: confirmación falsa: 422
+CUMPLE: La revisión guardada no cambia
+Limpieza: archivos 204, proyecto 200, filas restantes 0, acceso posterior 404.
 
-Estado: NO EJECUTADO (salida 3)
-Limpieza: Sin recursos creados.
+Estado: PASE (salida 0)
+Limpieza: Eliminados y verificados 1 proyectos sintéticos y sus archivos.

@@ -36,7 +36,13 @@ Riesgo de ejecución medio. Solo recursos sintéticos inventariados de la campa�
 
 ## Resultado obtenido y evidencia
 
-**NO EJECUTADO** · Sin ejecución en esta campaña.
+**PASE** · SAV, DTA, TSV y XLS generaron tablas y ODS se rechazó sin quedar asociado.
 
+- ✔ datos.sav genera una tabla de 3 filas y 3 columnas
+- ✔ datos.dta genera una tabla de 3 filas y 3 columnas
+- ✔ datos.tsv genera una tabla de 3 filas y 3 columnas
+- ✔ datos.xls genera una tabla de 3 filas y 3 columnas
+- ✔ ODS se rechaza con 422 y un mensaje que indica a qué convertir
+- ✔ El rechazado no queda asociado
 
 [resultado.json](resultado.json) · [consola.txt](consola.txt)

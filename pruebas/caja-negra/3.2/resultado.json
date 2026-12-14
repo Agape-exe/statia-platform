@@ -2,16 +2,65 @@
   "id": "3.2",
   "campaña": "C1-2026-12-14",
   "entorno": "despliegue",
-  "revisión_pruebas": "3ad0717 + cambios sin commit",
+  "revisión_pruebas": "2f1cace",
   "revisión_despliegue": "108606e667ce687f3e5534e780ef46948d2f12bb",
-  "inicio_utc": null,
-  "duración_ms": null,
-  "salida": 3,
-  "estado": "NO EJECUTADO",
-  "criterios": [],
-  "resultado_obtenido": "Sin ejecución en esta campaña.",
+  "inicio_utc": "2026-12-14T06:42:50+00:00",
+  "duración_ms": 27609,
+  "salida": 0,
+  "estado": "PASE",
+  "criterios": [
+    {
+      "criterio": "utf-8: dos filas y la columna sin nombre con datos recibe columna_3",
+      "cumple": true
+    },
+    {
+      "criterio": "utf-8: conserva 007, 012 y las tildes",
+      "cumple": true
+    },
+    {
+      "criterio": "utf-8: declara los ajustes",
+      "cumple": true
+    },
+    {
+      "criterio": "utf-8: el original se conserva",
+      "cumple": true
+    },
+    {
+      "criterio": "utf-16: dos filas y la columna sin nombre con datos recibe columna_3",
+      "cumple": true
+    },
+    {
+      "criterio": "utf-16: conserva 007, 012 y las tildes",
+      "cumple": true
+    },
+    {
+      "criterio": "utf-16: declara los ajustes",
+      "cumple": true
+    },
+    {
+      "criterio": "utf-16: el original se conserva",
+      "cumple": true
+    },
+    {
+      "criterio": "cp1252: dos filas y la columna sin nombre con datos recibe columna_3",
+      "cumple": true
+    },
+    {
+      "criterio": "cp1252: conserva 007, 012 y las tildes",
+      "cumple": true
+    },
+    {
+      "criterio": "cp1252: declara los ajustes",
+      "cumple": true
+    },
+    {
+      "criterio": "cp1252: el original se conserva",
+      "cumple": true
+    }
+  ],
+  "resultado_obtenido": "Los tres CSV se leyeron con sus codificaciones y separadores, con ajustes declarados y originales intactos.",
   "métricas": {},
-  "limpieza": "Sin recursos creados.",
+  "limpieza": "Eliminados y verificados 1 proyectos sintéticos y sus archivos.",
   "evidencia": [
     "consola.txt"
   ]

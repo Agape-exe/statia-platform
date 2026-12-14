@@ -36,7 +36,19 @@ Riesgo de ejecución medio. Solo recursos sintéticos inventariados de la campa�
 
 ## Resultado obtenido y evidencia
 
-**NO EJECUTADO** · Sin ejecución en esta campaña.
+**PASE** · Los tres CSV se leyeron con sus codificaciones y separadores, con ajustes declarados y originales intactos.
 
+- ✔ utf-8: dos filas y la columna sin nombre con datos recibe columna_3
+- ✔ utf-8: conserva 007, 012 y las tildes
+- ✔ utf-8: declara los ajustes
+- ✔ utf-8: el original se conserva
+- ✔ utf-16: dos filas y la columna sin nombre con datos recibe columna_3
+- ✔ utf-16: conserva 007, 012 y las tildes
+- ✔ utf-16: declara los ajustes
+- ✔ utf-16: el original se conserva
+- ✔ cp1252: dos filas y la columna sin nombre con datos recibe columna_3
+- ✔ cp1252: conserva 007, 012 y las tildes
+- ✔ cp1252: declara los ajustes
+- ✔ cp1252: el original se conserva
 
 [resultado.json](resultado.json) · [consola.txt](consola.txt)

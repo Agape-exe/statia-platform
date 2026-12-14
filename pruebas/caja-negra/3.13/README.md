@@ -36,7 +36,9 @@ Riesgo de ejecución medio. Solo recursos sintéticos inventariados de la campa�
 
 ## Resultado obtenido y evidencia
 
-**NO EJECUTADO** · Sin ejecución en esta campaña.
+**PASE** · vacio.csv: HTTP 422 · El archivo está vacío.
 
+- ✔ Se rechaza con 422 y menciona «vacío»
+- ✔ No queda ningún archivo asociado
 
 [resultado.json](resultado.json) · [consola.txt](consola.txt)

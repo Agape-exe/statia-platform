@@ -36,7 +36,14 @@ Riesgo de ejecución medio. Solo recursos sintéticos inventariados de la campa�
 
 ## Resultado obtenido y evidencia
 
-**NO EJECUTADO** · Sin ejecución en esta campaña.
+**PASE** · El límite válido se guardó y los cinco casos inválidos devolvieron 422 sin cambiar la revisión 1.
 
+- ✔ El límite válido se guarda
+- ✔ 2001 caracteres: 422
+- ✔ 21 ítems: 422
+- ✔ documento de más de 16000: 422
+- ✔ confirmación omitida: 422
+- ✔ confirmación falsa: 422
+- ✔ La revisión guardada no cambia
 
 [resultado.json](resultado.json) · [consola.txt](consola.txt)

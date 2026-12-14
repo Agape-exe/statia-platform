@@ -36,7 +36,9 @@ Riesgo de ejecución bajo. Solo recursos sintéticos inventariados de la campañ
 
 ## Resultado obtenido y evidencia
 
-**NO EJECUTADO** · Sin ejecución en esta campaña.
+**PASE** · Bearer inválido 401 y sesión propietaria 200 en la misma ruta.
 
+- ✔ La credencial inválida recibe 401 «Tu sesión venció. Vuelve a iniciar sesión.»
+- ✔ La sesión válida recibe 200 en la misma ruta
 
 [resultado.json](resultado.json) · [consola.txt](consola.txt)

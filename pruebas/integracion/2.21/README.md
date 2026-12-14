@@ -36,7 +36,10 @@ Riesgo de ejecución alto. Solo recursos sintéticos inventariados de la campañ
 
 ## Resultado obtenido y evidencia
 
-**NO EJECUTADO** · Sin ejecución en esta campaña.
+**PASE** · Registros y descarga: 200 para la propietaria y 404 sin contenido para la cuenta ajena.
 
+- ✔ propietaria: registros y descarga responden 200
+- ✔ cuenta ajena: registros y descarga responden 404
+- ✔ La cuenta ajena no recibe el contenido
 
 [resultado.json](resultado.json) · [consola.txt](consola.txt)

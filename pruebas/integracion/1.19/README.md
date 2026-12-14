@@ -36,7 +36,11 @@ Riesgo de ejecución bajo. Solo recursos sintéticos inventariados de la campañ
 
 ## Resultado obtenido y evidencia
 
-**NO EJECUTADO** · Sin ejecución en esta campaña.
+**PASE** · Las cuatro rutas privadas devolvieron 401 con el mensaje de sesión.
 
+- ✔ conversations: 401 con mensaje de sesión
+- ✔ chat-analyses: 401 con mensaje de sesión
+- ✔ dataset-correction: 401 con mensaje de sesión
+- ✔ research-context: 401 con mensaje de sesión
 
 [resultado.json](resultado.json) · [consola.txt](consola.txt)

@@ -2,16 +2,25 @@
   "id": "3.18",
   "campaña": "C1-2026-12-14",
   "entorno": "despliegue",
-  "revisión_pruebas": "3ad0717 + cambios sin commit",
+  "revisión_pruebas": "2f1cace",
   "revisión_despliegue": "108606e667ce687f3e5534e780ef46948d2f12bb",
-  "inicio_utc": null,
-  "duración_ms": null,
-  "salida": 3,
-  "estado": "NO EJECUTADO",
-  "criterios": [],
-  "resultado_obtenido": "Sin ejecución en esta campaña.",
+  "inicio_utc": "2026-12-14T06:44:42+00:00",
+  "duración_ms": 3250,
+  "salida": 0,
+  "estado": "PASE",
+  "criterios": [
+    {
+      "criterio": "Se rechaza con 422 y menciona «CSV»",
+      "cumple": true
+    },
+    {
+      "criterio": "No queda ningún archivo asociado",
+      "cumple": true
+    }
+  ],
+  "resultado_obtenido": "tabla.arff: HTTP 422 · Usa CSV, TSV, Excel (XLSX o XLS), JSON, SPSS (SAV) o Stata (DTA) para datasets, y PDF, DOCX o Excel (XLSX o XLS) para instrumentos.",
   "métricas": {},
-  "limpieza": "Sin recursos creados.",
+  "limpieza": "Eliminados y verificados 1 proyectos sintéticos y sus archivos.",
   "evidencia": [
     "consola.txt"
   ]

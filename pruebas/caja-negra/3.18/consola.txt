@@ -1,9 +1,13 @@
 Caso 3.18 · campaña C1-2026-12-14 · despliegue
-Revisión de pruebas: 3ad0717 + cambios sin commit
-Inicio UTC: sin ejecución
+Revisión de pruebas: 2f1cace
+Inicio UTC: 2026-12-14T06:44:42+00:00
 Precondiciones: Despliegue verificado; sesión de la campaña en un archivo temporal fuera del repositorio cuando el caso la requiere.
 
-Sin ejecución en esta campaña.
+Proyecto sintético general QA-TALLER-C1-3.18 creado.
+Adjuntar tabla.arff (45 bytes) → 422 · Usa CSV, TSV, Excel (XLSX o XLS), JSON, SPSS (SAV) o Stata (DTA) para datasets, y PDF, DOCX o Excel (XLSX o XLS) para instrumentos.
+CUMPLE: Se rechaza con 422 y menciona «CSV»
+CUMPLE: No queda ningún archivo asociado
+Limpieza: archivos 204, proyecto 200, filas restantes 0, acceso posterior 404.
 
-Estado: NO EJECUTADO (salida 3)
-Limpieza: Sin recursos creados.
+Estado: PASE (salida 0)
+Limpieza: Eliminados y verificados 1 proyectos sintéticos y sus archivos.

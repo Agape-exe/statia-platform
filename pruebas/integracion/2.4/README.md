@@ -36,7 +36,15 @@ Riesgo de ejecución alto. Solo recursos sintéticos inventariados de la campañ
 
 ## Resultado obtenido y evidencia
 
-**NO EJECUTADO** · Sin ejecución en esta campaña.
+**PASE** · La cuenta ajena no vio el proyecto ni sus rutas y la propietaria conservó el acceso.
 
+- ✔ propietaria: ve 1 filas del proyecto
+- ✔ propietaria: files responde 200
+- ✔ propietaria: research-context responde 200
+- ✔ propietaria: conversations responde 200
+- ✔ cuenta ajena: ve 0 filas del proyecto
+- ✔ cuenta ajena: files responde 404
+- ✔ cuenta ajena: research-context responde 404
+- ✔ cuenta ajena: conversations responde 404
 
 [resultado.json](resultado.json) · [consola.txt](consola.txt)

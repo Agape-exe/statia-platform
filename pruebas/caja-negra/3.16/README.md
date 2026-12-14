@@ -36,7 +36,10 @@ Riesgo de ejecución medio. Solo recursos sintéticos inventariados de la campa�
 
 ## Resultado obtenido y evidencia
 
-**NO EJECUTADO** · Sin ejecución en esta campaña.
+**PASE** · Columnas ['puntaje', 'puntaje (2)', 'puntaje (3)'] con dos filas y aviso de encabezado repetido.
 
+- ✔ Distingue los tres nombres
+- ✔ Conserva las dos filas
+- ✔ Anuncia el ajuste
 
 [resultado.json](resultado.json) · [consola.txt](consola.txt)

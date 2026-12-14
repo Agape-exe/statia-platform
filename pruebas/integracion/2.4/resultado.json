@@ -2,16 +2,49 @@
   "id": "2.4",
   "campaña": "C1-2026-12-14",
   "entorno": "despliegue",
-  "revisión_pruebas": "3ad0717 + cambios sin commit",
+  "revisión_pruebas": "2f1cace",
   "revisión_despliegue": "108606e667ce687f3e5534e780ef46948d2f12bb",
-  "inicio_utc": null,
-  "duración_ms": null,
-  "salida": 3,
-  "estado": "NO EJECUTADO",
-  "criterios": [],
-  "resultado_obtenido": "Sin ejecución en esta campaña.",
+  "inicio_utc": "2026-12-14T06:42:27+00:00",
+  "duración_ms": 11782,
+  "salida": 0,
+  "estado": "PASE",
+  "criterios": [
+    {
+      "criterio": "propietaria: ve 1 filas del proyecto",
+      "cumple": true
+    },
+    {
+      "criterio": "propietaria: files responde 200",
+      "cumple": true
+    },
+    {
+      "criterio": "propietaria: research-context responde 200",
+      "cumple": true
+    },
+    {
+      "criterio": "propietaria: conversations responde 200",
+      "cumple": true
+    },
+    {
+      "criterio": "cuenta ajena: ve 0 filas del proyecto",
+      "cumple": true
+    },
+    {
+      "criterio": "cuenta ajena: files responde 404",
+      "cumple": true
+    },
+    {
+      "criterio": "cuenta ajena: research-context responde 404",
+      "cumple": true
+    },
+    {
+      "criterio": "cuenta ajena: conversations responde 404",
+      "cumple": true
+    }
+  ],
+  "resultado_obtenido": "La cuenta ajena no vio el proyecto ni sus rutas y la propietaria conservó el acceso.",
   "métricas": {},
-  "limpieza": "Sin recursos creados.",
+  "limpieza": "Eliminados y verificados 1 proyectos sintéticos y sus archivos.",
   "evidencia": [
     "consola.txt"
   ]

@@ -2,16 +2,29 @@
   "id": "1.9",
   "campaña": "C1-2026-12-14",
   "entorno": "despliegue",
-  "revisión_pruebas": "3ad0717 + cambios sin commit",
+  "revisión_pruebas": "2f1cace",
   "revisión_despliegue": "108606e667ce687f3e5534e780ef46948d2f12bb",
-  "inicio_utc": null,
-  "duración_ms": null,
-  "salida": 3,
-  "estado": "NO EJECUTADO",
-  "criterios": [],
-  "resultado_obtenido": "Sin ejecución en esta campaña.",
+  "inicio_utc": "2026-12-14T06:42:01+00:00",
+  "duración_ms": 10828,
+  "salida": 0,
+  "estado": "PASE",
+  "criterios": [
+    {
+      "criterio": "El listado propio responde 200 con la fila sintética",
+      "cumple": true
+    },
+    {
+      "criterio": "La API lista el archivo con 200",
+      "cumple": true
+    },
+    {
+      "criterio": "La descarga del original responde 200 con los mismos bytes",
+      "cumple": true
+    }
+  ],
+  "resultado_obtenido": "Listado propio, listado de archivos y descarga del original sintético respondieron 200 con el contenido esperado.",
   "métricas": {},
-  "limpieza": "Sin recursos creados.",
+  "limpieza": "Eliminados y verificados 1 proyectos sintéticos y sus archivos.",
   "evidencia": [
     "consola.txt"
   ]

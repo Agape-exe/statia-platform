@@ -1,9 +1,19 @@
 Caso 2.21 · campaña C1-2026-12-14 · despliegue
-Revisión de pruebas: 3ad0717 + cambios sin commit
-Inicio UTC: sin ejecución
+Revisión de pruebas: 2f1cace
+Inicio UTC: 2026-12-14T06:42:39+00:00
 Precondiciones: Despliegue verificado; sesión de la campaña en un archivo temporal fuera del repositorio cuando el caso la requiere.
 
-Sin ejecución en esta campaña.
+Proyecto sintético general QA-TALLER-C1-2.21 creado.
+Adjuntar ajeno.csv (21 bytes) → 201
+Procesamiento de ajeno.csv: listo
+GET registros (propietaria) → 200
+GET descarga (propietaria) → 200
+CUMPLE: propietaria: registros y descarga responden 200
+GET registros (cuenta ajena) → 404 · El recurso no existe o no tienes acceso.
+GET descarga (cuenta ajena) → 404 · El recurso no existe o no tienes acceso.
+CUMPLE: cuenta ajena: registros y descarga responden 404
+CUMPLE: La cuenta ajena no recibe el contenido
+Limpieza: archivos 204, proyecto 200, filas restantes 0, acceso posterior 404.
 
-Estado: NO EJECUTADO (salida 3)
-Limpieza: Sin recursos creados.
+Estado: PASE (salida 0)
+Limpieza: Eliminados y verificados 1 proyectos sintéticos y sus archivos.

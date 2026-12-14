@@ -1,9 +1,29 @@
 Caso 3.21 · campaña C1-2026-12-14 · despliegue
-Revisión de pruebas: 3ad0717 + cambios sin commit
-Inicio UTC: sin ejecución
+Revisión de pruebas: 2f1cace
+Inicio UTC: 2026-12-14T06:44:45+00:00
 Precondiciones: Despliegue verificado; sesión de la campaña en un archivo temporal fuera del repositorio cuando el caso la requiere.
 
-Sin ejecución en esta campaña.
+Proyecto sintético general QA-TALLER-C1-3.21 creado.
+Adjuntar objeto.csv (26 bytes) → 201
+Procesamiento de objeto.csv: listo
+API con la propietaria → 200
+CUMPLE: API con la propietaria: contenido idéntico
+API con la cuenta ajena → 404
+CUMPLE: API con la cuenta ajena: denegado sin contenido
+API sin sesión → 401
+CUMPLE: API sin sesión: denegado sin contenido
+Storage con la propietaria → 200
+CUMPLE: Storage con la propietaria: contenido idéntico
+Storage con la cuenta ajena → 400
+CUMPLE: Storage con la cuenta ajena: denegado sin contenido
+Storage por la ruta pública → 400
+CUMPLE: Storage por la ruta pública: denegado sin contenido
+DELETE eliminación de los archivos del proyecto → 204
+Storage con la propietaria tras eliminar → 200
+NO CUMPLE: La API confirma la eliminación y el objeto deja de leerse
+Limpieza: archivos 204, proyecto 200, filas restantes 0, acceso posterior 404.
 
-Estado: NO EJECUTADO (salida 3)
-Limpieza: Sin recursos creados.
+Estado: FALLA (salida 1)
+Limpieza: Eliminados y verificados 1 proyectos sintéticos y sus archivos.
+
+Análisis posterior con una sonda aparte y datos ficticios: tras el DELETE el listado de Storage quedó en 0 y una URL nueva respondió 400; la URL ya leída devolvió la copia en caché (cf-cache-status HIT) y a los 90 s respondió 400. El objeto se borra, pero quien lo había leído con esa sesión puede recibir la copia durante un tiempo corto. En el estado intermedio la descarga por la API respondió 502.

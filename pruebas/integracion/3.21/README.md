@@ -36,7 +36,14 @@ Riesgo de ejecución alto. Solo recursos sintéticos inventariados de la campañ
 
 ## Resultado obtenido y evidencia
 
-**NO EJECUTADO** · Sin ejecución en esta campaña.
+**FALLA** · Incumplido: La API confirma la eliminación y el objeto deja de leerse. Solo la propietaria leyó el original; ajena, anónima y ruta pública se denegaron y la eliminación se confirmó. Análisis posterior con una sonda aparte y datos ficticios: tras el DELETE el listado de Storage quedó en 0 y una URL nueva respondió 400; la URL ya leída devolvió la copia en caché (cf-cache-status HIT) y a los 90 s respondió 400. El objeto se borra, pero quien lo había leído con esa sesión puede recibir la copia durante un tiempo corto. En el estado intermedio la descarga por la API respondió 502.
 
+- ✔ API con la propietaria: contenido idéntico
+- ✔ API con la cuenta ajena: denegado sin contenido
+- ✔ API sin sesión: denegado sin contenido
+- ✔ Storage con la propietaria: contenido idéntico
+- ✔ Storage con la cuenta ajena: denegado sin contenido
+- ✔ Storage por la ruta pública: denegado sin contenido
+- ✘ La API confirma la eliminación y el objeto deja de leerse
 
 [resultado.json](resultado.json) · [consola.txt](consola.txt)

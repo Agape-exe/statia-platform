@@ -36,7 +36,11 @@ Riesgo de ejecución medio. Solo recursos sintéticos inventariados de la campa�
 
 ## Resultado obtenido y evidencia
 
-**NO EJECUTADO** · Sin ejecución en esta campaña.
+**PASE** · UTF-8 con BOM y UTF-16 BE sin BOM se leyeron con barras verticales y aviso del separador.
 
+- ✔ utf-8-sig: recupera columnas y tildes
+- ✔ utf-8-sig: avisa del separador
+- ✔ utf-16-be: recupera columnas y tildes
+- ✔ utf-16-be: avisa del separador
 
 [resultado.json](resultado.json) · [consola.txt](consola.txt)

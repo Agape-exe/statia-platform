@@ -36,7 +36,10 @@ Riesgo de ejecución bajo. Solo recursos sintéticos inventariados de la campañ
 
 ## Resultado obtenido y evidencia
 
-**NO EJECUTADO** · Sin ejecución en esta campaña.
+**PASE** · Listado propio, listado de archivos y descarga del original sintético respondieron 200 con el contenido esperado.
 
+- ✔ El listado propio responde 200 con la fila sintética
+- ✔ La API lista el archivo con 200
+- ✔ La descarga del original responde 200 con los mismos bytes
 
 [resultado.json](resultado.json) · [consola.txt](consola.txt)

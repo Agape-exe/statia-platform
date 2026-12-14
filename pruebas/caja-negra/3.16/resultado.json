@@ -2,16 +2,29 @@
   "id": "3.16",
   "campaña": "C1-2026-12-14",
   "entorno": "despliegue",
-  "revisión_pruebas": "3ad0717 + cambios sin commit",
+  "revisión_pruebas": "2f1cace",
   "revisión_despliegue": "108606e667ce687f3e5534e780ef46948d2f12bb",
-  "inicio_utc": null,
-  "duración_ms": null,
-  "salida": 3,
-  "estado": "NO EJECUTADO",
-  "criterios": [],
-  "resultado_obtenido": "Sin ejecución en esta campaña.",
+  "inicio_utc": "2026-12-14T06:44:15+00:00",
+  "duración_ms": 9859,
+  "salida": 0,
+  "estado": "PASE",
+  "criterios": [
+    {
+      "criterio": "Distingue los tres nombres",
+      "cumple": true
+    },
+    {
+      "criterio": "Conserva las dos filas",
+      "cumple": true
+    },
+    {
+      "criterio": "Anuncia el ajuste",
+      "cumple": true
+    }
+  ],
+  "resultado_obtenido": "Columnas ['puntaje', 'puntaje (2)', 'puntaje (3)'] con dos filas y aviso de encabezado repetido.",
   "métricas": {},
-  "limpieza": "Sin recursos creados.",
+  "limpieza": "Eliminados y verificados 1 proyectos sintéticos y sus archivos.",
   "evidencia": [
     "consola.txt"
   ]

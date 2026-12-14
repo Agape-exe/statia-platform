@@ -36,7 +36,9 @@ Riesgo de ejecución medio. Solo recursos sintéticos inventariados de la campa�
 
 ## Resultado obtenido y evidencia
 
-**NO EJECUTADO** · Sin ejecución en esta campaña.
+**PASE** · tabla.arff: HTTP 422 · Usa CSV, TSV, Excel (XLSX o XLS), JSON, SPSS (SAV) o Stata (DTA) para datasets, y PDF, DOCX o Excel (XLSX o XLS) para instrumentos.
 
+- ✔ Se rechaza con 422 y menciona «CSV»
+- ✔ No queda ningún archivo asociado
 
 [resultado.json](resultado.json) · [consola.txt](consola.txt)

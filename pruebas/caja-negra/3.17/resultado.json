@@ -2,16 +2,33 @@
   "id": "3.17",
   "campaña": "C1-2026-12-14",
   "entorno": "despliegue",
-  "revisión_pruebas": "3ad0717 + cambios sin commit",
+  "revisión_pruebas": "2f1cace",
   "revisión_despliegue": "108606e667ce687f3e5534e780ef46948d2f12bb",
-  "inicio_utc": null,
-  "duración_ms": null,
-  "salida": 3,
-  "estado": "NO EJECUTADO",
-  "criterios": [],
-  "resultado_obtenido": "Sin ejecución en esta campaña.",
+  "inicio_utc": "2026-12-14T06:44:25+00:00",
+  "duración_ms": 16469,
+  "salida": 0,
+  "estado": "PASE",
+  "criterios": [
+    {
+      "criterio": "utf-8-sig: recupera columnas y tildes",
+      "cumple": true
+    },
+    {
+      "criterio": "utf-8-sig: avisa del separador",
+      "cumple": true
+    },
+    {
+      "criterio": "utf-16-be: recupera columnas y tildes",
+      "cumple": true
+    },
+    {
+      "criterio": "utf-16-be: avisa del separador",
+      "cumple": true
+    }
+  ],
+  "resultado_obtenido": "UTF-8 con BOM y UTF-16 BE sin BOM se leyeron con barras verticales y aviso del separador.",
   "métricas": {},
-  "limpieza": "Sin recursos creados.",
+  "limpieza": "Eliminados y verificados 1 proyectos sintéticos y sus archivos.",
   "evidencia": [
     "consola.txt"
   ]

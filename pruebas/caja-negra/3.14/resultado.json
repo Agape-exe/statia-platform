@@ -2,16 +2,25 @@
   "id": "3.14",
   "campaña": "C1-2026-12-14",
   "entorno": "despliegue",
-  "revisión_pruebas": "3ad0717 + cambios sin commit",
+  "revisión_pruebas": "2f1cace",
   "revisión_despliegue": "108606e667ce687f3e5534e780ef46948d2f12bb",
-  "inicio_utc": null,
-  "duración_ms": null,
-  "salida": 3,
-  "estado": "NO EJECUTADO",
-  "criterios": [],
-  "resultado_obtenido": "Sin ejecución en esta campaña.",
+  "inicio_utc": "2026-12-14T06:43:55+00:00",
+  "duración_ms": 9141,
+  "salida": 1,
+  "estado": "FALLA",
+  "criterios": [
+    {
+      "criterio": "Informa que no hay registros",
+      "cumple": false
+    },
+    {
+      "criterio": "No genera un perfil con filas inexistentes",
+      "cumple": true
+    }
+  ],
+  "resultado_obtenido": "Incumplido: Informa que no hay registros. Se guardó sin vista previa: Análisis posterior, sin repetir el caso: en el despliegue el procesamiento terminó «fallido» y el archivo quedó registrado; el texto «sin vista previa» de arriba es un error de lectura del arnés y no se capturó el mensaje. La misma entrada en local da «La tabla no contiene registros.». En producción INGEST_WAIT_SECONDS=0: la subida responde 201 sin esperar al procesamiento, y docs/ARCHITECTURE.md solo promete rechazar sin dejar registro lo detectado durante esa espera.",
   "métricas": {},
-  "limpieza": "Sin recursos creados.",
+  "limpieza": "Eliminados y verificados 1 proyectos sintéticos y sus archivos.",
   "evidencia": [
     "consola.txt"
   ]

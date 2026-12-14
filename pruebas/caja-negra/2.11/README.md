@@ -36,7 +36,10 @@ Riesgo de ejecución medio. Solo recursos sintéticos inventariados de la campa�
 
 ## Resultado obtenido y evidencia
 
-**NO EJECUTADO** · Sin ejecución en esta campaña.
+**PASE** · 16000 caracteres → 200, 16001 → 422; queda una sola revisión.
 
+- ✔ 16000 caracteres: 200
+- ✔ 16001 caracteres: 422
+- ✔ Hay una sola escritura, de 16000 caracteres
 
 [resultado.json](resultado.json) · [consola.txt](consola.txt)

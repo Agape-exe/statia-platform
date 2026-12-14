@@ -1,9 +1,40 @@
 Caso 3.2 · campaña C1-2026-12-14 · despliegue
-Revisión de pruebas: 3ad0717 + cambios sin commit
-Inicio UTC: sin ejecución
+Revisión de pruebas: 2f1cace
+Inicio UTC: 2026-12-14T06:42:50+00:00
 Precondiciones: Despliegue verificado; sesión de la campaña en un archivo temporal fuera del repositorio cuando el caso la requiere.
 
-Sin ejecución en esta campaña.
+Proyecto sintético general QA-TALLER-C1-3.2 creado.
+Adjuntar coma.csv (46 bytes) → 201
+Procesamiento de coma.csv: listo
+GET perfil → 200
+GET registros → 200
+utf-8: columnas ['codigo', 'distrito', 'columna_3'], filas [['007', 'Jesús', '3'], ['012', 'Breña', '4']], avisos 3
+CUMPLE: utf-8: dos filas y la columna sin nombre con datos recibe columna_3
+CUMPLE: utf-8: conserva 007, 012 y las tildes
+CUMPLE: utf-8: declara los ajustes
+GET descarga → 200
+CUMPLE: utf-8: el original se conserva
+Adjuntar puntoycoma.csv (90 bytes) → 201
+Procesamiento de puntoycoma.csv: listo
+GET perfil → 200
+GET registros → 200
+utf-16: columnas ['codigo', 'distrito', 'columna_3'], filas [['007', 'Jesús', '3'], ['012', 'Breña', '4']], avisos 4
+CUMPLE: utf-16: dos filas y la columna sin nombre con datos recibe columna_3
+CUMPLE: utf-16: conserva 007, 012 y las tildes
+CUMPLE: utf-16: declara los ajustes
+GET descarga → 200
+CUMPLE: utf-16: el original se conserva
+Adjuntar tab.csv (44 bytes) → 201
+Procesamiento de tab.csv: listo
+GET perfil → 200
+GET registros → 200
+cp1252: columnas ['codigo', 'distrito', 'columna_3'], filas [['007', 'Jesús', '3'], ['012', 'Breña', '4']], avisos 4
+CUMPLE: cp1252: dos filas y la columna sin nombre con datos recibe columna_3
+CUMPLE: cp1252: conserva 007, 012 y las tildes
+CUMPLE: cp1252: declara los ajustes
+GET descarga → 200
+CUMPLE: cp1252: el original se conserva
+Limpieza: archivos 204, proyecto 200, filas restantes 0, acceso posterior 404.
 
-Estado: NO EJECUTADO (salida 3)
-Limpieza: Sin recursos creados.
+Estado: PASE (salida 0)
+Limpieza: Eliminados y verificados 1 proyectos sintéticos y sus archivos.

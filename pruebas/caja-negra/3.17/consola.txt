@@ -1,9 +1,22 @@
 Caso 3.17 · campaña C1-2026-12-14 · despliegue
-Revisión de pruebas: 3ad0717 + cambios sin commit
-Inicio UTC: sin ejecución
+Revisión de pruebas: 2f1cace
+Inicio UTC: 2026-12-14T06:44:25+00:00
 Precondiciones: Despliegue verificado; sesión de la campaña en un archivo temporal fuera del repositorio cuando el caso la requiere.
 
-Sin ejecución en esta campaña.
+Proyecto sintético general QA-TALLER-C1-3.17 creado.
+Adjuntar barras-utf-8-sig.csv (41 bytes) → 201
+Procesamiento de barras-utf-8-sig.csv: listo
+GET perfil → 200
+utf-8-sig: columnas ['codigo', 'distrito'], muestras ['Jesús', 'Breña'], avisos ['Los tipos estadísticos y semánticos son hipótesis, no decisiones metodológicas. No se han corregido faltantes ni duplicados.', 'Se leyó como texto UTF-8, separado por barras verticales.']
+CUMPLE: utf-8-sig: recupera columnas y tildes
+CUMPLE: utf-8-sig: avisa del separador
+Adjuntar barras-utf-16-be.csv (72 bytes) → 201
+Procesamiento de barras-utf-16-be.csv: listo
+GET perfil → 200
+utf-16-be: columnas ['codigo', 'distrito'], muestras ['Jesús', 'Breña'], avisos ['Los tipos estadísticos y semánticos son hipótesis, no decisiones metodológicas. No se han corregido faltantes ni duplicados.', 'Se leyó como texto UTF-16, separado por barras verticales.']
+CUMPLE: utf-16-be: recupera columnas y tildes
+CUMPLE: utf-16-be: avisa del separador
+Limpieza: archivos 204, proyecto 200, filas restantes 0, acceso posterior 404.
 
-Estado: NO EJECUTADO (salida 3)
-Limpieza: Sin recursos creados.
+Estado: PASE (salida 0)
+Limpieza: Eliminados y verificados 1 proyectos sintéticos y sus archivos.

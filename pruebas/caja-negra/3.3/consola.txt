@@ -1,9 +1,33 @@
 Caso 3.3 · campaña C1-2026-12-14 · despliegue
-Revisión de pruebas: 3ad0717 + cambios sin commit
-Inicio UTC: sin ejecución
+Revisión de pruebas: 2f1cace
+Inicio UTC: 2026-12-14T06:43:18+00:00
 Precondiciones: Despliegue verificado; sesión de la campaña en un archivo temporal fuera del repositorio cuando el caso la requiere.
 
-Sin ejecución en esta campaña.
+Proyecto sintético general QA-TALLER-C1-3.3 creado.
+Adjuntar datos.sav (594 bytes) → 201
+Procesamiento de datos.sav: listo
+GET perfil → 200
+datos.sav: 3 filas, 3 columnas
+CUMPLE: datos.sav genera una tabla de 3 filas y 3 columnas
+Adjuntar datos.dta (2536 bytes) → 201
+Procesamiento de datos.dta: listo
+GET perfil → 200
+datos.dta: 3 filas, 3 columnas
+CUMPLE: datos.dta genera una tabla de 3 filas y 3 columnas
+Adjuntar datos.tsv (38 bytes) → 201
+Procesamiento de datos.tsv: listo
+GET perfil → 200
+datos.tsv: 3 filas, 3 columnas
+CUMPLE: datos.tsv genera una tabla de 3 filas y 3 columnas
+Adjuntar datos.xls (5632 bytes) → 201
+Procesamiento de datos.xls: listo
+GET perfil → 200
+datos.xls: 3 filas, 3 columnas
+CUMPLE: datos.xls genera una tabla de 3 filas y 3 columnas
+Adjuntar datos.ods (267 bytes) → 422 · El formato ODS no se admite. Ábrelo y guárdalo como XLSX.
+CUMPLE: ODS se rechaza con 422 y un mensaje que indica a qué convertir
+CUMPLE: El rechazado no queda asociado
+Limpieza: archivos 204, proyecto 200, filas restantes 0, acceso posterior 404.
 
-Estado: NO EJECUTADO (salida 3)
-Limpieza: Sin recursos creados.
+Estado: PASE (salida 0)
+Limpieza: Eliminados y verificados 1 proyectos sintéticos y sus archivos.

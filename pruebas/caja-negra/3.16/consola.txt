@@ -1,9 +1,17 @@
 Caso 3.16 · campaña C1-2026-12-14 · despliegue
-Revisión de pruebas: 3ad0717 + cambios sin commit
-Inicio UTC: sin ejecución
+Revisión de pruebas: 2f1cace
+Inicio UTC: 2026-12-14T06:44:15+00:00
 Precondiciones: Despliegue verificado; sesión de la campaña en un archivo temporal fuera del repositorio cuando el caso la requiere.
 
-Sin ejecución en esta campaña.
+Proyecto sintético general QA-TALLER-C1-3.16 creado.
+Adjuntar duplicados.csv (42 bytes) → 201
+Procesamiento de duplicados.csv: listo
+GET perfil → 200
+Columnas ['puntaje', 'puntaje (2)', 'puntaje (3)']; avisos ['Los tipos estadísticos y semánticos son hipótesis, no decisiones metodológicas. No se han corregido faltantes ni duplicados.', 'El encabezado «puntaje» estaba repetido: esta aparición se nombró «puntaje (2)».', 'El encabezado «puntaje» estaba repetido: esta aparición se nombró «puntaje (3)».']
+CUMPLE: Distingue los tres nombres
+CUMPLE: Conserva las dos filas
+CUMPLE: Anuncia el ajuste
+Limpieza: archivos 204, proyecto 200, filas restantes 0, acceso posterior 404.
 
-Estado: NO EJECUTADO (salida 3)
-Limpieza: Sin recursos creados.
+Estado: PASE (salida 0)
+Limpieza: Eliminados y verificados 1 proyectos sintéticos y sus archivos.
