@@ -1,23 +1,44 @@
 # 2.7 Componentes React de conversación y resultados
 
-- **Tipo** · unitaria
-- **Área** · Proyectos y contexto
-- **Severidad** · 2
+## Objetivo y trazabilidad
 
-## Escenario, datos de entrada y entorno
+Tipo unitaria · área Proyectos y contexto · severidad 2.
+
+Proyectos y contexto. Funciones y componentes aislados. Corrección y mantenibilidad.
+
+Ejecuciones anteriores de este ID: [revisión histórica](https://github.com/Agape-exe/statia-platform/tree/108606e667ce687f3e5534e780ef46948d2f12bb/pruebas/unitaria/2.7).
+
+## Entorno y precondiciones
+
+**local/CI.** Dependencias del repositorio instaladas; sin acceso a datos ni cuentas reales.
+
+## Escenario y entradas
 
 Ejecutar las unidades de componentes de resultados y selección de hoja, con jsdom y servicios sustituidos por dobles.
 
-## Salida esperada
+## Procedimiento y comando
+
+Vitest (`src/test/chat-results.test.tsx src/test/excel-multihoja.test.tsx`) en jsdom con dobles de los servicios.
+
+Desde la raíz:
+
+```powershell
+backend/.venv/Scripts/python.exe pruebas/unitaria/2.7/ejecutar.py
+```
+
+## Resultado esperado
 
 Las pruebas de estados, interacción y navegación de hojas pasan en Vitest.
 
-## Resultado y estado final
+## Riesgo y limpieza
 
-**PASE** · Vitest seleccionó 5 pruebas aprobadas.
+Riesgo de ejecución bajo. Los archivos sintéticos viven en carpetas temporales que se eliminan al terminar.
 
-[consola.txt](consola.txt)
+## Resultado obtenido y evidencia
 
-## Procedimiento
+**PASE** · Vitest: Test Files  2 passed (2) · Tests  5 passed (5)
 
-Ejecutar `ejecutar.py` con el Python de `backend/.venv`. La [matriz](../../README.md) describe los requisitos de ejecución.
+- ✔ Vitest termina sin fallos
+- ✔ Hay al menos una prueba aprobada
+
+[resultado.json](resultado.json) · [consola.txt](consola.txt)

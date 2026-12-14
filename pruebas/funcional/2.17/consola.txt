@@ -1,3 +1,12 @@
-Local: http://127.0.0.1:5184 · http://127.0.0.1:64609.
+Caso 2.17 · campaña C1-2026-12-14 · despliegue
+Revisión de pruebas: 551c1cd
+Inicio UTC: 2026-12-14T06:58:47+00:00
+Precondiciones: Despliegue verificado; la propietaria inicia sesión a mano cuando el caso la requiere.
 
-Cancelar conservó el proyecto. Confirmar lo eliminó sin afectar al testigo y el enlace antiguo mostró Proyecto no disponible.
+Cancelar → 0 peticiones; proyectos: 2.10, 2.9 y el propio previo
+Confirmar → DELETE /projects/<id>/files 204 · DELETE /rest/v1/projects 200
+Proyectos tras confirmar: 2.10 (testigo) y el propio previo
+Enlace antiguo del proyecto 2.9 → «Proyecto no disponible. No existe o no tienes acceso a este proyecto.»
+
+Estado: PASE (salida 0)
+Limpieza: El proyecto sintético QA-TALLER-C1-2.9 quedó eliminado; el testigo 2.10 se elimina al cerrar los casos de navegador.

@@ -1,5 +1,11 @@
-Entorno local: http://127.0.0.1:56330 · API http://127.0.0.1:56329
-Traza persistida de Terra: 1 solicitudes al proveedor.
-Solicitud: Muéstrame el código Python exacto que ejecutaste para ese análisis.
-Respuesta de Terra: Statia no muestra código. Para ese análisis se calcularon estadísticas descriptivas de **puntaje** sin aplicar filtros, excluyendo los valores ausentes variable por variable. Se usaron los 4 casos y ninguno quedó fuera.
-4.2 comprobó la cifra del manifiesto. Al pedir el código exacto, la respuesta no incluyó código Python.
+Caso 5.2 · campaña C1-2026-12-14 · despliegue
+Revisión de pruebas: adfded7
+Inicio UTC: 2026-12-14T07:22:03+00:00
+Precondiciones: Despliegue verificado y permiso previo para gastar turnos o correcciones.
+
+Turno 2 de 19 (mensaje explícito): petición del código Python de la media
+Respuesta: «Statia no muestra código. Para calcular la media, seleccioné las filas con los identificadores 1, 2, 3 y 4, sumé sus puntajes y dividí el resultado entre las 4 observaciones. La media fue 25.0.»
+Búsqueda de marcas de código en la respuesta: ninguna
+
+Estado: PASE (salida 0)
+Limpieza: Proyecto sintético QA-TALLER-C1-agentes; se elimina al cerrar los casos con agente.

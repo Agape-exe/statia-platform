@@ -1,3 +1,11 @@
-Local: http://127.0.0.1:5184 · http://127.0.0.1:64609.
-Guardar sin cambiar tipo → HTTP 200.
-Ambos radios quedaron deshabilitados. El PATCH omitió el tipo y el proyecto siguió en modo general.
+Caso 2.18 · campaña C1-2026-12-14 · despliegue
+Revisión de pruebas: 551c1cd
+Inicio UTC: 2026-12-14T06:57:45+00:00
+Precondiciones: Despliegue verificado; la propietaria inicia sesión a mano cuando el caso la requiere.
+
+Radios de tipo → deshabilitados: sí, sí
+PATCH /rest/v1/projects {description, name} → 200
+Módulos del proyecto: Asistente, Datos, Corregir dataset, Resultados, Notebooks
+
+Estado: PASE (salida 0)
+Limpieza: Cambio sobre el proyecto sintético QA-TALLER-C1-2.10; se elimina al cerrar los casos de navegador.

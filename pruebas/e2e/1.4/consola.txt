@@ -1,2 +1,9 @@
-Entorno local: http://127.0.0.1:5184 · API http://127.0.0.1:8011
-Las cuentas se preparan y confirman por su titular; no hay un buzón nuevo autorizado para observar el alta completa.
+Caso 1.4 · campaña C1-2026-12-14 · despliegue
+Revisión de pruebas: 3ad0717 + cambios sin commit
+Inicio UTC: sin ejecución
+Precondiciones: La propietaria realiza el paso a mano.
+
+Sin ejecución en esta campaña.
+
+Estado: NO EJECUTADO (salida 3)
+Limpieza: Sin recursos creados.

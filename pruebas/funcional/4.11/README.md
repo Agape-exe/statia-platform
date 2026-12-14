@@ -1,23 +1,46 @@
 # 4.11 Corregir dataset con formatos no admitidos
 
-- **Tipo** · funcional
-- **Área** · Datos y resultados
-- **Severidad** · 2
+## Objetivo y trazabilidad
 
-## Escenario, datos de entrada y entorno
+Tipo funcional · área Datos y resultados · severidad 2.
 
-En Edge local, seleccionar DOC y ODS sintéticos de Formatos. Ambas solicitudes usan un servidor de prueba sin salida a OpenAI.
+Datos y resultados. Acceso, proyectos, contexto, Datos, Resultados, Corrección y Notebooks. Adecuación funcional y usabilidad.
 
-## Salida esperada
+Ejecuciones anteriores de este ID: [revisión histórica](https://github.com/Agape-exe/statia-platform/tree/108606e667ce687f3e5534e780ef46948d2f12bb/pruebas/funcional/4.11).
 
-La API rechaza ambos formatos con indicación de formatos admitidos, no abre revisión y el original se conserva.
+## Entorno y precondiciones
 
-## Resultado y estado final
+**despliegue.** Despliegue verificado; la propietaria inicia sesión a mano cuando el caso la requiere.
 
-**PASE** · DOC y ODS se rechazaron con HTTP 422 antes del diagnóstico. La API no creó trabajos y los originales conservaron su SHA-256.
+## Escenario y entradas
 
-[consola.txt](consola.txt) · [doc-rechazado.png](doc-rechazado.png) · [ods-rechazado.png](ods-rechazado.png)
+En Corregir dataset de la web publicada, seleccionar un DOC y un ODS sintéticos, sin envío a OpenAI.
 
-## Procedimiento
+## Procedimiento y comando
 
-Ejecutar `ejecutar.py` con el Python de `backend/.venv`. La [matriz](../../README.md) describe los requisitos de ejecución.
+Elegir DOC y ODS sintéticos en Corregir dataset.
+
+Desde la raíz:
+
+```powershell
+backend/.venv/Scripts/python.exe pruebas/funcional/4.11/ejecutar.py
+```
+
+## Resultado esperado
+
+Ambos formatos se rechazan con indicación de los admitidos, no se abre revisión y el original se conserva.
+
+## Riesgo y limpieza
+
+Riesgo de ejecución bajo. Solo recursos sintéticos inventariados de la campaña, eliminados al cierre.
+
+## Resultado obtenido y evidencia
+
+**PASE** · En Corregir dataset, DOC mostró «El formato Word antiguo .doc no se interpreta. Convierte el documento a DOCX o PDF.» y ODS «El formato ODS no se admite. Ábrelo y guárdalo como XLSX.»; no se abrió revisión (job nulo) y no hubo envío a OpenAI, porque el rechazo ocurre por la extensión antes de crear el trabajo. Los archivos ficticios solo existían en la página. Se ejecutó contra el despliegue, no contra un servidor de prueba.
+
+- ✔ DOC se rechaza indicando a qué formato convertirlo
+- ✔ ODS se rechaza indicando a qué formato convertirlo
+- ✔ No se abre ninguna revisión
+- ✔ El original se conserva
+
+[resultado.json](resultado.json) · [consola.txt](consola.txt)

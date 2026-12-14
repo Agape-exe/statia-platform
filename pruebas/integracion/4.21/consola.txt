@@ -1,0 +1,13 @@
+Caso 4.21 · campaña C1-2026-12-14 · despliegue
+Revisión de pruebas: adfded7
+Inicio UTC: 2026-12-14T07:24:04+00:00
+Precondiciones: La evidencia del caso productor de la misma campaña.
+
+GET /projects/<id>/notebooks/<id> → cache-control: private, no-store
+Descarga → content-type application/x-ipynb+json; content-disposition attachment; filename="notebook.ipynb"; cache-control private, no-store
+12 celdas; outputs vacíos y sin execution_count
+Celda 7 == código del detalle: sí (1232/1232)
+Código en /conversations, /conversations/<id>, /chat-analyses, /analysis-runs: no
+
+Estado: PASE (salida 0)
+Limpieza: Comprobación en memoria del navegador; nada escrito en disco.

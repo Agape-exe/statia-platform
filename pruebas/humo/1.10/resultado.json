@@ -1,9 +1,31 @@
 {
+  "id": "1.10",
+  "campaña": "C1-2026-12-14",
+  "entorno": "despliegue",
+  "revisión_pruebas": "551c1cd",
+  "revisión_despliegue": "108606e667ce687f3e5534e780ef46948d2f12bb",
+  "inicio_utc": "2026-12-14T06:55:24+00:00",
+  "duración_ms": 157,
+  "salida": 0,
   "estado": "PASE",
-  "detalle": "El inicio de sesión abrió el panel. La consulta de proyectos del navegador devolvió HTTP 200 y el control de sesión apareció.",
+  "criterios": [
+    {
+      "criterio": "Auth responde HTTP 200",
+      "cumple": true
+    },
+    {
+      "criterio": "El listado de proyectos responde HTTP 200",
+      "cumple": true
+    },
+    {
+      "criterio": "El panel carga y muestra el control de sesión",
+      "cumple": true
+    }
+  ],
+  "resultado_obtenido": "En el mismo inicio de sesión que 1.3, Auth y el primer listado respondieron 200 y el panel mostró «Cerrar sesión». Navegador integrado de la aplicación de escritorio, no Edge.",
+  "métricas": {},
+  "limpieza": "Solo lecturas; no se creó nada.",
   "evidencia": [
-    "consola.txt",
-    "consola-sandbox.txt",
-    "panel-enmascarado.png"
+    "consola.txt"
   ]
 }

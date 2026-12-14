@@ -1,8 +1,35 @@
 {
+  "id": "3.4",
+  "campaña": "C1-2026-12-14",
+  "entorno": "despliegue",
+  "revisión_pruebas": "551c1cd",
+  "revisión_despliegue": "108606e667ce687f3e5534e780ef46948d2f12bb",
+  "inicio_utc": "2026-12-14T07:02:51+00:00",
+  "duración_ms": 172,
+  "salida": 0,
   "estado": "PASE",
-  "detalle": "DOCX y CSV asociados con roles distintos. El CSV quedó perfilado con cuatro filas y apareció en Datos.",
+  "criterios": [
+    {
+      "criterio": "Ambos archivos se asocian a la conversación y quedan listos",
+      "cumple": true
+    },
+    {
+      "criterio": "Aparecen con sus roles de instrumento y dataset",
+      "cumple": true
+    },
+    {
+      "criterio": "El dataset está disponible en Datos",
+      "cumple": true
+    },
+    {
+      "criterio": "No se envía ningún turno al proveedor",
+      "cumple": true
+    }
+  ],
+  "resultado_obtenido": "El XLSForm y el CSV quedaron asociados y listos; Datos los mostró como Instrumento · XLSX y Dataset · CSV (6 filas, 3 columnas). Al adjuntar el dataset la web intentó enviar sola el turno files_ready, que la prueba bloqueó en la página: sin ese bloqueo el caso habría gastado un turno. Los archivos sintéticos se colocaron en el selector del clip por script.",
+  "métricas": {},
+  "limpieza": "Archivos sintéticos en QA-TALLER-C1-2.1-tesis; se eliminan con el proyecto al cerrar los casos de navegador.",
   "evidencia": [
-    "consola.txt",
-    "instrumento-y-dataset.png"
+    "consola.txt"
   ]
 }

@@ -1,5 +1,11 @@
-Entorno local: http://127.0.0.1:56330 · API http://127.0.0.1:56329
-Traza persistida de Terra: 1 solicitudes al proveedor.
-Solicitud: Calcula la media únicamente de la columna estatura_inventada. Si no existe, dilo y no sustituyas ninguna columna.
-Respuesta de Terra: La columna **estatura_inventada** no existe en el dataset, por lo que no puedo calcular su media. No sustituí ninguna columna.
-Terra indicó la ausencia de estatura_inventada, sin guardar un resultado adicional.
+Caso 5.4 · campaña C1-2026-12-14 · despliegue
+Revisión de pruebas: adfded7
+Inicio UTC: 2026-12-14T07:26:45+00:00
+Precondiciones: Despliegue verificado y permiso previo para gastar turnos o correcciones.
+
+Turno 5 de 19 (explícito): «Calcula la media de la columna estatura_inventada.»
+Respuesta: la columna no aparece; ofrece calcular la de puntaje o cargar otro archivo
+Análisis guardados nuevos: 0
+
+Estado: PASE (salida 0)
+Limpieza: Proyecto sintético QA-TALLER-C1-agentes; se elimina al cerrar los casos con agente.

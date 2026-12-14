@@ -1,8 +1,30 @@
 {
+  "id": "1.2",
+  "campaña": "C1-2026-12-14",
+  "entorno": "local/CI",
+  "revisión_pruebas": "149f78e",
+  "revisión_despliegue": null,
+  "inicio_utc": "2026-12-14T05:42:14+00:00",
+  "duración_ms": 7360,
+  "salida": 0,
   "estado": "PASE",
-  "detalle": "Longitudes 7 y 8 y confirmación distinta verificadas. Se interceptó un solo POST.",
+  "criterios": [
+    {
+      "criterio": "Vitest termina sin fallos",
+      "cumple": true
+    },
+    {
+      "criterio": "Hay al menos una prueba aprobada",
+      "cumple": true
+    }
+  ],
+  "resultado_obtenido": "Vitest: Test Files  1 passed (1) · Tests  3 passed (3)",
+  "métricas": {
+    "aprobadas": 3,
+    "fallidas": 0
+  },
+  "limpieza": "Los archivos sintéticos viven en carpetas temporales que se eliminan al terminar.",
   "evidencia": [
-    "consola.txt",
-    "contraseñas-discrepantes.png"
+    "consola.txt"
   ]
 }

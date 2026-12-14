@@ -1,8 +1,31 @@
 {
+  "id": "2.17",
+  "campaña": "C1-2026-12-14",
+  "entorno": "despliegue",
+  "revisión_pruebas": "551c1cd",
+  "revisión_despliegue": "108606e667ce687f3e5534e780ef46948d2f12bb",
+  "inicio_utc": "2026-12-14T06:58:47+00:00",
+  "duración_ms": 156,
+  "salida": 0,
   "estado": "PASE",
-  "detalle": "Cancelar conservó el proyecto. Confirmar lo eliminó sin afectar al testigo y el enlace antiguo mostró Proyecto no disponible.",
+  "criterios": [
+    {
+      "criterio": "Cancelar no elimina nada",
+      "cumple": true
+    },
+    {
+      "criterio": "Al confirmar desaparece solo el proyecto elegido",
+      "cumple": true
+    },
+    {
+      "criterio": "El enlace antiguo muestra «Proyecto no disponible»",
+      "cumple": true
+    }
+  ],
+  "resultado_obtenido": "Cancelar no envió peticiones y se mantuvieron los tres proyectos; al confirmar se borraron los archivos (204) y la fila (200), quedó el testigo y el enlace antiguo mostró «Proyecto no disponible». Observación: con un nombre de 120 caracteres sin espacios, el diálogo de confirmación no parte la línea y aparece una barra horizontal.",
+  "métricas": {},
+  "limpieza": "El proyecto sintético QA-TALLER-C1-2.9 quedó eliminado; el testigo 2.10 se elimina al cerrar los casos de navegador.",
   "evidencia": [
-    "consola.txt",
-    "enlace-eliminado.png"
+    "consola.txt"
   ]
 }

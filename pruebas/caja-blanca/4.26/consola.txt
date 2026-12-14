@@ -1,0 +1,39 @@
+Caso 4.26 · campaña C1-2026-12-14 · local/CI
+Revisión de pruebas: 149f78e
+Inicio UTC: 2026-12-14T05:57:56+00:00
+Precondiciones: Dependencias del repositorio instaladas; sin acceso a datos ni cuentas reales.
+
+$ ./backend/.venv/Scripts/python.exe -m coverage run -m pytest -q --tb=short tests/test_notebooks.py
+..........................                                               [100%]
+============================== warnings summary ===============================
+.venv\Lib\site-packages\fastapi\testclient.py:1
+  .\backend\.venv\Lib\site-packages\fastapi\testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+26 passed, 1 warning in 102.65s (0:01:42)
+Salida 0
+
+$ ./backend/.venv/Scripts/python.exe -m coverage combine
+Combined 2 files, skipped 17
+Salida 0
+
+$ ./backend/.venv/Scripts/python.exe -m coverage json -o ~/AppData/Local/Temp/statia-cobertura-2lrxaf3s/base/medicion.json
+Wrote JSON report to ~\AppData\Local\Temp\statia-cobertura-2lrxaf3s\base\medicion.json
+Salida 0
+
+services/notebooks.py: líneas 256/269, ramas 82/98 (83.7%).
+
+api/notebooks.py: líneas 65/67, ramas 9/12 (75.0%).
+
+services/notebook_runtime.py: líneas 48/312, ramas 1/96 (1.0%).
+
+services/notebooks.py: ramas pendientes [[202, 203], [206, 207], [208, 206], [208, 209], [215, 216], [266, 271], [308, 309], [309, 308], [309, 310], [353, 354], [397, 398], [447, 454], [461, 462], [462, 455], [462, 463], [471, 474]]
+
+api/notebooks.py: ramas pendientes [[24, 21], [76, 77], [116, 117]]
+
+services/notebook_runtime.py: ramas pendientes [[40, 41], [40, 42], [51, -48], [51, 52], [71, 72], [71, 79], [73, 71], [73, 75], [76, 73], [76, 77], [86, -82], [86, 87], [88, 89], [88, 90], [90, 91], [90, 94], [104, 105], [104, 113], [105, 106], [105, 107], [109, 110], [109, 111], [127, 128], [127, 129], [140, 141], [140, 142], [145, 146], [145, 148], [164, 165], [164, 166], [178, 179], [178, 180], [181, -169], [181, 182], [187, 188], [187, 190], [191, 181], [191, 192], [196, 197], [196, 198], [206, 207], [206, 208], [209, 210], [209, 217], [210, 211], [210, 213], [215, 209], [215, 216], [227, 228], [227, 231], [228, 229], [228, 230], [236, 237], [236, 240], [238, 236], [238, 239], [247, 248], [247, 250], [250, 251], [250, 252], [252, -243], [252, 253], [286, 287], [286, 288], [288, 289], [288, 290], [319, 320], [319, 325], [326, 327], [326, 329], [335, 336], [335, 337], [354, 355], [354, 356], [359, 360], [359, 370], [360, 359], [360, 361], [371, 372], [371, 378], [375, 371], [375, 376], [382, 383], [382, 387], [388, 389], [388, 391], [389, 388], [389, 390], [403, 404], [403, 416], [414, 403], [414, 415], [429, 430], [429, 431], [435, 436]]
+Nota: el detalle de ramas pendientes está en evidencia/cobertura.json.
+
+Estado: PASE (salida 0)
+Limpieza: Los archivos sintéticos viven en carpetas temporales que se eliminan al terminar.

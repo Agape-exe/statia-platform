@@ -1,8 +1,27 @@
 {
+  "id": "1.12",
+  "campaña": "C1-2026-12-14",
+  "entorno": "despliegue",
+  "revisión_pruebas": "149f78e",
+  "revisión_despliegue": "108606e667ce687f3e5534e780ef46948d2f12bb",
+  "inicio_utc": "2026-12-14T05:42:21+00:00",
+  "duración_ms": 1187,
+  "salida": 0,
   "estado": "PASE",
-  "detalle": "GET de salud público devolvió HTTP 200 con status ok. GET de app.statia.me devolvió HTTP 200 con HTML.",
+  "criterios": [
+    {
+      "criterio": "https://api.statia.me/health responde lo esperado",
+      "cumple": true
+    },
+    {
+      "criterio": "https://app.statia.me responde lo esperado",
+      "cumple": true
+    }
+  ],
+  "resultado_obtenido": "GET https://api.statia.me/health → 200 application/json · GET https://app.statia.me → 200 text/html; charset=utf-8",
+  "métricas": {},
+  "limpieza": "Solo lecturas; no se creó nada.",
   "evidencia": [
-    "consola.txt",
-    "consola-sandbox.txt"
+    "consola.txt"
   ]
 }

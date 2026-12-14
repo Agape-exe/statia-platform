@@ -1,8 +1,16 @@
-libro_varias_hojas.xls: 13824 bytes, 1.889 s, RSS hijo 84.0 MiB, combinado 145.5 MiB.
-Ronda 1, hoja Pacientes: 4 columnas, 60 filas, 1.556 s, RSS hijo 64.7 MiB, combinado 126.3 MiB.
-Ronda 1, hoja Mediciones: 2 columnas, 60 filas, 1.612 s, RSS hijo 69.6 MiB, combinado 131.3 MiB.
-Ronda 2, hoja Pacientes: 4 columnas, 60 filas, 1.203 s, RSS hijo 63.7 MiB, combinado 125.4 MiB.
-Ronda 2, hoja Mediciones: 2 columnas, 60 filas, 1.416 s, RSS hijo 70.2 MiB, combinado 131.9 MiB.
-Ronda 3, hoja Pacientes: 4 columnas, 60 filas, 1.222 s, RSS hijo 70.4 MiB, combinado 132.1 MiB.
-Ronda 3, hoja Mediciones: 2 columnas, 60 filas, 1.261 s, RSS hijo 68.6 MiB, combinado 130.4 MiB.
-Tres rondas y 2 hojas. Conteos estables y RSS combinado máximo 132.1 MiB.
+Caso 4.18 · campaña C1-2026-12-14 · local/CI
+Revisión de pruebas: 149f78e
+Inicio UTC: 2026-12-14T05:59:48+00:00
+Precondiciones: Dependencias del repositorio instaladas; sin acceso a datos ni cuentas reales.
+
+sintetico.xls: 380928 bytes, 1.532 s, RSS hijo 89.5 MiB, combinado 143.3 MiB.
+Ronda 1, hoja Hoja1: 3 columnas, 3000 filas, 1.011 s, combinado 123.9 MiB.
+Ronda 1, hoja Hoja2: 3 columnas, 3000 filas, 1.039 s, combinado 118.0 MiB.
+Ronda 2, hoja Hoja1: 3 columnas, 3000 filas, 0.962 s, combinado 121.7 MiB.
+Ronda 2, hoja Hoja2: 3 columnas, 3000 filas, 0.974 s, combinado 118.4 MiB.
+Ronda 3, hoja Hoja1: 3 columnas, 3000 filas, 0.971 s, combinado 123.4 MiB.
+Ronda 3, hoja Hoja2: 3 columnas, 3000 filas, 0.988 s, combinado 118.0 MiB.
+Nota: resumen redactado a partir de las líneas anteriores de esta consola.
+
+Estado: PASE (salida 0)
+Limpieza: Los archivos sintéticos viven en carpetas temporales que se eliminan al terminar.

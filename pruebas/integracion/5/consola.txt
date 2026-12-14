@@ -1,2 +1,10 @@
-Entorno local: http://127.0.0.1:5184 · API http://127.0.0.1:8011
-Se reutilizó el turno de 4.2: OpenAI ejecutó el cálculo y FastAPI permitió recuperar el manifiesto persistido.
+Caso 5 · campaña C1-2026-12-14 · despliegue
+Revisión de pruebas: adfded7
+Inicio UTC: 2026-12-14T07:24:42+00:00
+Precondiciones: La evidencia del caso productor de la misma campaña.
+
+Turno 1 de 19 (el de 4.2, sin turno nuevo)
+GET /projects/<id>/chat-analyses y /chat-analyses/<id> → tabla «Media y observaciones» (25 y 4) e histograma
+
+Estado: PASE (salida 0)
+Limpieza: Sin datos nuevos.

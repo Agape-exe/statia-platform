@@ -1,6 +1,29 @@
 {
+  "id": "2.12",
+  "campaña": "C1-2026-12-14",
+  "entorno": "local/CI",
+  "revisión_pruebas": "149f78e",
+  "revisión_despliegue": null,
+  "inicio_utc": "2026-12-14T05:44:49+00:00",
+  "duración_ms": 7203,
+  "salida": 0,
   "estado": "PASE",
-  "detalle": "Vitest seleccionó 9 pruebas aprobadas.",
+  "criterios": [
+    {
+      "criterio": "Vitest termina sin fallos",
+      "cumple": true
+    },
+    {
+      "criterio": "Hay al menos una prueba aprobada",
+      "cumple": true
+    }
+  ],
+  "resultado_obtenido": "Vitest: Test Files  1 passed (1) · Tests  9 passed | 5 skipped (14)",
+  "métricas": {
+    "aprobadas": 9,
+    "fallidas": 0
+  },
+  "limpieza": "Los archivos sintéticos viven en carpetas temporales que se eliminan al terminar.",
   "evidencia": [
     "consola.txt"
   ]

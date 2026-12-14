@@ -1,10 +1,39 @@
 {
+  "id": "4.2",
+  "campaña": "C1-2026-12-14",
+  "entorno": "despliegue",
+  "revisión_pruebas": "adfded7",
+  "revisión_despliegue": "108606e667ce687f3e5534e780ef46948d2f12bb",
+  "inicio_utc": "2026-12-14T07:22:02+00:00",
+  "duración_ms": 172,
+  "salida": 0,
   "estado": "PASE",
-  "detalle": "Media 25 con cuatro observaciones, histograma mostrado en chat y ZIP con CSV, PNG y resumen.",
+  "criterios": [
+    {
+      "criterio": "La respuesta incluye una tabla respaldada",
+      "cumple": true
+    },
+    {
+      "criterio": "La media es la esperada (25 con 4 observaciones)",
+      "cumple": true
+    },
+    {
+      "criterio": "Se muestra el histograma",
+      "cumple": true
+    },
+    {
+      "criterio": "Resultados recupera el registro de la conversación",
+      "cumple": true
+    },
+    {
+      "criterio": "El ZIP contiene CSV, PNG y resumen",
+      "cumple": true
+    }
+  ],
+  "resultado_obtenido": "Un turno devolvió media 25 con 4 observaciones, tabla e histograma cargado; Resultados lo listó con su conversación y el ZIP (19.655 bytes) trajo resumen.md, dos CSV y un PNG válido. Observación: la línea de filtros de Resultados y de resumen.md incluye una tupla en crudo, ('id', 'in', ['1', '2', '3', '4']), junto al texto legible. El CSV se colocó en el selector del clip por script, el turno automático se bloqueó y el ZIP se leyó en memoria.",
+  "métricas": {},
+  "limpieza": "Proyecto sintético QA-TALLER-C1-agentes; se elimina al cerrar los casos con agente.",
   "evidencia": [
-    "consola.txt",
-    "consola-tabla.txt",
-    "chat-analisis.png",
-    "resultados-y-zip.png"
+    "consola.txt"
   ]
 }

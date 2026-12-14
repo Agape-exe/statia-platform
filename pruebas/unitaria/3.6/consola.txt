@@ -1,4 +1,9 @@
-$ .\backend\.venv\Scripts\python.exe -m pytest -v -s --tb=short tests/test_profiling.py::test_json_sparse_tabular_and_sample tests/test_profiling.py::test_numeric_missing_markers_preserve_source_and_infer_number tests/test_profiling.py::test_legitimate_category_na_mixed_empty_ids_and_year .\pruebas\taller_caja_blanca.py::test_profile_numeric_conversion
+Caso 3.6 · campaña C1-2026-12-14 · local/CI
+Revisión de pruebas: 149f78e
+Inicio UTC: 2026-12-14T05:50:40+00:00
+Precondiciones: Dependencias del repositorio instaladas; sin acceso a datos ni cuentas reales.
+
+$ ./backend/.venv/Scripts/python.exe -m pytest -v --tb=short -rfEs tests/test_profiling.py::test_json_sparse_tabular_and_sample tests/test_profiling.py::test_numeric_missing_markers_preserve_source_and_infer_number tests/test_profiling.py::test_legitimate_category_na_mixed_empty_ids_and_year ./pruebas/soporte/caja_blanca.py::test_profile_numeric_conversion
 ============================= test session starts =============================
 platform win32 -- Python 3.12.10, pytest-9.2.0, pluggy-1.7.0 -- .\backend\.venv\Scripts\python.exe
 cachedir: .pytest_cache
@@ -6,18 +11,23 @@ rootdir: .
 plugins: anyio-4.16.0
 collecting ... collected 13 items
 
-tests\test_profiling.py::test_json_sparse_tabular_and_sample PASSED
-tests\test_profiling.py::test_numeric_missing_markers_preserve_source_and_infer_number[NA] PASSED
-tests\test_profiling.py::test_numeric_missing_markers_preserve_source_and_infer_number[N/A] PASSED
-tests\test_profiling.py::test_numeric_missing_markers_preserve_source_and_infer_number[null] PASSED
-tests\test_profiling.py::test_numeric_missing_markers_preserve_source_and_infer_number[NaN] PASSED
-tests\test_profiling.py::test_numeric_missing_markers_preserve_source_and_infer_number[None] PASSED
-tests\test_profiling.py::test_numeric_missing_markers_preserve_source_and_infer_number[<NA>] PASSED
-tests\test_profiling.py::test_numeric_missing_markers_preserve_source_and_infer_number[] PASSED
-tests\test_profiling.py::test_legitimate_category_na_mixed_empty_ids_and_year PASSED
-..\pruebas\taller_caja_blanca.py::test_profile_numeric_conversion[True-None] PASSED
-..\pruebas\taller_caja_blanca.py::test_profile_numeric_conversion[nan-None] PASSED
-..\pruebas\taller_caja_blanca.py::test_profile_numeric_conversion[-1.5--1.5] PASSED
-..\pruebas\taller_caja_blanca.py::test_profile_numeric_conversion[x-None] PASSED
+tests\test_profiling.py::test_json_sparse_tabular_and_sample PASSED      [  7%]
+tests\test_profiling.py::test_numeric_missing_markers_preserve_source_and_infer_number[NA] PASSED [ 15%]
+tests\test_profiling.py::test_numeric_missing_markers_preserve_source_and_infer_number[N/A] PASSED [ 23%]
+tests\test_profiling.py::test_numeric_missing_markers_preserve_source_and_infer_number[null] PASSED [ 30%]
+tests\test_profiling.py::test_numeric_missing_markers_preserve_source_and_infer_number[NaN] PASSED [ 38%]
+tests\test_profiling.py::test_numeric_missing_markers_preserve_source_and_infer_number[None] PASSED [ 46%]
+tests\test_profiling.py::test_numeric_missing_markers_preserve_source_and_infer_number[<NA>] PASSED [ 53%]
+tests\test_profiling.py::test_numeric_missing_markers_preserve_source_and_infer_number[] PASSED [ 61%]
+tests\test_profiling.py::test_legitimate_category_na_mixed_empty_ids_and_year PASSED [ 69%]
+..\pruebas\soporte\caja_blanca.py::test_profile_numeric_conversion[True-None] PASSED [ 76%]
+..\pruebas\soporte\caja_blanca.py::test_profile_numeric_conversion[nan-None] PASSED [ 84%]
+..\pruebas\soporte\caja_blanca.py::test_profile_numeric_conversion[-1.5--1.5] PASSED [ 92%]
+..\pruebas\soporte\caja_blanca.py::test_profile_numeric_conversion[x-None] PASSED [100%]
 
-============================= 13 passed in 47.17s =============================
+============================= 13 passed in 11.97s =============================
+
+Salida 0
+
+Estado: PASE (salida 0)
+Limpieza: Los archivos sintéticos viven en carpetas temporales que se eliminan al terminar.

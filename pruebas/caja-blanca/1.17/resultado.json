@@ -1,7 +1,41 @@
 {
+  "id": "1.17",
+  "campaña": "C1-2026-12-14",
+  "entorno": "local/CI",
+  "revisión_pruebas": "149f78e",
+  "revisión_despliegue": null,
+  "inicio_utc": "2026-12-14T05:43:10+00:00",
+  "duración_ms": 40985,
+  "salida": 0,
   "estado": "PASE",
-  "detalle": "config.py: líneas 50/50 (100.0%, base 49), ramas 4/4 (100.0%, base 3).",
+  "criterios": [
+    {
+      "criterio": "Las pruebas seleccionadas y Coverage terminan con salida 0",
+      "cumple": true
+    },
+    {
+      "criterio": "Todos los módulos tienen medición de líneas y ramas",
+      "cumple": true
+    }
+  ],
+  "resultado_obtenido": "core/config.py: líneas 50/50, ramas 4/4 (100.0%); base 49 líneas y 3 ramas.",
+  "métricas": {
+    "core/config.py": {
+      "líneas": [
+        50,
+        50
+      ],
+      "ramas": [
+        4,
+        4
+      ],
+      "líneas_pendientes": [],
+      "ramas_pendientes": []
+    }
+  },
+  "limpieza": "Los archivos sintéticos viven en carpetas temporales que se eliminan al terminar.",
   "evidencia": [
-    "consola.txt"
+    "consola.txt",
+    "evidencia/cobertura.json"
   ]
 }

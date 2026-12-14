@@ -1,9 +1,39 @@
 {
+  "id": "1.13",
+  "campaña": "C1-2026-12-14",
+  "entorno": "despliegue",
+  "revisión_pruebas": "149f78e",
+  "revisión_despliegue": "108606e667ce687f3e5534e780ef46948d2f12bb",
+  "inicio_utc": "2026-12-14T05:43:17+00:00",
+  "duración_ms": 218,
+  "salida": 0,
   "estado": "PASE",
-  "detalle": "Tres sintaxis inválidas de correo y una contraseña vacía con correo válido fueron rechazadas localmente en español.",
+  "criterios": [
+    {
+      "criterio": "Arroba doble muestra la validación en español",
+      "cumple": true
+    },
+    {
+      "criterio": "Dominio sin punto muestra la validación en español",
+      "cumple": true
+    },
+    {
+      "criterio": "Espacio interno muestra la validación en español",
+      "cumple": true
+    },
+    {
+      "criterio": "Correo con etiqueta y contraseña vacía pide la contraseña",
+      "cumple": true
+    },
+    {
+      "criterio": "No sale ninguna solicitud de autenticación",
+      "cumple": true
+    }
+  ],
+  "resultado_obtenido": "Las tres sintaxis inválidas mostraron «Ingresa un correo electrónico válido.», la contraseña vacía «Ingresa tu contraseña.» y no hubo solicitudes a Auth.",
+  "métricas": {},
+  "limpieza": "No se envió nada al servidor.",
   "evidencia": [
-    "consola.txt",
-    "consola-sandbox.txt",
-    "validacion-enmascarada.png"
+    "consola.txt"
   ]
 }

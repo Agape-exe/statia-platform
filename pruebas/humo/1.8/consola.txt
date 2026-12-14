@@ -1,3 +1,11 @@
-Supabase GET /auth/v1/settings → HTTP 200
-Proveedor de correo: habilitado.
-Supabase Auth respondió HTTP 200 y confirmó que el proveedor de correo está habilitado.
+Caso 1.8 · campaña C1-2026-12-14 · despliegue
+Revisión de pruebas: 551c1cd
+Inicio UTC: 2026-12-14T06:55:23+00:00
+Precondiciones: Despliegue verificado; la propietaria inicia sesión a mano cuando el caso la requiere.
+
+GET /auth/v1/settings (clave publicable) → 200, external.email=true, disable_signup=false
+POST /auth/v1/token → 200 (inicio de sesión a mano)
+GET /rest/v1/projects → 200
+
+Estado: PASE (salida 0)
+Limpieza: Solo lecturas; no se creó nada.

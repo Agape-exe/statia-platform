@@ -1,9 +1,30 @@
 {
+  "id": "4.8",
+  "campaña": "C1-2026-12-14",
+  "entorno": "local/CI",
+  "revisión_pruebas": "149f78e",
+  "revisión_despliegue": null,
+  "inicio_utc": "2026-12-14T05:56:53+00:00",
+  "duración_ms": 4500,
+  "salida": 0,
   "estado": "PASE",
-  "detalle": "La respuesta 503 inyectada mostró el error. Reintentar consultó FastAPI, obtuvo 200 y recuperó el estado vacío.",
+  "criterios": [
+    {
+      "criterio": "Vitest termina sin fallos",
+      "cumple": true
+    },
+    {
+      "criterio": "Hay al menos una prueba aprobada",
+      "cumple": true
+    }
+  ],
+  "resultado_obtenido": "Vitest: Test Files  1 passed (1) · Tests  1 passed (1)",
+  "métricas": {
+    "aprobadas": 1,
+    "fallidas": 0
+  },
+  "limpieza": "Los archivos sintéticos viven en carpetas temporales que se eliminan al terminar.",
   "evidencia": [
-    "consola.txt",
-    "error-listado.png",
-    "listado-recuperado.png"
+    "consola.txt"
   ]
 }

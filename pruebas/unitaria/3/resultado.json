@@ -1,12 +1,40 @@
 {
+  "id": "3",
+  "campaña": "C1-2026-12-14",
+  "entorno": "local/CI",
+  "revisión_pruebas": "adfded7",
+  "revisión_despliegue": null,
+  "inicio_utc": "2026-12-14T07:39:00+00:00",
+  "duración_ms": 5390,
+  "salida": 0,
   "estado": "PASE",
-  "detalle": "Una invocación de la suite con módulos en procesos secuenciales en 83 min 59 s. 1048 pruebas contabilizadas, 1047 aprobadas, 0 fallos, 0 errores y 1 omisiones. La omisión declarada corresponde a STATIA_WELCH_CSV.",
+  "criterios": [
+    {
+      "criterio": "El job de backend termina con éxito",
+      "cumple": true
+    },
+    {
+      "criterio": "Cada módulo de backend/tests tiene su resumen",
+      "cumple": true
+    },
+    {
+      "criterio": "Sin fallos ni errores",
+      "cumple": true
+    },
+    {
+      "criterio": "Se contabilizan al menos las 1.048 pruebas de referencia",
+      "cumple": true
+    }
+  ],
+  "resultado_obtenido": "GitHub Actions (Linux): 54 resúmenes para 54 módulos, 1152 aprobadas, 0 fallidas, 0 errores, 4 omitidas.",
+  "métricas": {
+    "passed": 1152,
+    "failed": 0,
+    "error": 0,
+    "skipped": 4
+  },
+  "limpieza": "Los archivos sintéticos viven en carpetas temporales que se eliminan al terminar.",
   "evidencia": [
-    "suite-estabilizada.txt",
-    "suite-completa.txt",
-    "diagnostico-repeticion.txt",
-    "consola.txt",
-    "repeticiones.txt",
-    "repeticion-datasets-grandes.txt"
+    "consola.txt"
   ]
 }

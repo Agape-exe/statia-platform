@@ -1,8 +1,27 @@
 {
+  "id": "1.3",
+  "campaña": "C1-2026-12-14",
+  "entorno": "despliegue",
+  "revisión_pruebas": "551c1cd",
+  "revisión_despliegue": "108606e667ce687f3e5534e780ef46948d2f12bb",
+  "inicio_utc": "2026-12-14T06:55:23+00:00",
+  "duración_ms": 172,
+  "salida": 0,
   "estado": "PASE",
-  "detalle": "Supabase Auth respondió 200 y el dashboard siguió accesible tras recargar.",
+  "criterios": [
+    {
+      "criterio": "Se abre el dashboard con sesión",
+      "cumple": true
+    },
+    {
+      "criterio": "Tras recargar, el panel sigue accesible sin volver a pedir credenciales",
+      "cumple": true
+    }
+  ],
+  "resultado_obtenido": "La propietaria inició sesión a mano; se abrió /dashboard con el control «Cerrar sesión» y al recargar se mantuvo, con el listado en 200 y sin nueva petición de acceso.",
+  "métricas": {},
+  "limpieza": "Solo lecturas; no se creó nada.",
   "evidencia": [
-    "consola.txt",
-    "dashboard.png"
+    "consola.txt"
   ]
 }

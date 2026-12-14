@@ -1,27 +1,44 @@
 # 4.9 Descarga original de un instrumento Excel
 
-- **Tipo** · funcional
-- **Área** · Datos y resultados
-- **Severidad** · 1
+## Objetivo y trazabilidad
 
-## Escenario, datos de entrada y entorno
+Tipo funcional · área Datos y resultados · severidad 1.
+
+Datos y resultados. Acceso, proyectos, contexto, Datos, Resultados, Corrección y Notebooks. Adecuación funcional y usabilidad.
+
+Ejecuciones anteriores de este ID: [revisión histórica](https://github.com/Agape-exe/statia-platform/tree/108606e667ce687f3e5534e780ef46948d2f12bb/pruebas/funcional/4.9).
+
+## Entorno y precondiciones
+
+**despliegue.** Despliegue verificado; la propietaria inicia sesión a mano cuando el caso la requiere.
+
+## Escenario y entradas
 
 Adjuntar un XLSForm sintético como instrumento desde una conversación de tesis y descargarlo en Datos.
 
-## Salida esperada
+## Procedimiento y comando
+
+Adjuntar un XLSForm sintético como instrumento y descargarlo en Datos.
+
+Desde la raíz:
+
+```powershell
+backend/.venv/Scripts/python.exe pruebas/funcional/4.9/ejecutar.py
+```
+
+## Resultado esperado
 
 El instrumento aparece con su rol y la descarga Excel coincide byte a byte con el original.
 
-## Resultado y estado final
+## Riesgo y limpieza
 
-**PASE** · Datos mostró el rol Instrumento y devolvió un XLS de 9728 bytes idéntico al original.
+Riesgo de ejecución bajo. Solo recursos sintéticos inventariados de la campaña, eliminados al cierre.
 
-[consola.txt](consola.txt) · [descarga-instrumento.png](descarga-instrumento.png)
+## Resultado obtenido y evidencia
 
-## Procedimiento
+**PASE** · Datos mostró instrumento-qa.xlsx como Instrumento · XLSX y la descarga devolvió 3.701 bytes idénticos a los adjuntados. El XLSForm sintético se colocó en el selector del clip por script y la descarga se comparó en memoria, sin guardarla en disco.
 
-Ejecutar `ejecutar.py` con el Python de `backend/.venv`. La [matriz](../../README.md) describe los requisitos de ejecución.
+- ✔ El instrumento aparece en Datos con su rol
+- ✔ La descarga Excel coincide byte a byte con el original
 
-## Limpieza de Storage
-
-Storage listado y vinculado a la subida de esta ejecución antes de borrar: [propietaria]/3e7513a4-7b27-4bc1-9037-752a30055697/3259af16-0526-478a-9c8b-1e2cc3c689eb/xlsform_kobo.xls. DELETE 200, listado posterior vacío y GET directo [400].
+[resultado.json](resultado.json) · [consola.txt](consola.txt)

@@ -1,6 +1,34 @@
 {
+  "id": "3.17",
+  "campaña": "C1-2026-12-14",
+  "entorno": "despliegue",
+  "revisión_pruebas": "2f1cace",
+  "revisión_despliegue": "108606e667ce687f3e5534e780ef46948d2f12bb",
+  "inicio_utc": "2026-12-14T06:44:25+00:00",
+  "duración_ms": 16469,
+  "salida": 0,
   "estado": "PASE",
-  "detalle": "pytest · aprobadas 2, fallidas 0, errores 0, omitidas 0. UTF-8 con BOM y UTF-16 BE sin BOM conservaron columnas y tildes. Ambas lecturas declararon las barras verticales.",
+  "criterios": [
+    {
+      "criterio": "utf-8-sig: recupera columnas y tildes",
+      "cumple": true
+    },
+    {
+      "criterio": "utf-8-sig: avisa del separador",
+      "cumple": true
+    },
+    {
+      "criterio": "utf-16-be: recupera columnas y tildes",
+      "cumple": true
+    },
+    {
+      "criterio": "utf-16-be: avisa del separador",
+      "cumple": true
+    }
+  ],
+  "resultado_obtenido": "UTF-8 con BOM y UTF-16 BE sin BOM se leyeron con barras verticales y aviso del separador.",
+  "métricas": {},
+  "limpieza": "Eliminados y verificados 1 proyectos sintéticos y sus archivos.",
   "evidencia": [
     "consola.txt"
   ]

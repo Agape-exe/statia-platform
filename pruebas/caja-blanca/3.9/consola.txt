@@ -1,6 +1,9 @@
-Medición base
+Caso 3.9 · campaña C1-2026-12-14 · local/CI
+Revisión de pruebas: 149f78e
+Inicio UTC: 2026-12-14T05:51:35+00:00
+Precondiciones: Dependencias del repositorio instaladas; sin acceso a datos ni cuentas reales.
 
-$ Python instrumentado -m pytest -q --tb=short tests/test_formats.py::test_statistical_files_use_labels_and_declared_missing
+$ ./backend/.venv/Scripts/python.exe -m coverage run -m pytest -q --tb=short tests/test_formats.py::test_statistical_files_use_labels_and_declared_missing
 ..                                                                       [100%]
 ============================== warnings summary ===============================
 .venv\Lib\site-packages\fastapi\testclient.py:1
@@ -8,20 +11,18 @@ $ Python instrumentado -m pytest -q --tb=short tests/test_formats.py::test_stati
     from starlette.testclient import TestClient as TestClient  # noqa
 
 -- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
-2 passed, 1 warning in 84.87s (0:01:24)
+2 passed, 1 warning in 41.84s
 Salida 0
 
-$ coverage combine
-Combined 4 files, skipped 5
+$ ./backend/.venv/Scripts/python.exe -m coverage combine
+Combined 5 files, skipped 5
 Salida 0
 
-$ coverage json -o <temporal>\medicion.json
-Wrote JSON report to <temporal>\medicion.json
+$ ./backend/.venv/Scripts/python.exe -m coverage json -o ~/AppData/Local/Temp/statia-cobertura-0i101ieg/base/medicion.json
+Wrote JSON report to ~\AppData\Local\Temp\statia-cobertura-0i101ieg\base\medicion.json
 Salida 0
 
-Medición ampliada
-
-$ Python instrumentado -m pytest -q --tb=short tests/test_formats.py::test_statistical_files_use_labels_and_declared_missing .\pruebas\taller_caja_blanca.py::test_statistical_dispatch .\pruebas\taller_caja_blanca.py::test_statistical_values_and_damaged_read
+$ ./backend/.venv/Scripts/python.exe -m coverage run -m pytest -q --tb=short tests/test_formats.py::test_statistical_files_use_labels_and_declared_missing ./pruebas/soporte/caja_blanca.py::test_statistical_dispatch ./pruebas/soporte/caja_blanca.py::test_statistical_values_and_damaged_read
 ........                                                                 [100%]
 ============================== warnings summary ===============================
 .venv\Lib\site-packages\fastapi\testclient.py:1
@@ -29,17 +30,24 @@ $ Python instrumentado -m pytest -q --tb=short tests/test_formats.py::test_stati
     from starlette.testclient import TestClient as TestClient  # noqa
 
 -- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
-8 passed, 1 warning in 79.99s (0:01:19)
+8 passed, 1 warning in 42.56s
 Salida 0
 
-$ coverage combine
-Combined 4 files, skipped 5
+$ ./backend/.venv/Scripts/python.exe -m coverage combine
+Combined 5 files, skipped 5
 Salida 0
 
-$ coverage json -o <temporal>\medicion.json
-Wrote JSON report to <temporal>\medicion.json
+$ ./backend/.venv/Scripts/python.exe -m coverage json -o ~/AppData/Local/Temp/statia-cobertura-0i101ieg/ampliada/medicion.json
+Wrote JSON report to ~\AppData\Local\Temp\statia-cobertura-0i101ieg\ampliada\medicion.json
 Salida 0
 
-formats.py: líneas 19/19 (100.0%, base 18), ramas 2/2 (100.0%, base 1).
+services/formats.py: líneas 19/19, ramas 2/2 (100.0%); base 18 líneas y 1 ramas.
 
-statfiles.py: líneas 82/87 (94.3%, base 77), ramas 28/36 (77.8%, base 26).
+services/statfiles.py: líneas 82/87, ramas 28/36 (77.8%); base 77 líneas y 26 ramas.
+
+services/formats.py: ramas pendientes []
+
+services/statfiles.py: ramas pendientes [[56, 57], [58, 59], [61, 62], [72, 75], [81, 82], [97, 70], [103, -101], [110, 103]]
+
+Estado: PASE (salida 0)
+Limpieza: Los archivos sintéticos viven en carpetas temporales que se eliminan al terminar.

@@ -1,7 +1,92 @@
 {
+  "id": "3.9",
+  "campaña": "C1-2026-12-14",
+  "entorno": "local/CI",
+  "revisión_pruebas": "149f78e",
+  "revisión_despliegue": null,
+  "inicio_utc": "2026-12-14T05:51:35+00:00",
+  "duración_ms": 89890,
+  "salida": 0,
   "estado": "PASE",
-  "detalle": "formats.py: líneas 19/19 (100.0%, base 18), ramas 2/2 (100.0%, base 1). statfiles.py: líneas 82/87 (94.3%, base 77), ramas 28/36 (77.8%, base 26).",
+  "criterios": [
+    {
+      "criterio": "Las pruebas seleccionadas y Coverage terminan con salida 0",
+      "cumple": true
+    },
+    {
+      "criterio": "Todos los módulos tienen medición de líneas y ramas",
+      "cumple": true
+    }
+  ],
+  "resultado_obtenido": "services/formats.py: líneas 19/19, ramas 2/2 (100.0%); base 18 líneas y 1 ramas. services/statfiles.py: líneas 82/87, ramas 28/36 (77.8%); base 77 líneas y 26 ramas.",
+  "métricas": {
+    "services/formats.py": {
+      "líneas": [
+        19,
+        19
+      ],
+      "ramas": [
+        2,
+        2
+      ],
+      "líneas_pendientes": [],
+      "ramas_pendientes": []
+    },
+    "services/statfiles.py": {
+      "líneas": [
+        82,
+        87
+      ],
+      "ramas": [
+        28,
+        36
+      ],
+      "líneas_pendientes": [
+        33,
+        57,
+        59,
+        62,
+        82
+      ],
+      "ramas_pendientes": [
+        [
+          56,
+          57
+        ],
+        [
+          58,
+          59
+        ],
+        [
+          61,
+          62
+        ],
+        [
+          72,
+          75
+        ],
+        [
+          81,
+          82
+        ],
+        [
+          97,
+          70
+        ],
+        [
+          103,
+          -101
+        ],
+        [
+          110,
+          103
+        ]
+      ]
+    }
+  },
+  "limpieza": "Los archivos sintéticos viven en carpetas temporales que se eliminan al terminar.",
   "evidencia": [
-    "consola.txt"
+    "consola.txt",
+    "evidencia/cobertura.json"
   ]
 }

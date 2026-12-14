@@ -1,23 +1,45 @@
 # 1.9 Lectura mínima de BD y Storage
 
-- **Tipo** · humo
-- **Área** · Acceso
-- **Severidad** · 1
+## Objetivo y trazabilidad
 
-## Escenario, datos de entrada y entorno
+Tipo humo · área Acceso · severidad 1.
 
-Obtener sesión con la cuenta de pruebas y listar una fila de proyectos propia y un objeto del bucket privado como máximo.
+Acceso. Arranque, salud, origen del frontend, rutas protegidas y navegación inicial. Disponibilidad.
 
-## Salida esperada
+Ejecuciones anteriores de este ID: [revisión histórica](https://github.com/Agape-exe/statia-platform/tree/108606e667ce687f3e5534e780ef46948d2f12bb/pruebas/humo/1.9).
 
-REST y Storage devuelven HTTP 200 y listas JSON; una lista vacía es válida.
+## Entorno y precondiciones
 
-## Resultado y estado final
+**despliegue.** Despliegue verificado; sesión de la campaña en un archivo temporal fuera del repositorio cuando el caso la requiere.
 
-**PASE** · La cuenta de pruebas obtuvo HTTP 200 en el listado mínimo de proyectos y en el listado privado de Storage.
+## Escenario y entradas
 
-[consola.txt](consola.txt) · [consola-sandbox.txt](consola-sandbox.txt)
+Con la sesión de la cuenta de pruebas, listar los proyectos propios y descargar un original sintético.
 
-## Procedimiento
+## Procedimiento y comando
 
-Ejecutar `ejecutar.py` con el Python de `backend/.venv`. La [matriz](../../README.md) describe los requisitos de ejecución.
+Con la sesión de la campaña, leer el listado propio y descargar por FastAPI un original sintético.
+
+Desde la raíz:
+
+```powershell
+backend/.venv/Scripts/python.exe pruebas/humo/1.9/ejecutar.py
+```
+
+## Resultado esperado
+
+El listado propio responde 200 con la fila sintética y la descarga 200 con los mismos bytes.
+
+## Riesgo y limpieza
+
+Riesgo de ejecución bajo. Solo recursos sintéticos inventariados de la campaña, eliminados al cierre.
+
+## Resultado obtenido y evidencia
+
+**PASE** · Listado propio, listado de archivos y descarga del original sintético respondieron 200 con el contenido esperado.
+
+- ✔ El listado propio responde 200 con la fila sintética
+- ✔ La API lista el archivo con 200
+- ✔ La descarga del original responde 200 con los mismos bytes
+
+[resultado.json](resultado.json) · [consola.txt](consola.txt)

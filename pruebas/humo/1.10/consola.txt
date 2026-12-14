@@ -1,3 +1,9 @@
-API y Vite efímeros: http://127.0.0.1:52384 y http://127.0.0.1:5184. Proveedores de IA deshabilitados.
-POST Auth → HTTP 200; GET proyectos desde dashboard → HTTP 200.
-El inicio de sesión abrió el panel. La consulta de proyectos del navegador devolvió HTTP 200 y el control de sesión apareció.
+Caso 1.10 · campaña C1-2026-12-14 · despliegue
+Revisión de pruebas: 551c1cd
+Inicio UTC: 2026-12-14T06:55:24+00:00
+Precondiciones: Despliegue verificado; la propietaria inicia sesión a mano cuando el caso la requiere.
+
+Tiempos de recursos del navegador: POST /auth/v1/token → 200 y, a continuación, GET /rest/v1/projects → 200
+
+Estado: PASE (salida 0)
+Limpieza: Solo lecturas; no se creó nada.

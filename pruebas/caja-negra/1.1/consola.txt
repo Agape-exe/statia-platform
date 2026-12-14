@@ -1,2 +1,11 @@
-Entorno local: http://127.0.0.1:5184 · API http://127.0.0.1:8011
-Tres equivalencias se rechazaron localmente y Supabase rechazó una contraseña incorrecta con HTTP 400.
+Caso 1.1 · campaña C1-2026-12-14 · despliegue
+Revisión de pruebas: f974db4
+Inicio UTC: 2026-12-14T08:51:12+00:00
+Precondiciones: Despliegue verificado; la propietaria inicia sesión a mano cuando el caso la requiere.
+
+Correo vacío e inválido → «Ingresa un correo electrónico válido.»; contraseña vacía → «Ingresa tu contraseña.»
+Entradas de rendimiento de la página: ninguna solicitud a Supabase para esas tres
+Contraseña incorrecta, escrita a mano por la propietaria: rechazo visible y ruta /login (observado por ella; la traza de red del intento no se conservó)
+
+Estado: PASE (salida 0)
+Limpieza: No se creó nada.

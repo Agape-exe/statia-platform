@@ -1,3 +1,11 @@
-Entorno local: http://127.0.0.1:5184 · API http://127.0.0.1:8011
-SHA-256 original a7ae778db5540e5ec6b748dfd6264446958824e8ea5b3a5c43e51bd45c0ab749; copia a3b09fbc8c095575b938720a999ee71039ffc9f4778173a70768185a34ff2d1c.
-La corrección explícita unificó la categoría en una copia descargable y el original conservó su hash.
+Caso 4.1 · campaña C1-2026-12-14 · despliegue
+Revisión de pruebas: adfded7
+Inicio UTC: 2026-12-14T07:37:48+00:00
+Precondiciones: Despliegue verificado y permiso previo para gastar turnos o correcciones.
+
+Corrección 1 de 4 (diagnóstico de regiones.csv: grupo,puntaje; Norte, NORTE, Norte)
+Corrección 2 de 4 (aplicación explícita de la única sugerencia)
+Descarga: regiones-corregido.csv → grupo,puntaje / Norte,10 / Norte,20 / Norte,30
+
+Estado: PASE (salida 0)
+Limpieza: Revisión temporal descartada con «Revisar otro archivo».

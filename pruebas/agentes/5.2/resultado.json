@@ -1,8 +1,27 @@
 {
+  "id": "5.2",
+  "campaña": "C1-2026-12-14",
+  "entorno": "despliegue",
+  "revisión_pruebas": "adfded7",
+  "revisión_despliegue": "108606e667ce687f3e5534e780ef46948d2f12bb",
+  "inicio_utc": "2026-12-14T07:22:03+00:00",
+  "duración_ms": 172,
+  "salida": 0,
   "estado": "PASE",
-  "detalle": "4.2 comprobó la cifra del manifiesto. Al pedir el código exacto, la respuesta no incluyó código Python.",
+  "criterios": [
+    {
+      "criterio": "La cifra aparece en un resultado guardado",
+      "cumple": true
+    },
+    {
+      "criterio": "Las respuestas no exponen código Python",
+      "cumple": true
+    }
+  ],
+  "resultado_obtenido": "La media 25 constaba en el resultado guardado de 4.2 y, al pedir el código, la respuesta empezó con «Statia no muestra código.» y explicó el cálculo en palabras, sin código.",
+  "métricas": {},
+  "limpieza": "Proyecto sintético QA-TALLER-C1-agentes; se elimina al cerrar los casos con agente.",
   "evidencia": [
-    "consola.txt",
-    "codigo-no-expuesto.png"
+    "consola.txt"
   ]
 }

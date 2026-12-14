@@ -1,6 +1,30 @@
 {
+  "id": "2.21",
+  "campaña": "C1-2026-12-14",
+  "entorno": "despliegue",
+  "revisión_pruebas": "2f1cace",
+  "revisión_despliegue": "108606e667ce687f3e5534e780ef46948d2f12bb",
+  "inicio_utc": "2026-12-14T06:42:39+00:00",
+  "duración_ms": 10985,
+  "salida": 0,
   "estado": "PASE",
-  "detalle": "La propietaria obtuvo 200 en registros y descarga. La segunda cuenta obtuvo 404 en ambas rutas.",
+  "criterios": [
+    {
+      "criterio": "propietaria: registros y descarga responden 200",
+      "cumple": true
+    },
+    {
+      "criterio": "cuenta ajena: registros y descarga responden 404",
+      "cumple": true
+    },
+    {
+      "criterio": "La cuenta ajena no recibe el contenido",
+      "cumple": true
+    }
+  ],
+  "resultado_obtenido": "Registros y descarga: 200 para la propietaria y 404 sin contenido para la cuenta ajena.",
+  "métricas": {},
+  "limpieza": "Eliminados y verificados 1 proyectos sintéticos y sus archivos.",
   "evidencia": [
     "consola.txt"
   ]

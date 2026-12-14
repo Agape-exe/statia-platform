@@ -1,23 +1,45 @@
 # 4.4 Concurrencia HTTP sin OpenAI
 
-- **Tipo** · carga
-- **Área** · Datos y resultados
-- **Severidad** · 2
+## Objetivo y trazabilidad
 
-## Escenario, datos de entrada y entorno
+Tipo carga · área Datos y resultados · severidad 2.
 
-Treinta solicitudes locales con diez usuarios concurrentes, a salud y a lista de archivos sin credencial.
+Datos y resultados. Sesiones, latencias, errores, estabilidad y margen. Eficiencia y disponibilidad.
 
-## Salida esperada
+Ejecuciones anteriores de este ID: [revisión histórica](https://github.com/Agape-exe/statia-platform/tree/108606e667ce687f3e5534e780ef46948d2f12bb/pruebas/carga/4.4).
 
-Códigos esperados 200 y 401; medir mediana, p95 y RSS de Uvicorn. No se aplica un SLA externo.
+## Entorno y precondiciones
 
-## Resultado y estado final
+**despliegue.** Despliegue verificado y permiso previo para cada escalón.
 
-**PASE** · 15 HTTP 200 y 15 HTTP 401; mediana 16.8 ms, p95 395.1 ms, RSS muestreado 89.4 MiB.
+## Escenario y entradas
 
-[consola.txt](consola.txt)
+Treinta solicitudes al despliegue con diez concurrentes, a salud y a la lista de archivos sin credencial.
 
-## Procedimiento
+## Procedimiento y comando
 
-Ejecutar `ejecutar.py` con el Python de `backend/.venv`. La [matriz](../../README.md) describe los requisitos de ejecución.
+Treinta solicitudes con diez concurrentes a la salud y a la lista de archivos sin credencial.
+
+Desde la raíz:
+
+```powershell
+backend/.venv/Scripts/python.exe pruebas/carga/4.4/ejecutar.py
+```
+
+## Resultado esperado
+
+Códigos 200 y 401; se miden mediana y p95. La memoria de Uvicorn solo se registra si es observable. No se aplica un SLA externo.
+
+## Riesgo y limpieza
+
+Riesgo de ejecución alto. Solo recursos sintéticos inventariados de la campaña, eliminados al cierre.
+
+## Resultado obtenido y evidencia
+
+**OBSERVADO** · 30 solicitudes con concurrencia 10: salud Counter({200: 15}), lista sin credencial Counter({401: 15}); mediana 110.0 ms, p95 484.0 ms. Memoria del servidor no observable en el despliegue.
+
+- ✔ Salud responde 200 y la lista sin credencial 401
+- ✔ Se miden mediana y p95
+- — Se mide la memoria de Uvicorn
+
+[resultado.json](resultado.json) · [consola.txt](consola.txt)

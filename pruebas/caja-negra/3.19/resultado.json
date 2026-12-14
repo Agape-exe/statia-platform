@@ -1,6 +1,31 @@
 {
+  "id": "3.19",
+  "campaña": "C1-2026-12-14",
+  "entorno": "local/CI",
+  "revisión_pruebas": "149f78e",
+  "revisión_despliegue": null,
+  "inicio_utc": "2026-12-14T05:55:44+00:00",
+  "duración_ms": 3719,
+  "salida": 0,
   "estado": "PASE",
-  "detalle": "pytest ejecutó 1 aprobadas, 0 fallidas, 0 errores y 0 omitidas. Límite de 2 filas → se perfilaron 2 Tercera fila → 422: La tabla tiene demasiadas filas: el máximo es de 2 filas por tabla. Divide el archivo.",
+  "criterios": [
+    {
+      "criterio": "La selección termina sin fallos ni errores",
+      "cumple": true
+    },
+    {
+      "criterio": "Hay al menos una prueba aprobada y ninguna omitida",
+      "cumple": true
+    }
+  ],
+  "resultado_obtenido": "pytest: 1 aprobadas, 0 fallidas, 0 errores, 0 omitidas.",
+  "métricas": {
+    "passed": 1,
+    "failed": 0,
+    "error": 0,
+    "skipped": 0
+  },
+  "limpieza": "Los archivos sintéticos viven en carpetas temporales que se eliminan al terminar.",
   "evidencia": [
     "consola.txt"
   ]

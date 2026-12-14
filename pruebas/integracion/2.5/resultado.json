@@ -1,6 +1,27 @@
 {
+  "id": "2.5",
+  "campaña": "C1-2026-12-14",
+  "entorno": "local/CI",
+  "revisión_pruebas": "149f78e",
+  "revisión_despliegue": null,
+  "inicio_utc": "2026-12-14T05:44:22+00:00",
+  "duración_ms": 14375,
+  "salida": 0,
   "estado": "PASE",
-  "detalle": "PostgreSQL local con PGlite. ℹ tests 11 · ℹ pass 11 · ℹ fail 0",
+  "criterios": [
+    {
+      "criterio": "Las comprobaciones SQL terminan sin fallos",
+      "cumple": true
+    }
+  ],
+  "resultado_obtenido": "PGlite: 12 de 12 aprobadas, 0 fallos.",
+  "métricas": {
+    "tests": 12,
+    "pass": 12,
+    "fail": 0,
+    "skipped": 0
+  },
+  "limpieza": "Los archivos sintéticos viven en carpetas temporales que se eliminan al terminar.",
   "evidencia": [
     "consola.txt"
   ]

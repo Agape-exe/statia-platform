@@ -1,0 +1,26 @@
+Caso 4.24 · campaña C1-2026-12-14 · despliegue
+Revisión de pruebas: b61b609
+Inicio UTC: 2026-12-14T08:58:17+00:00
+Precondiciones: Despliegue verificado; sesión de la campaña en un archivo temporal fuera del repositorio cuando el caso la requiere.
+
+GET listado (propietaria) → 200
+GET detalle (propietaria) → 200
+GET descarga (propietaria) → 200
+CUMPLE: La propietaria lista, abre y descarga con 200
+GET listado propio (ajena) → 200
+CUMPLE: La segunda cuenta lista su proyecto vacío con 200
+GET proyecto ajeno 1 → 404 · El recurso no existe o no tienes acceso.
+GET proyecto ajeno 2 → 404 · El recurso no existe o no tienes acceso.
+GET proyecto ajeno 3 → 404 · El recurso no existe o no tienes acceso.
+CUMPLE: proyecto ajeno: 404 sin código, listas ni archivos
+GET proyecto propio con conversación ajena 1 → 404 · El recurso no existe o no tienes acceso.
+GET proyecto propio con conversación ajena 2 → 404 · El recurso no existe o no tienes acceso.
+CUMPLE: proyecto propio con conversación ajena: 404 sin código, listas ni archivos
+GET sin sesión 1 → 401 · Inicia sesión para utilizar el asistente.
+GET sin sesión 2 → 401 · Inicia sesión para utilizar el asistente.
+GET sin sesión 3 → 401 · Inicia sesión para utilizar el asistente.
+CUMPLE: Sin sesión: 401 sin contenido
+Borrado del proyecto de la segunda cuenta → 200, filas restantes 0.
+
+Estado: PASE (salida 0)
+Limpieza: Proyecto vacío de la segunda cuenta: borrado 200, filas restantes 0. El proyecto de los casos con agente no se modificó.

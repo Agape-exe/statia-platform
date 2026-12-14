@@ -1,23 +1,48 @@
 # 3.3 Formatos estadísticos y no admitidos
 
-- **Tipo** · caja-negra
-- **Área** · Ingesta e instrumentos
-- **Severidad** · 2
+## Objetivo y trazabilidad
 
-## Escenario, datos de entrada y entorno
+Tipo caja-negra · área Ingesta e instrumentos · severidad 2.
 
-Ingesta aislada con SAV, DTA, TSV, XLS y ODS de DatasetPrueba/Formatos; sin copiar archivos al repositorio.
+Ingesta e instrumentos. Equivalencias, límites, archivos válidos e inválidos y contratos visibles. Corrección y tolerancia a errores.
 
-## Salida esperada
+Ejecuciones anteriores de este ID: [revisión histórica](https://github.com/Agape-exe/statia-platform/tree/108606e667ce687f3e5534e780ef46948d2f12bb/pruebas/caja-negra/3.3).
+
+## Entorno y precondiciones
+
+**despliegue.** Despliegue verificado; sesión de la campaña en un archivo temporal fuera del repositorio cuando el caso la requiere.
+
+## Escenario y entradas
+
+SAV, DTA, TSV, XLS y ODS sintéticos subidos por la API publicada.
+
+## Procedimiento y comando
+
+Subir SAV, DTA, TSV, XLS sintéticos y un ODS.
+
+Desde la raíz:
+
+```powershell
+backend/.venv/Scripts/python.exe pruebas/caja-negra/3.3/ejecutar.py
+```
+
+## Resultado esperado
 
 Los cuatro formatos admitidos generan tablas; ODS es rechazado con error comprensible.
 
-## Resultado y estado final
+## Riesgo y limpieza
 
-**PASE** · Comprobación de bordes local sin red. ================= 5 passed, 5 deselected, 1 warning in 13.78s =================
+Riesgo de ejecución medio. Solo recursos sintéticos inventariados de la campaña, eliminados al cierre.
 
-[consola.txt](consola.txt)
+## Resultado obtenido y evidencia
 
-## Procedimiento
+**PASE** · SAV, DTA, TSV y XLS generaron tablas y ODS se rechazó sin quedar asociado.
 
-Ejecutar `ejecutar.py` con el Python de `backend/.venv`. La [matriz](../../README.md) describe los requisitos de ejecución.
+- ✔ datos.sav genera una tabla de 3 filas y 3 columnas
+- ✔ datos.dta genera una tabla de 3 filas y 3 columnas
+- ✔ datos.tsv genera una tabla de 3 filas y 3 columnas
+- ✔ datos.xls genera una tabla de 3 filas y 3 columnas
+- ✔ ODS se rechaza con 422 y un mensaje que indica a qué convertir
+- ✔ El rechazado no queda asociado
+
+[resultado.json](resultado.json) · [consola.txt](consola.txt)

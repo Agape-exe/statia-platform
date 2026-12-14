@@ -1,6 +1,12 @@
-Local: http://127.0.0.1:5184 · http://127.0.0.1:64609.
-Operación de IA bloqueada por el ejecutor antes de FastAPI.
-Adjunto coma_decimal.csv: rol dataset; ingesta listo.
-La opción No tengo instrumento dejó un solo dataset listo y los registros de peso se abrieron en Datos.
+Caso 3.20 · campaña C1-2026-12-14 · despliegue
+Revisión de pruebas: 551c1cd
+Inicio UTC: 2026-12-14T07:04:21+00:00
+Precondiciones: Despliegue verificado; la propietaria inicia sesión a mano cuando el caso la requiere.
 
-Storage listado y vinculado a la subida de esta ejecución antes de borrar: [propietaria]/3e7513a4-7b27-4bc1-9037-752a30055697/34412f0d-aea1-414b-a9e0-3eec77912b4c/coma_decimal.csv, [propietaria]/3e7513a4-7b27-4bc1-9037-752a30055697/34412f0d-aea1-414b-a9e0-3eec77912b4c/statia-derivado-0.parquet. DELETE 200, listado posterior vacío y GET directo [400, 400].
+«Cargar archivos nuevos» y «No tengo instrumento» → acciones deterministas
+Adjuntar sin-instrumento-qa.csv; turno automático files_ready bloqueado
+API: la conversación lista [sin-instrumento-qa.csv, dataset] y ningún instrumento
+Datos → Ver datos: filas 1–3 de 3, columnas id y puntaje, media 20
+
+Estado: PASE (salida 0)
+Limpieza: Archivos sintéticos en QA-TALLER-C1-2.1-tesis; se eliminan con el proyecto al cerrar los casos de navegador.

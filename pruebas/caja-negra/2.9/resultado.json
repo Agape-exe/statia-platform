@@ -1,9 +1,31 @@
 {
+  "id": "2.9",
+  "campaña": "C1-2026-12-14",
+  "entorno": "despliegue",
+  "revisión_pruebas": "551c1cd",
+  "revisión_despliegue": "108606e667ce687f3e5534e780ef46948d2f12bb",
+  "inicio_utc": "2026-12-14T06:56:28+00:00",
+  "duración_ms": 157,
+  "salida": 0,
   "estado": "PASE",
-  "detalle": "El campo admitió 120 caracteres y bloqueó el siguiente. Se interceptó un alta cuyo campo tenía la longitud límite.",
+  "criterios": [
+    {
+      "criterio": "El campo admite 119 y 120 caracteres",
+      "cumple": true
+    },
+    {
+      "criterio": "El carácter 121 no se puede ingresar",
+      "cumple": true
+    },
+    {
+      "criterio": "La solicitud de alta envía un nombre de 120 caracteres",
+      "cumple": true
+    }
+  ],
+  "resultado_obtenido": "El campo aceptó 119 y 120 caracteres, ignoró el 121 y el alta real envió 120 y respondió 201.",
+  "métricas": {},
+  "limpieza": "Proyecto sintético QA-TALLER-C1-2.9 creado; se elimina al cerrar los casos de navegador.",
   "evidencia": [
-    "consola.txt",
-    "consola-sandbox.txt",
-    "longitud-limite.png"
+    "consola.txt"
   ]
 }

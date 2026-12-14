@@ -1,31 +1,37 @@
-Medición base
+Caso 3.12 · campaña C1-2026-12-14 · local/CI
+Revisión de pruebas: 149f78e
+Inicio UTC: 2026-12-14T05:54:38+00:00
+Precondiciones: Dependencias del repositorio instaladas; sin acceso a datos ni cuentas reales.
 
-$ Python instrumentado -m pytest -q --tb=short tests/test_instruments.py
+$ ./backend/.venv/Scripts/python.exe -m coverage run -m pytest -q --tb=short tests/test_instruments.py
 .................................................                        [100%]
-49 passed in 31.60s
+49 passed in 30.32s
 Salida 0
 
-$ coverage combine
+$ ./backend/.venv/Scripts/python.exe -m coverage combine
 Combined 2 files
 Salida 0
 
-$ coverage json -o <temporal>\medicion.json
-Wrote JSON report to <temporal>\medicion.json
+$ ./backend/.venv/Scripts/python.exe -m coverage json -o ~/AppData/Local/Temp/statia-cobertura-3uviewg0/base/medicion.json
+Wrote JSON report to ~\AppData\Local\Temp\statia-cobertura-3uviewg0\base\medicion.json
 Salida 0
 
-Medición ampliada
-
-$ Python instrumentado -m pytest -q --tb=short tests/test_instruments.py .\pruebas\taller_caja_blanca.py::test_instrument_dispatch_public_error .\pruebas\taller_caja_blanca.py::test_instrument_workbook_dispatch_reads_labels
+$ ./backend/.venv/Scripts/python.exe -m coverage run -m pytest -q --tb=short tests/test_instruments.py ./pruebas/soporte/caja_blanca.py::test_instrument_dispatch_public_error ./pruebas/soporte/caja_blanca.py::test_instrument_workbook_dispatch_reads_labels
 ...................................................                      [100%]
-51 passed in 32.67s
+51 passed in 30.79s
 Salida 0
 
-$ coverage combine
+$ ./backend/.venv/Scripts/python.exe -m coverage combine
 Combined 2 files
 Salida 0
 
-$ coverage json -o <temporal>\medicion.json
-Wrote JSON report to <temporal>\medicion.json
+$ ./backend/.venv/Scripts/python.exe -m coverage json -o ~/AppData/Local/Temp/statia-cobertura-3uviewg0/ampliada/medicion.json
+Wrote JSON report to ~\AppData\Local\Temp\statia-cobertura-3uviewg0\ampliada\medicion.json
 Salida 0
 
-services/instruments.py: líneas 199/217 (91.7%, base 162), ramas 88/106 (83.0%, base 72).
+services/instruments.py: líneas 199/217, ramas 88/106 (83.0%); base 162 líneas y 72 ramas.
+
+services/instruments.py: ramas pendientes [[68, 57], [77, 78], [81, 82], [111, 112], [139, 140], [179, 180], [187, 188], [192, 193], [202, 203], [214, 218], [238, 243], [282, 283], [293, 294], [301, 302], [308, 310], [315, 317], [319, 320], [319, 328]]
+
+Estado: PASE (salida 0)
+Limpieza: Los archivos sintéticos viven en carpetas temporales que se eliminan al terminar.

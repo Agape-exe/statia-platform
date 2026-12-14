@@ -1,6 +1,34 @@
 {
+  "id": "1.19",
+  "campaña": "C1-2026-12-14",
+  "entorno": "despliegue",
+  "revisión_pruebas": "2f1cace",
+  "revisión_despliegue": "108606e667ce687f3e5534e780ef46948d2f12bb",
+  "inicio_utc": "2026-12-14T06:42:12+00:00",
+  "duración_ms": 2796,
+  "salida": 0,
   "estado": "PASE",
-  "detalle": "Conversaciones, resultados, corrección y contexto devolvieron HTTP 401 con la indicación de iniciar sesión.",
+  "criterios": [
+    {
+      "criterio": "conversations: 401 con mensaje de sesión",
+      "cumple": true
+    },
+    {
+      "criterio": "chat-analyses: 401 con mensaje de sesión",
+      "cumple": true
+    },
+    {
+      "criterio": "dataset-correction: 401 con mensaje de sesión",
+      "cumple": true
+    },
+    {
+      "criterio": "research-context: 401 con mensaje de sesión",
+      "cumple": true
+    }
+  ],
+  "resultado_obtenido": "Las cuatro rutas privadas devolvieron 401 con el mensaje de sesión.",
+  "métricas": {},
+  "limpieza": "Eliminados y verificados 1 proyectos sintéticos y sus archivos.",
   "evidencia": [
     "consola.txt"
   ]

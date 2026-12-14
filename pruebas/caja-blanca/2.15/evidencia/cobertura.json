@@ -1,0 +1,45 @@
+{
+ "api/research_context.py": {
+  "l\u00edneas": [
+   27,
+   28
+  ],
+  "ramas": [
+   5,
+   6
+  ],
+  "l\u00edneas_pendientes": [
+   52
+  ],
+  "ramas_pendientes": [
+   [
+    47,
+    52
+   ]
+  ]
+ },
+ "models/research_context.py": {
+  "l\u00edneas": [
+   42,
+   42
+  ],
+  "ramas": [
+   6,
+   6
+  ],
+  "l\u00edneas_pendientes": [],
+  "ramas_pendientes": []
+ },
+ "services/research_context.py": {
+  "l\u00edneas": [
+   18,
+   18
+  ],
+  "ramas": [
+   6,
+   6
+  ],
+  "l\u00edneas_pendientes": [],
+  "ramas_pendientes": []
+ }
+}

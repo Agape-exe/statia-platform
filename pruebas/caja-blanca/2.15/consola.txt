@@ -1,6 +1,9 @@
-Medición base
+Caso 2.15 · campaña C1-2026-12-14 · local/CI
+Revisión de pruebas: 149f78e
+Inicio UTC: 2026-12-14T05:45:06+00:00
+Precondiciones: Dependencias del repositorio instaladas; sin acceso a datos ni cuentas reales.
 
-$ Python instrumentado -m pytest -q --tb=short tests/test_research_context.py
+$ ./backend/.venv/Scripts/python.exe -m coverage run -m pytest -q --tb=short tests/test_research_context.py
 .....                                                                    [100%]
 ============================== warnings summary ===============================
 .venv\Lib\site-packages\fastapi\testclient.py:1
@@ -8,20 +11,18 @@ $ Python instrumentado -m pytest -q --tb=short tests/test_research_context.py
     from starlette.testclient import TestClient as TestClient  # noqa
 
 -- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
-5 passed, 1 warning in 42.25s
+5 passed, 1 warning in 19.47s
 Salida 0
 
-$ coverage combine
+$ ./backend/.venv/Scripts/python.exe -m coverage combine
 Combined 2 files
 Salida 0
 
-$ coverage json -o <temporal>\medicion.json
-Wrote JSON report to <temporal>\medicion.json
+$ ./backend/.venv/Scripts/python.exe -m coverage json -o ~/AppData/Local/Temp/statia-cobertura-jedz0n5j/base/medicion.json
+Wrote JSON report to ~\AppData\Local\Temp\statia-cobertura-jedz0n5j\base\medicion.json
 Salida 0
 
-Medición ampliada
-
-$ Python instrumentado -m pytest -q --tb=short tests/test_research_context.py .\pruebas\taller_caja_blanca.py::test_context_normalizes_valid_and_invalid_saved_documents .\pruebas\taller_caja_blanca.py::test_context_version_is_strict
+$ ./backend/.venv/Scripts/python.exe -m coverage run -m pytest -q --tb=short tests/test_research_context.py ./pruebas/soporte/caja_blanca.py::test_context_normalizes_valid_and_invalid_saved_documents ./pruebas/soporte/caja_blanca.py::test_context_version_is_strict
 .........                                                                [100%]
 ============================== warnings summary ===============================
 .venv\Lib\site-packages\fastapi\testclient.py:1
@@ -29,19 +30,28 @@ $ Python instrumentado -m pytest -q --tb=short tests/test_research_context.py .\
     from starlette.testclient import TestClient as TestClient  # noqa
 
 -- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
-9 passed, 1 warning in 29.53s
+9 passed, 1 warning in 19.65s
 Salida 0
 
-$ coverage combine
+$ ./backend/.venv/Scripts/python.exe -m coverage combine
 Combined 2 files
 Salida 0
 
-$ coverage json -o <temporal>\medicion.json
-Wrote JSON report to <temporal>\medicion.json
+$ ./backend/.venv/Scripts/python.exe -m coverage json -o ~/AppData/Local/Temp/statia-cobertura-jedz0n5j/ampliada/medicion.json
+Wrote JSON report to ~\AppData\Local\Temp\statia-cobertura-jedz0n5j\ampliada\medicion.json
 Salida 0
 
-api/research_context.py: líneas 27/28 (96.4%, base 27), ramas 5/6 (83.3%, base 5).
+api/research_context.py: líneas 27/28, ramas 5/6 (83.3%); base 27 líneas y 5 ramas.
 
-models/research_context.py: líneas 42/42 (100.0%, base 42), ramas 6/6 (100.0%, base 6).
+models/research_context.py: líneas 42/42, ramas 6/6 (100.0%); base 42 líneas y 6 ramas.
 
-services/research_context.py: líneas 18/18 (100.0%, base 17), ramas 6/6 (100.0%, base 5).
+services/research_context.py: líneas 18/18, ramas 6/6 (100.0%); base 17 líneas y 5 ramas.
+
+api/research_context.py: ramas pendientes [[47, 52]]
+
+models/research_context.py: ramas pendientes []
+
+services/research_context.py: ramas pendientes []
+
+Estado: PASE (salida 0)
+Limpieza: Los archivos sintéticos viven en carpetas temporales que se eliminan al terminar.

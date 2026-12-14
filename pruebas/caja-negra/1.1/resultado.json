@@ -1,9 +1,31 @@
 {
+  "id": "1.1",
+  "campaña": "C1-2026-12-14",
+  "entorno": "despliegue",
+  "revisión_pruebas": "f974db4",
+  "revisión_despliegue": "108606e667ce687f3e5534e780ef46948d2f12bb",
+  "inicio_utc": "2026-12-14T08:51:12+00:00",
+  "duración_ms": 203,
+  "salida": 0,
   "estado": "PASE",
-  "detalle": "Tres equivalencias se rechazaron localmente y Supabase rechazó una contraseña incorrecta con HTTP 400.",
+  "criterios": [
+    {
+      "criterio": "Las entradas inválidas muestran validación en español",
+      "cumple": true
+    },
+    {
+      "criterio": "No se envía solicitud remota para las entradas inválidas",
+      "cumple": true
+    },
+    {
+      "criterio": "Supabase rechaza la contraseña incorrecta sin abrir sesión",
+      "cumple": true
+    }
+  ],
+  "resultado_obtenido": "Correo vacío e inválido y contraseña vacía mostraron su validación en español sin llamadas a Supabase; la propietaria escribió una contraseña incorrecta una vez y confirmó que vio el rechazo y siguió en la pantalla de acceso.",
+  "métricas": {},
+  "limpieza": "No se creó nada.",
   "evidencia": [
-    "consola.txt",
-    "validacion-local.png",
-    "credencial-rechazada.png"
+    "consola.txt"
   ]
 }

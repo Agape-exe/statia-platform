@@ -1,27 +1,46 @@
-# 4.16 Registros concurrentes con sesión y sin IA
+# 4.16 Carga escalonada de sesiones simultáneas
 
-- **Tipo** · carga
-- **Área** · Datos y resultados
-- **Severidad** · 2
+## Objetivo y trazabilidad
 
-## Escenario, datos de entrada y entorno
+Tipo carga · área Datos y resultados · severidad 2.
 
-Ocho GET de registros con cuatro conexiones autorizadas en FastAPI local sobre un dataset conocido. Medir estado, filas, mediana y percentil 95.
+Datos y resultados. Sesiones, latencias, errores, estabilidad y margen. Eficiencia y disponibilidad.
 
-## Salida esperada
+Ejecuciones anteriores de este ID: [revisión histórica](https://github.com/Agape-exe/statia-platform/tree/108606e667ce687f3e5534e780ef46948d2f12bb/pruebas/carga/4.16).
 
-Las ocho solicitudes devuelven los registros correctos y 200 y dejan sus latencias y memoria muestreada.
+## Entorno y precondiciones
 
-## Resultado y estado final
+**despliegue.** Despliegue verificado y permiso previo para cada escalón.
 
-**PASE** · Ocho HTTP 200 con 20 filas idénticas, concurrencia 4, mediana 5456.9 ms, p95 8151.3 ms y pico 174.8 MiB.
+## Escenario y entradas
 
-[consola.txt](consola.txt)
+Sesiones virtuales sobre la API publicada con la cuenta principal, en escalones de 10, 25, 30 y 50: lecturas continuas, ingestas y turnos de IA.
 
-## Procedimiento
+## Procedimiento y comando
 
-Ejecutar `ejecutar.py` con el Python de `backend/.venv`. La [matriz](../../README.md) describe los requisitos de ejecución.
+Escalones de 10, 25, 30 y 50 usuarios virtuales con permiso previo para cada uno.
 
-## Limpieza de Storage
+Desde la raíz:
 
-Storage listado y vinculado a la subida de esta ejecución antes de borrar: [propietaria]/b1377662-3e84-48c3-8481-21dd31ad9b34/9fc1c736-f9cb-4bd5-87b1-b5ffef75a381/encuesta.tsv, [propietaria]/b1377662-3e84-48c3-8481-21dd31ad9b34/9fc1c736-f9cb-4bd5-87b1-b5ffef75a381/statia-derivado-0.parquet. DELETE 200, listado posterior vacío y GET directo [400, 400].
+```powershell
+backend/.venv/Scripts/python.exe pruebas/carga/4.16/ejecutar.py
+```
+
+## Resultado esperado
+
+Cada escalón: error ≤ 1 %, p50 de lectura ≤ 800 ms, p95 por tipo de lectura ≤ 2500 ms, ingesta ≤ 45 s y turno ≤ 120 s. El escalón de 30 decide la aceptación y el de 50 mide el margen.
+
+## Riesgo y limpieza
+
+Riesgo de ejecución alto. Solo recursos sintéticos inventariados de la campaña, eliminados al cierre.
+
+## Resultado obtenido y evidencia
+
+**FALLA** · 10: 291 lecturas, p50 344.0 ms, p95 máx. 1093.0 ms, error 0.00%; 25: 717 lecturas, p50 375.0 ms, p95 máx. 1453.0 ms, error 0.00%; 30: 857 lecturas, p50 344.0 ms, p95 máx. 1469.0 ms, error 0.00%; 50: 1405 lecturas, p50 313.0 ms, p95 máx. 2656.0 ms, error 0.00% (no cumple: p95 por tipo ≤ 2500 ms). Turnos de OpenAI enviados: 6. Memoria y reinicios del servidor no observables.
+
+- ✔ El escalón de 10 cumple los umbrales
+- ✔ El escalón de 25 cumple los umbrales
+- ✔ El escalón de 30 cumple los umbrales
+- ✘ El escalón de 50 cumple los umbrales
+
+[resultado.json](resultado.json) · [consola.txt](consola.txt) · [muestras.csv](muestras.csv)

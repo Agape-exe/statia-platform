@@ -1,4 +1,28 @@
-Entorno local: http://127.0.0.1:61980 · API http://127.0.0.1:61979
-REST propio/ajeno: 200/200. FastAPI propio: [200, 200, 200]; cuenta ajena: [404, 404, 404].
-REST propio/ajeno: 200/200. FastAPI propio: [200, 200, 200]; cuenta ajena: [404, 404, 404].
-En ambos sentidos, REST mostró una fila a la propietaria y cero a la otra cuenta. Archivos, contexto y resultados: 200/404.
+Caso 2.4 · campaña C1-2026-12-14 · despliegue
+Revisión de pruebas: 2f1cace
+Inicio UTC: 2026-12-14T06:42:27+00:00
+Precondiciones: Despliegue verificado; sesión de la campaña en un archivo temporal fuera del repositorio cuando el caso la requiere.
+
+Proyecto sintético thesis QA-TALLER-C1-2.4 creado.
+Adjuntar aislamiento.csv (16 bytes) → 201
+Procesamiento de aislamiento.csv: listo
+propietaria: proyectos visibles 1 (200)
+CUMPLE: propietaria: ve 1 filas del proyecto
+GET files (propietaria) → 200
+CUMPLE: propietaria: files responde 200
+GET research-context (propietaria) → 200
+CUMPLE: propietaria: research-context responde 200
+GET conversations (propietaria) → 200
+CUMPLE: propietaria: conversations responde 200
+cuenta ajena: proyectos visibles 0 (200)
+CUMPLE: cuenta ajena: ve 0 filas del proyecto
+GET files (cuenta ajena) → 404 · El recurso no existe o no tienes acceso.
+CUMPLE: cuenta ajena: files responde 404
+GET research-context (cuenta ajena) → 404 · El recurso no existe o no tienes acceso.
+CUMPLE: cuenta ajena: research-context responde 404
+GET conversations (cuenta ajena) → 404 · El recurso no existe o no tienes acceso.
+CUMPLE: cuenta ajena: conversations responde 404
+Limpieza: archivos 204, proyecto 200, filas restantes 0, acceso posterior 404.
+
+Estado: PASE (salida 0)
+Limpieza: Eliminados y verificados 1 proyectos sintéticos y sus archivos.

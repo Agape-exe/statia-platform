@@ -1,0 +1,54 @@
+{
+ "services/chat_exports.py": {
+  "l\u00edneas": [
+   58,
+   58
+  ],
+  "ramas": [
+   20,
+   20
+  ],
+  "l\u00edneas_pendientes": [],
+  "ramas_pendientes": []
+ },
+ "services/analysis_exports.py": {
+  "l\u00edneas": [
+   60,
+   66
+  ],
+  "ramas": [
+   19,
+   24
+  ],
+  "l\u00edneas_pendientes": [
+   16,
+   45,
+   47,
+   60,
+   63,
+   71
+  ],
+  "ramas_pendientes": [
+   [
+    15,
+    16
+   ],
+   [
+    44,
+    45
+   ],
+   [
+    59,
+    60
+   ],
+   [
+    62,
+    63
+   ],
+   [
+    70,
+    71
+   ]
+  ]
+ }
+}

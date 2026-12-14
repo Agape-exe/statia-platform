@@ -1,23 +1,54 @@
 # 3.2 Lectura tolerante de CSV
 
-- **Tipo** · caja-negra
-- **Área** · Ingesta e instrumentos
-- **Severidad** · 2
+## Objetivo y trazabilidad
 
-## Escenario, datos de entrada y entorno
+Tipo caja-negra · área Ingesta e instrumentos · severidad 2.
 
-Subproceso real de ingesta con UTF-8, UTF-16, Windows-1252, coma, punto y coma, tabulador, encabezados vacíos e ID 007.
+Ingesta e instrumentos. Equivalencias, límites, archivos válidos e inválidos y contratos visibles. Corrección y tolerancia a errores.
 
-## Salida esperada
+Ejecuciones anteriores de este ID: [revisión histórica](https://github.com/Agape-exe/statia-platform/tree/108606e667ce687f3e5534e780ef46948d2f12bb/pruebas/caja-negra/3.2).
+
+## Entorno y precondiciones
+
+**despliegue.** Despliegue verificado; sesión de la campaña en un archivo temporal fuera del repositorio cuando el caso la requiere.
+
+## Escenario y entradas
+
+CSV sintéticos en UTF-8, UTF-16 y Windows-1252, con coma, punto y coma y tabulador, encabezados vacíos e ID 007, subidos por la API publicada.
+
+## Procedimiento y comando
+
+Subir los CSV sintéticos con sus codificaciones y separadores y leer perfil y registros.
+
+Desde la raíz:
+
+```powershell
+backend/.venv/Scripts/python.exe pruebas/caja-negra/3.2/ejecutar.py
+```
+
+## Resultado esperado
 
 Conserva la información, asigna nombre a columnas usadas y omite la columna vacía sin nombre; declara los ajustes.
 
-## Resultado y estado final
+## Riesgo y limpieza
 
-**PASE** · Comprobación de bordes local sin red. ================= 3 passed, 7 deselected, 1 warning in 11.20s =================
+Riesgo de ejecución medio. Solo recursos sintéticos inventariados de la campaña, eliminados al cierre.
 
-[consola.txt](consola.txt)
+## Resultado obtenido y evidencia
 
-## Procedimiento
+**PASE** · Los tres CSV se leyeron con sus codificaciones y separadores, con ajustes declarados y originales intactos.
 
-Ejecutar `ejecutar.py` con el Python de `backend/.venv`. La [matriz](../../README.md) describe los requisitos de ejecución.
+- ✔ utf-8: dos filas y la columna sin nombre con datos recibe columna_3
+- ✔ utf-8: conserva 007, 012 y las tildes
+- ✔ utf-8: declara los ajustes
+- ✔ utf-8: el original se conserva
+- ✔ utf-16: dos filas y la columna sin nombre con datos recibe columna_3
+- ✔ utf-16: conserva 007, 012 y las tildes
+- ✔ utf-16: declara los ajustes
+- ✔ utf-16: el original se conserva
+- ✔ cp1252: dos filas y la columna sin nombre con datos recibe columna_3
+- ✔ cp1252: conserva 007, 012 y las tildes
+- ✔ cp1252: declara los ajustes
+- ✔ cp1252: el original se conserva
+
+[resultado.json](resultado.json) · [consola.txt](consola.txt)

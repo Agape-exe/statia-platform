@@ -1,178 +1,65 @@
-# Continuar el taller integrador
+# Continuación de las pruebas de despliegue
 
-## Estabilización de la suite del 11 de diciembre de 2026
+## Estado al 14 de diciembre de 2026
 
-- El caso 3 quedó **PASE** en Windows. Una invocación en 83 min 59 s ejecutó 49 módulos y contabilizó las 1.048 pruebas de referencia. Pasaron 1.047, con 0 fallos, 0 errores y una omisión por falta de `STATIA_WELCH_CSV`. La [matriz](README.md) queda en **96 casos, 96 PASE, 0 OBSERVADO, 0 FALLA y 0 NO EJECUTADO**. [Salida completa](unitaria/3/suite-estabilizada.txt)
-- Rama `fix/estabilidad-suite-backend` desde `bb30a87` de `origin/develop`. El [caso 3](unitaria/3/README.md) se ejecuta con un solo comando y un proceso de pytest por módulo, en secuencia. Esta separación reduce el RSS de pytest que cuenta hacia la barrera del ejecutor estadístico.
-- El diagnóstico local usó archivos sintéticos y dobles de proveedores. La fixture restaura Matplotlib, cierra sus figuras y recolecta ciclos. Las pruebas de rollback respetan la configuración de cada revisión archivada. La prueba de transporte de Gemini fija sus 35 s explícitamente. [Diagnóstico](unitaria/3/diagnostico-estabilidad.txt)
-- Pasaron Ruff en los Python modificados, `scripts/check_analysis_quality.py`, `pip check`, TypeScript, lint y la compilación temporal del frontend. El diff de `backend/app` frente a `origin/develop` quedó vacío. La regeneración de Word, PDF y Excel de `EntregablesTaller` queda para otra sesión.
+| Sesión | Estado |
+| --- | --- |
+| 1 · Auditoría y diseño | Terminada. [Plan](PLAN.md) aprobado con ajustes. |
+| 2 · Preparación y ejecución | **Ejecutada salvo `1.4`** (registro a mano). 96 casos `PASE`, 5 `FALLA` (`2.20`, `3.14`, `3.15`, `3.21`, `4.16`), 2 `OBSERVADO` (`4.4`, `4.17`: memoria no observable). [Índice](README.md). |
+| 3 · Informes y entrega | **Terminada** el 14 de diciembre: entregables regenerados y cotejados. |
 
-## Repetición de observaciones del 10 de diciembre de 2026
+PR: [#47](https://github.com/Agape-exe/statia-platform/pull/47), rama `test/pruebas-despliegue`. No fusionar. Commits en español como `Melissa Yengle <188636097+Agape-exe@users.noreply.github.com>`, sin líneas de coautoría ni de herramientas; `gh` con la cuenta `Agape-exe` (comprobar antes de cada operación).
 
-- Rama `fix/observaciones-taller`, creada desde `c7e5a32` de `origin/develop`, con el PR #35 fusionado. La [matriz](README.md) queda en **96 casos, 95 PASE, 1 OBSERVADO, 0 FALLA y 0 NO EJECUTADO**.
-- [1.20](integracion/1.20/README.md) · **PASE**. Supabase Auth recibió el token inválido y FastAPI devolvió 401 con el mensaje de sesión vencida. El token válido obtuvo 200. La prueba con doble cubre los rechazos 401 y 403 de identidad y un 403 legítimo de una operación privada.
-- [3](unitaria/3/README.md) · **OBSERVADO**. La ejecución única terminó en 53 min 57 s con 942 aprobaciones, 76 fallos, 29 errores y una omisión declarada. Se confirmaron rechazos por la barrera de memoria, un estado de gráficos compartido entre las pruebas de Terra y las históricas, y configuración que excedía los límites de backends archivados. Los tres fallos originales pasaron en una selección posterior. Los ajustes finales del catálogo y del perfilado se validaron en las selecciones indicadas abajo.
-- [4.3](carga/4.3/README.md) · **PASE**. DuckDB agotaba su memoria al escribir el Parquet del CSV de 1000 columnas. Las tablas de 300 y 500 columnas generaron vista previa en 7,2 y 17,6 s. El CSV de 1000 columnas se validó y conservó en 7,7 s. Datos mostró el aviso y descargó el original byte a byte. La limpieza de las dos subidas se reconfirmó en Storage con URLs sin caché. Se usaron cero turnos de OpenAI.
-- [5.7](agentes/5.7/README.md) · **PASE**. Terra preguntó qué comparar y ofreció opciones de las columnas. La traza registró una solicitud de decisión y se recuperaron cero análisis de la conversación. La descripción automática se interceptó. El [registro](turnos.jsonl) queda en **28 de 29 turnos** con una sola solicitud nueva autorizada para la repetición.
-- La validación del frontend completó 131 pruebas de Vitest, 3 comprobaciones de configuración, TypeScript, Oxlint, Prettier y Vite. Vite conserva el aviso de un bloque de 501,50 kB. Python completó `compileall`, `pip check` y 60 pruebas seleccionadas, incluidas las verificaciones del catálogo y del perfilado tras los últimos ajustes de Datos. Ruff pasó la selección de errores críticos en los Python cambiados. La configuración ampliada registró 40 diagnósticos preexistentes en esas rutas y cero nuevos.
-- Los recorridos de integración usaron Uvicorn y Vite en loopback con CORS del proceso. Se eliminaron los proyectos y conversaciones temporales desde la interfaz y se verificó Storage con el JWT de la cuenta de pruebas. Los originales se cotejaron sin modificar su contenido. Los editables y PDF se regenerarán en otra sesión.
+## Reglas de la usuaria
 
-## Resultado anterior a la repetición de observaciones
+- No escribir contraseñas. En el navegador inicia sesión ella; para los scripts ejecuta ella `soporte/sesion.py`. Borrar la sesión al terminar.
+- No mostrar ni guardar contraseñas, tokens ni correos.
+- El 14 de diciembre autorizó de una vez los turnos y correcciones del plan (máximo 19 + 4) y la carga en 10, 25, 30 y 50 usuarios, respetando los criterios de parada. Lo que necesite su intervención va al final.
+- Un fallo se registra como `FALLA` y se avisa. No repetir hasta que pase ni corregir la aplicación sin permiso.
+- Solo datos ficticios y borrar al final lo creado.
+- Caso `1.4`: lo hace ella a mano cuando se le pida.
 
-- Responsable de las pruebas y de los entregables del taller: Diego Valverde (devdeox).
-- **96 casos, 92 PASE, 4 OBSERVADO, 0 FALLA y 0 NO EJECUTADO.** Agentes suma 7 PASE y 1 OBSERVADO.
-- [5.1](agentes/5.1/README.md) pasó a **PASE** al revisar la evidencia existente. Criterio corregido: la descripción al adjuntar es el comportamiento diseñado; no se guarda ningún análisis. Cada adjunto consume un turno de OpenAI. Se registra como observación operativa.
-- El caso no se repitió. El presupuesto sigue en 27 de 27 turnos y la consola conserva el resultado bajo el criterio original.
-- Los entregables del taller incluyen el Excel de dos hojas, seis informes en Word y PDF, el resumen y los dos manuales en Word y PDF. Los generadores y sus instrucciones están en [documentos](documentos/README.md).
-- Las capturas nuevas de acceso, registro, proyectos y cierre se tomaron en Statia local. Los dos proyectos temporales se eliminaron desde la interfaz y se verificó su ausencia tras recargar. No se subieron archivos ni se repitieron casos del taller.
-- El anexo del manual de despliegue identifica las capturas a aportar desde Supabase, Heroku, GitHub y Namecheap. Las comprobaciones de publicación desde la universidad quedan a cargo de la mantenedora.
+## Hecho en la sesión 2
 
-## Ampliación de la matriz · Chat 1
+- Publicado = `develop` (`108606e`): detalle en [campana.json](campana.json).
+- `pruebas/` ordenado: 104 fichas con el mismo formato; ejecutores en `soporte/`; matriz con `4.19`–`4.26`. La campaña anterior está en `108606e`.
+- Ejecutados 34 casos locales y 5 del despliegue sin sesión (`1`, `1.6`, `1.7`, `1.12`, `1.13`).
+- Pruebas nuevas en `frontend/src/test/`: `registro-limites` (caso `1.2`) y `datos-reintento` (caso `4.8`).
+- La usuaria creó la sesión de la campaña (`~/.statia-qa/sesion.json`); el ejecutor la renueva solo.
+- Ejecutados los 16 casos por API que quedaban: 13 `PASE` y 3 `FALLA`. Recursos sintéticos eliminados y verificados; inventario (`~/.statia-qa/inventario.json`) vacío.
+- Casos de navegador ejecutados en el navegador integrado. Los archivos sintéticos se colocan en el selector por script (no adjunta archivos) y las descargas se comparan en memoria.
+- **Adjuntar un dataset desde la web envía solo el turno `files_ready` (gasta OpenAI).** Para los casos sin IA se bloqueó `POST …/turns` en la página antes de adjuntar.
+- OpenAI: **19 de 19 turnos** y **4 de 4 correcciones** gastados. No queda presupuesto autorizado.
+- `4.20` y `4.22`: el notebook descargado se ejecutó en un contenedor `python:3.12-slim` desechable (`soporte/cuaderno.py`).
+- Carga (`4.16`): 10, 25 y 30 usuarios cumplen; 30 es el objetivo de aceptación. Límite declarado: los usuarios virtuales comparten la sesión de la cuenta principal. Muestras en `carga/4.16/muestras.csv`.
+- Limpieza verificada: solo queda «Prueba Notebooks (ficticio)», anterior a la campaña; la segunda cuenta no tiene proyectos; inventario y sesiones eliminados; sesión del navegador cerrada; Docker apagado.
+- Observaciones sin fallo: el diálogo de borrado no parte un nombre largo sin espacios (`2.17`); la línea de filtros de Resultados y de `resumen.md` muestra además una tupla en crudo, `('id', 'in', […])` (`4.2`).
 
-- Rama `test/taller-integrador`, base `55bc612`. La ampliación parte de las 30 fichas históricas. Mantiene sus IDs y añade las nuevas fichas al final de la fuente para conservar también los identificadores ya entregados de Excel e informes.
-- Los 37 casos nuevos terminaron en PASE. Los grupos de este chat quedan en Humo 8, Unitaria 12, Caja blanca 10 y Caja negra 18. La matriz completa tiene **67 casos: 64 PASE, 3 OBSERVADO, 0 FALLA y 0 NO EJECUTADO**. Las observaciones históricas siguen en 3, 4.3 y 5.1.
-- La meta final es 96 según la suma de los objetivos por tipo. Quedan 26 casos para el Chat 2 y 3 para el Chat 3.
-- OpenAI registra **19 de 27 turnos**. Este chat usó **0** y quedan **8**. Los servidores de las pruebas nuevas arrancaron con los proveedores de IA deshabilitados. La clave solo se comprobó como presente.
-- Se usaron puertos efímeros de loopback. El navegador entró con la cuenta autorizada, el listado de Storage fue de solo lectura y las altas de proyecto válidas se interceptaron localmente. No se creó ningún proyecto ni se subieron archivos. Las pruebas aisladas emplean entradas sintéticas mínimas y temporales.
-- Configura `STATIA_TEST_EMAIL` en el entorno del ejecutor con la cuenta principal autorizada. La contraseña y los datos de la segunda cuenta se leen del `backend/.env` ignorado.
-- Humo conserva las salidas iniciales de las restricciones de Edge y DNS junto a las repeticiones con acceso permitido. Las consultas públicas se limitaron a GET en `https://api.statia.me/health` y `https://app.statia.me`, sin seguir redirecciones.
-- Los recuentos unitarios corresponden a selecciones por módulo que pueden solaparse con las suites históricas. Las fichas de caja blanca incluyen líneas y ramas por archivo, denominadores y datos base frente a la selección ampliada. En Windows la instrumentación de ingesta se carga al iniciar cada intérprete para cubrir también el proceso hijo. El criterio PASE acredita la ejecución y la medición de la selección, sin establecer un umbral de cobertura para el producto.
-- TypeScript, Oxlint, Prettier, las 3 pruebas de configuración de publicación, Vite, Ruff, `compileall` y `pip check` pasaron. Vite avisó de un chunk de 501,50 kB. Vitest pasó 131/131 con dos workers. El primer barrido mientras corrían otras suites mostró 127 aprobaciones y cuatro timeouts de 5 s que se conservaron en este traspaso.
-- Se regeneraron el Excel de dos hojas, los seis informes Word y PDF y el resumen en `EntregablesTaller`. Office abrió los editables. El verificador cotejó IDs, estados, capturas, evidencias y totales de los 67 casos. La primera exportación reveló distinto orden de las dos hojas. Ambas usan el mismo orden por área en la versión verificada y conservan los IDs históricos.
-- Después de ejecutar un caso nuevo de este chat, actualizar las fichas con `backend/.venv/Scripts/python.exe pruebas/taller_ampliacion.py --actualizar-fichas`. [Matriz y evidencias](README.md).
+## Fallos abiertos (no corregir ni repetir sin permiso)
 
-### Chat 2 · Funcional, E2E, Integración y Carga
+- `4.16`: solo el escalón de margen (50) incumple: p95 de la página de registros 2.656 ms frente a 2.500 ms, sin errores. El objetivo de 30 cumple. El plan presenta 50 como margen; el arnés lo cuenta como criterio del caso. Decidir con la usuaria antes de reclasificar.
+- `2.20`: la respuesta y la tabla dan n=58 y 2 perdidos, pero el manifiesto guardó `n_usado=60`, `n_excluido=0` y Resultados muestra «60 usados y 0 excluidos».
+- `3.14` y `3.15`: en producción (`INGEST_WAIT_SECONDS=0`) la subida responde 201, el procesamiento falla después y el archivo queda registrado como «fallido». El criterio del caso espera el rechazo sin registro, que `docs/ARCHITECTURE.md` solo promete dentro de la espera. En local, las mismas entradas dan el mensaje correcto; en `3.14` el arnés no capturó el mensaje del despliegue.
+- `3.21`: tras eliminar, la URL de Storage ya leída devolvió la copia en caché a la propietaria; una URL nueva respondió 400 y a los 90 s también la anterior. El objeto sí se borra.
+- Observación de la sonda de `3.21`: entre `DELETE /projects/{id}/files` y el borrado del proyecto, la descarga por la API responde 502.
 
-> Trabaja en español en `.`, rama `test/taller-integrador`. Lee `AGENTS.md`, `pruebas/CONTINUAR.md`, la matriz, los generadores y el historial. Ejecuta solo los casos nuevos de Funcional (+9, hasta 16), E2E (+6, hasta 8), Integración (+7, hasta 10) y Carga (+4, hasta 6) definidos abajo. Conserva casos e IDs previos y continúa la numeración de cada grupo. Registra código, salida real, ficha y capturas enmascaradas por caso. Marca OBSERVADO, FALLA o NO EJECUTADO con causa cuando corresponda. Actualiza matriz y traspaso y regenera y abre el Excel de dos hojas, seis Word, seis PDF y resumen en `EntregablesTaller`. Coteja los recuentos.
->
-> Prueba solo en local y usa puertos libres distintos de 5173 y 8001. Ajusta CORS solo para el proceso. Usa las cuentas autorizadas del entorno ignorado, archivos originales solo de `DatasetPrueba` y elimina tus recursos desde la interfaz. Preserva originales y excluye secretos, correos, datasets y capturas personales de Git. Sin cambios de producto, commit ni push. Evita nuevos registros por correo.
->
-> Límite acumulado **27 turnos de OpenAI**, con 19 al inicio de la ampliación. Lee `pruebas/turnos.jsonl` antes de ejecutar y adapta el contador del ejecutor histórico al tope nuevo. Registra cada intento y su motivo antes de enviarlo, incluidos disparos automáticos. Usa como máximo 2 turnos para E2E con chat y 1 para Funcional de análisis. Reserva hasta 5 para Agentes. Reutiliza evidencia real vinculada para Integración con OpenAI. Si falta presupuesto, marca NO EJECUTADO y avisa.
->
-> Funcional cubre editar, eliminar y cambiar tipo o verificar que está bloqueado, estados vacío/error, descargas, recarga, Datos y variantes de Corregir dataset. E2E cubre proyecto general y de tesis, dataset sin instrumento, corrección/descarga y cierre/reapertura de sesión, con recorridos nuevos y sin altas por correo. Integración cubre API sin token, token inválido o caducado, proyecto ajeno, Storage, migraciones/políticas y OpenAI. Carga mide tamaños, concurrencia sin IA, tiempos y memoria. Registra qué decisiones o dependencias deberá recuperar Chat 3.
+## Siguiente
 
-### Cierre del Chat 2 · Funcional, E2E, Integración y Carga
+1. `1.4`: la usuaria registra a mano una cuenta nueva y se anota lo observado (modo `manual`).
+2. Revisión de la PR #47. No queda trabajo de documentos pendiente.
 
-- Se añadieron **26 casos** (23 PASE, 2 OBSERVADO, 0 FALLA, 1 NO EJECUTADO). La matriz completa queda en **93 casos** (87 PASE, 5 OBSERVADO, 0 FALLA, 1 NO EJECUTADO). Se conservaron las 67 fichas anteriores y sus IDs. Funcional suma 16, E2E 8, Integración 10 y Carga 6.
-- OpenAI registra **22 de 27 turnos**. El Chat 2 reservó 3 y quedan 5 para el Chat 3, con máximo de 5 allí. El ejecutor inscribe cada intento y su motivo antes del POST. Las descripciones automáticas se interceptaron. El balance por turno consta en [turnos.jsonl](turnos.jsonl).
-- El caso de integración 5.6 concilió las dos salidas reales de 4.2 y la proyección de su manifiesto. Usó cero turnos nuevos. La copia E2E de corrección de 4.13 requiere diagnóstico y corrección, dos turnos fuera del presupuesto asignado a este bloque.
-- La aplicación corrió en Vite y Uvicorn de loopback con CORS del proceso. El primer Edge restringido no abrió y se repitió con el acceso permitido. Se usaron muestras sintéticas existentes de `DatasetPrueba/Formatos`. Los casos de carga registran bytes, latencias y picos RSS sin SLA. El HTTP 503 de 4.8 se inyectó solo para la prueba del estado de error y el reintento respondió 200 desde FastAPI.
-- Las verificaciones de producto incluyeron 131 pruebas de frontend, 3 comprobaciones de publicación y 41 pruebas seleccionadas de FastAPI, corrección, Terra y exploración. TypeScript, Oxlint, Prettier, Vite, Ruff, `compileall`, `pip check` y `git diff --check` completaron. Vite informó el chunk de 501,50 kB y Pytest registró un aviso de deprecación de TestClient.
-- Se regeneraron el Excel de dos hojas, los seis Word, los seis PDF y el resumen en EntregablesTaller. Office abrió el libro y los seis Word. El verificador cotejó los 93 casos, estados, IDs y evidencias en el destino final. Se revisaron las 99 páginas de los PDF renderizados, las vistas de las dos hojas y las 23 capturas nuevas. El cotejo con la base de este bloque confirmó intactos los 327 archivos de las 67 fichas anteriores y sus 67 IDs de Excel.
-- El ejecutor se encuentra en [taller_chat2.py](taller_chat2.py). Usar `--actualizar-fichas` para regenerar únicamente las fichas nuevas y el índice. Los casos de IA requieren `--autorizar-turno`, quedan bloqueados si ya registraron un turno y se reproducen consultando primero el presupuesto vigente.
+## Cómo funciona el ejecutor
 
-#### Observaciones y pendientes
+- `pruebas/<tipo>/<id>/ejecutar.py` devuelve `0` PASE, `1` FALLA, `2` OBSERVADO, `3` NO EJECUTADO.
+- Un caso con resultado en la campaña actual no se vuelve a ejecutar.
+- `soporte/preparar.py` regenera fichas e índice sin tocar lo ejecutado.
+- `pruebas/documentos/` lee el formato actual: ver su [README](documentos/README.md).
 
-- [1.20](integracion/1.20/README.md) · **OBSERVADO**. El token inválido fue rechazado con HTTP 403 y se esperaba 401. La sesión válida obtuvo 200 en la misma ruta.
-- [4.12](funcional/4.12/README.md) · **OBSERVADO**. Terra guardó el análisis de tres filas con media 61,5 y Resultados lo mostró. Playwright no encontró la opción de filtro por conversación y el caso no completó la comprobación tras recargar.
-- [4.13](e2e/4.13/README.md) · **NO EJECUTADO**. La revisión y la corrección requieren dos turnos de OpenAI; este bloque reserva sus turnos para chat E2E y análisis funcional.
+## Sesión 3 · Documentos
 
-#### Limpieza de esta ejecución
-
-- Los proyectos y conversaciones temporales se eliminaron desde Statia. Para Storage se listó cada carpeta de archivo y se vinculó al proyecto, archivo y cuenta de la subida de este bloque antes de borrar los objetos exactos con el token de la propietaria. Se confirmó la ausencia por API de **24 objetos**. La segunda cuenta se usó para comprobar acceso y sus objetos quedaron fuera de la limpieza.
-- El tramo `[propietaria]` sustituye el identificador de la cuenta. Cada línea de [limpieza.txt](limpieza.txt) y de las fichas relacionadas conserva el listado previo, el estado de DELETE y la comprobación posterior.
-
-- Storage listado y vinculado a la subida de esta ejecución antes de borrar: [propietaria]/3e7513a4-7b27-4bc1-9037-752a30055697/34412f0d-aea1-414b-a9e0-3eec77912b4c/coma_decimal.csv, [propietaria]/3e7513a4-7b27-4bc1-9037-752a30055697/34412f0d-aea1-414b-a9e0-3eec77912b4c/statia-derivado-0.parquet. DELETE 200, listado posterior vacío y GET directo [400, 400].
-- Storage listado y vinculado a la subida de esta ejecución antes de borrar: [propietaria]/3e7513a4-7b27-4bc1-9037-752a30055697/3259af16-0526-478a-9c8b-1e2cc3c689eb/xlsform_kobo.xls. DELETE 200, listado posterior vacío y GET directo [400].
-- Storage listado y vinculado a la subida de esta ejecución antes de borrar: [propietaria]/b1377662-3e84-48c3-8481-21dd31ad9b34/9fc1c736-f9cb-4bd5-87b1-b5ffef75a381/encuesta.tsv, [propietaria]/b1377662-3e84-48c3-8481-21dd31ad9b34/9fc1c736-f9cb-4bd5-87b1-b5ffef75a381/statia-derivado-0.parquet. DELETE 200, listado posterior vacío y GET directo [400, 400].
-- Storage listado y vinculado a la subida de esta ejecución antes de borrar: [propietaria]/b1377662-3e84-48c3-8481-21dd31ad9b34/b1d2ca43-5fa5-4c1a-93b6-dd329641f3cc/statia-derivado-0.parquet, [propietaria]/b1377662-3e84-48c3-8481-21dd31ad9b34/b1d2ca43-5fa5-4c1a-93b6-dd329641f3cc/utf8_bom_barras.csv. DELETE 200, listado posterior vacío y GET directo [400, 400].
-- Storage listado y vinculado a la subida de esta ejecución antes de borrar: [propietaria]/b1377662-3e84-48c3-8481-21dd31ad9b34/4126282b-257a-42eb-aeb6-f5ee78a88239/libro_varias_hojas.xls, [propietaria]/b1377662-3e84-48c3-8481-21dd31ad9b34/4126282b-257a-42eb-aeb6-f5ee78a88239/statia-derivado-0.parquet, [propietaria]/b1377662-3e84-48c3-8481-21dd31ad9b34/4126282b-257a-42eb-aeb6-f5ee78a88239/statia-derivado-1.parquet. DELETE 200, listado posterior vacío y GET directo [400, 400, 400].
-- Storage listado y vinculado a la subida de esta ejecución antes de borrar: [propietaria]/b1377662-3e84-48c3-8481-21dd31ad9b34/76f53755-05da-416e-a2b0-a86b402495b2/fechas_ambiguas.csv, [propietaria]/b1377662-3e84-48c3-8481-21dd31ad9b34/76f53755-05da-416e-a2b0-a86b402495b2/statia-derivado-0.parquet. DELETE 200, listado posterior vacío y GET directo [400, 400].
-- Storage listado y vinculado a la subida de esta ejecución antes de borrar: [propietaria]/339835e7-d2dd-40e7-a42e-582f27288808/83f95dce-7664-4b70-bc76-9713a68d13f7/encuesta.tsv, [propietaria]/339835e7-d2dd-40e7-a42e-582f27288808/83f95dce-7664-4b70-bc76-9713a68d13f7/statia-derivado-0.parquet. DELETE 200, listado posterior vacío y GET directo [400, 400].
-- Storage listado y vinculado a la subida de esta ejecución antes de borrar: [propietaria]/899b7eda-cc5d-4cfd-830f-9a058e59ad86/e8a2f2f6-6d82-4c64-ac2a-47e6af311760/encuesta_spss.sav, [propietaria]/899b7eda-cc5d-4cfd-830f-9a058e59ad86/e8a2f2f6-6d82-4c64-ac2a-47e6af311760/statia-derivado-0.parquet. DELETE 200, listado posterior vacío y GET directo [400, 400].
-- Storage listado y vinculado a la subida de esta ejecución antes de borrar: [propietaria]/339835e7-d2dd-40e7-a42e-582f27288808/2986b793-781b-41a0-a9c8-b6eb1fd0a072/coma_decimal.csv, [propietaria]/339835e7-d2dd-40e7-a42e-582f27288808/2986b793-781b-41a0-a9c8-b6eb1fd0a072/statia-derivado-0.parquet. DELETE 200, listado posterior vacío y GET directo [400, 400].
-- Storage listado y vinculado a la subida de esta ejecución antes de borrar: [propietaria]/8363d26a-9938-4273-9bf9-aed787c6a6c3/54a6cd37-f62d-4576-a3c8-9149e48dc7b7/encuesta.tsv, [propietaria]/8363d26a-9938-4273-9bf9-aed787c6a6c3/54a6cd37-f62d-4576-a3c8-9149e48dc7b7/statia-derivado-0.parquet. DELETE 200, listado posterior vacío y GET directo [400, 400].
-- Storage listado y vinculado a la subida de esta ejecución antes de borrar: [propietaria]/3cc700c8-2bcb-499b-b798-43c18cbaec59/17562ab8-51d9-46c4-b9cd-738074bc9fcd/encuesta_spss.sav, [propietaria]/3cc700c8-2bcb-499b-b798-43c18cbaec59/17562ab8-51d9-46c4-b9cd-738074bc9fcd/statia-derivado-0.parquet. DELETE 200, listado posterior vacío y GET directo [400, 400].
-- Storage listado y vinculado a la subida de esta ejecución antes de borrar: [propietaria]/8363d26a-9938-4273-9bf9-aed787c6a6c3/52c9c46b-c772-4190-8d47-8c8504022292/coma_decimal.csv, [propietaria]/8363d26a-9938-4273-9bf9-aed787c6a6c3/52c9c46b-c772-4190-8d47-8c8504022292/statia-derivado-0.parquet. DELETE 200, listado posterior vacío y GET directo [400, 400].
-
-### Chat 3 · Agentes y verificación final
-
-> Trabaja en español en `.`, rama `test/taller-integrador`. Lee `AGENTS.md`, `pruebas/CONTINUAR.md`, la matriz, los generadores y el historial. Ejecuta solo tres conversaciones nuevas de Terra (+3, hasta 8 casos) con archivos pequeños. Los guiones son una petición ambigua, un dataset sin instrumento y una petición de gráfico. Comprueba las respuestas y verifica en la aplicación el manifiesto y el gráfico cuando corresponda. Conserva casos e IDs previos. Crea una ficha, código, salida y capturas enmascaradas por caso y refleja el resultado real, incluso OBSERVADO o FALLA. Cierra con el total por tipo, esperado 96, y explica cualquier ajuste dentro de ±10 %.
->
-> Respeta el tope acumulado de **27 turnos de OpenAI** y el máximo de **5 para Agentes**. Lee `pruebas/turnos.jsonl`, descuenta lo usado en los chats previos y registra cada intento y su motivo antes de enviarlo, incluidos disparos automáticos. Si no queda presupuesto, marca NO EJECUTADO con el motivo y avisa. Usa puertos libres distintos de 5173 y 8001, CORS del proceso, las cuentas autorizadas y originales de `DatasetPrueba`. Mantén intactos los originales y elimina tus recursos desde la interfaz. Excluye secretos, datos personales y originales de Git. Sin cambios de producto, commit ni push.
->
-> Actualiza matriz y traspaso. Regenera en `EntregablesTaller` el Excel de dos hojas, los seis Word, seis PDF y resumen. Abre los editables y PDF, cruza IDs, estados, evidencias y totales, revisa diff y secretos, y ejecuta las verificaciones de pruebas, TypeScript, lint y compilación que correspondan sin consumir más turnos.
-
-### Cierre del Chat 3 antes de la revisión del criterio 5.1
-
-- **91 PASE, 5 OBSERVADO, 0 FALLA y 0 NO EJECUTADO.** Agentes suma 8 fichas, con 6 PASE y 2 OBSERVADO. Los primeros 93 identificadores y sus definiciones se conservaron. Solo cambiaron los resultados de 4.12 y 4.13 entre las fichas existentes.
-- [5.7](agentes/5.7/README.md) quedó **OBSERVADO**. Terra pidió aclarar la comparación después de guardar descriptivos de peso y talla para diez casos. Se verificó el manifiesto por FastAPI. [5.8](agentes/5.8/README.md) y [5.9](agentes/5.9/README.md) quedaron **PASE**. Ambos confirmaron tres observaciones y media 61,5 y el segundo verificó el histograma PNG de 730 × 584 en el chat, en Resultados y en el ZIP.
-- [4.12](funcional/4.12/README.md) quedó **PASE**. Se conservan el intento original y el seguimiento que se cruzó con la limpieza. Se completó la prueba con el manifiesto real de 5.8 cargado como dato de prueba en un proyecto nuevo de la misma cuenta. El filtro excluyó la otra conversación, recuperó la tabla después de recargar y abrió la conversación vinculada.
-- [4.13](e2e/4.13/README.md) quedó **PASE**. Se abrieron las hojas Datos y Etiquetas en el XLSX descargado. Las 60 filas conservaron sus códigos y las celdas ajenas al cambio. Se verificaron 23 sustituciones elegidas y los perdidos declarados. El SAV original conservó sus bytes.
-- [OpenAI](turnos.jsonl) quedó en **27 de 27 turnos**. Los turnos 23 a 25 fueron de Agentes y los 26 y 27 fueron de diagnóstico y corrección. Las relecturas de los manifiestos y de la descarga se hicieron sin reenvíos. El ejecutor conserva sus salidas iniciales y las comprobaciones posteriores. Los disparos automáticos interceptados figuran en las consolas.
-- [Limpieza](limpieza.txt). Se eliminaron 5 conversaciones y 3 proyectos temporales desde la interfaz. También se descartó la revisión SAV (HTTP 204). Los cuatro objetos únicos de dataset se listaron y vincularon a sus subidas antes del DELETE con el JWT de la propietaria. Los listados posteriores quedaron vacíos. Se usaron 5184 y los puertos 50334 y 51537 en loopback. El primer arranque de Edge se cerró con la ejecución restringida y se completó con el acceso permitido.
-
-#### Hallazgos de la ampliación para el informe técnico
-
-| Caso | Severidad | Hallazgo y corrección propuesta |
-| --- | --- | --- |
-| [1.20](integracion/1.20/README.md) | 1 | La credencial inválida recibió 403 y la válida 200. Normalizar a 401 los errores de credencial inválida o caducada en la frontera de autenticación y cubrir el contrato con una prueba de integración. |
-| [5.7](agentes/5.7/README.md) | 2 | Una comparación sin variables ni grupos produjo y guardó descriptivos antes de la aclaración. Exigir que la pregunta de aclaración preceda a la ejecución de Python y a la persistencia cuando falte definir la comparación. |
-| [4.12](funcional/4.12/README.md) | 2 | El recorrido anterior se detuvo en el selector. La repetición completó el filtro y la recarga. Dos chats sin renombrar aparecen como «Nueva conversación», por lo que el texto del selector no permite distinguirlos. Mostrar un dato distintivo, como su fecha y hora, y mantener la prueba automatizada basada en el ID tras cargar las opciones. |
-| [Storage](limpieza.txt) | 2 | El borrado de proyectos puede dejar originales y derivados privados en Storage. Gestionar el borrado de sus objetos exactos como parte de la eliminación y registrar los fallos para reintentar antes de perder visibilidad por RLS. En el taller se cotejó la ausencia de esos objetos con el proyecto aún disponible. |
-
-#### Comprobaciones técnicas del cierre
-
-- TypeScript, Oxlint, Prettier, Vite, 131 pruebas de frontend y 3 pruebas de configuración de publicación aprobaron. Vite informó un chunk de 501,50 kB. Python completó 156 pruebas seleccionadas, `compileall` y `pip check`. Pytest informó la deprecación de TestClient. El ejecutor nuevo aprobó Ruff y la selección de errores críticos del backend pasó. Ruff completo registró 296 diagnósticos en código y pruebas de backend preexistentes.
-- Se cotejaron por hash los archivos de las fichas anteriores fuera de 4.12 y 4.13. La revisión de texto de las rutas versionables no encontró el correo de pruebas, claves ni contraseñas. La ampliación queda local para el chat de manuales y PR.
-- Se regeneraron los 14 archivos en EntregablesTaller. Excel y Word abrieron los editables y el verificador leyó los PDF definitivos. Los recuentos, estados, IDs y evidencias coinciden con la matriz. Se renderizaron las 108 páginas de los PDF, se cotejaron 72 idénticas frente a la entrega anterior y se revisaron las 36 que cambiaron. También se revisaron las vistas de las dos hojas y las 15 capturas vinculadas a las fichas de este bloque.
-
-## Registro de los 30 casos históricos
-
-La rama local es `test/taller-integrador`, creada desde `develop` en `55bc612`. Las fases 0 y 1 corresponden al Chat 1. La [matriz](README.md) contiene los nueve tipos y los 30 casos, con sus estados, severidades y enlaces a la evidencia. Cada ficha tiene escenario, datos de entrada, entorno, esperado, resultado y procedimiento reproducible.
-
-**Cierre histórico de la Fase 2, antes de corregir el criterio de 5.1** · 27 PASE, 3 OBSERVADO y 0 NO EJECUTADO. La reevaluación vigente figura al inicio de este documento.
-
-## Formato final de los entregables de Fase 2
-
-- `EntregablesTaller/casos de prueba.xlsx` usa el formato del ciclo anterior con dos hojas, cinco grupos, nuevos IDs `CP-x.y` y notas con el ID histórico. Conserva las severidades 1 y 2 de Statia. La leyenda explica el mapeo de OBSERVADO a PASE CON OBSERVACIÓN y de NO EJECUTADO a NO EJECUTADA.
-- `EntregablesTaller` contiene seis informes por tipo en Word y PDF y `resumen_resultados.md`, con enlaces a los doce informes. El plan único previo está en `EntregablesTaller/anteriores/`. El hallazgo de Redirect URLs de Supabase Auth del caso 1.4 aparece en E2E y funcional.
-- Se comprobó la apertura nativa de los editables en Word y Excel, se revisaron visualmente los PDF y se cotejaron casos, evidencias, trazabilidad y recuentos en el destino final. La generación reutilizó la ejecución registrada con un acumulado de 19 de 20 turnos de OpenAI.
-- Para la ampliación posterior, repetir la [generación de entregables](documentos/README.md) después de registrar los nuevos casos. La reorganización queda como cambios locales de `test/taller-integrador`. El commit y el push corresponden al Chat 3.
-
-## Plantillas de la primera versión
-
-- `casos de prueba.xlsx` tiene las hojas «Matriz de Pruebas», «Caso de Prueba 1» y «Ejemplos». Se emplearon los 30 identificadores preimpresos en `A7:A40`, con cinco bloques y sus filas espaciadoras. La tabla usa seis columnas. La hoja base de caso contiene dos bloques y combinaciones en `A1:D1`, `B18:D19` y `B38:D39` agrupadas por fila. Preservar cada combinación individual, los anchos y estilos al duplicar.
-- `Plan de pruebas.pdf` tiene 51 páginas. La secuencia de escenario, entrada, entorno, parámetros, dependencias, condiciones, salidas, estado, ilustración y configuración está en el anexo 9, desde la primera página del PDF (186 impresa). Usar esa estructura para cada tipo de Statia, con las evidencias del caso correspondiente.
-- La ubicación de los archivos de los chats 2 y 3 es `EntregablesTaller`. Los adjuntos originales se consultaron en modo lectura. La propiedad de cada archivo y del ejemplo debe quedar clara en los entregables.
-- Los archivos reales de `DatasetPrueba/Formatos` se usaron como entradas locales en 3.3. Para los recorridos por Supabase y Terra se generaron datos e instrumentos sintéticos pequeños. El repositorio guarda código, resultados y capturas enmascaradas.
-
-## Reproducción, costo y limpieza
-
-- Se usó Windows 11 (10.0.26300), con 8 procesadores lógicos y 15,9 GiB de RAM. Herramientas: Python 3.12.10, pytest 9.2.0, Node 24.13.0, Edge 158.0.4370.61, Playwright 1.65.3 y Coverage.py 7.18.0. Los puertos fueron 8011/5184 cuando estuvieron libres. El ejecutor selecciona puertos libres si se encuentra otra copia activa. La configuración de CORS fue temporal para el proceso de FastAPI.
-- Las suites aíslan las llamadas externas y conservan el modo histórico solo donde corresponde a las pruebas existentes. Los casos reales siempre usan las cuentas autorizadas de los archivos ignorados. La confirmación de correo de un alta nueva exige acceso al buzón de la cuenta.
-- [Registro de OpenAI](turnos.jsonl). Se reservaron **19 de 20 turnos**, 15 envíos del chat y 4 operaciones de revisión o corrección. El conteo conservador incluye los intentos con error de sesión y las repeticiones. Un turno puede iniciar varias solicitudes al proveedor. Las fichas con respuesta persistida incluyen traza cuando estuvo disponible. Ejecutar el grupo en navegador en una sola sesión para evitar que el cierre de sesión afecte otro flujo de la misma cuenta.
-- [Limpieza](limpieza.txt). Se verificó desde el dashboard que los diez proyectos temporales de la cuenta principal y el proyecto de la segunda cuenta ya no aparecen. Statia documenta que el bucket privado puede conservar archivos al borrar un proyecto. La interfaz elimina los gráficos al borrar sus conversaciones. Los archivos subidos por el taller eran sintéticos.
-
-## Verificaciones de entrega
-
-- Frontend en Node 24. Vitest aprobó 131 pruebas en 18 archivos. También pasaron las 3 pruebas de configuración de publicación, TypeScript, Oxlint, Prettier y Vite. Vite informó un chunk de 501,50 kB antes de gzip.
-- PostgreSQL local en PGlite. Pasaron las 11 pruebas de migraciones y políticas. Las cuentas reales de 2.4 comprobaron el aislamiento desde REST y FastAPI en ambos sentidos.
-- Python 3.12. Ruff del código del taller, `compileall` en el servidor y el taller, y `pip check` se ejecutaron localmente.
-- [3](unitaria/3/README.md). Se ejecutaron los 49 módulos de backend, con 1.023 aprobaciones en los resúmenes iniciales. Se conservaron las tres pruebas que fallaron en el barrido y aprobaron al repetirlas por separado. El módulo de datasets grandes completó sus 16 casos entre el intento inicial y dos selecciones posteriores.
-- [3.1](caja-blanca/3.1/README.md). Coverage registró 39% de líneas y ramas en siete módulos con la selección de pytest. La medición explícita del proceso hijo, con CSV, TSV y JSON, registró 62% en perfilado y 66% en lectura de texto (64% entre ambos). El primer informe, con una selección distinta, obtuvo 43%. El denominador del proceso hijo comprende solo los dos módulos de lectura.
-- [1.4](e2e/1.4/README.md). En la prueba manual en http://localhost:5173 se envió el formulario de registro, se recibió el correo de confirmación de Supabase y, al abrir el enlace, se mostró /dashboard con la sesión iniciada. La usuaria ejecutó el recorrido con un correo nuevo de su titularidad.
-- La primera ejecución de 4.2 comprobó tabla y ZIP con CSV y resumen en `e2e/4.2/consola-tabla.txt`. Dos comprobaciones posteriores encontraron HTTP 403 al coincidir con el cierre de sesión de otra ejecución de la misma cuenta; la evidencia y el estado final de esos casos se toman de la ejecución aislada.
-
-## Hallazgos y correcciones propuestas
-
-- [1.4](e2e/1.4/README.md) · Configuración de Supabase Auth. El registro solicita la redirección a `${origen}/dashboard`. En la primera prueba, la URL exacta `http://localhost:5173/dashboard` faltaba en **Redirect URLs** de Supabase Auth y Supabase usó la **Site URL**. La usuaria añadió manualmente esa URL a la lista. Al abrir el enlace después del ajuste, se mostró `http://localhost:5173/dashboard`.
-
-- [4.3](carga/4.3/README.md). El CSV sintético de 25 MiB y 200.000 filas generó perfil, registros y exploración. El de 1.000 columnas por 5.000 filas quedó sin vista previa por estructura no interpretable. El tope individual de columnas no garantiza vista previa para toda combinación. Variar de forma controlada el número de filas y columnas para localizar cuándo el lector descarta esa estructura.
-- [4.1](funcional/4.1/README.md). La copia se descargó y el original quedó intacto. La interfaz muestra «1 celdas» en la lista de cambios con una sola celda. Aplicar singular cuando el recuento sea uno y conservar el plural para otros valores.
-- [3](unitaria/3/README.md). El TestClient de despliegue devolvió HTTP 504 en `/health` con un límite de 50 ms durante la suite. El humo contra Uvicorn devolvió 200 y la repetición aislada pasó. Para comprobar la cancelación sin depender de la planificación del sistema operativo, sincronizar el punto de espera de la ruta de prueba o usar un margen separado para comprobar salud.
-- [3](unitaria/3/README.md). En el motor histórico, la prueba JSON de seis productos con `sepal_length_cm` rechazó las medidas globales por alcance cuantitativo. La repetición aislada pasó. Si reaparece, contrastar la clasificación de esa variable con la cobertura de la propuesta y el fixture. La ruta vigente se comprobó aparte con Terra.
-- [3](unitaria/3/README.md). Una carga XLSX de tesis del caso histórico `test_hotfix_final.py` respondió 422 con un archivo generado por la prueba. La repetición aislada pasó. Si se repite el fallo, capturar el error del proceso de ingesta de ese libro para distinguir un problema de lectura de un límite del entorno Windows.
-- [3](unitaria/3/README.md). La ejecución agrupada de `test_large_datasets.py` registró cuatro aprobaciones antes de alcanzar 480 s. Las otras doce pruebas pasaron en dos ejecuciones acotadas, una para el CSV grande y la tabla ancha, y otra para las diez restantes. El timeout pertenece a la suite agrupada.
-
-## Instrucciones históricas del taller
-
-> Trabaja en `.`, rama `test/taller-integrador`. Lee `AGENTS.md`, `pruebas/CONTINUAR.md`, el historial de la rama y `docs/SETUP.md`, `docs/ARCHITECTURE.md`, `docs/DEPLOYMENT.md`. Haz solo la Fase 2 en español. Con los resultados reales y sus evidencias, completa `casos de prueba.xlsx` respetando íntegramente el formato. Conserva las hojas originales y duplica la hoja base por cada caso, con sus estilos, anchos y combinaciones. Verifica que el libro abre y compara su formato con el original. Usa `Plan de pruebas.pdf` como modelo estructural para el plan editable en Word y su PDF, con un anexo por tipo, escenarios, entorno, resultados y capturas. Entrega los tres archivos y `resumen_resultados.md` en `EntregablesTaller`, fuera del repositorio. El resumen aporta datos consolidados para el informe de la usuaria.
->
-> Trabaja solo en local y en esa rama. Usa Conventional Commits en español por bloques con la cuenta Git configurada Agape-exe, sin coautores, líneas de atribución automática, fusión ni PR en este chat. Usa solo las cuentas de pruebas y `DatasetPrueba` si necesitas originales autorizados. Lee credenciales solo del entorno local ignorado y preserva originales. Nunca escribas secretos ni datasets de la usuaria en código, logs, capturas o commits. Enmascara correos en capturas y guarda fuera del repositorio los archivos que incluyan el correo de pruebas. No inventes evidencia, no cambies código del producto y no actives correcciones automáticas. Usa el acumulado real de OpenAI del traspaso y el máximo de 20 para todo el taller. Evita detener otras copias en los puertos 8001 y 5174. Si creas datos de prueba, elimínalos desde la interfaz. Revisa diff, secretos y autoría antes de entregar.
-
-## Prompt histórico · Manuales y PR
-
-> Trabaja en `.`, rama `test/taller-integrador`. Lee `AGENTS.md`, `pruebas/CONTINUAR.md`, el historial de la rama y `docs/SETUP.md`, `docs/ARCHITECTURE.md`, `docs/DEPLOYMENT.md`. Haz solo la Fase 3 en español. Redacta en Word y PDF un manual de usuario con capturas locales de registro, proyectos, contexto de tesis, instrumento, dataset, chat, Datos, Corregir dataset y Resultados. Redacta un manual de instalación local y despliegue según el repositorio, con Supabase, Heroku, GitHub Pages y Namecheap. Marca `[CAPTURA PENDIENTE: …]` donde se requiera el panel de una cuenta de la usuaria y entrega la lista exacta de capturas que faltan, sin claves. Guarda los manuales en `EntregablesTaller`.
->
-> Pruebas y capturas de Statia solo en local. Usa solo cuentas de pruebas y los archivos de `DatasetPrueba`, conserva originales y elimina desde la interfaz los recursos que crees. Lee credenciales del entorno ignorado, mantén correos enmascarados en capturas y guarda fuera del repositorio los archivos con el correo de pruebas. No publiques datasets, secretos ni credenciales. Respeta el máximo acumulado de 20 turnos de OpenAI y los puertos de otras copias, como 8001 y 5174. Usa evidencias reales y registra todo lo pendiente. No cambies código de la aplicación ni actives correcciones automáticas. Revisa diff, secretos, pruebas, TypeScript, lint, compilación y autoría. Usa Conventional Commits en español por bloques, con la cuenta Git Agape-exe y sin coautores ni atribuciones automáticas. Sube la rama, abre un PR borrador a `develop` y déjalo sin fusionar.
+- Entregables en `OneDrive\Escritorio\EntregablesTaller`: `casos de prueba.xlsx` (104 casos), nueve informes Word/PDF, `resumen_resultados.md` e Informe Capstone Word/PDF. La versión anterior está en `anteriores\antes-sesion-3_2026-12-14`. No tocar «Tesis Archivos».
+- `verificar.py` confirma que Excel, informes, Capstone, resumen y README dan las mismas cifras y que no hay correos, claves ni tokens en su texto. Las imágenes se revisaron a la vista.
+- Los resultados anotados como registro de trabajo se redactan en `textos.REDACCION` sin cambiar cifras ni estado; `resultado.json` no se tocó.
+- Capturas reutilizadas de `108606e` y del manual; ninguna nueva. Sin captura: la pantalla de Resultados que falla en `2.20`, y los casos unitarios, de caja blanca, integración y varios de carga. Las capturas antiguas no muestran la entrada «Notebooks» del menú.
+- El Capstone vigente es el de la raíz de `EntregablesTaller`; `Capstone\` guarda una compilación anterior y sus scripts, sin cambios.
+- Por confirmar con la usuaria: el responsable figura como Melissa Yengle (constante `RESPONSABLE` en `fuentes.py`) y el ejemplo de Canvas para caja negra no llegó adjunto; se siguió la plantilla del curso.

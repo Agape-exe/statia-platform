@@ -1,6 +1,14 @@
-Local: http://127.0.0.1:5184 · http://127.0.0.1:54270.
-AssertionError
-El token inválido fue rechazado con HTTP 403 y se esperaba 401. La sesión válida obtuvo 200 en la misma ruta.
-Bearer válido → HTTP 200.
-Bearer inválido → HTTP 403.
-El token inválido fue rechazado con HTTP 403 y se esperaba 401. La sesión válida obtuvo 200 en la misma ruta.
+Caso 1.20 · campaña C1-2026-12-14 · despliegue
+Revisión de pruebas: 2f1cace
+Inicio UTC: 2026-12-14T06:42:15+00:00
+Precondiciones: Despliegue verificado; sesión de la campaña en un archivo temporal fuera del repositorio cuando el caso la requiere.
+
+Proyecto sintético general QA-TALLER-C1-1.20 creado.
+GET conversaciones con Bearer inválido → 401 · Tu sesión venció. Vuelve a iniciar sesión.
+CUMPLE: La credencial inválida recibe 401 «Tu sesión venció. Vuelve a iniciar sesión.»
+GET conversaciones con la sesión propietaria → 200
+CUMPLE: La sesión válida recibe 200 en la misma ruta
+Limpieza: archivos 204, proyecto 200, filas restantes 0, acceso posterior 404.
+
+Estado: PASE (salida 0)
+Limpieza: Eliminados y verificados 1 proyectos sintéticos y sus archivos.

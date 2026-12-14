@@ -1,4 +1,13 @@
-4.2/consola.txt: traza de OpenAI, media 25, n=4, 1 tabla, 1 gráfico(s), Miembros del ZIP: resumen.md, tablas/01_Resumen_numérico.csv, graficos/01_Distribución_de_puntaje.png.
-4.2/consola-tabla.txt: traza de OpenAI, media 25, n=4, 1 tabla, 0 gráfico(s), Miembros del ZIP: resumen.md, tablas/01_Resumen_numérico.csv.
-Turnos históricos del caso: [1, 15, 17]. Evidencia: proyección del manifiesto recuperado, en la consola; sin JSON crudo histórico.
-La evidencia real de 4.2 concilió media, n, marcadores y contenido del ZIP en las dos variantes. Cero turnos nuevos.
+Caso 5.6 · campaña C1-2026-12-14 · despliegue
+Revisión de pruebas: adfded7
+Inicio UTC: 2026-12-14T07:33:45+00:00
+Precondiciones: La evidencia del caso productor de la misma campaña.
+
+Manifiesto 4.2 (GET /chat-analyses/<id>): tablas «Media y observaciones» (2 filas) y «Valores del histograma» (4 filas); gráfico «Histograma de puntaje»; n_usado 4; n_excluido 2
+Mensaje guardado 4.2: {{tabla:1.1}} {{grafico:1.1}}
+Mensaje guardado 5.8: {{tabla:1.1}}
+ZIP 4.2: resumen.md, 2 CSV, 1 PNG · ZIP 5.8: resumen.md, 1 CSV
+Sin turnos nuevos
+
+Estado: PASE (salida 0)
+Limpieza: Sin datos nuevos.

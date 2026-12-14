@@ -1,0 +1,65 @@
+{
+ "services/formats.py": {
+  "l\u00edneas": [
+   19,
+   19
+  ],
+  "ramas": [
+   2,
+   2
+  ],
+  "l\u00edneas_pendientes": [],
+  "ramas_pendientes": []
+ },
+ "services/statfiles.py": {
+  "l\u00edneas": [
+   82,
+   87
+  ],
+  "ramas": [
+   28,
+   36
+  ],
+  "l\u00edneas_pendientes": [
+   33,
+   57,
+   59,
+   62,
+   82
+  ],
+  "ramas_pendientes": [
+   [
+    56,
+    57
+   ],
+   [
+    58,
+    59
+   ],
+   [
+    61,
+    62
+   ],
+   [
+    72,
+    75
+   ],
+   [
+    81,
+    82
+   ],
+   [
+    97,
+    70
+   ],
+   [
+    103,
+    -101
+   ],
+   [
+    110,
+    103
+   ]
+  ]
+ }
+}

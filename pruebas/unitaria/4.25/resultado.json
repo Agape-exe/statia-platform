@@ -1,0 +1,46 @@
+{
+  "id": "4.25",
+  "campaña": "C1-2026-12-14",
+  "entorno": "local/CI",
+  "revisión_pruebas": "149f78e",
+  "revisión_despliegue": null,
+  "inicio_utc": "2026-12-14T05:56:58+00:00",
+  "duración_ms": 57422,
+  "salida": 0,
+  "estado": "PASE",
+  "criterios": [
+    {
+      "criterio": "Backend: La selección termina sin fallos ni errores",
+      "cumple": true
+    },
+    {
+      "criterio": "Backend: Hay al menos una prueba aprobada y ninguna omitida",
+      "cumple": true
+    },
+    {
+      "criterio": "Frontend: Vitest termina sin fallos",
+      "cumple": true
+    },
+    {
+      "criterio": "Frontend: Hay al menos una prueba aprobada",
+      "cumple": true
+    }
+  ],
+  "resultado_obtenido": "pytest: 26 aprobadas, 0 fallidas, 0 errores, 0 omitidas. Vitest: Test Files  1 passed (1) · Tests  3 passed (3)",
+  "métricas": {
+    "backend": {
+      "passed": 26,
+      "failed": 0,
+      "error": 0,
+      "skipped": 0
+    },
+    "frontend": {
+      "aprobadas": 3,
+      "fallidas": 0
+    }
+  },
+  "limpieza": "Los archivos sintéticos viven en carpetas temporales que se eliminan al terminar.",
+  "evidencia": [
+    "consola.txt"
+  ]
+}

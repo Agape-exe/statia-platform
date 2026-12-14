@@ -1,23 +1,44 @@
 # 1.20 Rechazo de un token inválido
 
-- **Tipo** · integracion
-- **Área** · Acceso
-- **Severidad** · 1
+## Objetivo y trazabilidad
 
-## Escenario, datos de entrada y entorno
+Tipo integracion · área Acceso · severidad 1.
 
-Consultar la ruta de conversaciones de FastAPI local con una credencial Bearer inválida y con el token real de la propietaria.
+Acceso. React, FastAPI, Supabase y Terra. Interoperabilidad, integridad y confidencialidad.
 
-## Salida esperada
+Ejecuciones anteriores de este ID: [revisión histórica](https://github.com/Agape-exe/statia-platform/tree/108606e667ce687f3e5534e780ef46948d2f12bb/pruebas/integracion/1.20).
+
+## Entorno y precondiciones
+
+**despliegue.** Despliegue verificado; sesión de la campaña en un archivo temporal fuera del repositorio cuando el caso la requiere.
+
+## Escenario y entradas
+
+Ruta de conversaciones de la API publicada con un Bearer inválido y con la sesión de la propietaria.
+
+## Procedimiento y comando
+
+GET de conversaciones con un Bearer inválido de prueba y con la sesión de la propietaria.
+
+Desde la raíz:
+
+```powershell
+backend/.venv/Scripts/python.exe pruebas/integracion/1.20/ejecutar.py
+```
+
+## Resultado esperado
 
 La credencial inválida devuelve 401 y «Tu sesión venció. Vuelve a iniciar sesión.». La sesión válida devuelve 200 en la misma ruta.
 
-## Resultado y estado final
+## Riesgo y limpieza
 
-**PASE** · En la misma ruta, el token inválido fue rechazado con 401 y el de la propietaria obtuvo 200.
+Riesgo de ejecución bajo. Solo recursos sintéticos inventariados de la campaña, eliminados al cierre.
 
-[repeticion.txt](repeticion.txt) · [consola.txt](consola.txt) · [observacion.png](observacion.png)
+## Resultado obtenido y evidencia
 
-## Procedimiento
+**PASE** · Bearer inválido 401 y sesión propietaria 200 en la misma ruta.
 
-Ejecutar `ejecutar.py` con el Python de `backend/.venv`. La [matriz](../../README.md) describe los requisitos de ejecución.
+- ✔ La credencial inválida recibe 401 «Tu sesión venció. Vuelve a iniciar sesión.»
+- ✔ La sesión válida recibe 200 en la misma ruta
+
+[resultado.json](resultado.json) · [consola.txt](consola.txt)

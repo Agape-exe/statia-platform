@@ -1,23 +1,46 @@
 # 3.17 Barras verticales con BOM y UTF-16 sin BOM
 
-- **Tipo** · caja-negra
-- **Área** · Ingesta e instrumentos
-- **Severidad** · 2
+## Objetivo y trazabilidad
 
-## Escenario, datos de entrada y entorno
+Tipo caja-negra · área Ingesta e instrumentos · severidad 2.
 
-Ingerir la misma tabla de dos filas como UTF-8 con BOM y UTF-16 BE sin BOM, separada por barras verticales.
+Ingesta e instrumentos. Equivalencias, límites, archivos válidos e inválidos y contratos visibles. Corrección y tolerancia a errores.
 
-## Salida esperada
+Ejecuciones anteriores de este ID: [revisión histórica](https://github.com/Agape-exe/statia-platform/tree/108606e667ce687f3e5534e780ef46948d2f12bb/pruebas/caja-negra/3.17).
+
+## Entorno y precondiciones
+
+**despliegue.** Despliegue verificado; sesión de la campaña en un archivo temporal fuera del repositorio cuando el caso la requiere.
+
+## Escenario y entradas
+
+La misma tabla de dos filas, separada por barras verticales, como UTF-8 con BOM y como UTF-16 BE sin BOM, subida por la API publicada.
+
+## Procedimiento y comando
+
+Subir la tabla con barras verticales en UTF-8 con BOM y en UTF-16 BE sin BOM.
+
+Desde la raíz:
+
+```powershell
+backend/.venv/Scripts/python.exe pruebas/caja-negra/3.17/ejecutar.py
+```
+
+## Resultado esperado
 
 Recupera columnas y tildes y avisa del separador para ambas entradas.
 
-## Resultado y estado final
+## Riesgo y limpieza
 
-**PASE** · pytest · aprobadas 2, fallidas 0, errores 0, omitidas 0. UTF-8 con BOM y UTF-16 BE sin BOM conservaron columnas y tildes. Ambas lecturas declararon las barras verticales.
+Riesgo de ejecución medio. Solo recursos sintéticos inventariados de la campaña, eliminados al cierre.
 
-[consola.txt](consola.txt)
+## Resultado obtenido y evidencia
 
-## Procedimiento
+**PASE** · UTF-8 con BOM y UTF-16 BE sin BOM se leyeron con barras verticales y aviso del separador.
 
-Ejecutar `ejecutar.py` con el Python de `backend/.venv`. La [matriz](../../README.md) describe los requisitos de ejecución.
+- ✔ utf-8-sig: recupera columnas y tildes
+- ✔ utf-8-sig: avisa del separador
+- ✔ utf-16-be: recupera columnas y tildes
+- ✔ utf-16-be: avisa del separador
+
+[resultado.json](resultado.json) · [consola.txt](consola.txt)

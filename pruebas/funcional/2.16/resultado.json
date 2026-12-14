@@ -1,8 +1,31 @@
 {
+  "id": "2.16",
+  "campaña": "C1-2026-12-14",
+  "entorno": "despliegue",
+  "revisión_pruebas": "551c1cd",
+  "revisión_despliegue": "108606e667ce687f3e5534e780ef46948d2f12bb",
+  "inicio_utc": "2026-12-14T06:58:13+00:00",
+  "duración_ms": 156,
+  "salida": 0,
   "estado": "PASE",
-  "detalle": "La descripción recortada se guardó con HTTP 200. Cancelar no envió PATCH y la edición guardada reapareció tras recargar.",
+  "criterios": [
+    {
+      "criterio": "Al guardar sale un PATCH",
+      "cumple": true
+    },
+    {
+      "criterio": "Cancelar cierra el formulario sin otro PATCH",
+      "cumple": true
+    },
+    {
+      "criterio": "La descripción guardada reaparece al recargar",
+      "cumple": true
+    }
+  ],
+  "resultado_obtenido": "Se guardó «Descripción uno» con un PATCH 200; la segunda edición cancelada no envió ninguno y tras recargar el formulario mostró la primera.",
+  "métricas": {},
+  "limpieza": "Cambio sobre el proyecto sintético QA-TALLER-C1-2.10; se elimina al cerrar los casos de navegador.",
   "evidencia": [
-    "consola.txt",
-    "descripcion-persistida.png"
+    "consola.txt"
   ]
 }

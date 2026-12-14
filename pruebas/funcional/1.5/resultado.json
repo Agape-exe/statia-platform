@@ -1,8 +1,31 @@
 {
+  "id": "1.5",
+  "campaña": "C1-2026-12-14",
+  "entorno": "despliegue",
+  "revisión_pruebas": "551c1cd",
+  "revisión_despliegue": "108606e667ce687f3e5534e780ef46948d2f12bb",
+  "inicio_utc": "2026-12-14T07:08:04+00:00",
+  "duración_ms": 156,
+  "salida": 0,
   "estado": "PASE",
-  "detalle": "La interfaz cerró la sesión y bloqueó el acceso posterior al dashboard.",
+  "criterios": [
+    {
+      "criterio": "Cerrar sesión devuelve al acceso",
+      "cumple": true
+    },
+    {
+      "criterio": "La sesión se pierde",
+      "cumple": true
+    },
+    {
+      "criterio": "La ruta privada redirige al acceso",
+      "cumple": true
+    }
+  ],
+  "resultado_obtenido": "«Cerrar sesión» llamó a Auth (204), dejó la página en /login sin sesión guardada y abrir una ruta privada de proyecto volvió a /login sin llamar a la API.",
+  "métricas": {},
+  "limpieza": "No se creó nada.",
   "evidencia": [
-    "consola.txt",
-    "cierre-de-sesion.png"
+    "consola.txt"
   ]
 }

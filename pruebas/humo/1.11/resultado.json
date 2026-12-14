@@ -1,6 +1,22 @@
 {
+  "id": "1.11",
+  "campaña": "C1-2026-12-14",
+  "entorno": "local/CI",
+  "revisión_pruebas": "149f78e",
+  "revisión_despliegue": null,
+  "inicio_utc": "2026-12-14T05:42:13+00:00",
+  "duración_ms": 250,
+  "salida": 0,
   "estado": "PASE",
-  "detalle": "La clave de OpenAI está configurada. La comprobación leyó su presencia y realizó cero solicitudes.",
+  "criterios": [
+    {
+      "criterio": "La variable tiene un valor",
+      "cumple": true
+    }
+  ],
+  "resultado_obtenido": "OPENAI_API_KEY configurada: sí. Solicitudes a OpenAI: 0.",
+  "métricas": {},
+  "limpieza": "Los archivos sintéticos viven en carpetas temporales que se eliminan al terminar.",
   "evidencia": [
     "consola.txt"
   ]

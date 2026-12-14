@@ -1,6 +1,18 @@
-Local: http://127.0.0.1:5184 · http://127.0.0.1:64609.
-/conversations → HTTP 401.
-/chat-analyses → HTTP 401.
-/dataset-correction → HTTP 401.
-/research-context → HTTP 401.
-Conversaciones, resultados, corrección y contexto devolvieron HTTP 401 con la indicación de iniciar sesión.
+Caso 1.19 · campaña C1-2026-12-14 · despliegue
+Revisión de pruebas: 2f1cace
+Inicio UTC: 2026-12-14T06:42:12+00:00
+Precondiciones: Despliegue verificado; sesión de la campaña en un archivo temporal fuera del repositorio cuando el caso la requiere.
+
+Proyecto sintético thesis QA-TALLER-C1-1.19 creado.
+GET conversations sin sesión → 401 · Inicia sesión para utilizar el asistente.
+CUMPLE: conversations: 401 con mensaje de sesión
+GET chat-analyses sin sesión → 401 · Inicia sesión para utilizar el asistente.
+CUMPLE: chat-analyses: 401 con mensaje de sesión
+GET dataset-correction sin sesión → 401 · Inicia sesión para utilizar el asistente.
+CUMPLE: dataset-correction: 401 con mensaje de sesión
+GET research-context sin sesión → 401 · Inicia sesión para utilizar el asistente.
+CUMPLE: research-context: 401 con mensaje de sesión
+Limpieza: archivos 204, proyecto 200, filas restantes 0, acceso posterior 404.
+
+Estado: PASE (salida 0)
+Limpieza: Eliminados y verificados 1 proyectos sintéticos y sus archivos.

@@ -1,4 +1,34 @@
-{"escenario": "tesis-1700", "plataforma": "win32", "csv_mib": 0.1, "generar_s": 0.0, "ingesta_s": 2.7, "ingesta_pico_hijo_mib": 83.3, "ingesta_pico_total_mib": 130.2, "filas": 1700, "columnas": 7, "parquet_mib": 0.0, "perfil_json_kib": 7.0, "ver_datos_ultima_pagina_s": 2.075, "ver_datos_filas": 50, "ver_datos_pico_hijo_mib": 66.1, "exploracion_ok": true, "exploracion_s": 3.087, "exploracion_pico_hijo_mib": 75.5, "exploracion_pico_total_mib": 122.7, "ejecucion": "completed", "ejecucion_s": 11.0, "ejecucion_pico_hijo_mib": 145.2, "ejecucion_pico_total_mib": 192.5}
-{"escenario": "tesis-6300", "plataforma": "win32", "csv_mib": 0.2, "generar_s": 0.1, "ingesta_s": 3.7, "ingesta_pico_hijo_mib": 89.4, "ingesta_pico_total_mib": 136.8, "filas": 6300, "columnas": 7, "parquet_mib": 0.0, "perfil_json_kib": 7.0, "ver_datos_ultima_pagina_s": 2.102, "ver_datos_filas": 50, "ver_datos_pico_hijo_mib": 66.6, "exploracion_ok": true, "exploracion_s": 2.531, "exploracion_pico_hijo_mib": 75.9, "exploracion_pico_total_mib": 123.3, "ejecucion": "completed", "ejecucion_s": 10.3, "ejecucion_pico_hijo_mib": 146.9, "ejecucion_pico_total_mib": 194.4}
-{"escenario": "25m", "plataforma": "win32", "csv_mib": 25.0, "generar_s": 2.0, "ingesta_s": 28.7, "ingesta_pico_hijo_mib": 184.9, "ingesta_pico_total_mib": 232.6, "filas": 200000, "columnas": 8, "parquet_mib": 2.1, "perfil_json_kib": 8.5, "ver_datos_ultima_pagina_s": 6.177, "ver_datos_filas": 50, "ver_datos_pico_hijo_mib": 69.0, "exploracion_ok": true, "exploracion_s": 10.166, "exploracion_pico_hijo_mib": 85.7, "exploracion_pico_total_mib": 133.3, "ejecucion": "completed", "ejecucion_s": 38.7, "ejecucion_pico_hijo_mib": 214.7, "ejecucion_pico_total_mib": 262.5}
-{"escenario": "1000col", "plataforma": "win32", "csv_mib": 9.6, "generar_s": 8.2, "ingesta_s": 219.0, "ingesta_pico_hijo_mib": 242.8, "ingesta_pico_total_mib": 291.1, "error": "Statia no pudo interpretar su estructura como tabla."}
+Caso 4.3 · campaña C1-2026-12-14 · local/CI
+Revisión de pruebas: 149f78e
+Inicio UTC: 2026-12-14T05:59:56+00:00
+Precondiciones: Dependencias del repositorio instaladas; sin acceso a datos ni cuentas reales.
+
+$ ./backend/.venv/Scripts/python.exe scripts/measure_large_datasets.py tesis-1700 tesis-6300 25m 300col 500col 1000col
+{"escenario": "tesis-1700", "plataforma": "win32", "csv_mib": 0.1, "generar_s": 0.0, "ingesta_s": 1.4, "ingesta_pico_hijo_mib": 83.2, "ingesta_pico_total_mib": 129.9, "filas": 1700, "columnas": 7, "parquet_mib": 0.0, "perfil_json_kib": 7.0, "ver_datos_ultima_pagina_s": 1.029, "ver_datos_filas": 50, "ver_datos_pico_hijo_mib": 64.5, "exploracion_ok": true, "exploracion_s": 1.233, "exploracion_pico_hijo_mib": 72.4, "exploracion_pico_total_mib": 119.3, "ejecucion": "completed", "ejecucion_s": 4.6, "ejecucion_pico_hijo_mib": 145.0, "ejecucion_pico_total_mib": 192.0}
+{"escenario": "tesis-6300", "plataforma": "win32", "csv_mib": 0.2, "generar_s": 0.0, "ingesta_s": 1.6, "ingesta_pico_hijo_mib": 89.0, "ingesta_pico_total_mib": 136.1, "filas": 6300, "columnas": 7, "parquet_mib": 0.0, "perfil_json_kib": 7.0, "ver_datos_ultima_pagina_s": 1.189, "ver_datos_filas": 50, "ver_datos_pico_hijo_mib": 64.4, "exploracion_ok": true, "exploracion_s": 1.315, "exploracion_pico_hijo_mib": 75.9, "exploracion_pico_total_mib": 123.0, "ejecucion": "completed", "ejecucion_s": 4.2, "ejecucion_pico_hijo_mib": 146.6, "ejecucion_pico_total_mib": 193.7}
+{"escenario": "25m", "plataforma": "win32", "csv_mib": 25.0, "generar_s": 0.9, "ingesta_s": 9.8, "ingesta_pico_hijo_mib": 184.3, "ingesta_pico_total_mib": 231.7, "filas": 200000, "columnas": 8, "parquet_mib": 2.1, "perfil_json_kib": 8.5, "ver_datos_ultima_pagina_s": 1.045, "ver_datos_filas": 50, "ver_datos_pico_hijo_mib": 69.2, "exploracion_ok": true, "exploracion_s": 1.729, "exploracion_pico_hijo_mib": 84.1, "exploracion_pico_total_mib": 131.6, "ejecucion": "completed", "ejecucion_s": 11.5, "ejecucion_pico_hijo_mib": 214.8, "ejecucion_pico_total_mib": 262.2}
+{"escenario": "300col", "plataforma": "win32", "csv_mib": 2.9, "generar_s": 0.8, "ingesta_s": 3.9, "ingesta_pico_hijo_mib": 134.3, "ingesta_pico_total_mib": 182.0, "filas": 5000, "columnas": 300, "parquet_mib": 0.6, "perfil_json_kib": 344.9, "ver_datos_ultima_pagina_s": 1.02, "ver_datos_filas": 50, "ver_datos_pico_hijo_mib": 71.4, "exploracion_ok": true, "exploracion_s": 1.362, "exploracion_pico_hijo_mib": 80.3, "exploracion_pico_total_mib": 129.8, "ejecucion": "completed", "ejecucion_s": 6.2, "ejecucion_pico_hijo_mib": 161.3, "ejecucion_pico_total_mib": 211.1}
+{"escenario": "500col", "plataforma": "win32", "csv_mib": 4.8, "generar_s": 1.4, "ingesta_s": 9.9, "ingesta_pico_hijo_mib": 199.9, "ingesta_pico_total_mib": 249.4, "filas": 5000, "columnas": 500, "parquet_mib": 1.0, "perfil_json_kib": 575.2, "ver_datos_ultima_pagina_s": 1.02, "ver_datos_filas": 50, "ver_datos_pico_hijo_mib": 75.5, "exploracion_ok": true, "exploracion_s": 1.599, "exploracion_pico_hijo_mib": 85.2, "exploracion_pico_total_mib": 137.2, "ejecucion": "completed", "ejecucion_s": 8.2, "ejecucion_pico_hijo_mib": 156.6, "ejecucion_pico_total_mib": 209.5}
+{"escenario": "1000col", "plataforma": "win32", "csv_mib": 9.6, "generar_s": 2.9, "ingesta_s": 3.3, "ingesta_pico_hijo_mib": 46.4, "ingesta_pico_total_mib": 98.0, "filas": 5000, "columnas": 1000, "aviso": "Tabla demasiado ancha para la vista previa: se guardó y se analizará desde el original.", "original_intacto": true}
+
+Salida 0
+
+$ npm.cmd test -- --no-color src/test/large-datasets.test.tsx
+
+> frontend@0.0.0 test
+> vitest run --no-color src/test/large-datasets.test.tsx
+
+
+ RUN  v5.1.1 ./frontend
+
+
+ Test Files  1 passed (1)
+      Tests  5 passed (5)
+   Start at  01:01:22
+   Duration  6.35s (tests 54%, environment 32%, setup 7%, import 5%, transform 1%)
+
+
+Salida 0
+
+Estado: PASE (salida 0)
+Limpieza: Los archivos sintéticos viven en carpetas temporales que se eliminan al terminar.

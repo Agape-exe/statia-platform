@@ -1,8 +1,31 @@
 {
+  "id": "4.14",
+  "campaña": "C1-2026-12-14",
+  "entorno": "despliegue",
+  "revisión_pruebas": "551c1cd",
+  "revisión_despliegue": "108606e667ce687f3e5534e780ef46948d2f12bb",
+  "inicio_utc": "2026-12-14T07:07:14+00:00",
+  "duración_ms": 172,
+  "salida": 0,
   "estado": "PASE",
-  "detalle": "La segunda hoja, Mediciones, tuvo los mismos registros antes y después de recargar. La descarga XLS conservó los bytes.",
+  "criterios": [
+    {
+      "criterio": "La segunda hoja se puede consultar antes de recargar",
+      "cumple": true
+    },
+    {
+      "criterio": "La segunda hoja se puede consultar después de recargar",
+      "cumple": true
+    },
+    {
+      "criterio": "La descarga conserva el original exacto",
+      "cumple": true
+    }
+  ],
+  "resultado_obtenido": "Hoja2 mostró sus 3 filas antes y después de recargar y la descarga devolvió 5.632 bytes con la misma huella SHA-256 que el original. El XLS sintético se adjuntó por la API, porque el navegador integrado no adjunta archivos; la descarga se comparó en memoria.",
+  "métricas": {},
+  "limpieza": "Archivo sintético en QA-TALLER-C1-2.1-tesis; se elimina con el proyecto al cerrar los casos de navegador.",
   "evidencia": [
-    "consola.txt",
-    "segunda-hoja-recuperada.png"
+    "consola.txt"
   ]
 }

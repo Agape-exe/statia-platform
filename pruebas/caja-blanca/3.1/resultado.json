@@ -1,9 +1,560 @@
 {
+  "id": "3.1",
+  "campaña": "C1-2026-12-14",
+  "entorno": "local/CI",
+  "revisión_pruebas": "149f78e",
+  "revisión_despliegue": null,
+  "inicio_utc": "2026-12-14T05:45:55+00:00",
+  "duración_ms": 282469,
+  "salida": 0,
   "estado": "PASE",
-  "detalle": "Cobertura de líneas y ramas 39% con la selección de pytest. Medición directa del proceso de ingesta: 64% en perfilado y lectura.",
+  "criterios": [
+    {
+      "criterio": "Las pruebas seleccionadas y Coverage terminan con salida 0",
+      "cumple": true
+    },
+    {
+      "criterio": "Todos los módulos tienen medición de líneas y ramas",
+      "cumple": true
+    },
+    {
+      "criterio": "La medición directa del proceso de ingesta termina con salida 0",
+      "cumple": true
+    }
+  ],
+  "resultado_obtenido": "services/profiling.py: líneas 311/362, ramas 106/130 (81.5%). services/text_tables.py: líneas 236/296, ramas 94/132 (71.2%). services/formats.py: líneas 19/19, ramas 2/2 (100.0%). services/instruments.py: líneas 205/217, ramas 93/106 (87.7%). services/research_context.py: líneas 17/18, ramas 5/6 (83.3%). models/research_context.py: líneas 42/42, ramas 6/6 (100.0%). api/research_context.py: líneas 27/28, ramas 5/6 (83.3%). Medición directa del proceso de ingesta: 64%.",
+  "métricas": {
+    "services/profiling.py": {
+      "líneas": [
+        311,
+        362
+      ],
+      "ramas": [
+        106,
+        130
+      ],
+      "líneas_pendientes": [
+        47,
+        53,
+        59,
+        86,
+        103,
+        107,
+        113,
+        173,
+        174,
+        183,
+        184,
+        189,
+        191,
+        192,
+        195,
+        196,
+        197,
+        198,
+        199,
+        200,
+        201,
+        235,
+        240,
+        242,
+        243,
+        244,
+        245,
+        246,
+        247,
+        248,
+        249,
+        250,
+        251,
+        252,
+        253,
+        308,
+        412,
+        413,
+        415,
+        416,
+        417,
+        418,
+        419,
+        420,
+        421,
+        422,
+        424,
+        426,
+        465,
+        507,
+        543
+      ],
+      "ramas_pendientes": [
+        [
+          46,
+          47
+        ],
+        [
+          52,
+          53
+        ],
+        [
+          58,
+          59
+        ],
+        [
+          102,
+          103
+        ],
+        [
+          106,
+          107
+        ],
+        [
+          112,
+          113
+        ],
+        [
+          196,
+          197
+        ],
+        [
+          196,
+          201
+        ],
+        [
+          197,
+          196
+        ],
+        [
+          197,
+          198
+        ],
+        [
+          233,
+          235
+        ],
+        [
+          245,
+          246
+        ],
+        [
+          245,
+          253
+        ],
+        [
+          246,
+          245
+        ],
+        [
+          246,
+          247
+        ],
+        [
+          247,
+          248
+        ],
+        [
+          247,
+          249
+        ],
+        [
+          250,
+          251
+        ],
+        [
+          250,
+          252
+        ],
+        [
+          306,
+          308
+        ],
+        [
+          395,
+          387
+        ],
+        [
+          464,
+          465
+        ],
+        [
+          517,
+          519
+        ],
+        [
+          540,
+          543
+        ]
+      ]
+    },
+    "services/text_tables.py": {
+      "líneas": [
+        236,
+        296
+      ],
+      "ramas": [
+        94,
+        132
+      ],
+      "líneas_pendientes": [
+        48,
+        69,
+        71,
+        86,
+        94,
+        97,
+        98,
+        100,
+        112,
+        113,
+        114,
+        115,
+        159,
+        160,
+        161,
+        162,
+        173,
+        195,
+        196,
+        197,
+        198,
+        214,
+        215,
+        216,
+        219,
+        220,
+        223,
+        256,
+        257,
+        260,
+        303,
+        304,
+        305,
+        306,
+        334,
+        335,
+        337,
+        338,
+        339,
+        340,
+        344,
+        351,
+        352,
+        353,
+        354,
+        355,
+        356,
+        359,
+        364,
+        380,
+        382,
+        383,
+        388,
+        389,
+        399,
+        417,
+        421,
+        423,
+        425,
+        427
+      ],
+      "ramas_pendientes": [
+        [
+          68,
+          69
+        ],
+        [
+          70,
+          71
+        ],
+        [
+          85,
+          86
+        ],
+        [
+          93,
+          94
+        ],
+        [
+          99,
+          100
+        ],
+        [
+          111,
+          112
+        ],
+        [
+          113,
+          114
+        ],
+        [
+          113,
+          115
+        ],
+        [
+          158,
+          159
+        ],
+        [
+          172,
+          173
+        ],
+        [
+          194,
+          195
+        ],
+        [
+          195,
+          196
+        ],
+        [
+          195,
+          197
+        ],
+        [
+          209,
+          223
+        ],
+        [
+          215,
+          216
+        ],
+        [
+          215,
+          219
+        ],
+        [
+          219,
+          209
+        ],
+        [
+          219,
+          220
+        ],
+        [
+          254,
+          256
+        ],
+        [
+          256,
+          257
+        ],
+        [
+          256,
+          260
+        ],
+        [
+          297,
+          303
+        ],
+        [
+          333,
+          334
+        ],
+        [
+          336,
+          337
+        ],
+        [
+          343,
+          344
+        ],
+        [
+          350,
+          351
+        ],
+        [
+          352,
+          353
+        ],
+        [
+          352,
+          355
+        ],
+        [
+          358,
+          359
+        ],
+        [
+          379,
+          380
+        ],
+        [
+          381,
+          382
+        ],
+        [
+          387,
+          388
+        ],
+        [
+          398,
+          399
+        ],
+        [
+          416,
+          417
+        ],
+        [
+          420,
+          421
+        ],
+        [
+          422,
+          423
+        ],
+        [
+          424,
+          425
+        ],
+        [
+          426,
+          427
+        ]
+      ]
+    },
+    "services/formats.py": {
+      "líneas": [
+        19,
+        19
+      ],
+      "ramas": [
+        2,
+        2
+      ],
+      "líneas_pendientes": [],
+      "ramas_pendientes": []
+    },
+    "services/instruments.py": {
+      "líneas": [
+        205,
+        217
+      ],
+      "ramas": [
+        93,
+        106
+      ],
+      "líneas_pendientes": [
+        78,
+        79,
+        82,
+        140,
+        180,
+        188,
+        193,
+        203,
+        218,
+        243,
+        283,
+        302
+      ],
+      "ramas_pendientes": [
+        [
+          68,
+          57
+        ],
+        [
+          77,
+          78
+        ],
+        [
+          81,
+          82
+        ],
+        [
+          139,
+          140
+        ],
+        [
+          179,
+          180
+        ],
+        [
+          187,
+          188
+        ],
+        [
+          192,
+          193
+        ],
+        [
+          202,
+          203
+        ],
+        [
+          214,
+          218
+        ],
+        [
+          238,
+          243
+        ],
+        [
+          282,
+          283
+        ],
+        [
+          301,
+          302
+        ],
+        [
+          319,
+          328
+        ]
+      ]
+    },
+    "services/research_context.py": {
+      "líneas": [
+        17,
+        18
+      ],
+      "ramas": [
+        5,
+        6
+      ],
+      "líneas_pendientes": [
+        20
+      ],
+      "ramas_pendientes": [
+        [
+          19,
+          20
+        ]
+      ]
+    },
+    "models/research_context.py": {
+      "líneas": [
+        42,
+        42
+      ],
+      "ramas": [
+        6,
+        6
+      ],
+      "líneas_pendientes": [],
+      "ramas_pendientes": []
+    },
+    "api/research_context.py": {
+      "líneas": [
+        27,
+        28
+      ],
+      "ramas": [
+        5,
+        6
+      ],
+      "líneas_pendientes": [
+        52
+      ],
+      "ramas_pendientes": [
+        [
+          47,
+          52
+        ]
+      ]
+    }
+  },
+  "limpieza": "Los archivos sintéticos viven en carpetas temporales que se eliminan al terminar.",
   "evidencia": [
     "consola.txt",
-    "cobertura-lectores.txt",
-    "consola-inicial.txt"
+    "evidencia/cobertura.json"
   ]
 }

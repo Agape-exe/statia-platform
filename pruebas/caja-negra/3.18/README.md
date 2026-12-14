@@ -1,23 +1,44 @@
 # 3.18 Dataset ARFF no admitido
 
-- **Tipo** · caja-negra
-- **Área** · Ingesta e instrumentos
-- **Severidad** · 2
+## Objetivo y trazabilidad
 
-## Escenario, datos de entrada y entorno
+Tipo caja-negra · área Ingesta e instrumentos · severidad 2.
 
-Entregar una muestra mínima de ARFF a la ingesta local con la extensión correspondiente.
+Ingesta e instrumentos. Equivalencias, límites, archivos válidos e inválidos y contratos visibles. Corrección y tolerancia a errores.
 
-## Salida esperada
+Ejecuciones anteriores de este ID: [revisión histórica](https://github.com/Agape-exe/statia-platform/tree/108606e667ce687f3e5534e780ef46948d2f12bb/pruebas/caja-negra/3.18).
+
+## Entorno y precondiciones
+
+**despliegue.** Despliegue verificado; sesión de la campaña en un archivo temporal fuera del repositorio cuando el caso la requiere.
+
+## Escenario y entradas
+
+Muestra mínima ARFF subida por la API publicada.
+
+## Procedimiento y comando
+
+Subir un ARFF mínimo.
+
+Desde la raíz:
+
+```powershell
+backend/.venv/Scripts/python.exe pruebas/caja-negra/3.18/ejecutar.py
+```
+
+## Resultado esperado
 
 Responde 422 y sugiere formatos admitidos.
 
-## Resultado y estado final
+## Riesgo y limpieza
 
-**PASE** · pytest ejecutó 1 aprobadas, 0 fallidas, 0 errores y 0 omitidas. ARFF → 422: Usa CSV, TSV, Excel (XLSX o XLS), JSON, SPSS (SAV) o Stata (DTA) para datasets, y PDF, DOCX o Excel (XLSX o XLS) para instrumentos.
+Riesgo de ejecución medio. Solo recursos sintéticos inventariados de la campaña, eliminados al cierre.
 
-[consola.txt](consola.txt)
+## Resultado obtenido y evidencia
 
-## Procedimiento
+**PASE** · tabla.arff: HTTP 422 · Usa CSV, TSV, Excel (XLSX o XLS), JSON, SPSS (SAV) o Stata (DTA) para datasets, y PDF, DOCX o Excel (XLSX o XLS) para instrumentos.
 
-Ejecutar `ejecutar.py` con el Python de `backend/.venv`. La [matriz](../../README.md) describe los requisitos de ejecución.
+- ✔ Se rechaza con 422 y menciona «CSV»
+- ✔ No queda ningún archivo asociado
+
+[resultado.json](resultado.json) · [consola.txt](consola.txt)

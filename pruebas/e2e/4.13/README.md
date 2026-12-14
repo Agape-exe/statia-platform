@@ -1,25 +1,46 @@
 # 4.13 Corrección de un formato convertible y descarga XLSX
 
-- **Tipo** · e2e
-- **Área** · Datos y resultados
-- **Severidad** · 1
+## Objetivo y trazabilidad
 
-## Escenario, datos de entrada y entorno
+Tipo e2e · área Datos y resultados · severidad 1.
+
+Datos y resultados. Recorridos completos, persistencia y recuperación tras recarga. Adecuación funcional y fiabilidad.
+
+Ejecuciones anteriores de este ID: [revisión histórica](https://github.com/Agape-exe/statia-platform/tree/108606e667ce687f3e5534e780ef46948d2f12bb/pruebas/e2e/4.13).
+
+## Entorno y precondiciones
+
+**despliegue.** Despliegue verificado y permiso previo para gastar turnos o correcciones.
+
+## Escenario y entradas
 
 Revisar un SAV sintético, elegir un cambio, descargar XLSX y comprobar la hoja Etiquetas y el original intacto. Diagnóstico y aplicación requieren dos turnos de corrección.
 
-## Salida esperada
+## Procedimiento y comando
+
+Corregir un SAV sintético y descargar XLSX (dos operaciones de corrección).
+
+Desde la raíz:
+
+```powershell
+backend/.venv/Scripts/python.exe pruebas/e2e/4.13/ejecutar.py
+```
+
+## Resultado esperado
 
 Se descarga una copia XLSX con etiquetas y cambio explícito y el original queda intacto.
 
-## Resultado y estado final
+## Riesgo y limpieza
 
-**PASE** · Se descargó y abrió el XLSX real con Datos y Etiquetas. Conservó 60 filas y los perdidos declarados, cambió solo 23 celdas de distrito y el SAV quedó intacto.
+Riesgo de ejecución medio. Solo recursos sintéticos inventariados de la campaña, eliminados al cierre.
 
-[consola.txt](consola.txt) · [diagnostico-sav.png](diagnostico-sav.png) · [copia-xlsx-disponible.png](copia-xlsx-disponible.png) · [observacion.png](observacion.png)
+## Resultado obtenido y evidencia
 
-## Procedimiento
+**PASE** · El diagnóstico no propuso cambios (distrito estaba limpio) y se pidió uno a mano; el XLSX trajo Datos (60 filas) y Etiquetas con los perdidos, cambió solo 23 celdas de distrito (coincide celda a celda con el cálculo independiente) y el SAV conservó su hash.
 
-Ejecutar `ejecutar.py` con el Python de `backend/.venv`. La [matriz](../../README.md) describe los requisitos de ejecución.
+- ✔ Se descarga una copia XLSX con hojas Datos y Etiquetas
+- ✔ La copia lleva las etiquetas y los perdidos declarados
+- ✔ Cambia solo lo pedido
+- ✔ El original queda intacto
 
-El diagnóstico y la corrección requieren `--autorizar-turno`. La primera lectura de Etiquetas trató filas de ancho variable como si tuvieran cinco columnas. La relectura rellenó las celdas vacías al abrir la misma descarga real y completó el cotejo sin reenviar el SAV.
+[resultado.json](resultado.json) · [consola.txt](consola.txt)

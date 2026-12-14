@@ -1,38 +1,69 @@
-test_profiling.py
+Caso 3.1 · campaña C1-2026-12-14 · local/CI
+Revisión de pruebas: 149f78e
+Inicio UTC: 2026-12-14T05:45:55+00:00
+Precondiciones: Dependencias del repositorio instaladas; sin acceso a datos ni cuentas reales.
+
+$ ./backend/.venv/Scripts/python.exe -m coverage run -m pytest -q --tb=short tests/test_profiling.py tests/test_formats.py tests/test_instruments.py tests/test_research_context.py
+........................................................................ [ 64%]
 .......................................                                  [100%]
-39 passed in 197.27s (0:03:17)
-test_formats.py
-........                                                                 [100%]
 ============================== warnings summary ===============================
-.venv/Lib/site-packages/fastapi/testclient.py:1
-  ./backend/.venv/Lib/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+.venv\Lib\site-packages\fastapi\testclient.py:1
+  .\backend\.venv\Lib\site-packages\fastapi\testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
     from starlette.testclient import TestClient as TestClient  # noqa
 
 -- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
-8 passed, 1 warning in 94.77s (0:01:34)
-test_instruments.py
-.................................................                        [100%]
-49 passed in 43.80s
-test_research_context.py
-.....                                                                    [100%]
-============================== warnings summary ===============================
-.venv/Lib/site-packages/fastapi/testclient.py:1
-  ./backend/.venv/Lib/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
-    from starlette.testclient import TestClient as TestClient  # noqa
+111 passed, 1 warning in 268.73s (0:04:28)
+Salida 0
 
--- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
-5 passed, 1 warning in 45.74s
+$ ./backend/.venv/Scripts/python.exe -m coverage combine
+Combined 48 files, skipped 27
+Salida 0
 
-Combined 4 files
+$ ./backend/.venv/Scripts/python.exe -m coverage json -o ~/AppData/Local/Temp/statia-cobertura-81nemq2y/base/medicion.json
+Wrote JSON report to ~\AppData\Local\Temp\statia-cobertura-81nemq2y\base\medicion.json
+Salida 0
 
-Name                               Stmts   Miss Branch BrPart  Cover   Missing
-------------------------------------------------------------------------------
-app/api/research_context.py           28      1      6      1    94%   52
-app/models/research_context.py        42      0      6      0   100%
-app/services/formats.py               19      0      2      0   100%
-app/services/instruments.py          217     19    106     15    88%   68->57, 76, 78-79, 82, 140, 180, 188, 193, 203, 218, 243, 282-284, 302, 306, 319->328, 325-327
-app/services/profiling.py            356    285    130      2    16%   36-48, 52-58, 62-68, 80, 86, 91-108, 112, 124-153, 157-161, 167-168, 177-189, 197-213, 217-223, 228-241, 249-349, 353-362, 367-386, 400-414, 451-457, 462-519, 522-528
-app/services/research_context.py      18      1      6      1    92%   20
-app/services/text_tables.py          292    248    132      0    10%   41, 45-46, 53-80, 85-95, 100-110, 114-122, 129-157, 161, 165-171, 175-181, 186-192, 196-197, 202-216, 223, 226, 230-235, 243-253, 258-266, 271-282, 287-299, 305-308, 318-338, 343-353, 357, 365-426
-------------------------------------------------------------------------------
-TOTAL                                972    554    388     19    39%
+services/profiling.py: líneas 311/362, ramas 106/130 (81.5%).
+
+services/text_tables.py: líneas 236/296, ramas 94/132 (71.2%).
+
+services/formats.py: líneas 19/19, ramas 2/2 (100.0%).
+
+services/instruments.py: líneas 205/217, ramas 93/106 (87.7%).
+
+services/research_context.py: líneas 17/18, ramas 5/6 (83.3%).
+
+models/research_context.py: líneas 42/42, ramas 6/6 (100.0%).
+
+api/research_context.py: líneas 27/28, ramas 5/6 (83.3%).
+
+services/profiling.py: ramas pendientes [[46, 47], [52, 53], [58, 59], [102, 103], [106, 107], [112, 113], [196, 197], [196, 201], [197, 196], [197, 198], [233, 235], [245, 246], [245, 253], [246, 245], [246, 247], [247, 248], [247, 249], [250, 251], [250, 252], [306, 308], [395, 387], [464, 465], [517, 519], [540, 543]]
+
+services/text_tables.py: ramas pendientes [[68, 69], [70, 71], [85, 86], [93, 94], [99, 100], [111, 112], [113, 114], [113, 115], [158, 159], [172, 173], [194, 195], [195, 196], [195, 197], [209, 223], [215, 216], [215, 219], [219, 209], [219, 220], [254, 256], [256, 257], [256, 260], [297, 303], [333, 334], [336, 337], [343, 344], [350, 351], [352, 353], [352, 355], [358, 359], [379, 380], [381, 382], [387, 388], [398, 399], [416, 417], [420, 421], [422, 423], [424, 425], [426, 427]]
+
+services/formats.py: ramas pendientes []
+
+services/instruments.py: ramas pendientes [[68, 57], [77, 78], [81, 82], [139, 140], [179, 180], [187, 188], [192, 193], [202, 203], [214, 218], [238, 243], [282, 283], [301, 302], [319, 328]]
+
+services/research_context.py: ramas pendientes [[19, 20]]
+
+models/research_context.py: ramas pendientes []
+
+api/research_context.py: ramas pendientes [[47, 52]]
+
+$ python pruebas/soporte/lectores.py
+normal.csv: 3 filas, 3 columnas y original intacto.
+utf16.csv: 3 filas, 2 columnas y original intacto.
+legado.tsv: 2 filas, 2 columnas y original intacto.
+anidado.json: 2 filas, 2 columnas y original intacto.
+Name                          Stmts   Miss Branch BrPart  Cover   Missing
+-------------------------------------------------------------------------
+app/services/profiling.py       362    125    130     25    62%   33, 37-38, 45, 47, 50, 53, 59, 70-74, 86, 102-114, 156-158, 173-174, 183-184, 189-201, 232, 235, 240-253, 306-308, 320, 339, 341, 347, 357, 395->387, 412-426, 431, 440-456, 462->470, 465, 467-469, 473-474, 482-498, 506-507, 509-512, 517->519, 527, 535-543
+app/services/text_tables.py     296     87    132     34    66%   41, 48, 53, 63, 66->72, 69, 71, 86, 94, 97-98, 100, 112-115, 155, 159-162, 173, 185, 195-198, 214-223, 250-260, 270-271, 285->287, 288, 296-306, 333-345, 351-356, 359, 364, 380, 382-383, 385-386, 394-395, 399, 417, 419, 421, 423, 425, 427, 431-432
+-------------------------------------------------------------------------
+TOTAL                           658    212    262     59    64%
+
+Salida 0
+
+Estado: PASE (salida 0)
+Limpieza: Los archivos sintéticos viven en carpetas temporales que se eliminan al terminar.

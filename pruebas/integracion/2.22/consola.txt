@@ -1,3 +1,9 @@
+Caso 2.22 · campaña C1-2026-12-14 · local/CI
+Revisión de pruebas: 149f78e
+Inicio UTC: 2026-12-14T05:45:50+00:00
+Precondiciones: Dependencias del repositorio instaladas; sin acceso a datos ni cuentas reales.
+
+$ node pruebas/soporte/sql.mjs migraciones
 Aplicada 202611150001_projects.sql
 Aplicada 202611150002_chat.sql
 Aplicada 202611150003_chat_titles.sql
@@ -13,4 +19,7 @@ Aplicada 202612070012_chat_analyses.sql
 Aplicada 202612080013_file_formats.sql
 Reaplicación 013: catálogo y MIME idénticos; bucket privado.
 
-Las 13 migraciones aplicaron en una base nueva. Reaplicar 013 mantuvo las restricciones, MIME y privacidad.
+Salida 0
+
+Estado: PASE (salida 0)
+Limpieza: Los archivos sintéticos viven en carpetas temporales que se eliminan al terminar.

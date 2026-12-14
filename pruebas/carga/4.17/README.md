@@ -1,27 +1,45 @@
 # 4.17 Exploración inicial y repetida
 
-- **Tipo** · carga
-- **Área** · Datos y resultados
-- **Severidad** · 2
+## Objetivo y trazabilidad
 
-## Escenario, datos de entrada y entorno
+Tipo carga · área Datos y resultados · severidad 2.
 
-Cuatro GET de exploración del mismo derivado recién subido. Medir primera llamada, repetidas y RSS del árbol local de procesos.
+Datos y resultados. Sesiones, latencias, errores, estabilidad y margen. Eficiencia y disponibilidad.
 
-## Salida esperada
+Ejecuciones anteriores de este ID: [revisión histórica](https://github.com/Agape-exe/statia-platform/tree/108606e667ce687f3e5534e780ef46948d2f12bb/pruebas/carga/4.17).
 
-Todas las consultas devuelven el mismo perfil y se registran tiempos y memoria. No hay umbral de aceleración.
+## Entorno y precondiciones
 
-## Resultado y estado final
+**despliegue.** Despliegue verificado y permiso previo para cada escalón.
 
-**PASE** · Cuatro perfiles idénticos con HTTP 200. Primera consulta 2162.8 ms, mediana de repetición 940.1 ms y pico 176.5 MiB.
+## Escenario y entradas
 
-[consola.txt](consola.txt)
+Cuatro exploraciones del mismo derivado recién subido a la API publicada.
 
-## Procedimiento
+## Procedimiento y comando
 
-Ejecutar `ejecutar.py` con el Python de `backend/.venv`. La [matriz](../../README.md) describe los requisitos de ejecución.
+Subir un CSV y pedir cuatro veces su exploración, midiendo cada consulta.
 
-## Limpieza de Storage
+Desde la raíz:
 
-Storage listado y vinculado a la subida de esta ejecución antes de borrar: [propietaria]/b1377662-3e84-48c3-8481-21dd31ad9b34/76f53755-05da-416e-a2b0-a86b402495b2/fechas_ambiguas.csv, [propietaria]/b1377662-3e84-48c3-8481-21dd31ad9b34/76f53755-05da-416e-a2b0-a86b402495b2/statia-derivado-0.parquet. DELETE 200, listado posterior vacío y GET directo [400, 400].
+```powershell
+backend/.venv/Scripts/python.exe pruebas/carga/4.17/ejecutar.py
+```
+
+## Resultado esperado
+
+Las cuatro devuelven 200 y el mismo perfil. Se registran los tiempos; la memoria solo si es observable.
+
+## Riesgo y limpieza
+
+Riesgo de ejecución alto. Solo recursos sintéticos inventariados de la campaña, eliminados al cierre.
+
+## Resultado obtenido y evidencia
+
+**OBSERVADO** · Cuatro exploraciones del mismo derivado: inicial 798.6 ms, mediana repetida 231.5 ms. Memoria del servidor no observable en el despliegue.
+
+- ✔ Las cuatro consultas devuelven 200 y el mismo perfil
+- ✔ Se registran los tiempos inicial y repetidos
+- — Se registra la memoria
+
+[resultado.json](resultado.json) · [consola.txt](consola.txt)

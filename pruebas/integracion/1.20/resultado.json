@@ -1,9 +1,27 @@
 {
+  "id": "1.20",
+  "campaña": "C1-2026-12-14",
+  "entorno": "despliegue",
+  "revisión_pruebas": "2f1cace",
+  "revisión_despliegue": "108606e667ce687f3e5534e780ef46948d2f12bb",
+  "inicio_utc": "2026-12-14T06:42:15+00:00",
+  "duración_ms": 2562,
+  "salida": 0,
   "estado": "PASE",
-  "detalle": "En la misma ruta, el token inválido fue rechazado con 401 y el de la propietaria obtuvo 200.",
+  "criterios": [
+    {
+      "criterio": "La credencial inválida recibe 401 «Tu sesión venció. Vuelve a iniciar sesión.»",
+      "cumple": true
+    },
+    {
+      "criterio": "La sesión válida recibe 200 en la misma ruta",
+      "cumple": true
+    }
+  ],
+  "resultado_obtenido": "Bearer inválido 401 y sesión propietaria 200 en la misma ruta.",
+  "métricas": {},
+  "limpieza": "Eliminados y verificados 1 proyectos sintéticos y sus archivos.",
   "evidencia": [
-    "repeticion.txt",
-    "consola.txt",
-    "observacion.png"
+    "consola.txt"
   ]
 }

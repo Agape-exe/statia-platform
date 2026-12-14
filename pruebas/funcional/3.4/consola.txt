@@ -1,5 +1,13 @@
-Entorno local: http://127.0.0.1:64431 · API http://127.0.0.1:64430
-El frontend intentó un turno tras adjuntar; interceptado para aislar la ingesta.
-Adjunto taller-instrumento.docx: rol instrument; ingesta sin estado de ingesta.
-Adjunto taller-puntajes.csv: rol dataset; ingesta listo.
-DOCX y CSV asociados con roles distintos. El CSV quedó perfilado con cuatro filas y apareció en Datos.
+Caso 3.4 · campaña C1-2026-12-14 · despliegue
+Revisión de pruebas: 551c1cd
+Inicio UTC: 2026-12-14T07:02:51+00:00
+Precondiciones: Despliegue verificado; la propietaria inicia sesión a mano cuando el caso la requiere.
+
+«Sí, utilicé un instrumento» → POST turns 200 (acción determinista)
+Adjuntar instrumento-qa.xlsx → asociado
+«Continuar con los datasets» y adjuntar encuesta-qa.csv → asociado
+Turno automático files_ready bloqueado en la página antes de salir a la red
+Datos: encuesta-qa.csv (Dataset · CSV · 6 filas y 3 columnas) e instrumento-qa.xlsx (Instrumento · XLSX · 3.6 KB)
+
+Estado: PASE (salida 0)
+Limpieza: Archivos sintéticos en QA-TALLER-C1-2.1-tesis; se eliminan con el proyecto al cerrar los casos de navegador.

@@ -1,23 +1,45 @@
 # 2.8 Nombre de proyecto vacío o con espacios
 
-- **Tipo** · caja-negra
-- **Área** · Proyectos y contexto
-- **Severidad** · 2
+## Objetivo y trazabilidad
 
-## Escenario, datos de entrada y entorno
+Tipo caja-negra · área Proyectos y contexto · severidad 2.
 
-Abrir la creación de proyecto general en Edge local. Probar nombre vacío y nombre formado solo por espacios.
+Proyectos y contexto. Equivalencias, límites, archivos válidos e inválidos y contratos visibles. Corrección y tolerancia a errores.
 
-## Salida esperada
+Ejecuciones anteriores de este ID: [revisión histórica](https://github.com/Agape-exe/statia-platform/tree/108606e667ce687f3e5534e780ef46948d2f12bb/pruebas/caja-negra/2.8).
+
+## Entorno y precondiciones
+
+**despliegue.** Despliegue verificado; la propietaria inicia sesión a mano cuando el caso la requiere.
+
+## Escenario y entradas
+
+Creación de proyecto general en la web publicada: nombre vacío y nombre formado solo por espacios.
+
+## Procedimiento y comando
+
+Probar el nombre vacío y de solo espacios en el alta.
+
+Desde la raíz:
+
+```powershell
+backend/.venv/Scripts/python.exe pruebas/caja-negra/2.8/ejecutar.py
+```
+
+## Resultado esperado
 
 Ambos muestran la validación de longitud y no se hace un alta.
 
-## Resultado y estado final
+## Riesgo y limpieza
 
-**PASE** · El formulario rechazó el nombre vacío y el formado solo por espacios sin enviar un alta.
+Riesgo de ejecución medio. Solo recursos sintéticos inventariados de la campaña, eliminados al cierre.
 
-[consola.txt](consola.txt) · [consola-sandbox.txt](consola-sandbox.txt) · [nombre-vacio.png](nombre-vacio.png)
+## Resultado obtenido y evidencia
 
-## Procedimiento
+**PASE** · Con nombre vacío y con solo espacios apareció «El nombre debe tener entre 1 y 120 caracteres.», el formulario siguió abierto y no salió ninguna petición.
 
-Ejecutar `ejecutar.py` con el Python de `backend/.venv`. La [matriz](../../README.md) describe los requisitos de ejecución.
+- ✔ El nombre vacío muestra la validación de longitud
+- ✔ El nombre de solo espacios muestra la validación de longitud
+- ✔ No se envía ningún alta
+
+[resultado.json](resultado.json) · [consola.txt](consola.txt)

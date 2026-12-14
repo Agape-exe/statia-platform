@@ -1,10 +1,35 @@
 {
+  "id": "5.1",
+  "campaña": "C1-2026-12-14",
+  "entorno": "despliegue",
+  "revisión_pruebas": "adfded7",
+  "revisión_despliegue": "108606e667ce687f3e5534e780ef46948d2f12bb",
+  "inicio_utc": "2026-12-14T07:26:44+00:00",
+  "duración_ms": 156,
+  "salida": 0,
   "estado": "PASE",
-  "detalle": "Terra describió los datos al adjuntarlos. La descripción automática y la solicitada dejaron cero análisis guardados. Criterio corregido: la descripción al adjuntar es el comportamiento diseñado; no se guarda ningún análisis.",
+  "criterios": [
+    {
+      "criterio": "Antes de adjuntar o escribir se muestra la bienvenida local",
+      "cumple": true
+    },
+    {
+      "criterio": "Al adjuntar, Terra describe y pregunta qué análisis se desea",
+      "cumple": true
+    },
+    {
+      "criterio": "La descripción pedida expresamente tampoco calcula",
+      "cumple": true
+    },
+    {
+      "criterio": "No se guarda ningún análisis",
+      "cumple": true
+    }
+  ],
+  "resultado_obtenido": "La conversación nueva mostró la bienvenida y las preguntas locales sin turno; al adjuntar puntajes.csv Terra describió 4 filas y 3 variables y preguntó qué análisis se quería; la descripción pedida enumeró las variables sin estadísticos. Sin tablas, gráficos ni análisis en Resultados.",
+  "métricas": {},
+  "limpieza": "Proyecto sintético QA-TALLER-C1-agentes; se elimina al cerrar los casos con agente.",
   "evidencia": [
-    "consola.txt",
-    "bienvenida-sin-analisis.png",
-    "descripcion-sin-calculo.png",
-    "observacion.png"
+    "consola.txt"
   ]
 }

@@ -1,0 +1,39 @@
+{
+  "id": "4.24",
+  "campaña": "C1-2026-12-14",
+  "entorno": "despliegue",
+  "revisión_pruebas": "b61b609",
+  "revisión_despliegue": "108606e667ce687f3e5534e780ef46948d2f12bb",
+  "inicio_utc": "2026-12-14T08:58:17+00:00",
+  "duración_ms": 7875,
+  "salida": 0,
+  "estado": "PASE",
+  "criterios": [
+    {
+      "criterio": "La propietaria lista, abre y descarga con 200",
+      "cumple": true
+    },
+    {
+      "criterio": "La segunda cuenta lista su proyecto vacío con 200",
+      "cumple": true
+    },
+    {
+      "criterio": "proyecto ajeno: 404 sin código, listas ni archivos",
+      "cumple": true
+    },
+    {
+      "criterio": "proyecto propio con conversación ajena: 404 sin código, listas ni archivos",
+      "cumple": true
+    },
+    {
+      "criterio": "Sin sesión: 401 sin contenido",
+      "cumple": true
+    }
+  ],
+  "resultado_obtenido": "La propietaria recibió 200; la cuenta ajena 404 y sin sesión 401, sin contenido.",
+  "métricas": {},
+  "limpieza": "Proyecto vacío de la segunda cuenta: borrado 200, filas restantes 0. El proyecto de los casos con agente no se modificó.",
+  "evidencia": [
+    "consola.txt"
+  ]
+}

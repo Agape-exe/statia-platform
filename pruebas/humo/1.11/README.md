@@ -1,23 +1,43 @@
 # 1.11 Presencia de la clave de OpenAI
 
-- **Tipo** · humo
-- **Área** · Acceso
-- **Severidad** · 2
+## Objetivo y trazabilidad
 
-## Escenario, datos de entrada y entorno
+Tipo humo · área Acceso · severidad 2.
+
+Acceso. Arranque, salud, origen del frontend, rutas protegidas y navegación inicial. Disponibilidad.
+
+Ejecuciones anteriores de este ID: [revisión histórica](https://github.com/Agape-exe/statia-platform/tree/108606e667ce687f3e5534e780ef46948d2f12bb/pruebas/humo/1.11).
+
+## Entorno y precondiciones
+
+**local/CI.** Dependencias del repositorio instaladas; sin acceso a datos ni cuentas reales.
+
+## Escenario y entradas
 
 Leer la configuración de OpenAI del entorno local y registrar solo si hay un valor.
 
-## Salida esperada
+## Procedimiento y comando
+
+Lee backend/.env y registra solo si OPENAI_API_KEY tiene valor. Sin llamadas.
+
+Desde la raíz:
+
+```powershell
+backend/.venv/Scripts/python.exe pruebas/humo/1.11/ejecutar.py
+```
+
+## Resultado esperado
 
 La variable está configurada. No se imprime el valor ni se llama al proveedor.
 
-## Resultado y estado final
+## Riesgo y limpieza
 
-**PASE** · La clave de OpenAI está configurada. La comprobación leyó su presencia y realizó cero solicitudes.
+Riesgo de ejecución bajo. Los archivos sintéticos viven en carpetas temporales que se eliminan al terminar.
 
-[consola.txt](consola.txt)
+## Resultado obtenido y evidencia
 
-## Procedimiento
+**PASE** · OPENAI_API_KEY configurada: sí. Solicitudes a OpenAI: 0.
 
-Ejecutar `ejecutar.py` con el Python de `backend/.venv`. La [matriz](../../README.md) describe los requisitos de ejecución.
+- ✔ La variable tiene un valor
+
+[resultado.json](resultado.json) · [consola.txt](consola.txt)

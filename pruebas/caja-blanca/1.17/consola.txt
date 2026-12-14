@@ -1,6 +1,9 @@
-Medición base
+Caso 1.17 · campaña C1-2026-12-14 · local/CI
+Revisión de pruebas: 149f78e
+Inicio UTC: 2026-12-14T05:43:10+00:00
+Precondiciones: Dependencias del repositorio instaladas; sin acceso a datos ni cuentas reales.
 
-$ coverage run -m pytest -q --tb=short tests/test_app.py::test_origins_and_cors
+$ ./backend/.venv/Scripts/python.exe -m coverage run -m pytest -q --tb=short tests/test_app.py::test_origins_and_cors
 .                                                                        [100%]
 ============================== warnings summary ===============================
 .venv\Lib\site-packages\fastapi\testclient.py:1
@@ -8,20 +11,18 @@ $ coverage run -m pytest -q --tb=short tests/test_app.py::test_origins_and_cors
     from starlette.testclient import TestClient as TestClient  # noqa
 
 -- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
-1 passed, 1 warning in 36.40s
+1 passed, 1 warning in 17.29s
 Salida 0
 
-$ coverage combine
+$ ./backend/.venv/Scripts/python.exe -m coverage combine
 Combined 1 file
 Salida 0
 
-$ coverage json -o <temporal>\medicion.json
-Wrote JSON report to [temp]\statia-cobertura-uy1jpglp\base\medicion.json
+$ ./backend/.venv/Scripts/python.exe -m coverage json -o ~/AppData/Local/Temp/statia-cobertura-olcgo3fh/base/medicion.json
+Wrote JSON report to ~\AppData\Local\Temp\statia-cobertura-olcgo3fh\base\medicion.json
 Salida 0
 
-Medición ampliada
-
-$ coverage run -m pytest -q --tb=short tests/test_app.py::test_origins_and_cors .\pruebas\taller_caja_blanca.py::test_settings_rejects_origin_credentials_query_and_fragment .\pruebas\taller_caja_blanca.py::test_settings_from_process
+$ ./backend/.venv/Scripts/python.exe -m coverage run -m pytest -q --tb=short tests/test_app.py::test_origins_and_cors ./pruebas/soporte/caja_blanca.py::test_settings_rejects_origin_credentials_query_and_fragment ./pruebas/soporte/caja_blanca.py::test_settings_from_process
 .....                                                                    [100%]
 ============================== warnings summary ===============================
 .venv\Lib\site-packages\fastapi\testclient.py:1
@@ -29,15 +30,20 @@ $ coverage run -m pytest -q --tb=short tests/test_app.py::test_origins_and_cors 
     from starlette.testclient import TestClient as TestClient  # noqa
 
 -- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
-5 passed, 1 warning in 53.98s
+5 passed, 1 warning in 17.90s
 Salida 0
 
-$ coverage combine
+$ ./backend/.venv/Scripts/python.exe -m coverage combine
 Combined 1 file
 Salida 0
 
-$ coverage json -o <temporal>\medicion.json
-Wrote JSON report to [temp]\statia-cobertura-uy1jpglp\ampliada\medicion.json
+$ ./backend/.venv/Scripts/python.exe -m coverage json -o ~/AppData/Local/Temp/statia-cobertura-olcgo3fh/ampliada/medicion.json
+Wrote JSON report to ~\AppData\Local\Temp\statia-cobertura-olcgo3fh\ampliada\medicion.json
 Salida 0
 
-config.py: líneas 50/50 (100.0%, base 49), ramas 4/4 (100.0%, base 3).
+core/config.py: líneas 50/50, ramas 4/4 (100.0%); base 49 líneas y 3 ramas.
+
+core/config.py: ramas pendientes []
+
+Estado: PASE (salida 0)
+Limpieza: Los archivos sintéticos viven en carpetas temporales que se eliminan al terminar.

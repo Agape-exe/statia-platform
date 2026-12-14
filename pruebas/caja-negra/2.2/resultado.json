@@ -1,6 +1,46 @@
 {
+  "id": "2.2",
+  "campaña": "C1-2026-12-14",
+  "entorno": "despliegue",
+  "revisión_pruebas": "2f1cace",
+  "revisión_despliegue": "108606e667ce687f3e5534e780ef46948d2f12bb",
+  "inicio_utc": "2026-12-14T06:42:18+00:00",
+  "duración_ms": 3688,
+  "salida": 0,
   "estado": "PASE",
-  "detalle": "Comprobación de bordes local sin red. ================= 1 passed, 9 deselected, 1 warning in 6.43s ==================",
+  "criterios": [
+    {
+      "criterio": "El límite válido se guarda",
+      "cumple": true
+    },
+    {
+      "criterio": "2001 caracteres: 422",
+      "cumple": true
+    },
+    {
+      "criterio": "21 ítems: 422",
+      "cumple": true
+    },
+    {
+      "criterio": "documento de más de 16000: 422",
+      "cumple": true
+    },
+    {
+      "criterio": "confirmación omitida: 422",
+      "cumple": true
+    },
+    {
+      "criterio": "confirmación falsa: 422",
+      "cumple": true
+    },
+    {
+      "criterio": "La revisión guardada no cambia",
+      "cumple": true
+    }
+  ],
+  "resultado_obtenido": "El límite válido se guardó y los cinco casos inválidos devolvieron 422 sin cambiar la revisión 1.",
+  "métricas": {},
+  "limpieza": "Eliminados y verificados 1 proyectos sintéticos y sus archivos.",
   "evidencia": [
     "consola.txt"
   ]

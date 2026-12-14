@@ -1,102 +1,169 @@
-"""Actualiza estados y resultados en una copia del Excel SevenToy aprobado."""
+"""Reescribe «casos de prueba.xlsx» con la campaña vigente, conservando la plantilla del curso.
+
+    python pruebas/documentos/actualizar_excel.py <plantilla.xlsx> <salida.xlsx>
+"""
 
 import argparse
-import re
+import math
+from copy import copy
 from pathlib import Path
-from xml.sax.saxutils import escape
-from zipfile import ZipFile
 
-from fuentes import cargar_casos, total_excel
-from openpyxl import load_workbook
+import openpyxl
+from fuentes import (
+    AREAS,
+    ESTADOS,
+    FECHA,
+    RESPONSABLE,
+    campana,
+    cargar_casos,
+    privado,
+    total_excel,
+)
+from informes import pasos
+from openpyxl.comments import Comment
+from openpyxl.styles import PatternFill
+from textos import INCIDENCIAS, OBSERVACIONES
 
-
-def fichas_excel(hoja):
-    """Entrega la fila de resultado y la de comentarios para cada ID."""
-    caso = None
-    for etiqueta, valor, _, resultado in hoja.iter_rows(max_col=4):
-        if etiqueta.value == 'Nro de Caso':
-            caso = valor.value
-        elif etiqueta.value == 'Comentarios / evidencia:' and caso:
-            yield caso, hoja[f'D{resultado.row - 1}'], valor
-            caso = None
-
-
-def actualizaciones(libro, casos):
-    matriz, fichas = libro.worksheets
-    por_cp = {caso['cp']: caso for caso in casos}
-    estilos = {
-        d.value: d.style_id for a, _, _, d, _, _ in matriz.iter_rows(max_col=6) if a.value in por_cp
-    }
-    cambios_matriz, cambios_fichas = {}, {}
-    total = total_excel(casos)
-    ids = set()
-    for a, b, _, d, _, f in matriz.iter_rows(max_col=6):
-        if a.value in por_cp:
-            caso = por_cp[a.value]
-            ids.add(a.value)
-            if b.value != caso['titulo']:
-                raise ValueError(f'{a.value} no corresponde a la matriz.')
-            if d.value != caso['estado_excel']:
-                cambios_matriz[d.coordinate] = caso['estado_excel'], estilos[caso['estado_excel']]
-            if f.value != caso['comentario_excel']:
-                cambios_matriz[f.coordinate] = caso['comentario_excel'], f.style_id
-        elif isinstance(b.value, str) and b.value != total and re.match(r'^\d+ casos · \d+ PASE ·', b.value):
-            cambios_matriz[b.coordinate] = total, b.style_id
-    ids_ficha = set()
-    for cp, resultado, nota in fichas_excel(fichas):
-        caso = por_cp[cp]
-        ids_ficha.add(cp)
-        texto = f"{caso['estado_excel']}\n{caso['real_excel']}"
-        if resultado.value != texto:
-            cambios_fichas[resultado.coordinate] = texto, estilos[caso['estado_excel']]
-        if nota.value != caso['comentario_excel']:
-            cambios_fichas[nota.coordinate] = caso['comentario_excel'], nota.style_id
-    if ids != set(por_cp) or ids_ficha != ids:
-        raise ValueError('El Excel no contiene todos los ID de la matriz.')
-    return cambios_matriz, cambios_fichas
+RELLENOS = {"PASE": "C6EFCE", "PASE CON OBSERVACIÓN": "FFF2CC", "FALLA": "FFC7CE", "NO EJECUTADA": "E7E6E6"}
+ROTULOS = ("Nro de Caso", "Área de Prueba", "Tipo de prueba", "Nombre", "Rol Usado", "Asignado a", "Login del sistema")
 
 
-def parchear_hoja(xml, cambios):
-    # Mantiene intactos el estilo global, el diseño y las demás celdas del libro fuente.
-    # El libro SevenToy guarda el texto de estas celdas con t="str".
-    referencias = set()
-
-    def actualizar(coincidencia):
-        referencia = coincidencia['referencia']
-        if referencia not in cambios:
-            return coincidencia[0]
-        referencias.add(referencia)
-        valor, estilo = cambios[referencia]
-        prefijo = coincidencia['prefijo'] or ''
-        return f'<{prefijo}c r="{referencia}" s="{estilo}" t="str"><{prefijo}v>{escape(valor)}</{prefijo}v></{prefijo}c>'
-
-    nuevo = re.sub(r'<(?P<prefijo>x:)?c\b(?=[^>]*\br="(?P<referencia>[A-Z]+\d+)")[^>]*(?<!/)>.*?</(?:x:)?c>',
-                   actualizar, xml, flags=re.DOTALL)
-    if referencias != cambios.keys():
-        raise ValueError('Faltan celdas editables en el libro de origen.')
-    return nuevo
+def relleno(estado):
+    return PatternFill("solid", fgColor=RELLENOS[estado])
 
 
-def actualizar_excel(origen, destino):
-    if origen.resolve() == destino.resolve():
-        raise ValueError('Genera primero una copia del original para revisión.')
-    libro = load_workbook(origen)
-    if libro.sheetnames != ['Matriz de Pruebas', 'Casos de Prueba']:
-        raise ValueError('El libro aprobado debe tener las dos hojas de SevenToy.')
-    cambios = actualizaciones(libro, cargar_casos())
-    por_archivo = {f'xl/worksheets/sheet{i}.xml': cambios_hoja for i, cambios_hoja in enumerate(cambios, 1)}
-    with ZipFile(origen) as original, ZipFile(destino, 'w') as copia:
-        for pieza in original.infolist():
-            datos = original.read(pieza)
-            if pieza.filename in por_archivo:
-                datos = parchear_hoja(datos.decode('utf-8'), por_archivo[pieza.filename]).encode('utf-8')
-            copia.writestr(pieza, datos)
-    print(f'Excel: {len(cambios[0])} celdas de matriz y {len(cambios[1])} de fichas actualizadas.')
+def resumen(caso):
+    if caso["id"] in INCIDENCIAS:
+        i = INCIDENCIAS[caso["id"]]
+        return f"{i['resumen']} Impacto: {i['impacto']}"
+    if caso["id"] in OBSERVACIONES:
+        return f"Cumple. Observación: {OBSERVACIONES[caso['id']]}"
+    return caso["real"]
 
 
-if __name__ == '__main__':
+def comentario(caso):
+    archivos = ", ".join(["README.md", "resultado.json", *caso["archivos"]])
+    return f"{caso['clase']} — {resumen(caso)} Evidencia: {caso['ruta']}/ ({archivos})"
+
+
+def alto(textos_y_anchos, minimo=16.5):
+    lineas = 1
+    for texto, ancho in textos_y_anchos:
+        por_linea = max(8, int(ancho * 1.08))
+        lineas = max(lineas, sum(math.ceil(max(1, len(t)) / por_linea) for t in str(texto).split("\n")))
+    return min(409, max(minimo, 14.6 * lineas + 4))
+
+
+def estilos(hoja, fila, columnas):
+    return [copy(hoja.cell(fila, c)._style) for c in range(1, columnas + 1)]
+
+
+def vaciar(hoja, desde):
+    for rango in [r for r in hoja.merged_cells.ranges if r.min_row >= desde]:
+        hoja.unmerge_cells(str(rango))
+    hoja.delete_rows(desde, hoja.max_row - desde + 1)
+    for fila in [f for f in hoja.row_dimensions if f >= desde]:
+        del hoja.row_dimensions[fila]
+
+
+def poner(hoja, fila, valores, estilo):
+    for columna, (valor, formato) in enumerate(zip(valores, estilo), 1):
+        celda = hoja.cell(fila, columna)
+        celda._style = copy(formato)
+        if valor is not None:
+            celda.value = privado(valor, "Excel") if isinstance(valor, str) else valor
+
+
+def matriz(hoja, casos):
+    anchos = {c: hoja.column_dimensions[c].width for c in "ABCDEF"}
+    grupo, fila_caso, blanca = estilos(hoja, 7, 6), estilos(hoja, 8, 6), estilos(hoja, hoja.max_row - 3, 6)
+    pies = [estilos(hoja, f, 6) for f in range(hoja.max_row - 2, hoja.max_row + 1)]
+    severidad = hoja.cell(hoja.max_row, 2).value
+    hoja["B3"] = f"Fecha de creación del plan de pruebas: {FECHA}"
+    hoja["B4"] = f"Plan de prueba creado por: {RESPONSABLE}"
+    hoja["B5"] = f"Taller integrador · campaña {campana()['id']} sobre el despliegue {campana()['revision_despliegue'][:7]}"
+    vaciar(hoja, 7)
+    n = 7
+    for numero, area in enumerate(AREAS, 1):
+        poner(hoja, n, (f"GRUPO-{numero}.0", area, area, None, None, "Grupo de casos"), grupo)
+        hoja.row_dimensions[n].height = 16.5
+        n += 1
+        for caso in [c for c in casos if c["area"] == area]:
+            estado = ESTADOS[caso["estado"]]
+            valores = (caso["cp"], caso["titulo"], area, estado, caso["severidad"], comentario(caso))
+            poner(hoja, n, valores, fila_caso)
+            hoja.cell(n, 4).fill = relleno(estado)
+            hoja.cell(n, 1).comment = Comment(f"Ficha: {caso['ruta']}/README.md", RESPONSABLE)
+            hoja.row_dimensions[n].height = alto([(valores[5], anchos["F"]), (valores[1], anchos["B"]),
+                                                  (estado, anchos["D"])])
+            n += 1
+        poner(hoja, n, (None,) * 6, blanca)
+        n += 1
+    leyenda = (f"Responsable de las pruebas: {RESPONSABLE}. Estados de la fuente → Excel: PASE → PASE, OBSERVADO → "
+               "PASE CON OBSERVACIÓN, FALLA → FALLA, NO EJECUTADO → NO EJECUTADA. Verde: pase. Amarillo: "
+               "observación. Rojo: falla. Gris: no ejecutada.")
+    for estilo, texto, altura in zip(pies, (total_excel(casos), leyenda, severidad), (18, 34, 30)):
+        poner(hoja, n, (None, texto, None, None, None, None), estilo)
+        hoja.merge_cells(start_row=n, start_column=2, end_row=n, end_column=6)
+        hoja.row_dimensions[n].height = altura
+        n += 1
+    hoja.print_area = f"A1:F{n - 1}"
+
+
+def fichas(hoja, casos):
+    anchos = [hoja.column_dimensions[c].width for c in "ABCD"]
+    campos = [estilos(hoja, f, 4) for f in range(3, 10)]
+    cabecera, paso, nota, blanca = (estilos(hoja, f, 4) for f in (10, 11, 12, 13))
+    titulos = [hoja.cell(10, c).value for c in range(1, 5)]
+    vaciar(hoja, 3)
+    n = 3
+    for caso in casos:
+        estado = ESTADOS[caso["estado"]]
+        valores = (caso["cp"], caso["area"], caso["clase"], caso["titulo"], caso["rol"], RESPONSABLE,
+                   "Sin sesión" if "sin sesión" in caso["rol"].lower() else
+                   ("No aplica" if caso["entorno"] != "despliegue" else "Cuenta de pruebas"))
+        for rotulo, valor, estilo in zip(ROTULOS, valores, campos):
+            poner(hoja, n, (rotulo, valor, None, None), estilo)
+            hoja.merge_cells(start_row=n, start_column=2, end_row=n, end_column=4)
+            n += 1
+        poner(hoja, n, titulos, cabecera)
+        hoja.row_dimensions[n].height = 20.4
+        n += 1
+        lista = [p.split(") ", 1)[1] for p in pasos(caso).split("\n")]
+        for i, texto in enumerate(lista, 1):
+            ultimo = i == len(lista)
+            fila = (f"Paso {i}: {texto}", caso["escenario"] if i == 1 else None,
+                    caso["esperado"] if ultimo else None,
+                    f"{estado}\n{caso['real']}" if ultimo else None)
+            poner(hoja, n, fila, paso)
+            if ultimo:
+                hoja.cell(n, 4).fill = relleno(estado)
+            # La columna de resultado va en negrita y admite menos caracteres por línea.
+            hoja.row_dimensions[n].height = alto([(v or "", a) for v, a in zip(fila, (*anchos[:3], anchos[3] * 0.8))])
+            n += 1
+        texto = comentario(caso)
+        poner(hoja, n, ("Comentarios / evidencia:", texto, None, None), nota)
+        hoja.merge_cells(start_row=n, start_column=2, end_row=n, end_column=4)
+        hoja.row_dimensions[n].height = alto([(texto, sum(anchos[1:]))], 27)
+        n += 1
+        poner(hoja, n, (None,) * 4, blanca)
+        n += 1
+    hoja.print_area = f"A1:D{n - 1}"
+
+
+def main():
     cli = argparse.ArgumentParser(description=__doc__)
-    cli.add_argument('origen', type=Path)
-    cli.add_argument('destino', type=Path)
-    argumentos = cli.parse_args()
-    actualizar_excel(argumentos.origen, argumentos.destino)
+    cli.add_argument("plantilla", type=Path)
+    cli.add_argument("salida", type=Path)
+    args = cli.parse_args()
+    casos = cargar_casos()
+    libro = openpyxl.load_workbook(args.plantilla)
+    matriz(libro["Matriz de Pruebas"], casos)
+    fichas(libro["Casos de Prueba"], casos)
+    libro.properties.creator = libro.properties.lastModifiedBy = RESPONSABLE
+    libro.save(args.salida)
+    print(total_excel(casos))
+
+
+if __name__ == "__main__":
+    main()

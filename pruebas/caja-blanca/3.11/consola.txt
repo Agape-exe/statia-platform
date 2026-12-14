@@ -1,31 +1,37 @@
-Medición base
+Caso 3.11 · campaña C1-2026-12-14 · local/CI
+Revisión de pruebas: 149f78e
+Inicio UTC: 2026-12-14T05:53:50+00:00
+Precondiciones: Dependencias del repositorio instaladas; sin acceso a datos ni cuentas reales.
 
-$ Python instrumentado -m pytest -q --tb=short tests/test_profiling.py::test_csv_columns_missing_duplicates_and_types tests/test_profiling.py::test_decimal_comma_is_numeric_and_declared
+$ ./backend/.venv/Scripts/python.exe -m coverage run -m pytest -q --tb=short tests/test_profiling.py::test_csv_columns_missing_duplicates_and_types tests/test_profiling.py::test_decimal_comma_is_numeric_and_declared
 ...                                                                      [100%]
-3 passed in 59.83s
+3 passed in 20.79s
 Salida 0
 
-$ coverage combine
+$ ./backend/.venv/Scripts/python.exe -m coverage combine
 Combined 4 files
 Salida 0
 
-$ coverage json -o <temporal>\medicion.json
-Wrote JSON report to <temporal>\medicion.json
+$ ./backend/.venv/Scripts/python.exe -m coverage json -o ~/AppData/Local/Temp/statia-cobertura-pb_3f5ta/base/medicion.json
+Wrote JSON report to ~\AppData\Local\Temp\statia-cobertura-pb_3f5ta\base\medicion.json
 Salida 0
 
-Medición ampliada
-
-$ Python instrumentado -m pytest -q --tb=short tests/test_profiling.py::test_csv_columns_missing_duplicates_and_types tests/test_profiling.py::test_decimal_comma_is_numeric_and_declared .\pruebas\taller_caja_blanca.py::test_profile_numeric_conversion .\pruebas\taller_caja_blanca.py::test_profile_empty_and_duplicate_groups
+$ ./backend/.venv/Scripts/python.exe -m coverage run -m pytest -q --tb=short tests/test_profiling.py::test_csv_columns_missing_duplicates_and_types tests/test_profiling.py::test_decimal_comma_is_numeric_and_declared ./pruebas/soporte/caja_blanca.py::test_profile_numeric_conversion ./pruebas/soporte/caja_blanca.py::test_profile_empty_and_duplicate_groups
 ........                                                                 [100%]
-8 passed in 52.10s
+8 passed in 21.68s
 Salida 0
 
-$ coverage combine
+$ ./backend/.venv/Scripts/python.exe -m coverage combine
 Combined 4 files
 Salida 0
 
-$ coverage json -o <temporal>\medicion.json
-Wrote JSON report to <temporal>\medicion.json
+$ ./backend/.venv/Scripts/python.exe -m coverage json -o ~/AppData/Local/Temp/statia-cobertura-pb_3f5ta/ampliada/medicion.json
+Wrote JSON report to ~\AppData\Local\Temp\statia-cobertura-pb_3f5ta\ampliada\medicion.json
 Salida 0
 
-profiling.py: líneas 265/356 (74.4%, base 242), ramas 78/130 (60.0%, base 69).
+services/profiling.py: líneas 269/362, ramas 78/130 (60.0%); base 246 líneas y 69 ramas.
+
+services/profiling.py: ramas pendientes [[44, 45], [46, 47], [49, 50], [52, 53], [68, 70], [102, 103], [106, 107], [108, 109], [112, 113], [130, 131], [196, 197], [196, 201], [197, 196], [197, 198], [233, 235], [245, 246], [245, 253], [246, 245], [246, 247], [247, 248], [247, 249], [250, 251], [250, 252], [272, 273], [304, 306], [306, 307], [306, 308], [319, 320], [338, 339], [340, 341], [346, 347], [356, 357], [440, 441], [443, 444], [444, 445], [444, 446], [462, 470], [464, 465], [466, 467], [472, 473], [481, 482], [489, 490], [489, 497], [491, 492], [491, 493], [502, 508], [508, 509], [508, 514], [517, 519], [526, 527], [540, 541], [540, 543]]
+
+Estado: PASE (salida 0)
+Limpieza: Los archivos sintéticos viven en carpetas temporales que se eliminan al terminar.

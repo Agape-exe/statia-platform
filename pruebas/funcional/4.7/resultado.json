@@ -1,9 +1,31 @@
 {
+  "id": "4.7",
+  "campaña": "C1-2026-12-14",
+  "entorno": "despliegue",
+  "revisión_pruebas": "551c1cd",
+  "revisión_despliegue": "108606e667ce687f3e5534e780ef46948d2f12bb",
+  "inicio_utc": "2026-12-14T06:57:11+00:00",
+  "duración_ms": 141,
+  "salida": 0,
   "estado": "PASE",
-  "detalle": "Datos mostró el estado sin archivos y Resultados el estado sin análisis.",
+  "criterios": [
+    {
+      "criterio": "Datos muestra el mensaje de que no hay archivos",
+      "cumple": true
+    },
+    {
+      "criterio": "Resultados muestra el mensaje de que no hay resultados",
+      "cumple": true
+    },
+    {
+      "criterio": "Ninguno ofrece contenido inexistente",
+      "cumple": true
+    }
+  ],
+  "resultado_obtenido": "En un proyecto sin archivos, Datos mostró «Aún no hay archivos…» y Resultados «Aún no hay resultados», sin elementos descargables ni tarjetas.",
+  "métricas": {},
+  "limpieza": "Solo lecturas sobre el proyecto sintético QA-TALLER-C1-2.10; se elimina al cerrar los casos de navegador.",
   "evidencia": [
-    "consola.txt",
-    "datos-vacio.png",
-    "resultados-vacio.png"
+    "consola.txt"
   ]
 }

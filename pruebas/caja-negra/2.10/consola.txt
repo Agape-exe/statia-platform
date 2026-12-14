@@ -1,3 +1,12 @@
-API y Vite efímeros: http://127.0.0.1:52749 y http://127.0.0.1:5184. Proveedores de IA deshabilitados.
-Descripción (opcional): se observó el paso 1999→2000 y el intento 2001 se truncó a 2000. POST interceptado localmente.
-El campo admitió 2000 caracteres y bloqueó el siguiente. Se interceptó un alta cuyo campo tenía la longitud límite.
+Caso 2.10 · campaña C1-2026-12-14 · despliegue
+Revisión de pruebas: 551c1cd
+Inicio UTC: 2026-12-14T06:56:56+00:00
+Precondiciones: Despliegue verificado; la propietaria inicia sesión a mano cuando el caso la requiere.
+
+Valor inicial de 1998 caracteres fijado por script; los tres siguientes por teclado → longitudes 1999, 2000 y 2000
+maxlength del campo: 2000
+POST /rest/v1/projects → 201, descripción de 2000 caracteres, tipo general
+La solicitud se observó en la página (fetch) sin interceptarla: el alta llegó a Supabase.
+
+Estado: PASE (salida 0)
+Limpieza: Proyecto sintético QA-TALLER-C1-2.10 creado; se elimina al cerrar los casos de navegador.

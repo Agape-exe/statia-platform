@@ -1,23 +1,44 @@
 # 2.14 Biblioteca frontend de transporte y procedencia
 
-- **Tipo** · unitaria
-- **Área** · Proyectos y contexto
-- **Severidad** · 2
+## Objetivo y trazabilidad
 
-## Escenario, datos de entrada y entorno
+Tipo unitaria · área Proyectos y contexto · severidad 2.
+
+Proyectos y contexto. Funciones y componentes aislados. Corrección y mantenibilidad.
+
+Ejecuciones anteriores de este ID: [revisión histórica](https://github.com/Agape-exe/statia-platform/tree/108606e667ce687f3e5534e780ef46948d2f12bb/pruebas/unitaria/2.14).
+
+## Entorno y precondiciones
+
+**local/CI.** Dependencias del repositorio instaladas; sin acceso a datos ni cuentas reales.
+
+## Escenario y entradas
 
 Ejecutar el cliente autenticado de la API y la utilidad de procedencia en Vitest, con transporte doble.
 
-## Salida esperada
+## Procedimiento y comando
+
+Vitest (`src/test/api.test.ts src/test/providers.test.tsx`) en jsdom con dobles de los servicios.
+
+Desde la raíz:
+
+```powershell
+backend/.venv/Scripts/python.exe pruebas/unitaria/2.14/ejecutar.py
+```
+
+## Resultado esperado
 
 Las unidades pasan y queda el recuento por selección.
 
-## Resultado y estado final
+## Riesgo y limpieza
 
-**PASE** · Vitest seleccionó 12 pruebas aprobadas.
+Riesgo de ejecución bajo. Los archivos sintéticos viven en carpetas temporales que se eliminan al terminar.
 
-[consola.txt](consola.txt)
+## Resultado obtenido y evidencia
 
-## Procedimiento
+**PASE** · Vitest: Test Files  2 passed (2) · Tests  12 passed (12)
 
-Ejecutar `ejecutar.py` con el Python de `backend/.venv`. La [matriz](../../README.md) describe los requisitos de ejecución.
+- ✔ Vitest termina sin fallos
+- ✔ Hay al menos una prueba aprobada
+
+[resultado.json](resultado.json) · [consola.txt](consola.txt)

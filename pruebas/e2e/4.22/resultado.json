@@ -1,0 +1,31 @@
+{
+  "id": "4.22",
+  "campaña": "C1-2026-12-14",
+  "entorno": "despliegue",
+  "revisión_pruebas": "b61b609",
+  "revisión_despliegue": "108606e667ce687f3e5534e780ef46948d2f12bb",
+  "inicio_utc": "2026-12-14T08:58:35+00:00",
+  "duración_ms": null,
+  "salida": 0,
+  "estado": "PASE",
+  "criterios": [
+    {
+      "criterio": "El notebook termina fuera de Statia sin credenciales",
+      "cumple": true
+    },
+    {
+      "criterio": "n = 4 y media 25 (tolerancia 1e-8)",
+      "cumple": true
+    },
+    {
+      "criterio": "Genera un histograma PNG válido y un ZIP recalculado",
+      "cumple": true
+    }
+  ],
+  "resultado_obtenido": "El notebook se ejecutó en un contenedor python:3.12-slim desechable: media [25.0], n [4.0], PNG válido True.",
+  "métricas": {},
+  "limpieza": "La carpeta temporal se eliminó; el proyecto de los casos con agente se borra al cerrar la campaña.",
+  "evidencia": [
+    "consola.txt"
+  ]
+}

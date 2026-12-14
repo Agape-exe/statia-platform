@@ -1,23 +1,45 @@
-# 1.6 Arranque local, salud y CORS
+# 1.6 Salud y CORS de la API publicada
 
-- **Tipo** · humo
-- **Área** · Acceso
-- **Severidad** · 1
+## Objetivo y trazabilidad
 
-## Escenario, datos de entrada y entorno
+Tipo humo · área Acceso · severidad 1.
 
-Arrancar Uvicorn y Vite en puertos efímeros. Usar GET de salud y OPTIONS desde el origen de Vite y desde un origen ajeno.
+Acceso. Arranque, salud, origen del frontend, rutas protegidas y navegación inicial. Disponibilidad.
 
-## Salida esperada
+Ejecuciones anteriores de este ID: [revisión histórica](https://github.com/Agape-exe/statia-platform/tree/108606e667ce687f3e5534e780ef46948d2f12bb/pruebas/humo/1.6).
 
-Salud devuelve HTTP 200 e identifica al servicio. El preflight local devuelve 200 con permiso de origen y el ajeno devuelve 400 sin él.
+## Entorno y precondiciones
 
-## Resultado y estado final
+**despliegue.** Despliegue verificado; sesión de la campaña en un archivo temporal fuera del repositorio cuando el caso la requiere.
 
-**PASE** · Salud HTTP 200 con identidad de Statia. CORS permitió el origen de Vite (200) y rechazó el origen ajeno (400 sin permiso).
+## Escenario y entradas
 
-[consola.txt](consola.txt)
+API publicada: GET /health y OPTIONS desde https://app.statia.me y desde un origen ajeno.
 
-## Procedimiento
+## Procedimiento y comando
 
-Ejecutar `ejecutar.py` con el Python de `backend/.venv`. La [matriz](../../README.md) describe los requisitos de ejecución.
+GET /health y dos OPTIONS con Access-Control-Request-Method.
+
+Desde la raíz:
+
+```powershell
+backend/.venv/Scripts/python.exe pruebas/humo/1.6/ejecutar.py
+```
+
+## Resultado esperado
+
+Salud HTTP 200 e identidad del servicio. El preflight de la web publicada responde 200 con permiso de origen y el ajeno responde 400 sin él.
+
+## Riesgo y limpieza
+
+Riesgo de ejecución bajo. Solo recursos sintéticos inventariados de la campaña, eliminados al cierre.
+
+## Resultado obtenido y evidencia
+
+**PASE** · GET /health → 200 {'status': 'ok', 'service': 'statia-platform-api'} · OPTIONS /health desde https://app.statia.me → 200, permiso https://app.statia.me · OPTIONS /health desde https://origen-ajeno.invalid → 400, permiso ausente
+
+- ✔ Salud 200 e identidad del servicio
+- ✔ El preflight de la web publicada permite su origen
+- ✔ El preflight de un origen ajeno se rechaza sin permiso
+
+[resultado.json](resultado.json) · [consola.txt](consola.txt)

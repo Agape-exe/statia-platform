@@ -1,20 +1,12 @@
-Entorno local: http://127.0.0.1:5184 · API http://127.0.0.1:8011
-El frontend intentó un turno tras adjuntar; interceptado para aislar la ingesta.
-Adjunto taller-instrumento.docx: rol instrument; ingesta sin estado de ingesta.
-Adjunto taller-puntajes.csv: rol dataset; ingesta listo.
-Traza persistida de Terra: 2 solicitudes al proveedor.
-Solicitud: Calcula ahora los descriptivos para la columna puntaje sin filtros. En el mismo análisis, muestra la media en una tabla verificada y genera un histograma PNG de puntaje. Deja el resultado guardado y no incluyas código.
-Respuesta de Terra: La media del puntaje fue **25.0**, con valores entre 10 y 40. El intervalo de confianza del 95 % para la media va de 4.46 a 45.54; es amplio debido al reducido número de casos.
+Caso 4.2 · campaña C1-2026-12-14 · despliegue
+Revisión de pruebas: adfded7
+Inicio UTC: 2026-12-14T07:22:02+00:00
+Precondiciones: Despliegue verificado y permiso previo para gastar turnos o correcciones.
 
-El resumen descriptivo, que incluye la media, se calculó sin filtros con los 4 casos disponibles; ninguno quedó fuera.
+Turno 1 de 19 (mensaje explícito): media y número de observaciones de las filas 1-4 de descriptivo.csv, con tabla e histograma
+Respuesta: media 25.0 con 4 observaciones; tabla «Media y observaciones»; histograma cargado (742 px)
+Resultados: tarjeta «Media e histograma de puntaje», 4 casos usados y 2 excluidos
+ZIP: resumen.md, tablas/01_Media_y_observaciones.csv (25.0 y 4.0), tablas/02_Valores_del_histograma.csv (10,20,30,40), graficos/01_Histograma_de_puntaje.png (firma PNG válida)
 
-{{tabla:1.1}}
-
-El histograma muestra la distribución de los puntajes.
-
-{{grafico:1.1}}
-
-El análisis quedó guardado.
-Resultado persistido: descriptivo, 4 observaciones, 1 tablas y 1 gráficos.
-Miembros del ZIP: resumen.md, tablas/01_Resumen_numérico.csv, graficos/01_Distribución_de_puntaje.png
-Media 25 con cuatro observaciones, histograma mostrado en chat y ZIP con CSV, PNG y resumen.
+Estado: PASE (salida 0)
+Limpieza: Proyecto sintético QA-TALLER-C1-agentes; se elimina al cerrar los casos con agente.

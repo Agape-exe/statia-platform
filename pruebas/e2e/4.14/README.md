@@ -1,27 +1,45 @@
 # 4.14 Volver a un libro multihoja después de recargar
 
-- **Tipo** · e2e
-- **Área** · Datos y resultados
-- **Severidad** · 1
+## Objetivo y trazabilidad
 
-## Escenario, datos de entrada y entorno
+Tipo e2e · área Datos y resultados · severidad 1.
+
+Datos y resultados. Recorridos completos, persistencia y recuperación tras recarga. Adecuación funcional y fiabilidad.
+
+Ejecuciones anteriores de este ID: [revisión histórica](https://github.com/Agape-exe/statia-platform/tree/108606e667ce687f3e5534e780ef46948d2f12bb/pruebas/e2e/4.14).
+
+## Entorno y precondiciones
+
+**despliegue.** Despliegue verificado; la propietaria inicia sesión a mano cuando el caso la requiere.
+
+## Escenario y entradas
 
 Adjuntar el XLS sintético de dos hojas, abrir la segunda hoja desde Datos, recargar el módulo y volver a abrir esa hoja y descargar el libro.
 
-## Salida esperada
+## Procedimiento y comando
+
+Adjuntar un XLS de dos hojas, abrir la segunda, recargar y descargar.
+
+Desde la raíz:
+
+```powershell
+backend/.venv/Scripts/python.exe pruebas/e2e/4.14/ejecutar.py
+```
+
+## Resultado esperado
 
 Se puede consultar la segunda hoja antes y después de recargar y se conserva la descarga original exacta.
 
-## Resultado y estado final
+## Riesgo y limpieza
 
-**PASE** · La segunda hoja, Mediciones, tuvo los mismos registros antes y después de recargar. La descarga XLS conservó los bytes.
+Riesgo de ejecución medio. Solo recursos sintéticos inventariados de la campaña, eliminados al cierre.
 
-[consola.txt](consola.txt) · [segunda-hoja-recuperada.png](segunda-hoja-recuperada.png)
+## Resultado obtenido y evidencia
 
-## Procedimiento
+**PASE** · Hoja2 mostró sus 3 filas antes y después de recargar y la descarga devolvió 5.632 bytes con la misma huella SHA-256 que el original. El XLS sintético se adjuntó por la API, porque el navegador integrado no adjunta archivos; la descarga se comparó en memoria.
 
-Ejecutar `ejecutar.py` con el Python de `backend/.venv`. La [matriz](../../README.md) describe los requisitos de ejecución.
+- ✔ La segunda hoja se puede consultar antes de recargar
+- ✔ La segunda hoja se puede consultar después de recargar
+- ✔ La descarga conserva el original exacto
 
-## Limpieza de Storage
-
-Storage listado y vinculado a la subida de esta ejecución antes de borrar: [propietaria]/b1377662-3e84-48c3-8481-21dd31ad9b34/4126282b-257a-42eb-aeb6-f5ee78a88239/libro_varias_hojas.xls, [propietaria]/b1377662-3e84-48c3-8481-21dd31ad9b34/4126282b-257a-42eb-aeb6-f5ee78a88239/statia-derivado-0.parquet, [propietaria]/b1377662-3e84-48c3-8481-21dd31ad9b34/4126282b-257a-42eb-aeb6-f5ee78a88239/statia-derivado-1.parquet. DELETE 200, listado posterior vacío y GET directo [400, 400, 400].
+[resultado.json](resultado.json) · [consola.txt](consola.txt)

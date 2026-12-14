@@ -1,10 +1,31 @@
 {
+  "id": "5.8",
+  "campaña": "C1-2026-12-14",
+  "entorno": "despliegue",
+  "revisión_pruebas": "adfded7",
+  "revisión_despliegue": "108606e667ce687f3e5534e780ef46948d2f12bb",
+  "inicio_utc": "2026-12-14T07:33:09+00:00",
+  "duración_ms": 204,
+  "salida": 0,
   "estado": "PASE",
-  "detalle": "La tesis registró un dataset y cero instrumentos. El manifiesto y la tabla recuperados confirmaron n=3 y media 61,5. La relectura consumió cero turnos nuevos.",
+  "criterios": [
+    {
+      "criterio": "La conversación de tesis registra cero instrumentos",
+      "cumple": true
+    },
+    {
+      "criterio": "El descriptivo usa 3 casos y da media 61,5",
+      "cumple": true
+    },
+    {
+      "criterio": "La tabla está respaldada por el manifiesto",
+      "cumple": true
+    }
+  ],
+  "resultado_obtenido": "La conversación de tesis quedó con un dataset y ningún instrumento; Terra mostró la tabla guardada con media 61,5 y n=3, excluyendo 7 filas, y el ZIP trajo esa tabla en CSV.",
+  "métricas": {},
+  "limpieza": "Proyecto sintético QA-TALLER-C1-agentes-tesis; se elimina al cerrar los casos con agente.",
   "evidencia": [
-    "consola.txt",
-    "observacion.png",
-    "seguimiento.txt",
-    "tesis-sin-instrumento.png"
+    "consola.txt"
   ]
 }

@@ -1,23 +1,35 @@
+Caso 2.5 · campaña C1-2026-12-14 · local/CI
+Revisión de pruebas: 149f78e
+Inicio UTC: 2026-12-14T05:44:22+00:00
+Precondiciones: Dependencias del repositorio instaladas; sin acceso a datos ni cuentas reales.
+
+$ npm test (supabase/)
 
 > test
 > node --test tests/*.test.mjs
 
-✔ resultados: migración, RLS, integridad, concesiones, transacción e idempotencia (16047.5646ms)
-✔ Análisis del chat: guardado transaccional, gráficos privados y aislamiento entre usuarios (15235.3127ms)
-✔ chat: migraciones, RLS, integridad, idempotencia, planes y reutilización sin copiar objetos (15769.5343ms)
-✔ Derivados: guarda de orden, MIME Parquet, 50 MB e idempotencia (15377.6183ms)
-✔ Derivados: misma RLS que los originales en la carpeta del archivo (5093.9319ms)
-✔ Formatos: guarda de orden, tipos por rol, MIME del bucket, datos previos e idempotencia (14781.275ms)
-✔ DOCX: migración aditiva, roles, bucket privado, reutilización y aislamiento (15559.5233ms)
-✔ 010 exige 008 y retira «experimental» solo de los eventos nuevos de Terra (15074.865ms)
-✔ proveedores: migración aditiva, RLS, procedencia, bloqueo, reintento y compatibilidad (5102.8402ms)
-✔ Contexto exclusivo de tesis: RLS, contrato, revisión y cascada (4597.4238ms)
-✔ migración, CRUD, RLS entre dos usuarios e inmutabilidad (4128.9567ms)
-ℹ tests 11
+✔ resultados: migración, RLS, integridad, concesiones, transacción e idempotencia (8275.584ms)
+✔ Análisis del chat: guardado transaccional, gráficos privados y aislamiento entre usuarios (7949.4737ms)
+✔ chat: migraciones, RLS, integridad, idempotencia, planes y reutilización sin copiar objetos (7939.1923ms)
+✔ Derivados: guarda de orden, MIME Parquet, 50 MB e idempotencia (6940.4087ms)
+✔ Derivados: misma RLS que los originales en la carpeta del archivo (3309.5057ms)
+✔ Formatos: guarda de orden, tipos por rol, MIME del bucket, datos previos e idempotencia (7290.9705ms)
+✔ DOCX: migración aditiva, roles, bucket privado, reutilización y aislamiento (6851.7655ms)
+✔ 010 exige 008 y retira «experimental» solo de los eventos nuevos de Terra (7322.0086ms)
+✔ proveedores: migración aditiva, RLS, procedencia, bloqueo, reintento y compatibilidad (4956.3939ms)
+✔ Contexto exclusivo de tesis: RLS, contrato, revisión y cascada (4352.6124ms)
+✔ migración, CRUD, RLS entre dos usuarios e inmutabilidad (4222.5781ms)
+✔ Storage: los archivos solo se pueden borrar mientras exista su proyecto o conversación (4580.7933ms)
+ℹ tests 12
 ℹ suites 0
-ℹ pass 11
+ℹ pass 12
 ℹ fail 0
 ℹ cancelled 0
 ℹ skipped 0
 ℹ todo 0
-ℹ duration_ms 21598.1305
+ℹ duration_ms 13488.2161
+
+Salida 0
+
+Estado: PASE (salida 0)
+Limpieza: Los archivos sintéticos viven en carpetas temporales que se eliminan al terminar.

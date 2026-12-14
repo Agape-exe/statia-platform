@@ -1,4 +1,24 @@
-Local: http://127.0.0.1:5184 · http://127.0.0.1:54270.
-El navegador devolvió HTTP 503 a los GET de montaje hasta mostrar el error.
-Reintento real de GET archivos → HTTP 200.
-La respuesta 503 inyectada mostró el error. Reintentar consultó FastAPI, obtuvo 200 y recuperó el estado vacío.
+Caso 4.8 · campaña C1-2026-12-14 · local/CI
+Revisión de pruebas: 149f78e
+Inicio UTC: 2026-12-14T05:56:53+00:00
+Precondiciones: Dependencias del repositorio instaladas; sin acceso a datos ni cuentas reales.
+
+$ npm.cmd test -- --no-color src/test/datos-reintento.test.tsx
+
+> frontend@0.0.0 test
+> vitest run --no-color src/test/datos-reintento.test.tsx
+
+
+ RUN  v5.1.1 ./frontend
+
+
+ Test Files  1 passed (1)
+      Tests  1 passed (1)
+   Start at  00:56:54
+   Duration  3.10s (environment 65%, setup 13%, import 11%, tests 8%, transform 3%)
+
+
+Salida 0
+
+Estado: PASE (salida 0)
+Limpieza: Los archivos sintéticos viven en carpetas temporales que se eliminan al terminar.

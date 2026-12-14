@@ -1,23 +1,50 @@
 # 2.4 Aislamiento RLS entre dos cuentas
 
-- **Tipo** · integracion
-- **Área** · Proyectos y contexto
-- **Severidad** · 1
+## Objetivo y trazabilidad
 
-## Escenario, datos de entrada y entorno
+Tipo integracion · área Proyectos y contexto · severidad 1.
+
+Proyectos y contexto. React, FastAPI, Supabase y Terra. Interoperabilidad, integridad y confidencialidad.
+
+Ejecuciones anteriores de este ID: [revisión histórica](https://github.com/Agape-exe/statia-platform/tree/108606e667ce687f3e5534e780ef46948d2f12bb/pruebas/integracion/2.4).
+
+## Entorno y precondiciones
+
+**despliegue.** Despliegue verificado; sesión de la campaña en un archivo temporal fuera del repositorio cuando el caso la requiere.
+
+## Escenario y entradas
 
 Dos sesiones reales y exclusivamente un proyecto de prueba conocido. Consultar desde la cuenta ajena y comprobar persistencia con la propietaria.
 
-## Salida esperada
+## Procedimiento y comando
+
+Con dos sesiones, consultar un proyecto sintético de la propietaria desde la otra cuenta.
+
+Desde la raíz:
+
+```powershell
+backend/.venv/Scripts/python.exe pruebas/integracion/2.4/ejecutar.py
+```
+
+## Resultado esperado
 
 La cuenta ajena no ve el proyecto en REST ni sus archivos en FastAPI y la propietaria conserva el acceso.
 
-## Resultado y estado final
+## Riesgo y limpieza
 
-**PASE** · En ambos sentidos, REST mostró una fila a la propietaria y cero a la otra cuenta. Archivos, contexto y resultados: 200/404.
+Riesgo de ejecución alto. Solo recursos sintéticos inventariados de la campaña, eliminados al cierre.
 
-[consola.txt](consola.txt)
+## Resultado obtenido y evidencia
 
-## Procedimiento
+**PASE** · La cuenta ajena no vio el proyecto ni sus rutas y la propietaria conservó el acceso.
 
-Ejecutar `ejecutar.py` con el Python de `backend/.venv`. La [matriz](../../README.md) describe los requisitos de ejecución.
+- ✔ propietaria: ve 1 filas del proyecto
+- ✔ propietaria: files responde 200
+- ✔ propietaria: research-context responde 200
+- ✔ propietaria: conversations responde 200
+- ✔ cuenta ajena: ve 0 filas del proyecto
+- ✔ cuenta ajena: files responde 404
+- ✔ cuenta ajena: research-context responde 404
+- ✔ cuenta ajena: conversations responde 404
+
+[resultado.json](resultado.json) · [consola.txt](consola.txt)

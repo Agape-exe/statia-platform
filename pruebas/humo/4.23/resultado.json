@@ -1,0 +1,35 @@
+{
+  "id": "4.23",
+  "campaña": "C1-2026-12-14",
+  "entorno": "despliegue",
+  "revisión_pruebas": "551c1cd",
+  "revisión_despliegue": "108606e667ce687f3e5534e780ef46948d2f12bb",
+  "inicio_utc": "2026-12-14T07:08:04+00:00",
+  "duración_ms": 172,
+  "salida": 0,
+  "estado": "PASE",
+  "criterios": [
+    {
+      "criterio": "Con sesión muestra navegación y estado vacío",
+      "cumple": true
+    },
+    {
+      "criterio": "Sin sesión redirige al acceso",
+      "cumple": true
+    },
+    {
+      "criterio": "La API deniega sin credencial",
+      "cumple": true
+    },
+    {
+      "criterio": "No se gasta ningún turno",
+      "cumple": true
+    }
+  ],
+  "resultado_obtenido": "Con sesión, Notebooks de un proyecto vacío mostró los módulos y «Aún no hay notebooks»; sin sesión redirigió a /login y GET /notebooks sin credencial devolvió 401.",
+  "métricas": {},
+  "limpieza": "Solo lecturas sobre QA-TALLER-C1-2.10.",
+  "evidencia": [
+    "consola.txt"
+  ]
+}

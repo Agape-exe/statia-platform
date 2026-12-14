@@ -1,4 +1,11 @@
-coma_decimal.csv: 213 bytes, 3.078 s, RSS hijo 82.5 MiB, combinado 143.8 MiB.
-encuesta.tsv: 1417 bytes, 2.610 s, RSS hijo 82.4 MiB, combinado 143.7 MiB.
-libro_varias_hojas.xls: 13824 bytes, 2.085 s, RSS hijo 83.8 MiB, combinado 145.2 MiB.
-Ingesta de tres tamaños, con pico RSS combinado: CSV 213 B, 3.08 s, 143.8 MiB · TSV 1417 B, 2.61 s, 143.7 MiB · XLS 13824 B, 2.08 s, 145.2 MiB.
+Caso 4.15 · campaña C1-2026-12-14 · local/CI
+Revisión de pruebas: 149f78e
+Inicio UTC: 2026-12-14T05:59:42+00:00
+Precondiciones: Dependencias del repositorio instaladas; sin acceso a datos ni cuentas reales.
+
+pequeno.csv: 1709 bytes, 1.405 s, RSS hijo 80.7 MiB, combinado 135.4 MiB.
+mediano.tsv: 208911 bytes, 1.640 s, RSS hijo 89.5 MiB, combinado 144.2 MiB.
+sintetico.xls: 380928 bytes, 1.447 s, RSS hijo 89.1 MiB, combinado 143.8 MiB.
+
+Estado: PASE (salida 0)
+Limpieza: Los archivos sintéticos viven en carpetas temporales que se eliminan al terminar.

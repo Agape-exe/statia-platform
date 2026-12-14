@@ -1,6 +1,9 @@
-Medición base
+Caso 4.6 · campaña C1-2026-12-14 · local/CI
+Revisión de pruebas: 149f78e
+Inicio UTC: 2026-12-14T05:55:56+00:00
+Precondiciones: Dependencias del repositorio instaladas; sin acceso a datos ni cuentas reales.
 
-$ Python instrumentado -m pytest -q --tb=short tests/test_chat_terra.py::test_results_module_lists_filters_and_exports_without_code
+$ ./backend/.venv/Scripts/python.exe -m coverage run -m pytest -q --tb=short tests/test_chat_terra.py::test_results_module_lists_filters_and_exports_without_code
 .                                                                        [100%]
 ============================== warnings summary ===============================
 .venv\Lib\site-packages\fastapi\testclient.py:1
@@ -8,20 +11,18 @@ $ Python instrumentado -m pytest -q --tb=short tests/test_chat_terra.py::test_re
     from starlette.testclient import TestClient as TestClient  # noqa
 
 -- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
-1 passed, 1 warning in 63.68s (0:01:03)
+1 passed, 1 warning in 25.32s
 Salida 0
 
-$ coverage combine
+$ ./backend/.venv/Scripts/python.exe -m coverage combine
 Combined 2 files, skipped 1
 Salida 0
 
-$ coverage json -o <temporal>\medicion.json
-Wrote JSON report to <temporal>\medicion.json
+$ ./backend/.venv/Scripts/python.exe -m coverage json -o ~/AppData/Local/Temp/statia-cobertura-vvjpmlzy/base/medicion.json
+Wrote JSON report to ~\AppData\Local\Temp\statia-cobertura-vvjpmlzy\base\medicion.json
 Salida 0
 
-Medición ampliada
-
-$ Python instrumentado -m pytest -q --tb=short tests/test_chat_terra.py::test_results_module_lists_filters_and_exports_without_code .\pruebas\taller_caja_blanca.py::test_export_rounding_escaping_and_zip .\pruebas\taller_caja_blanca.py::test_export_historical_resources_keep_hashes_and_full_precision
+$ ./backend/.venv/Scripts/python.exe -m coverage run -m pytest -q --tb=short tests/test_chat_terra.py::test_results_module_lists_filters_and_exports_without_code ./pruebas/soporte/caja_blanca.py::test_export_rounding_escaping_and_zip ./pruebas/soporte/caja_blanca.py::test_export_historical_resources_keep_hashes_and_full_precision
 ...                                                                      [100%]
 ============================== warnings summary ===============================
 .venv\Lib\site-packages\fastapi\testclient.py:1
@@ -29,17 +30,24 @@ $ Python instrumentado -m pytest -q --tb=short tests/test_chat_terra.py::test_re
     from starlette.testclient import TestClient as TestClient  # noqa
 
 -- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
-3 passed, 1 warning in 42.89s
+3 passed, 1 warning in 26.06s
 Salida 0
 
-$ coverage combine
+$ ./backend/.venv/Scripts/python.exe -m coverage combine
 Combined 2 files, skipped 1
 Salida 0
 
-$ coverage json -o <temporal>\medicion.json
-Wrote JSON report to <temporal>\medicion.json
+$ ./backend/.venv/Scripts/python.exe -m coverage json -o ~/AppData/Local/Temp/statia-cobertura-vvjpmlzy/ampliada/medicion.json
+Wrote JSON report to ~\AppData\Local\Temp\statia-cobertura-vvjpmlzy\ampliada\medicion.json
 Salida 0
 
-chat_exports.py: líneas 58/58 (100.0%, base 56), ramas 20/20 (100.0%, base 18).
+services/chat_exports.py: líneas 58/58, ramas 20/20 (100.0%); base 56 líneas y 18 ramas.
 
-analysis_exports.py: líneas 60/66 (90.9%, base 13), ramas 19/24 (79.2%, base 2).
+services/analysis_exports.py: líneas 60/66, ramas 19/24 (79.2%); base 13 líneas y 2 ramas.
+
+services/chat_exports.py: ramas pendientes []
+
+services/analysis_exports.py: ramas pendientes [[15, 16], [44, 45], [59, 60], [62, 63], [70, 71]]
+
+Estado: PASE (salida 0)
+Limpieza: Los archivos sintéticos viven en carpetas temporales que se eliminan al terminar.

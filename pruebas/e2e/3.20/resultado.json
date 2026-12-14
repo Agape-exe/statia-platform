@@ -1,8 +1,31 @@
 {
+  "id": "3.20",
+  "campaña": "C1-2026-12-14",
+  "entorno": "despliegue",
+  "revisión_pruebas": "551c1cd",
+  "revisión_despliegue": "108606e667ce687f3e5534e780ef46948d2f12bb",
+  "inicio_utc": "2026-12-14T07:04:21+00:00",
+  "duración_ms": 156,
+  "salida": 0,
   "estado": "PASE",
-  "detalle": "La opción No tengo instrumento dejó un solo dataset listo y los registros de peso se abrieron en Datos.",
+  "criterios": [
+    {
+      "criterio": "La conversación contiene un dataset listo y cero instrumentos",
+      "cumple": true
+    },
+    {
+      "criterio": "Datos permite abrir sus registros",
+      "cumple": true
+    },
+    {
+      "criterio": "No se envía ningún turno al proveedor",
+      "cumple": true
+    }
+  ],
+  "resultado_obtenido": "Tras «No tengo instrumento» la conversación quedó con un CSV listo y ningún instrumento; Datos abrió sus 3 registros y 2 columnas. La web intentó enviar sola el turno files_ready, bloqueado en la página por la prueba. El CSV sintético se colocó en el selector del clip por script.",
+  "métricas": {},
+  "limpieza": "Archivos sintéticos en QA-TALLER-C1-2.1-tesis; se eliminan con el proyecto al cerrar los casos de navegador.",
   "evidencia": [
-    "consola.txt",
-    "dataset-sin-instrumento.png"
+    "consola.txt"
   ]
 }

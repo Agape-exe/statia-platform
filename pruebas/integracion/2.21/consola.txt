@@ -1,8 +1,19 @@
-Local: http://127.0.0.1:5184 · http://127.0.0.1:64609.
-Propietaria /rows → HTTP 200.
-Segunda cuenta /rows → HTTP 404.
-Propietaria /download → HTTP 200.
-Segunda cuenta /download → HTTP 404.
-La propietaria obtuvo 200 en registros y descarga. La segunda cuenta obtuvo 404 en ambas rutas.
+Caso 2.21 · campaña C1-2026-12-14 · despliegue
+Revisión de pruebas: 2f1cace
+Inicio UTC: 2026-12-14T06:42:39+00:00
+Precondiciones: Despliegue verificado; sesión de la campaña en un archivo temporal fuera del repositorio cuando el caso la requiere.
 
-Storage listado y vinculado a la subida de esta ejecución antes de borrar: [propietaria]/b1377662-3e84-48c3-8481-21dd31ad9b34/9fc1c736-f9cb-4bd5-87b1-b5ffef75a381/encuesta.tsv, [propietaria]/b1377662-3e84-48c3-8481-21dd31ad9b34/9fc1c736-f9cb-4bd5-87b1-b5ffef75a381/statia-derivado-0.parquet. DELETE 200, listado posterior vacío y GET directo [400, 400].
+Proyecto sintético general QA-TALLER-C1-2.21 creado.
+Adjuntar ajeno.csv (21 bytes) → 201
+Procesamiento de ajeno.csv: listo
+GET registros (propietaria) → 200
+GET descarga (propietaria) → 200
+CUMPLE: propietaria: registros y descarga responden 200
+GET registros (cuenta ajena) → 404 · El recurso no existe o no tienes acceso.
+GET descarga (cuenta ajena) → 404 · El recurso no existe o no tienes acceso.
+CUMPLE: cuenta ajena: registros y descarga responden 404
+CUMPLE: La cuenta ajena no recibe el contenido
+Limpieza: archivos 204, proyecto 200, filas restantes 0, acceso posterior 404.
+
+Estado: PASE (salida 0)
+Limpieza: Eliminados y verificados 1 proyectos sintéticos y sus archivos.

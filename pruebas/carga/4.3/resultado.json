@@ -1,12 +1,189 @@
 {
+  "id": "4.3",
+  "campaña": "C1-2026-12-14",
+  "entorno": "local/CI",
+  "revisión_pruebas": "149f78e",
+  "revisión_despliegue": null,
+  "inicio_utc": "2026-12-14T05:59:56+00:00",
+  "duración_ms": 92422,
+  "salida": 0,
   "estado": "PASE",
-  "detalle": "Los cinco CSV de hasta 500 columnas generaron perfil, registros y exploración. Las tablas de 300 y 500 columnas se procesaron en 7,2 y 17,6 s. La tabla de 1000 conservó el original en 7,7 s. Datos mostró el aviso y descargó 10.044.001 bytes idénticos. La limpieza se confirmó con una consulta sin caché.",
+  "criterios": [
+    {
+      "criterio": "El script de medición termina con salida 0",
+      "cumple": true
+    },
+    {
+      "criterio": "Se miden los seis escenarios",
+      "cumple": true
+    },
+    {
+      "criterio": "tesis-1700: perfil, última página de 50 y exploración",
+      "cumple": true
+    },
+    {
+      "criterio": "tesis-6300: perfil, última página de 50 y exploración",
+      "cumple": true
+    },
+    {
+      "criterio": "25m: perfil, última página de 50 y exploración",
+      "cumple": true
+    },
+    {
+      "criterio": "300col: perfil, última página de 50 y exploración",
+      "cumple": true
+    },
+    {
+      "criterio": "500col: perfil, última página de 50 y exploración",
+      "cumple": true
+    },
+    {
+      "criterio": "1000col: conserva el original y avisa en lugar de perfilar",
+      "cumple": true
+    },
+    {
+      "criterio": "La interfaz de Datos pasa sus pruebas de avisos",
+      "cumple": true
+    }
+  ],
+  "resultado_obtenido": "tesis-1700: 1.4 s, 129.9 MiB · tesis-6300: 1.6 s, 136.1 MiB · 25m: 9.8 s, 231.7 MiB · 300col: 3.9 s, 182.0 MiB · 500col: 9.9 s, 249.4 MiB · 1000col: 3.3 s, 98.0 MiB. Vitest: Test Files  1 passed (1) · Tests  5 passed (5)",
+  "métricas": {
+    "tesis-1700": {
+      "escenario": "tesis-1700",
+      "plataforma": "win32",
+      "csv_mib": 0.1,
+      "generar_s": 0.0,
+      "ingesta_s": 1.4,
+      "ingesta_pico_hijo_mib": 83.2,
+      "ingesta_pico_total_mib": 129.9,
+      "filas": 1700,
+      "columnas": 7,
+      "parquet_mib": 0.0,
+      "perfil_json_kib": 7.0,
+      "ver_datos_ultima_pagina_s": 1.029,
+      "ver_datos_filas": 50,
+      "ver_datos_pico_hijo_mib": 64.5,
+      "exploracion_ok": true,
+      "exploracion_s": 1.233,
+      "exploracion_pico_hijo_mib": 72.4,
+      "exploracion_pico_total_mib": 119.3,
+      "ejecucion": "completed",
+      "ejecucion_s": 4.6,
+      "ejecucion_pico_hijo_mib": 145.0,
+      "ejecucion_pico_total_mib": 192.0
+    },
+    "tesis-6300": {
+      "escenario": "tesis-6300",
+      "plataforma": "win32",
+      "csv_mib": 0.2,
+      "generar_s": 0.0,
+      "ingesta_s": 1.6,
+      "ingesta_pico_hijo_mib": 89.0,
+      "ingesta_pico_total_mib": 136.1,
+      "filas": 6300,
+      "columnas": 7,
+      "parquet_mib": 0.0,
+      "perfil_json_kib": 7.0,
+      "ver_datos_ultima_pagina_s": 1.189,
+      "ver_datos_filas": 50,
+      "ver_datos_pico_hijo_mib": 64.4,
+      "exploracion_ok": true,
+      "exploracion_s": 1.315,
+      "exploracion_pico_hijo_mib": 75.9,
+      "exploracion_pico_total_mib": 123.0,
+      "ejecucion": "completed",
+      "ejecucion_s": 4.2,
+      "ejecucion_pico_hijo_mib": 146.6,
+      "ejecucion_pico_total_mib": 193.7
+    },
+    "25m": {
+      "escenario": "25m",
+      "plataforma": "win32",
+      "csv_mib": 25.0,
+      "generar_s": 0.9,
+      "ingesta_s": 9.8,
+      "ingesta_pico_hijo_mib": 184.3,
+      "ingesta_pico_total_mib": 231.7,
+      "filas": 200000,
+      "columnas": 8,
+      "parquet_mib": 2.1,
+      "perfil_json_kib": 8.5,
+      "ver_datos_ultima_pagina_s": 1.045,
+      "ver_datos_filas": 50,
+      "ver_datos_pico_hijo_mib": 69.2,
+      "exploracion_ok": true,
+      "exploracion_s": 1.729,
+      "exploracion_pico_hijo_mib": 84.1,
+      "exploracion_pico_total_mib": 131.6,
+      "ejecucion": "completed",
+      "ejecucion_s": 11.5,
+      "ejecucion_pico_hijo_mib": 214.8,
+      "ejecucion_pico_total_mib": 262.2
+    },
+    "300col": {
+      "escenario": "300col",
+      "plataforma": "win32",
+      "csv_mib": 2.9,
+      "generar_s": 0.8,
+      "ingesta_s": 3.9,
+      "ingesta_pico_hijo_mib": 134.3,
+      "ingesta_pico_total_mib": 182.0,
+      "filas": 5000,
+      "columnas": 300,
+      "parquet_mib": 0.6,
+      "perfil_json_kib": 344.9,
+      "ver_datos_ultima_pagina_s": 1.02,
+      "ver_datos_filas": 50,
+      "ver_datos_pico_hijo_mib": 71.4,
+      "exploracion_ok": true,
+      "exploracion_s": 1.362,
+      "exploracion_pico_hijo_mib": 80.3,
+      "exploracion_pico_total_mib": 129.8,
+      "ejecucion": "completed",
+      "ejecucion_s": 6.2,
+      "ejecucion_pico_hijo_mib": 161.3,
+      "ejecucion_pico_total_mib": 211.1
+    },
+    "500col": {
+      "escenario": "500col",
+      "plataforma": "win32",
+      "csv_mib": 4.8,
+      "generar_s": 1.4,
+      "ingesta_s": 9.9,
+      "ingesta_pico_hijo_mib": 199.9,
+      "ingesta_pico_total_mib": 249.4,
+      "filas": 5000,
+      "columnas": 500,
+      "parquet_mib": 1.0,
+      "perfil_json_kib": 575.2,
+      "ver_datos_ultima_pagina_s": 1.02,
+      "ver_datos_filas": 50,
+      "ver_datos_pico_hijo_mib": 75.5,
+      "exploracion_ok": true,
+      "exploracion_s": 1.599,
+      "exploracion_pico_hijo_mib": 85.2,
+      "exploracion_pico_total_mib": 137.2,
+      "ejecucion": "completed",
+      "ejecucion_s": 8.2,
+      "ejecucion_pico_hijo_mib": 156.6,
+      "ejecucion_pico_total_mib": 209.5
+    },
+    "1000col": {
+      "escenario": "1000col",
+      "plataforma": "win32",
+      "csv_mib": 9.6,
+      "generar_s": 2.9,
+      "ingesta_s": 3.3,
+      "ingesta_pico_hijo_mib": 46.4,
+      "ingesta_pico_total_mib": 98.0,
+      "filas": 5000,
+      "columnas": 1000,
+      "aviso": "Tabla demasiado ancha para la vista previa: se guardó y se analizará desde el original.",
+      "original_intacto": true
+    }
+  },
+  "limpieza": "Los archivos sintéticos viven en carpetas temporales que se eliminan al terminar.",
   "evidencia": [
-    "medicion-repetida.txt",
-    "aviso-y-descarga.txt",
-    "tabla-ancha-en-datos.png",
-    "limpieza-verificada.txt",
-    "diagnostico.txt",
     "consola.txt"
   ]
 }

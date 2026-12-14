@@ -1,2 +1,10 @@
-Entorno local: http://127.0.0.1:5184 · API http://127.0.0.1:8011
-La interfaz cerró la sesión y bloqueó el acceso posterior al dashboard.
+Caso 1.5 · campaña C1-2026-12-14 · despliegue
+Revisión de pruebas: 551c1cd
+Inicio UTC: 2026-12-14T07:08:04+00:00
+Precondiciones: Despliegue verificado; la propietaria inicia sesión a mano cuando el caso la requiere.
+
+Cerrar sesión → POST /auth/v1/logout 204, ruta /login, 0 claves de sesión en el navegador
+Abrir /proyectos/<id>/notebooks → /login, 0 peticiones a la API
+
+Estado: PASE (salida 0)
+Limpieza: No se creó nada.

@@ -1,18 +1,11 @@
-Entorno local: http://127.0.0.1:56330 · API http://127.0.0.1:56329
-Mensajes iniciales: 3. Roles: ['assistant', 'assistant', 'system'].
-Adjunto taller-instrumento.docx: rol instrument; ingesta sin estado de ingesta.
-Adjunto taller-descripcion.csv: rol dataset; ingesta listo.
-Traza persistida de Terra: 1 solicitudes al proveedor.
-La aplicación generó una descripción automática al adjuntar, sin petición escrita. No hubo análisis guardado.
-Traza persistida de Terra: 1 solicitudes al proveedor.
-Solicitud: Describe las columnas disponibles y su relación con el instrumento sin calcular nada.
-Respuesta de Terra: El archivo contiene tres columnas, que coinciden con las descritas en el instrumento:
+Caso 5.1 · campaña C1-2026-12-14 · despliegue
+Revisión de pruebas: adfded7
+Inicio UTC: 2026-12-14T07:26:44+00:00
+Precondiciones: Despliegue verificado y permiso previo para gastar turnos o correcciones.
 
-- **codigo**: identificador de cada caso; se lee como texto.
-- **grupo**: variable de grupo de estudio, con categorías A y B.
-- **puntaje**: calificación total cuantitativa del instrumento.
+Turno 3 de 19 (automático al adjuntar puntajes.csv: codigo,grupo,puntaje; 4 filas)
+Turno 4 de 19 (explícito): «Describe el archivo sin calcular ningún estadístico.»
+Tablas y gráficos en el chat: 0 · Resultados: solo el análisis de 4.2
 
-El instrumento indica que se trata de datos sintéticos y que no contienen datos de personas. No se ha realizado ningún cálculo.
-AssertionError
-Terra respondió automáticamente al adjuntar antes de una solicitud escrita. La descripción automática y la solicitada dejaron cero análisis guardados.
-Terra respondió automáticamente al adjuntar antes de una solicitud escrita. La descripción automática y la solicitada dejaron cero análisis guardados.
+Estado: PASE (salida 0)
+Limpieza: Proyecto sintético QA-TALLER-C1-agentes; se elimina al cerrar los casos con agente.

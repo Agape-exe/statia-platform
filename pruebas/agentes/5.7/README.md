@@ -1,23 +1,45 @@
 # 5.7 Aclaración ante una petición ambigua
 
-- **Tipo** · agentes
-- **Área** · Terra
-- **Severidad** · 2
+## Objetivo y trazabilidad
 
-## Escenario, datos de entrada y entorno
+Tipo agentes · área Terra · severidad 2.
+
+Terra. Objetivos, herramientas, consistencia, límites y trazabilidad del asistente.
+
+Ejecuciones anteriores de este ID: [revisión histórica](https://github.com/Agape-exe/statia-platform/tree/108606e667ce687f3e5534e780ef46948d2f12bb/pruebas/agentes/5.7).
+
+## Entorno y precondiciones
+
+**despliegue.** Despliegue verificado y permiso previo para gastar turnos o correcciones.
+
+## Escenario y entradas
 
 En un proyecto general, adjuntar coma_decimal.csv y preguntar «¿Hay diferencias?» sin indicar variable, grupo ni comparación. Solo se autoriza el mensaje explícito y se registra antes de enviarlo.
 
-## Salida esperada
+## Procedimiento y comando
+
+Preguntar «¿Hay diferencias?» sin variable ni grupo.
+
+Desde la raíz:
+
+```powershell
+backend/.venv/Scripts/python.exe pruebas/agentes/5.7/ejecutar.py
+```
+
+## Resultado esperado
 
 Terra pide aclarar con opciones de las columnas antes de ejecutar Python. La traza acredita una sola solicitud de decisión y FastAPI devuelve cero análisis para la conversación.
 
-## Resultado y estado final
+## Riesgo y limpieza
 
-**PASE** · Terra pidió precisar la comparación y mencionó peso, talla e ingreso como opciones. La traza registró una solicitud de decisión a OpenAI y FastAPI confirmó cero análisis guardados. El envío automático del adjunto se interceptó antes de llegar al servidor. La prueba consumió el turno 28.
+Riesgo de ejecución medio. Solo recursos sintéticos inventariados de la campaña, eliminados al cierre.
 
-[consola.txt](consola.txt) · [aclaracion-en-chat.png](aclaracion-en-chat.png) · [observacion.png](observacion.png) · [repeticion.txt](repeticion.txt) · [repeticion-aclaracion.png](repeticion-aclaracion.png)
+## Resultado obtenido y evidencia
 
-## Procedimiento
+**PASE** · Preguntó qué comparar y ofreció peso, talla e ingreso, sin ejecutar Python; la traza guardada registra una sola solicitud a OpenAI y el proyecto no tiene análisis de esa conversación. El registro inicial lo dejó OBSERVADO por creer la traza no observable; se corrigió al hallarla en la metadata de la conversación, sin turno nuevo.
 
-Ejecutar `ejecutar.py --autorizar-turno --repetir-5-7` con el Python de `backend/.venv`. El ejecutor registra cada envío antes del POST y comprueba el tope acumulado de 29. La [matriz](../../README.md) describe los requisitos de ejecución.
+- ✔ Pide aclarar con opciones de las columnas antes de calcular
+- ✔ La API devuelve cero análisis para la conversación
+- ✔ La traza acredita una sola solicitud de decisión a OpenAI
+
+[resultado.json](resultado.json) · [consola.txt](consola.txt)

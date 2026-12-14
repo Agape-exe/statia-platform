@@ -1,4 +1,17 @@
-Supabase Auth → HTTP 200
-Base de datos GET /rest/v1/projects, límite 1 → HTTP 200
-Storage listado de solo lectura en project-files, límite 1 → HTTP 200
-La cuenta de pruebas obtuvo HTTP 200 en el listado mínimo de proyectos y en el listado privado de Storage.
+Caso 1.9 · campaña C1-2026-12-14 · despliegue
+Revisión de pruebas: 2f1cace
+Inicio UTC: 2026-12-14T06:42:01+00:00
+Precondiciones: Despliegue verificado; sesión de la campaña en un archivo temporal fuera del repositorio cuando el caso la requiere.
+
+Proyecto sintético general QA-TALLER-C1-1.9 creado.
+Adjuntar lectura.csv (21 bytes) → 201
+Procesamiento de lectura.csv: listo
+Listado propio de proyectos → 200, 1 fila.
+CUMPLE: El listado propio responde 200 con la fila sintética
+CUMPLE: La API lista el archivo con 200
+GET descarga → 200
+CUMPLE: La descarga del original responde 200 con los mismos bytes
+Limpieza: archivos 204, proyecto 200, filas restantes 0, acceso posterior 404.
+
+Estado: PASE (salida 0)
+Limpieza: Eliminados y verificados 1 proyectos sintéticos y sus archivos.
