@@ -5,7 +5,7 @@
 | Sesión | Estado |
 | --- | --- |
 | 1 · Auditoría y diseño | Terminada. [Plan](PLAN.md) aprobado con ajustes. |
-| 2 · Preparación y ejecución | **En curso.** 39 casos `PASE`, 0 `FALLA`, 65 `NO EJECUTADO`. [Índice](README.md). |
+| 2 · Preparación y ejecución | **En curso.** 52 casos `PASE`, 3 `FALLA` (`3.14`, `3.15`, `3.21`), 49 `NO EJECUTADO`. [Índice](README.md). |
 | 3 · Informes y entrega | Pendiente. |
 
 PR en borrador: [#47](https://github.com/Agape-exe/statia-platform/pull/47), rama `test/pruebas-despliegue`. No fusionar. Commits en español como `Melissa Yengle <188636097+Agape-exe@users.noreply.github.com>`, sin líneas de coautoría ni de herramientas; `gh` con la cuenta `Agape-exe` (comprobar antes de cada operación).
@@ -25,13 +25,21 @@ PR en borrador: [#47](https://github.com/Agape-exe/statia-platform/pull/47), ram
 - `pruebas/` ordenado: 104 fichas con el mismo formato; ejecutores en `soporte/`; matriz con `4.19`–`4.26`. La campaña anterior está en `108606e`.
 - Ejecutados 34 casos locales y 5 del despliegue sin sesión (`1`, `1.6`, `1.7`, `1.12`, `1.13`).
 - Pruebas nuevas en `frontend/src/test/`: `registro-limites` (caso `1.2`) y `datos-reintento` (caso `4.8`).
-- Sin turnos de OpenAI, sin carga, sin recursos creados en el despliegue.
+- La usuaria creó la sesión de la campaña (`~/.statia-qa/sesion.json`); el ejecutor la renueva solo.
+- Ejecutados los 16 casos por API que quedaban: 13 `PASE` y 3 `FALLA`. Recursos sintéticos eliminados y verificados; inventario (`~/.statia-qa/inventario.json`) vacío.
+- Sin turnos de OpenAI ni carga.
+
+## Fallos abiertos (no corregir ni repetir sin permiso)
+
+- `3.14` y `3.15`: en producción (`INGEST_WAIT_SECONDS=0`) la subida responde 201, el procesamiento falla después y el archivo queda registrado como «fallido». El criterio del caso espera el rechazo sin registro, que `docs/ARCHITECTURE.md` solo promete dentro de la espera. En local, las mismas entradas dan el mensaje correcto; en `3.14` el arnés no capturó el mensaje del despliegue.
+- `3.21`: tras eliminar, la URL de Storage ya leída devolvió la copia en caché a la propietaria; una URL nueva respondió 400 y a los 90 s también la anterior. El objeto sí se borra.
+- Observación de la sonda de `3.21`: entre `DELETE /projects/{id}/files` y el borrado del proyecto, la descarga por la API responde 502.
 
 ## Siguiente
 
 1. **Caso `3`** (suite de backend). Lee la corrida de CI: `backend/.venv/Scripts/python.exe pruebas/unitaria/3/ejecutar.py`. Devuelve `NO EJECUTADO` mientras no haya una corrida terminada con el mismo `backend/`; toma la más antigua.
-2. **Sesión.** La usuaria ejecuta desde la raíz `backend/.venv/Scripts/python.exe pruebas/soporte/sesion.py`. Deja `~/.statia-qa/sesion.json` (fuera del repositorio). Al cerrar la campaña: el mismo comando con `--borrar`.
-3. **Casos por API** (`modo` `api` en `soporte/casos.py`). Faltan sus funciones en `soporte/despliegue.py`; solo existen `1.6` y `1.12`. Deben crear proyectos `QA-TALLER-C1-<alias>`, inventariarlos y borrarlos por el flujo del producto (`DELETE /projects/{id}/files` y luego el proyecto).
+2. **Sesión.** Ya creada. Si caduca sin poder renovarse, la usuaria ejecuta desde la raíz `backend/.venv/Scripts/python.exe pruebas/soporte/sesion.py`. Al cerrar la campaña: el mismo comando con `--borrar`.
+3. **`4.24`** (modo `api`) necesita el análisis creado en `4.2`; no tiene función en `soporte/despliegue.py` todavía.
 4. **Casos de navegador.** La usuaria inicia sesión. El ejecutor muestra el procedimiento y registra lo observado, que se le pasa por la entrada estándar como JSON: `{"criterios": [["texto", true]], "obtenido": "…", "consola": "…"}`. `1.1` necesita que ella escriba la contraseña incorrecta. El navegador integrado no adjunta archivos: para `3.4`, `3.20`, `4.9`, `4.11`, `4.14` y `4.22` acordar si los adjunta ella o se usa Claude in Chrome.
 5. **OpenAI (pedir permiso).** Presupuesto del plan: 19 turnos de chat y 4 operaciones de corrección.
 6. **Carga (pedir permiso por escalón).** 10, 25, 30 y 50 usuarios virtuales con la sesión compartida de la cuenta principal; declararlo como límite. El generador de carga aún no está escrito.
