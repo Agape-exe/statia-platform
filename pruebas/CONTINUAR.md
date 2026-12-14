@@ -5,7 +5,7 @@
 | Sesión | Estado |
 | --- | --- |
 | 1 · Auditoría y diseño | Terminada. [Plan](PLAN.md) aprobado con ajustes. |
-| 2 · Preparación y ejecución | **En curso.** 72 casos `PASE`, 3 `FALLA` (`3.14`, `3.15`, `3.21`), 29 `NO EJECUTADO`. [Índice](README.md). |
+| 2 · Preparación y ejecución | **En curso.** 92 casos `PASE`, 4 `FALLA` (`2.20`, `3.14`, `3.15`, `3.21`), 8 `NO EJECUTADO` (`1.1`, `1.4`, `4.4`, `4.16`, `4.17`, `4.20`, `4.22`, `4.24`). [Índice](README.md). |
 | 3 · Informes y entrega | Pendiente. |
 
 PR en borrador: [#47](https://github.com/Agape-exe/statia-platform/pull/47), rama `test/pruebas-despliegue`. No fusionar. Commits en español como `Melissa Yengle <188636097+Agape-exe@users.noreply.github.com>`, sin líneas de coautoría ni de herramientas; `gh` con la cuenta `Agape-exe` (comprobar antes de cada operación).
@@ -14,7 +14,7 @@ PR en borrador: [#47](https://github.com/Agape-exe/statia-platform/pull/47), ram
 
 - No escribir contraseñas. En el navegador inicia sesión ella; para los scripts ejecuta ella `soporte/sesion.py`. Borrar la sesión al terminar.
 - No mostrar ni guardar contraseñas, tokens ni correos.
-- Antes de gastar turnos de OpenAI o lanzar **cada** escalón de carga, decir cuánto y esperar permiso.
+- El 14 de diciembre autorizó de una vez los turnos y correcciones del plan (máximo 19 + 4) y la carga en 10, 25, 30 y 50 usuarios, respetando los criterios de parada. Lo que necesite su intervención va al final.
 - Un fallo se registra como `FALLA` y se avisa. No repetir hasta que pase ni corregir la aplicación sin permiso.
 - Solo datos ficticios y borrar al final lo creado.
 - Caso `1.4`: lo hace ella a mano cuando se le pida.
@@ -29,26 +29,29 @@ PR en borrador: [#47](https://github.com/Agape-exe/statia-platform/pull/47), ram
 - Ejecutados los 16 casos por API que quedaban: 13 `PASE` y 3 `FALLA`. Recursos sintéticos eliminados y verificados; inventario (`~/.statia-qa/inventario.json`) vacío.
 - Casos de navegador ejecutados en el navegador integrado. Los archivos sintéticos se colocan en el selector por script (no adjunta archivos) y las descargas se comparan en memoria.
 - **Adjuntar un dataset desde la web envía solo el turno `files_ready` (gasta OpenAI).** Para los casos sin IA se bloqueó `POST …/turns` en la página antes de adjuntar.
-- Pendientes de navegador: `1.1` (falta la contraseña incorrecta, la escribe la usuaria), `1.18` (abrir la conversación «QA 1.18 retomar» tras entrar), `2.1` (borrar sus proyectos) y `4.19` (necesita el análisis de `4.2`).
-- Proyectos sintéticos aún en la cuenta: `QA-TALLER-C1-2.1-general-editado`, `QA-TALLER-C1-2.1-tesis` y `QA-TALLER-C1-2.10`. Hay además «Prueba Notebooks (ficticio)», anterior a esta sesión: no tocarlo.
-- Observación sin fallo: el diálogo de borrado no parte un nombre largo sin espacios (ficha `2.17`).
-- Sin turnos de OpenAI ni carga.
+- OpenAI: **13 de 19 turnos** y **4 de 4 correcciones** gastados. Los 6 turnos restantes son de la carga (1+1+2+2).
+- `4.20`, `4.22`, `4.24`, `4.4`, `4.16` y `4.17` ya tienen función (`soporte/cuaderno.py`, `soporte/despliegue.py`, `soporte/carga.py`). El generador se ensayó contra una API simulada, sin tráfico real.
+- La sesión principal de los scripts quedó revocada al cerrar sesión en la web (`1.5`): hay que volver a crearla.
+- Proyectos sintéticos en la cuenta: solo `QA-TALLER-C1-agentes`, del que dependen `4.20`, `4.22` y `4.24`; borrarlo al terminar. «Prueba Notebooks (ficticio)» es anterior: no tocarlo.
+- Observaciones sin fallo: el diálogo de borrado no parte un nombre largo sin espacios (`2.17`); la línea de filtros de Resultados y de `resumen.md` muestra además una tupla en crudo, `('id', 'in', […])` (`4.2`).
 
 ## Fallos abiertos (no corregir ni repetir sin permiso)
 
+- `2.20`: la respuesta y la tabla dan n=58 y 2 perdidos, pero el manifiesto guardó `n_usado=60`, `n_excluido=0` y Resultados muestra «60 usados y 0 excluidos».
 - `3.14` y `3.15`: en producción (`INGEST_WAIT_SECONDS=0`) la subida responde 201, el procesamiento falla después y el archivo queda registrado como «fallido». El criterio del caso espera el rechazo sin registro, que `docs/ARCHITECTURE.md` solo promete dentro de la espera. En local, las mismas entradas dan el mensaje correcto; en `3.14` el arnés no capturó el mensaje del despliegue.
 - `3.21`: tras eliminar, la URL de Storage ya leída devolvió la copia en caché a la propietaria; una URL nueva respondió 400 y a los 90 s también la anterior. El objeto sí se borra.
 - Observación de la sonda de `3.21`: entre `DELETE /projects/{id}/files` y el borrado del proyecto, la descarga por la API responde 502.
 
 ## Siguiente
 
-1. **Caso `3`** (suite de backend). Lee la corrida de CI: `backend/.venv/Scripts/python.exe pruebas/unitaria/3/ejecutar.py`. Devuelve `NO EJECUTADO` mientras no haya una corrida terminada con el mismo `backend/`; toma la más antigua.
-2. **Sesión.** Ya creada. Si caduca sin poder renovarse, la usuaria ejecuta desde la raíz `backend/.venv/Scripts/python.exe pruebas/soporte/sesion.py`. Al cerrar la campaña: el mismo comando con `--borrar`.
-3. **`4.24`** (modo `api`) necesita el análisis creado en `4.2`; no tiene función en `soporte/despliegue.py` todavía.
-4. **Casos de navegador.** La usuaria inicia sesión. El ejecutor muestra el procedimiento y registra lo observado, que se le pasa por la entrada estándar como JSON: `{"criterios": [["texto", true]], "obtenido": "…", "consola": "…"}`. `1.1` necesita que ella escriba la contraseña incorrecta. El navegador integrado no adjunta archivos: para `3.4`, `3.20`, `4.9`, `4.11`, `4.14` y `4.22` acordar si los adjunta ella o se usa Claude in Chrome.
-5. **OpenAI (pedir permiso).** Presupuesto del plan: 19 turnos de chat y 4 operaciones de corrección.
-6. **Carga (pedir permiso por escalón).** 10, 25, 30 y 50 usuarios virtuales con la sesión compartida de la cuenta principal; declararlo como límite. El generador de carga aún no está escrito.
-7. Limpiar, verificar la limpieza, borrar la sesión y consolidar.
+Todo lo que queda depende de la usuaria. Desde la raíz del repositorio:
+
+1. Ella ejecuta `backend/.venv/Scripts/python.exe pruebas/soporte/sesion.py`.
+2. `backend/.venv/Scripts/python.exe pruebas/integracion/4.24/ejecutar.py`.
+3. Con Docker en marcha y su permiso para descargar `python:3.12-slim` y las librerías de PyPI: `PYTHONPATH=pruebas backend/.venv/Scripts/python.exe -m soporte.cuaderno` (registra `4.22` y `4.20`).
+4. `pruebas/carga/4.4/ejecutar.py`, `pruebas/carga/4.16/ejecutar.py` (unos 30 minutos; se detiene solo) y `pruebas/carga/4.17/ejecutar.py`. Declarar como límite que los usuarios virtuales comparten la sesión de la cuenta principal.
+5. Ella: `1.4` (registro a mano) y confirmar en `1.1` si vio el rechazo de la contraseña incorrecta y siguió en `/login`.
+6. Borrar `QA-TALLER-C1-agentes`, verificar la limpieza, `sesion.py --borrar`, commits, push y actualizar esta nota.
 
 ## Cómo funciona el ejecutor
 
