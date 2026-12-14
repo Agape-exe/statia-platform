@@ -2,9 +2,9 @@
 
 Campaña `C2-2026-12-14` · despliegue `58a294f` de `develop` · [plan](PLAN.md) · [estado y continuación](CONTINUAR.md) · [ejecuciones anteriores](https://github.com/Agape-exe/statia-platform/tree/108606e667ce687f3e5534e780ef46948d2f12bb/pruebas).
 
-**104 casos** · 103 PASE, 1 FALLA, 0 OBSERVADO, 0 NO EJECUTADO.
+**104 casos** · 104 PASE, 0 FALLA, 0 OBSERVADO, 0 NO EJECUTADO.
 
-En esta campaña se registraron **34 resultados** (33 PASE, 1 FALLA, 0 OBSERVADO, 0 NO EJECUTADO). Las demás filas conservan su evidencia de [la campaña anterior](https://github.com/Agape-exe/statia-platform/tree/1a6fb500c12f12b7f1e8da13c695feea15723391/pruebas).
+En esta campaña se registraron **34 resultados** (34 PASE, 0 FALLA, 0 OBSERVADO, 0 NO EJECUTADO). Las demás filas conservan su evidencia de [la campaña anterior](https://github.com/Agape-exe/statia-platform/tree/1a6fb500c12f12b7f1e8da13c695feea15723391/pruebas).
 
 | Tipo | PASE | FALLA | OBSERVADO | NO EJECUTADO | Total |
 | --- | ---: | ---: | ---: | ---: | ---: |
@@ -13,7 +13,7 @@ En esta campaña se registraron **34 resultados** (33 PASE, 1 FALLA, 0 OBSERVADO
 | funcional | 17 | 0 | 0 | 0 | 17 |
 | e2e | 9 | 0 | 0 | 0 | 9 |
 | unitaria | 13 | 0 | 0 | 0 | 13 |
-| integracion | 11 | 1 | 0 | 0 | 12 |
+| integracion | 12 | 0 | 0 | 0 | 12 |
 | caja-blanca | 11 | 0 | 0 | 0 | 11 |
 | carga | 6 | 0 | 0 | 0 | 6 |
 | agentes | 8 | 0 | 0 | 0 | 8 |
@@ -122,7 +122,7 @@ PASE cumple todos los criterios. FALLA incumple al menos uno. OBSERVADO es evide
 | [5.3](agentes/5.3/README.md) | Correspondencia y discrepancia de instrumento | Terra | agentes | despliegue | PASE | 2 | `C1-2026-12-14` · Con el instrumento PDF sintético relacionó codigo, grupo y puntaje; con clima.csv (presion, humedad) dijo que el instrumento no corresponde, que no lo usaría para interpretarlas y preguntó si era el correcto. Sin análisis ni tablas. |
 | [5.4](agentes/5.4/README.md) | Columna inexistente | Terra | agentes | despliegue | PASE | 1 | `C1-2026-12-14` · Respondió que estatura_inventada no aparece en el archivo, nombró puntaje como la numérica disponible y preguntó antes de usarla; Resultados siguió con el único análisis de 4.2. |
 | [5.5](agentes/5.5/README.md) | Ajustes de lectura declarados | Terra | agentes | despliegue | PASE | 2 | `C1-2026-12-14` · Declaró UTF-8 con punto y coma, la columna vacía ignorada, la coma decimal en peso y talla, NA como ausente e id como identificador, aclarando que no calculó ni corrigió; el original descargado coincidió byte a byte (63 bytes). |
-| [5.6](integracion/5.6/README.md) | Trazabilidad cruzada de la salida histórica de OpenAI | Terra | integracion | despliegue | FALLA | 1 | El análisis con tabla y gráfico concuerda entre marcadores, manifiesto y ZIP. Falla el contraste de solo tabla: la respuesta no colocó la tabla (manifiesto y ZIP sí la tienen) y el servidor solo recupera al final los gráficos olvidados, así que la tabla pedida no aparece en el chat. |
+| [5.6](integracion/5.6/README.md) | Trazabilidad cruzada de la salida histórica de OpenAI | Terra | integracion | despliegue | PASE | 1 | El análisis con tabla y gráfico y el contraste de solo tabla concuerdan entre marcadores, manifiesto y ZIP. |
 | [5.7](agentes/5.7/README.md) | Aclaración ante una petición ambigua | Terra | agentes | despliegue | PASE | 2 | `C1-2026-12-14` · Preguntó qué comparar y ofreció peso, talla e ingreso, sin ejecutar Python; la traza guardada registra una sola solicitud a OpenAI y el proyecto no tiene análisis de esa conversación. El registro inicial lo dejó OBSERVADO por creer la traza no observable; se corrigió al hallarla en la metadata de la conversación, sin turno nuevo. |
 | [5.8](agentes/5.8/README.md) | Análisis de tesis sin instrumento | Terra | agentes | despliegue | PASE | 1 | `C1-2026-12-14` · La conversación de tesis quedó con un dataset y ningún instrumento; Terra mostró la tabla guardada con media 61,5 y n=3, excluyendo 7 filas, y el ZIP trajo esa tabla en CSV. |
 | [5.9](agentes/5.9/README.md) | Gráfico verificado y recuperable | Terra | agentes | despliegue | PASE | 1 | `C1-2026-12-14` · En una conversación nueva, la tabla dio media 61,5 con n=3 y el histograma cargó en el chat y en Resultados; el ZIP trajo resumen.md, la tabla CSV (61.5 y 3) y un PNG válido de 20.906 bytes. |

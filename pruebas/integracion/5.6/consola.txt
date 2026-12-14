@@ -1,6 +1,6 @@
 Caso 5.6 · campaña C2-2026-12-14 · despliegue
-Revisión de pruebas: 8abef4e
-Inicio UTC: 2026-12-14T12:42:58+00:00
+Revisión de pruebas: 139af13
+Inicio UTC: 2026-12-14T13:07:07+00:00
 Precondiciones: La evidencia del caso productor de la misma campaña.
 
 Verificación por API con el análisis real de 4.2 y su ZIP. El contraste es un análisis de solo tabla, con un turno propio en un proyecto aparte. Media 25.0, n 4.0, ZIP 15797 bytes; notebook 189909 bytes.
@@ -9,8 +9,9 @@ Proyecto sintético general QA-TALLER-C2-contraste creado.
 Adjuntar descriptivo.csv (41 bytes) → 201
 Procesamiento de descriptivo.csv: listo
 POST turno de análisis → 202
-Marcadores []; manifiesto {'tabla': 1, 'grafico': 0}; ZIP 1 CSV y 0 PNG; marcadores válidos False, tablas iguales True, gráficos iguales True.
+Respuesta guardada: 'La media de puntaje fue **25.0**, con **4 observaciones**.\n\n{{tabla:1.1}}'
+Marcadores [('tabla', '1', '1')]; manifiesto {'tabla': 1, 'grafico': 0}; ZIP 1 CSV y 0 PNG; marcadores válidos True, tablas iguales True, gráficos iguales True.
 Solo tabla: media 25.0, n 4.0, 1 tabla(s), 0 gráficos.
 
-Estado: FALLA (salida 1)
+Estado: PASE (salida 0)
 Limpieza: Recursos sintéticos compartidos con 4.2; se eliminan al cerrar su bloque.

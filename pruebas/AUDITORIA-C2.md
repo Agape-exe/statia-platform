@@ -14,7 +14,7 @@ Las tablas de abajo describen el momento de la auditoría. Después se completó
 | 4.21 | PASE | Comprobaciones completas; la celda se compara ignorando solo el salto de línea final que el cuaderno quita. |
 | 4.23 | PASE | Navegación y estado vacío observados con sesión. |
 | 5 | PASE | Análisis nuevo de 4.2. |
-| 5.6 | FALLA | El contraste de solo tabla no colocó la tabla en la respuesta. |
+| 5.6 | PASE | Contraste repetido tras corregir el producto (PR #50). |
 
 ## Criterios corregidos
 

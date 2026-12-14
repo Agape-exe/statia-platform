@@ -30,16 +30,18 @@ backend/.venv/Scripts/python.exe pruebas/integracion/5.6/ejecutar.py
 
 El análisis de tabla y gráfico y el contraste de solo tabla concuerdan con la evidencia persistida. Se identifica el alcance de la evidencia conservada.
 
+El primer contraste de C2 falló porque la respuesta no colocó la tabla. Se corrigió en la PR #50 y se repitió sobre ese despliegue con un turno autorizado.
+
 ## Riesgo y limpieza
 
 Riesgo de ejecución bajo. Solo recursos sintéticos inventariados de la campaña, eliminados al cierre.
 
 ## Resultado obtenido y evidencia
 
-**FALLA** · El análisis con tabla y gráfico concuerda entre marcadores, manifiesto y ZIP. Falla el contraste de solo tabla: la respuesta no colocó la tabla (manifiesto y ZIP sí la tienen) y el servidor solo recupera al final los gráficos olvidados, así que la tabla pedida no aparece en el chat.
+**PASE** · El análisis con tabla y gráfico y el contraste de solo tabla concuerdan entre marcadores, manifiesto y ZIP.
 
 - ✔ El análisis con tabla y gráfico concuerda entre marcadores, manifiesto y ZIP
-- ✘ El contraste de solo tabla concuerda
+- ✔ El contraste de solo tabla concuerda
 - ✔ Se identifica el alcance de la evidencia conservada
 
 Comprobaciones adicionales

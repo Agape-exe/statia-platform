@@ -7,8 +7,8 @@ La PR #48 se fusionó en `58a294f`. GitHub Pages desplegó ese commit y Heroku p
 repetidos de los que conservan su evidencia de C1.
 [GitHub Pages](https://github.com/Agape-exe/statia-platform/actions/runs/49276540553) · [Heroku](https://github.com/Agape-exe/statia-platform/actions/runs/49276576854)
 
-- C2 registró 34 resultados, con 33 `PASE` y 1 `FALLA` (`5.6`). En la matriz acumulada quedan
-  103 `PASE` y 1 `FALLA`. [Índice](README.md) · [Auditoría de criterios](AUDITORIA-C2.md)
+- C2 registró 34 resultados, todos `PASE`. La matriz acumulada queda en 104 `PASE`.
+  [Índice](README.md) · [Auditoría de criterios](AUDITORIA-C2.md)
 - Se autorizó un máximo de ocho turnos, repartidos entre 2.20, el análisis compartido de 4.2 y los cuatro
   escalones de 4.16. También se autorizó 4.4, 4.17 y cada escalón de 4.16.
 - 4.4 pasó. La mediana fue 219 ms y el p95 fue 453 ms. Las treinta solicitudes tuvieron muestra de RSS,
@@ -29,9 +29,9 @@ repetidos de los que conservan su evidencia de C1.
 - 3.21 pasó con el ajuste autorizado: la API responde 404 y una petición nueva a Storage, sin caché, ya no
   entrega el objeto. **Limitación:** la misma URL ya consultada siguió respondiendo 200 desde el CDN.
   [Evidencia](integracion/3.21/consola.txt) · [Caché de recursos privados](https://supabase.com/kb/troubleshooting/storage-private-bucket-files-still-accessible-after-remove-access-or-logout)
-- 5.6 está en **FALLA**. En un análisis de solo tabla la respuesta no colocó la tabla y el servidor solo
-  recupera los gráficos olvidados. Se corrige en el producto y se repite el contraste tras desplegar; el
-  proyecto sintético `QA-TALLER-C2-agentes` se conserva para esa repetición. [Evidencia](integracion/5.6/consola.txt)
+- 5.6 pasó tras corregir el producto: una respuesta de solo tabla la perdía. La PR #50 (`48eb4d0`) la
+  añade al final y el contraste se repitió sobre ese despliegue con un turno autorizado.
+  [Evidencia](integracion/5.6/consola.txt)
 - 4.2, 4.21 y 5 se repitieron con un análisis nuevo y pasaron (dos turnos adicionales autorizados, uno de
   ellos para el contraste de 5.6). El histograma se observó en el chat publicado.
 - 2.20 pasó en el despliegue. El contexto conservó el título. Terra presentó 58 válidos y 2 perdidos

@@ -2,12 +2,12 @@
   "id": "5.6",
   "campaña": "C2-2026-12-14",
   "entorno": "despliegue",
-  "revisión_pruebas": "8abef4e",
-  "revisión_despliegue": "58a294f22fb01bfdbf7973cf1097de1fd6467d2c",
-  "inicio_utc": "2026-12-14T12:42:58+00:00",
+  "revisión_pruebas": "139af13",
+  "revisión_despliegue": "48eb4d06f26a11fd58552b9fb2fad40cbe1f6076",
+  "inicio_utc": "2026-12-14T13:07:07+00:00",
   "duración_ms": null,
-  "salida": 1,
-  "estado": "FALLA",
+  "salida": 0,
+  "estado": "PASE",
   "criterios": [
     {
       "criterio": "El análisis con tabla y gráfico concuerda entre marcadores, manifiesto y ZIP",
@@ -15,7 +15,7 @@
     },
     {
       "criterio": "El contraste de solo tabla concuerda",
-      "cumple": false
+      "cumple": true
     },
     {
       "criterio": "Se identifica el alcance de la evidencia conservada",
@@ -32,10 +32,11 @@
       "extra": true
     }
   ],
-  "resultado_obtenido": "El análisis con tabla y gráfico concuerda entre marcadores, manifiesto y ZIP. Falla el contraste de solo tabla: la respuesta no colocó la tabla (manifiesto y ZIP sí la tienen) y el servidor solo recupera al final los gráficos olvidados, así que la tabla pedida no aparece en el chat.",
+  "resultado_obtenido": "El análisis con tabla y gráfico y el contraste de solo tabla concuerdan entre marcadores, manifiesto y ZIP.",
   "métricas": {},
   "limpieza": "Recursos sintéticos compartidos con 4.2; se eliminan al cerrar su bloque.",
   "evidencia": [
     "consola.txt"
-  ]
+  ],
+  "nota_criterios": "El primer contraste de C2 falló porque la respuesta no colocó la tabla. Se corrigió en la PR #50 y se repitió sobre ese despliegue con un turno autorizado."
 }
