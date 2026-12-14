@@ -8,6 +8,7 @@ El gráfico lo dibuja antes `grafico.py` con el mismo recuento. Los índices se 
 
 import argparse
 import copy
+import re
 from io import BytesIO
 from pathlib import Path
 
@@ -18,6 +19,7 @@ from docx.text.paragraph import Paragraph
 from fuentes import (
     FECHA,
     INFORMES,
+    REPO,
     RESPONSABLE,
     TIPOS,
     cargar_casos,
@@ -26,7 +28,7 @@ from fuentes import (
     ruta_captura,
 )
 from informes import coma, mib, p95_maximo
-from PIL import Image
+from PIL import Image, ImageDraw, ImageFont
 from textos import CORREGIDOS, SALVEDADES
 
 NOMBRE_ANTERIOR = "Andrea Melissa Yengle Morillas"
@@ -39,6 +41,32 @@ EFECTOS = {
     "4.4": "93,6 MiB de máximo muestreado",
     "4.17": "198,0 MiB de máximo muestreado",
 }
+
+# Rutas que el informe anterior contaba y módulos de la API que todavía no existían.
+RUTAS_ANTES = 42
+MODULOS_NUEVOS = (("notebooks", "Notebooks con el código de los análisis y su descarga"),
+                  ("projects", "Eliminación de los archivos privados antes de borrar el proyecto"))
+
+
+def rutas_api():
+    """Rutas declaradas en cada módulo de backend/app/api."""
+    decorador = re.compile(r"^@router\.(?:get|post|put|patch|delete)\(", re.M)
+    return {ruta.stem: n for ruta in sorted((REPO / "backend/app/api").glob("*.py"))
+            if (n := len(decorador.findall(ruta.read_text(encoding="utf-8"))))}
+
+
+def figura_backend(datos, lineas):
+    """Reescribe la lista de módulos de api/ en la Figura 5; el resto del dibujo queda igual."""
+    fuente = ImageFont.truetype(next((REPO / "backend/.venv").rglob("DejaVuSans.ttf")), 20.8)
+    with Image.open(BytesIO(datos)) as original:
+        imagen = original.convert("RGB")
+    dibujo = ImageDraw.Draw(imagen)
+    dibujo.rectangle((60, 80, 1126, 145), fill="white")
+    for i, linea in enumerate(lineas):
+        dibujo.text((imagen.width / 2, 95 + 32 * i), linea, font=fuente, fill="#1f1f1f", anchor="mm")
+    salida = BytesIO()
+    imagen.save(salida, "PNG")
+    return salida.getvalue()
 
 
 def sustituir(parrafo, antes, despues):
@@ -158,6 +186,32 @@ def actualizar(doc, casos, grafico, capturas):
     sustituir(texto(140, "Las exclusiones"), "sin telemetría del servidor", "sin métricas de CPU del servidor")
     celda(tabla(178, "Id.").rows[6].cells[5], f"Matriz ampliada a {total} casos y reejecutada: {pase} cumplen")
 
+    # Rutas de la API: el total, la Tabla 12 y la Figura 5 incluyen los módulos añadidos después.
+    rutas = rutas_api()
+    todas = sum(rutas.values())
+    privadas, antes = todas - rutas["health"], RUTAS_ANTES - 1
+    sustituir(texto(21, "Resultados."), f"{antes} de las {RUTAS_ANTES} rutas", f"{privadas} de las {todas} rutas")
+    sustituir(texto(23, "Abstract."), f"{antes} of {RUTAS_ANTES} API routes", f"{privadas} of {todas} API routes")
+    sustituir(texto(205, "El backend"), f"{RUTAS_ANTES} rutas", f"{todas} rutas")
+    sustituir(texto(221, "El inicio"), f"{antes} de las {RUTAS_ANTES} rutas", f"{privadas} de las {todas} rutas")
+    sustituir(texto(304, "1."), f"{antes} de sus {RUTAS_ANTES} rutas", f"{privadas} de sus {todas} rutas")
+    modulos = tabla(210, "Módulo")
+    salud = next(f for f in modulos.rows if f.cells[0].text == "health")._tr
+    plantilla = salud.getprevious()
+    for nombre, funcion in MODULOS_NUEVOS:
+        salud.addprevious(copy.deepcopy(plantilla))
+        fila = next(f for f in modulos.rows if f._tr is salud.getprevious())
+        for c, valor in zip(fila.cells, (nombre, funcion, rutas[nombre], "Sesión obligatoria")):
+            celda(c, str(valor))
+    if {f.cells[0].text: f.cells[2].text for f in modulos.rows[1:-1]} != {k: str(v) for k, v in rutas.items()}:
+        raise ValueError("La Tabla 12 no coincide con las rutas de backend/app/api.")
+    celda(modulos.rows[-1].cells[2], str(todas))
+    celda(modulos.rows[-1].cells[3], f"{privadas} privadas, {todas - privadas} pública")
+    blip = next(bloques[207]._p.iter(qn("a:blip")))
+    parte = doc.part.related_parts[blip.get(qn("r:embed"))]
+    parte._blob = figura_backend(parte.blob, ("api/ — rutas HTTP: chat, chat_turns, chat_results, analysis, correction,",
+                                              "research_context, notebooks, projects, health"))
+
     # 4.7 y 5.1
     sustituir(texto(255, "Se definió"), "La campaña vigente se ejecutó el 14 de diciembre de 2026 sobre el despliegue (revisión "
               "108606e de develop), salvo las pruebas que por su naturaleza son locales o de integración continua.",
@@ -168,6 +222,7 @@ def actualizar(doc, casos, grafico, capturas):
     sustituir(texto(258, "La Tabla 15"), "(sus resultados, con las fallas abiertas, se detallan en las secciones 5.2 y 5.6)",
               "(sus resultados y los hallazgos corregidos se detallan en las secciones 5.2 y 5.5)")
     metas = tabla(260, "Id.")
+    sustituir(metas.rows[1].cells[2].paragraphs[0], f"{antes} de {antes} rutas", f"{privadas} de {privadas} rutas")
     celda(metas.rows[2].cells[2], "11 de 11 tablas con RLS y 24 políticas; 2 de 2 buckets privados; casos 2.4, 2.5, 2.21, 2.22, 2.23 "
           "y 3.21 aprobados. Salvedad de 3.21: tras eliminar el objeto, una URL ya consultada puede seguir en la caché del CDN")
     celda(metas.rows[2].cells[3], "Cumplido")
