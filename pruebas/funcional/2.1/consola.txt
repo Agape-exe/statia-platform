@@ -1,9 +1,13 @@
 Caso 2.1 · campaña C1-2026-12-14 · despliegue
-Revisión de pruebas: 3ad0717 + cambios sin commit
-Inicio UTC: sin ejecución
+Revisión de pruebas: adfded7
+Inicio UTC: 2026-12-14T07:18:06+00:00
 Precondiciones: Despliegue verificado; la propietaria inicia sesión a mano cuando el caso la requiere.
 
-Sin ejecución en esta campaña.
+POST /rest/v1/projects → 201 (general) y 201 (thesis)
+PATCH del nombre → 200; tras recargar aparece «…-2.1-general-editado»
+Módulos: general sin Contexto; tesis con Contexto
+Eliminación desde la web: DELETE /projects/<id>/files 204 y DELETE /rest/v1/projects 200 en los tres sintéticos (2.1 general, 2.1 tesis y 2.10)
+Listado final: solo el proyecto propio anterior a la campaña
 
-Estado: NO EJECUTADO (salida 3)
-Limpieza: Sin recursos creados.
+Estado: PASE (salida 0)
+Limpieza: Eliminados desde la web los proyectos sintéticos de 2.1 y 2.10 y sus archivos; 2.9 se había eliminado en 2.17.

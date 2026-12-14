@@ -1,9 +1,64 @@
 Caso 3 · campaña C1-2026-12-14 · local/CI
-Revisión de pruebas: 3ad0717 + cambios sin commit
-Inicio UTC: sin ejecución
+Revisión de pruebas: adfded7
+Inicio UTC: 2026-12-14T07:39:00+00:00
 Precondiciones: Dependencias del repositorio instaladas; sin acceso a datos ni cuentas reales.
 
-Sin ejecución en esta campaña.
+Corrida https://github.com/Agape-exe/statia-platform/actions/runs/49221406707 · commit 149f78e65b6da402884d392ceed7f7b51a3f3bff
+Job backend: success
+7 passed, 1 skipped, 1 warning in 15.81s
+10 passed, 1 warning in 1.90s
+33 passed, 1 warning in 48.57s
+37 passed, 1 warning in 67.95s (0:01:07)
+5 passed, 1 warning in 44.87s
+12 passed, 1 warning in 27.51s
+12 passed, 1 warning in 11.17s
+22 passed, 1 warning in 41.45s
+43 passed in 1.32s
+14 passed, 1 warning in 18.79s
+8 passed, 1 warning in 13.81s
+10 passed, 1 warning in 11.06s
+24 passed in 3.65s
+5 passed, 1 warning in 2.74s
+9 passed, 1 warning in 16.64s
+5 passed, 1 warning in 10.76s
+23 passed, 1 warning in 43.77s
+43 passed, 1 warning in 63.79s (0:01:03)
+19 passed, 1 warning in 35.66s
+12 passed, 1 warning in 48.56s
+9 passed, 1 warning in 19.29s
+18 passed, 1 warning in 29.06s
+19 passed, 1 warning in 34.80s
+41 passed in 14.67s
+10 passed in 9.32s
+22 passed, 1 warning in 9.20s
+20 passed, 1 warning in 18.15s
+12 passed, 1 warning in 19.11s
+4 passed, 1 warning in 1.30s
+20 passed, 1 warning in 26.12s
+49 passed in 2.13s
+15 passed, 1 warning in 62.18s (0:01:02)
+16 passed, 1 warning in 167.87s (0:02:47)
+26 passed, 1 warning in 30.27s
+36 passed in 2.11s
+13 passed, 1 warning in 24.92s
+55 passed, 1 warning in 53.58s
+25 passed, 1 skipped, 1 warning in 33.78s
+39 passed in 27.26s
+13 passed, 1 warning in 2.41s
+10 passed in 55.76s
+21 passed, 1 warning in 22.23s
+33 passed in 12.59s
+28 passed, 1 warning in 20.94s
+5 passed, 1 warning in 2.43s
+5 passed, 1 warning in 52.01s
+29 passed, 1 warning in 108.83s (0:01:48)
+18 passed, 1 warning in 62.31s (0:01:02)
+18 passed, 1 warning in 32.99s
+27 passed in 18.33s
+8 passed in 11.93s
+97 passed, 2 skipped in 81.46s (0:01:21)
+33 passed, 1 warning in 37.17s
+5 passed in 3.32s
 
-Estado: NO EJECUTADO (salida 3)
-Limpieza: Sin recursos creados.
+Estado: PASE (salida 0)
+Limpieza: Los archivos sintéticos viven en carpetas temporales que se eliminan al terminar.

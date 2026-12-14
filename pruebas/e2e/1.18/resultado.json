@@ -2,16 +2,25 @@
   "id": "1.18",
   "campaña": "C1-2026-12-14",
   "entorno": "despliegue",
-  "revisión_pruebas": "3ad0717 + cambios sin commit",
+  "revisión_pruebas": "adfded7",
   "revisión_despliegue": "108606e667ce687f3e5534e780ef46948d2f12bb",
-  "inicio_utc": null,
-  "duración_ms": null,
-  "salida": 3,
-  "estado": "NO EJECUTADO",
-  "criterios": [],
-  "resultado_obtenido": "Sin ejecución en esta campaña.",
+  "inicio_utc": "2026-12-14T07:17:22+00:00",
+  "duración_ms": 219,
+  "salida": 0,
+  "estado": "PASE",
+  "criterios": [
+    {
+      "criterio": "El enlace privado queda protegido tras salir",
+      "cumple": true
+    },
+    {
+      "criterio": "Al entrar de nuevo, la conversación vuelve a estar disponible con su título",
+      "cumple": true
+    }
+  ],
+  "resultado_obtenido": "Tras cerrar sesión, el enlace directo de la conversación redirigió a /login sin mostrar el título; después de que la propietaria entrara a mano, el mismo enlace abrió la conversación «QA 1.18 retomar» como activa, con sus mensajes.",
   "métricas": {},
-  "limpieza": "Sin recursos creados.",
+  "limpieza": "Conversación sintética en QA-TALLER-C1-2.1-tesis; se elimina con el proyecto.",
   "evidencia": [
     "consola.txt"
   ]

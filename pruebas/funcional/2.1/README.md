@@ -36,7 +36,10 @@ Riesgo de ejecución medio. Solo recursos sintéticos inventariados de la campa�
 
 ## Resultado obtenido y evidencia
 
-**NO EJECUTADO** · Sin ejecución en esta campaña.
+**PASE** · Se crearon desde la web un proyecto general y uno de tesis; la edición del nombre persistió tras recargar, solo tesis mostró Contexto y ambos desaparecieron al borrarlos (archivos 204 y fila 200).
 
+- ✔ Persisten el tipo y la edición
+- ✔ Contexto aparece en el proyecto de tesis y no en el general
+- ✔ Los proyectos creados desaparecen tras su eliminación
 
 [resultado.json](resultado.json) · [consola.txt](consola.txt)

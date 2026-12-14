@@ -2,16 +2,29 @@
   "id": "2.1",
   "campaña": "C1-2026-12-14",
   "entorno": "despliegue",
-  "revisión_pruebas": "3ad0717 + cambios sin commit",
+  "revisión_pruebas": "adfded7",
   "revisión_despliegue": "108606e667ce687f3e5534e780ef46948d2f12bb",
-  "inicio_utc": null,
-  "duración_ms": null,
-  "salida": 3,
-  "estado": "NO EJECUTADO",
-  "criterios": [],
-  "resultado_obtenido": "Sin ejecución en esta campaña.",
+  "inicio_utc": "2026-12-14T07:18:06+00:00",
+  "duración_ms": 172,
+  "salida": 0,
+  "estado": "PASE",
+  "criterios": [
+    {
+      "criterio": "Persisten el tipo y la edición",
+      "cumple": true
+    },
+    {
+      "criterio": "Contexto aparece en el proyecto de tesis y no en el general",
+      "cumple": true
+    },
+    {
+      "criterio": "Los proyectos creados desaparecen tras su eliminación",
+      "cumple": true
+    }
+  ],
+  "resultado_obtenido": "Se crearon desde la web un proyecto general y uno de tesis; la edición del nombre persistió tras recargar, solo tesis mostró Contexto y ambos desaparecieron al borrarlos (archivos 204 y fila 200).",
   "métricas": {},
-  "limpieza": "Sin recursos creados.",
+  "limpieza": "Eliminados desde la web los proyectos sintéticos de 2.1 y 2.10 y sus archivos; 2.9 se había eliminado en 2.17.",
   "evidencia": [
     "consola.txt"
   ]

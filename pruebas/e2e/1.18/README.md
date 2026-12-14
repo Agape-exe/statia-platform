@@ -36,7 +36,9 @@ Riesgo de ejecución bajo. Solo recursos sintéticos inventariados de la campañ
 
 ## Resultado obtenido y evidencia
 
-**NO EJECUTADO** · Sin ejecución en esta campaña.
+**PASE** · Tras cerrar sesión, el enlace directo de la conversación redirigió a /login sin mostrar el título; después de que la propietaria entrara a mano, el mismo enlace abrió la conversación «QA 1.18 retomar» como activa, con sus mensajes.
 
+- ✔ El enlace privado queda protegido tras salir
+- ✔ Al entrar de nuevo, la conversación vuelve a estar disponible con su título
 
 [resultado.json](resultado.json) · [consola.txt](consola.txt)

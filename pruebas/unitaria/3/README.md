@@ -36,7 +36,11 @@ Riesgo de ejecución bajo. Los archivos sintéticos viven en carpetas temporales
 
 ## Resultado obtenido y evidencia
 
-**NO EJECUTADO** · Sin ejecución en esta campaña.
+**PASE** · GitHub Actions (Linux): 54 resúmenes para 54 módulos, 1152 aprobadas, 0 fallidas, 0 errores, 4 omitidas.
 
+- ✔ El job de backend termina con éxito
+- ✔ Cada módulo de backend/tests tiene su resumen
+- ✔ Sin fallos ni errores
+- ✔ Se contabilizan al menos las 1.048 pruebas de referencia
 
 [resultado.json](resultado.json) · [consola.txt](consola.txt)
