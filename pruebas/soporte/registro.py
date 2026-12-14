@@ -4,7 +4,7 @@ import json
 import re
 import subprocess
 from collections import Counter
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 SOPORTE = Path(__file__).resolve().parent
@@ -21,7 +21,7 @@ def carpeta(caso):
 
 
 def ahora():
-    return datetime.now(timezone.utc).isoformat(timespec="seconds")
+    return datetime.now(UTC).isoformat(timespec="seconds")
 
 
 def revision():
@@ -115,8 +115,8 @@ def escribir_ficha(caso):
         ("Entorno y precondiciones", f"**{ficha['entorno']}.** {ficha['precondiciones']}"),
         ("Escenario y entradas", ficha["escenario"]),
         ("Procedimiento y comando",
-         f"{ficha['procedimiento']}\n\nDesde la raíz:\n\n```powershell\n"
-         f"backend/.venv/Scripts/python.exe pruebas/{tipo}/{caso}/ejecutar.py\n```"),
+         (f"{ficha['procedimiento']}\n\nDesde la raíz:\n\n```powershell\n"
+         f"backend/.venv/Scripts/python.exe pruebas/{tipo}/{caso}/ejecutar.py\n```")),
         ("Resultado esperado", ficha["esperado"]),
         ("Riesgo y limpieza", f"Riesgo de ejecución {ficha['riesgo']}. {ficha['limpieza']}"),
         ("Resultado obtenido y evidencia",

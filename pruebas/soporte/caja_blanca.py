@@ -10,6 +10,11 @@ from zipfile import ZipFile
 
 import httpx
 import pytest
+from fastapi import HTTPException
+from fastapi.security import HTTPAuthorizationCredentials
+from openpyxl import Workbook
+from pydantic import ValidationError
+
 from app.core import auth
 from app.core.config import Settings
 from app.models.research_context import ResearchContext
@@ -25,10 +30,6 @@ from app.services import (
 )
 from app.services.formats import DATASETS, check_format
 from app.services.research_context import current_context
-from fastapi import HTTPException
-from fastapi.security import HTTPAuthorizationCredentials
-from openpyxl import Workbook
-from pydantic import ValidationError
 
 
 @pytest.mark.parametrize(

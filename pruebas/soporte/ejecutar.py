@@ -45,7 +45,7 @@ def despliegue(caso, ficha):
 
         return API[caso](caso) if caso in API else None
     print(f"Procedimiento ({ficha['modo']}): {ficha['procedimiento']}\nResultado esperado: {ficha['esperado']}")
-    texto = "" if sys.stdin.isatty() else sys.stdin.read().strip()
+    texto = "" if sys.stdin.isatty() else sys.stdin.buffer.read().decode("utf-8-sig").strip()
     if not texto:
         return None
     from soporte.local import resultado

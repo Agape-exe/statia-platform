@@ -1,7 +1,6 @@
 """Casos contra https://api.statia.me y https://app.statia.me por HTTP."""
 
 import httpx
-
 from soporte.local import resultado
 
 API_URL, WEB_URL = "https://api.statia.me", "https://app.statia.me"

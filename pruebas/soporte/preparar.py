@@ -9,8 +9,16 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from soporte.casos import CASOS  # noqa: E402
-from soporte.registro import CAMPANA, REPO, carpeta, escribir_ficha, guardar, indice, leer  # noqa: E402
+from soporte.casos import CASOS
+from soporte.registro import (
+    CAMPANA,
+    REPO,
+    carpeta,
+    escribir_ficha,
+    guardar,
+    indice,
+    leer,
+)
 
 EJECUTOR = '''"""Ejecutar desde la raíz con backend/.venv/Scripts/python.exe."""
 

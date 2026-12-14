@@ -34,7 +34,7 @@ NPM = "npm.cmd" if os.name == "nt" else "npm"
 def comando(args, cwd=BACKEND, env=ENTORNO, timeout=900):
     try:
         proceso = subprocess.run(list(map(str, args)), cwd=cwd, env=env, stdout=subprocess.PIPE,
-                                 stderr=subprocess.STDOUT, encoding="utf-8", errors="replace", timeout=timeout)
+                                 stderr=subprocess.STDOUT, encoding="utf-8", errors="replace", timeout=timeout, check=False)
     except subprocess.TimeoutExpired as error:
         return 124, redactar(str(error.output or "")) + f"\nTiempo agotado a los {timeout} s.\n"
     return proceso.returncode, redactar(re.sub(r"\x1b\[[0-9;]*m", "", proceso.stdout))
@@ -170,7 +170,7 @@ def lectores_(caso, _):
 
 def supabase_(caso, _):
     codigo, salida = comando([NPM, "test"], REPO / "supabase")
-    cuenta = {n: int(m.group(1)) if (m := re.search(rf"^ℹ {n} (\d+)", salida, re.M)) else None
+    cuenta = {n: int(m.group(1)) if (m := re.search(rf"^ℹ {n} (\d+)", salida, re.MULTILINE)) else None
               for n in ("tests", "pass", "fail", "skipped")}
     criterios = [("Las comprobaciones SQL terminan sin fallos", codigo == 0 and cuenta["fail"] == 0)]
     return resultado(criterios, f"PGlite: {cuenta['pass']} de {cuenta['tests']} aprobadas, {cuenta['fail']} fallos.",
@@ -203,14 +203,18 @@ def notebooks_(caso, _):
 
 
 def ci_(caso, _):
-    """Recuento del job de backend en GitHub Actions para el commit actual."""
-    sha = comando(["git", "rev-parse", "HEAD"], REPO)[1].strip()
-    codigo, salida = comando(["gh", "run", "list", "--workflow", "ci.yml", "--commit", sha, "--limit", "1",
-                              "--json", "databaseId,status,conclusion,url"], REPO, env=os.environ)
+    """Recuento del job de backend en la primera corrida de CI cuyo backend es el actual."""
+    rama = comando(["git", "branch", "--show-current"], REPO)[1].strip()
+    arbol = comando(["git", "rev-parse", "HEAD:backend"], REPO)[1].strip()
+    codigo, salida = comando(["gh", "run", "list", "--workflow", "ci.yml", "--branch", rama, "--limit", "50",
+                              "--json", "databaseId,status,url,headSha"], REPO, env=os.environ)
     corridas = json.loads(salida) if codigo == 0 else []
-    if not corridas or corridas[0]["status"] != "completed":
+    # La más antigua primero: una repetición posterior no tapa un fallo.
+    corrida = next((c for c in reversed(corridas) if c["status"] == "completed"
+                    and comando(["git", "rev-parse", f"{c['headSha']}:backend"], REPO)[1].strip() == arbol), None)
+    if not corrida:
         return None
-    corrida = corridas[0]
+    sha = corrida["headSha"]
     _, salida = comando(["gh", "run", "view", str(corrida["databaseId"]), "--json", "jobs"], REPO, env=os.environ)
     job = next(j for j in json.loads(salida)["jobs"] if j["name"] == "backend")
     codigo, log = comando(["gh", "run", "view", "--job", str(job["databaseId"]), "--log"], REPO, env=os.environ)
@@ -234,11 +238,11 @@ def carga_(caso, modo):
     sys.path.insert(0, str(BACKEND))
     if modo == "grandes":
         return grandes()
+    from soporte.sinteticos import libro_xls, tabla_csv
+
     from app.core.config import Settings
     from app.services.ingestion_worker import limits
     from scripts.measure_large_datasets import run_child
-
-    from soporte.sinteticos import libro_xls, tabla_csv
 
     async def medicion():
         ajustes = limits(Settings(_env_file=None))
@@ -275,7 +279,10 @@ def carga_(caso, modo):
                                       f"{lapso:.3f} s, combinado {total / 2**20:.1f} MiB.")
                 criterios.append(("Columnas y filas estables en tres rondas", estable))
                 filas["rss_maximo_mib"] = round(max(picos, default=0), 1)
-        return resultado(criterios, " ".join(lineas[:len(filas)]), "\n".join(lineas), metricas=filas)
+        resumen = " ".join(lineas[:len(fuentes)])
+        if modo == "hojas":
+            resumen += f" Tres rondas sobre {len(tablas)} hojas; RSS combinado máximo {filas['rss_maximo_mib']} MiB."
+        return resultado(criterios, resumen, "\n".join(lineas), metricas=filas)
 
     anterior = Path.cwd()
     try:

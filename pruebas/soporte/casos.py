@@ -20,20 +20,20 @@ REQUISITOS = {
 # Sustituyen el texto de la matriz cuando el entorno o los datos cambian en esta campaña.
 CAMBIOS = {
     "1": ("https://api.statia.me y https://app.statia.me sin sesión: salud, ruta privada y pantalla de acceso.", None),
-    "1.2": ("Formulario de registro en jsdom con el alta sustituida por un doble: mínimo menos uno, mínimo exacto y "
-            "confirmación distinta.", "El formulario rechaza la longitud inferior y la confirmación distinta. La longitud "
-            "exacta produce una sola llamada de alta al doble."),
+    "1.2": (("Formulario de registro en jsdom con el alta sustituida por un doble: mínimo menos uno, mínimo exacto y "
+            "confirmación distinta."), ("El formulario rechaza la longitud inferior y la confirmación distinta. La longitud "
+            "exacta produce una sola llamada de alta al doble.")),
     "1.6": ("API publicada: GET /health y OPTIONS desde https://app.statia.me y desde un origen ajeno.",
-            "Salud HTTP 200 e identidad del servicio. El preflight de la web publicada responde 200 con permiso de "
-            "origen y el ajeno responde 400 sin él."),
+            ("Salud HTTP 200 e identidad del servicio. El preflight de la web publicada responde 200 con permiso de "
+            "origen y el ajeno responde 400 sin él.")),
     "1.19": ("API publicada, peticiones sin Authorization a conversaciones, resultados, corrección y contexto.", None),
-    "3": ("Suite completa de backend/tests en GitHub Actions (Linux), un proceso de pytest por módulo, sobre el "
-          "commit de la campaña.", "Todos los módulos terminan sin fallos ni errores y se declara el recuento y las omisiones."),
+    "3": (("Suite completa de backend/tests en GitHub Actions (Linux), un proceso de pytest por módulo, sobre el "
+          "commit de la campaña."), "Todos los módulos terminan sin fallos ni errores y se declara el recuento y las omisiones."),
     "3.5": (None, None),
-    "4.3": ("Ingesta real en subproceso con CSV sintéticos de 1.700, 6.300 y 200.000 filas y de 300, 500 y 1.000 "
-            "columnas; aviso de Datos en jsdom.", "Se registran tiempo y RSS. Los de 300 y 500 columnas generan perfil, "
+    "4.3": (("Ingesta real en subproceso con CSV sintéticos de 1.700, 6.300 y 200.000 filas y de 300, 500 y 1.000 "
+            "columnas; aviso de Datos en jsdom."), ("Se registran tiempo y RSS. Los de 300 y 500 columnas generan perfil, "
             "última página y exploración. El de 1.000 conserva su original y queda sin vista previa. La interfaz "
-            "explica el aviso."),
+            "explica el aviso.")),
     "4.8": ("Datos en jsdom con el listado de archivos fallando la primera vez.",
             "Se muestra el error y Reintentar recupera el estado vacío con una segunda consulta."),
     "4.15": ("Ingesta en subproceso de un CSV, un TSV y un XLS sintéticos de tamaños distintos.", None),
@@ -104,13 +104,13 @@ LOCAL = {
 # Contra el despliegue: (modo, procedimiento). Modos: api, navegador, manual, agente, carga o compartido.
 DESPLIEGUE = {
     "1": ("navegador", "GET /health y GET anónimo de una ruta privada; en el navegador sin sesión, abrir /dashboard."),
-    "1.1": ("navegador", "Enviar el acceso con correo vacío, correo inválido y contraseña vacía; después la propietaria "
-                         "escribe a mano una contraseña incorrecta, una sola vez."),
+    "1.1": ("navegador", ("Enviar el acceso con correo vacío, correo inválido y contraseña vacía; después la propietaria "
+                         "escribe a mano una contraseña incorrecta, una sola vez.")),
     "1.3": ("navegador", "La propietaria inicia sesión a mano; comprobar el panel y recargar."),
     "1.4": ("manual", "La propietaria hace a mano el alta, la confirmación por correo y el primer ingreso, cuando se le pida."),
     "1.5": ("navegador", "Cerrar sesión desde el panel y abrir una ruta privada."),
     "1.6": ("api", "GET /health y dos OPTIONS con Access-Control-Request-Method."),
-    "1.7": ("navegador", "Abrir /projects/<uuid sintético>/data sin sesión."),
+    "1.7": ("navegador", "Abrir /proyectos/<uuid sintético>/datos sin sesión."),
     "1.8": ("navegador", "Iniciar sesión a mano y observar la respuesta de Auth y del listado propio."),
     "1.9": ("api", "Con la sesión de la campaña, leer el listado propio y descargar por FastAPI un original sintético."),
     "1.10": ("navegador", "Observar el GET de proyectos del panel en el mismo inicio de sesión que 1.3."),
@@ -195,7 +195,7 @@ METODOS = {
 
 
 def _ficha(caso):
-    _, tipo, area, titulo, _, escenario, esperado = MATRIZ[caso]
+    _, tipo, area, _titulo, _, escenario, esperado = MATRIZ[caso]
     cambio = CAMBIOS.get(caso, (None, None))
     ficha = {
         "requisito": f"{area}. {REQUISITOS[tipo]}",

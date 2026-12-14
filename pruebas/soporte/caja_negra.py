@@ -5,10 +5,11 @@ import hashlib
 import io
 
 import pytest
+from fastapi import HTTPException, UploadFile
+
 from app.core.config import Settings
 from app.services.ingestion import receive
 from app.services.ingestion_worker import inspect_in_child
-from fastapi import HTTPException, UploadFile
 
 
 def test_limite_de_tamano(tmp_path):
