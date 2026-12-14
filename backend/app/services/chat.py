@@ -702,8 +702,9 @@ class Chat:
 def placed(text, found, *, everything=False):
     """Marcadores del modelo convertidos en posiciones de los análisis guardados del mensaje.
 
-    Un marcador desconocido o repetido desaparece. Si el texto no coloca ningún gráfico, los que haya van al
-    final, porque se hacen a petición. `everything` añade todas las tablas y gráficos.
+    Un marcador desconocido o repetido desaparece. Si el texto no coloca ninguna tabla, va al final la principal
+    (la primera) de cada análisis; si no coloca ningún gráfico, van todos, porque se hacen a petición.
+    `everything` añade todas las tablas y gráficos.
     """
     known = {}
     for position, item in enumerate(found, 1):
@@ -721,12 +722,15 @@ def placed(text, found, *, everything=False):
         return f"\n\n{marker}\n\n"
 
     text = MARKER.sub(resolve, text)
-    forgotten = not any(m.startswith("{{grafico") for m in shown)
-    rest = [
-        m
-        for m in dict.fromkeys(known.values())
-        if m not in shown and (everything or (forgotten and m.startswith("{{grafico")))
-    ]
+    no_table = not any(m.startswith("{{tabla") for m in shown)
+    no_chart = not any(m.startswith("{{grafico") for m in shown)
+
+    def forgotten(marker):
+        if marker.startswith("{{grafico"):
+            return no_chart
+        return no_table and marker.endswith(".1}}")
+
+    rest = [m for m in dict.fromkeys(known.values()) if m not in shown and (everything or forgotten(m))]
     return re.sub(r"\n{3,}", "\n\n", "\n\n".join([text.strip(), *rest])).strip()
 
 
