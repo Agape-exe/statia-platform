@@ -1,6 +1,6 @@
 # Matriz de pruebas de Statia Platform
 
-Campaña `C2-2026-12-14` · despliegue `58a294f` de `develop` · [plan](PLAN.md) · [estado y continuación](CONTINUAR.md) · [ejecuciones anteriores](https://github.com/Agape-exe/statia-platform/tree/108606e667ce687f3e5534e780ef46948d2f12bb/pruebas).
+Campaña `C2-2026-12-14` · despliegue `58a294f` de `develop` · [plan](PLAN.md) · [ejecuciones anteriores](https://github.com/Agape-exe/statia-platform/tree/108606e667ce687f3e5534e780ef46948d2f12bb/pruebas).
 
 **104 casos** · 104 PASE, 0 FALLA, 0 OBSERVADO, 0 NO EJECUTADO.
 
