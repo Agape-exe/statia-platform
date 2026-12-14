@@ -16,13 +16,13 @@ from tempfile import TemporaryDirectory
 import httpx
 from dotenv import dotenv_values
 from soporte.local import BACKEND, resultado
-from soporte.registro import redactar
+from soporte.registro import CAMPANA, redactar
 from soporte.sesion import ARCHIVO
 from soporte.sinteticos import libro_xls, tabla_csv
 
 API_URL, WEB_URL = "https://api.statia.me", "https://app.statia.me"
 INVENTARIO = ARCHIVO.parent / "inventario.json"
-PREFIJO = "QA-TALLER-C1-"
+PREFIJO = f"QA-TALLER-{CAMPANA['id'].split('-', 1)[0]}-"
 
 
 def cliente():
@@ -483,14 +483,25 @@ def objeto_privado(ctx):
             ctx.exige(f"{etiqueta}: contenido idéntico", respuesta.status_code == 200 and respuesta.content == datos)
         else:
             ctx.exige(f"{etiqueta}: denegado sin contenido", respuesta.status_code >= 400 and datos not in respuesta.content)
+        if etiqueta == "Storage con la propietaria":
+            ctx.anota(f"Storage antes de eliminar: Cache-Control {respuesta.headers.get('cache-control', 'ausente')}; "
+                      f"estado CDN {respuesta.headers.get('cf-cache-status', 'ausente')}.")
+    registros = f"/projects/{pid}/files/{archivo['id']}/rows"
+    inicial = ctx.api("GET", registros)
+    repetida = ctx.api("GET", registros)
+    ctx.exige("La página de registros se pudo leer y repetir antes del borrado",
+              inicial.status_code == repetida.status_code == 200 and inicial.content == repetida.content)
     borrado = ctx.api("DELETE", f"/projects/{pid}/files", etiqueta="eliminación de los archivos del proyecto")
     despues = storage("authenticated", "principal")
     api_despues = ctx.descarga(pid, archivo["id"], etiqueta=None)
-    ctx.anota(f"Storage con la propietaria tras eliminar → {despues.status_code}")
+    filas_despues = ctx.api("GET", registros)
+    ctx.anota(f"Storage con la propietaria tras eliminar → {despues.status_code}; "
+              f"estado CDN {despues.headers.get('cf-cache-status', 'ausente')}.")
     ctx.anota(f"API con la propietaria tras eliminar → {api_despues.status_code}")
     ctx.exige("La API confirma la eliminación y el objeto deja de leerse",
               borrado.status_code == 204 and despues.status_code >= 400 and datos not in despues.content
               and api_despues.status_code == 404 and datos not in api_despues.content)
+    ctx.exige("La página de registros ya leída responde 404 después del borrado", filas_despues.status_code == 404)
     return (f"Storage respondió {despues.status_code} al pedir la misma URL después del borrado; "
             f"la API respondió {api_despues.status_code}.")
 
