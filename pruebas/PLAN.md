@@ -1,6 +1,14 @@
 # Plan de pruebas de Statia Platform en el despliegue
 
-Sesión 1 de 3 · 14 de diciembre de 2026 · base `108606e` de `develop` (PR #46). El plan queda **pendiente de aprobación**. Esta sesión revisa fuentes y evidencias existentes. Las mediciones y los resultados del despliegue se obtendrán después de la aprobación.
+Sesión 1 de 3 · 14 de diciembre de 2026 · base `108606e` de `develop` (PR #46). La usuaria **aprobó el plan** el 14 de diciembre de 2026 con los ajustes siguientes. La sesión 1 revisó fuentes y evidencias existentes; las mediciones y resultados se obtienen desde la sesión 2.
+
+## Ajustes de la aprobación
+
+1. **Carga.** Los 30 usuarios virtuales concurrentes pueden compartir la sesión de la cuenta de prueba; no se exigen 30 inicios de sesión. Es un **límite declarado** de la prueba: mide concurrencia de solicitudes con una sola identidad, no 30 sesiones ni 30 cuentas. Los demás escalones siguen la misma regla. Sustituye lo que este plan diga en contra sobre sesiones independientes.
+2. **Caso `1.4`.** Deja de estar bloqueado: la usuaria hace el registro a mano cuando se le pida.
+3. **Sesiones.** La usuaria inicia sesión a mano en el navegador. Para los scripts ejecuta ella `pruebas/soporte/sesion.py`, que guarda la sesión en un archivo temporal de su carpeta de usuario, fuera del repositorio; se borra al terminar. Sustituye «mantener las sesiones únicamente en memoria».
+4. **Gasto y carga.** Antes de gastar turnos de OpenAI o lanzar cada escalón se informa cuánto y se espera permiso. Un fallo se registra como `FALLA` y se avisa; no se repite hasta que pase ni se corrige la aplicación sin permiso.
+5. **Informes.** Los generadores de `pruebas/documentos/` se adaptan al formato nuevo en la sesión 3; hasta entonces describen la campaña histórica y se ejecutan desde `108606e`.
 
 ## Alcance y justificación
 
@@ -62,7 +70,7 @@ Entorno objetivo de cada ID en la siguiente campaña, con cambios de procedimien
 | Funcional `2.1`, `2.3`, `2.16`, `2.18`, `3.4`, `4`, `4.1` | despliegue | Flujos de proyectos, contexto, datos y corrección sobre originales sintéticos. Comprobar persistencia, hash o cambio elegido según el caso. Medio. |
 | Funcional `2.17` | despliegue | Borrado confirmado de un proyecto temporal, con otro proyecto propio como control de alcance. Alto. |
 | Funcional `4.8` | local/CI | Inyectar fallo de listado y verificar recuperación en un entorno controlado. Bajo. |
-| E2E `1.4` | despliegue | Alta y confirmación reales son parte del flujo. **Queda bloqueado** y se reportará `NO EJECUTADO` mientras solo estén autorizadas las dos cuentas existentes. Medio si se habilitara. |
+| E2E `1.4` | despliegue | Alta y confirmación reales son parte del flujo. La usuaria hace el alta y la confirmación a mano cuando se le pida (ajuste 2). Medio. |
 | E2E `1.18`, `3.20`, `4.14` | despliegue | Reingreso a conversación, tesis sin instrumento y lectura multihoja con recarga. El reingreso tiene riesgo bajo y las subidas, riesgo medio. |
 | E2E `2.19`, `2.20`, `4.2`, `4.13` | despliegue | Recorridos con Terra, ingesta, manifiesto y salida visible, o corrección y exportación de una copia. Medio. |
 | Unitaria `1.14`, `1.15`, `2`, `2.6`, `2.7`, `2.12`, `2.13`, `2.14`, `3`, `3.6`, `3.7`, `4.5` | local/CI | Suites y selecciones en el código fuente. Ejecutar backend en procesos aislados por módulo, declarar omisiones y registrar plataforma, selección y recuento. Bajo. |
@@ -75,7 +83,7 @@ Entorno objetivo de cada ID en la siguiente campaña, con cambios de procedimien
 | Carga `4.4`, `4.16`, `4.17` | despliegue | `4.16` produce la campaña de cuatro escalones. `4.4` conserva la trazabilidad de la referencia antigua y `4.17` toma la muestra separada de exploración inicial/repetida. Alto. |
 | Agentes `5.1`, `5.2`, `5.3`, `5.4`, `5.5`, `5.7`, `5.8`, `5.9` | despliegue | Terra real con enunciados y oráculos fijos para descripción sin cálculo, cálculo y código oculto, correspondencia, columna inexistente, ajustes, aclaración, tesis sin instrumento y gráfico. Medio. |
 
-De los 96 casos existentes, **63 corresponden al despliegue** (incluye `1.4` bloqueado) y **33 a local/CI**.
+De los 96 casos existentes, **63 corresponden al despliegue** (incluye `1.4`, de paso manual) y **33 a local/CI**.
 
 ## Casos nuevos de Notebooks
 
@@ -96,7 +104,7 @@ La selección existente de backend incluye `test_a_wrong_file_is_rejected_asked_
 
 ## Carga en el despliegue
 
-**30 sesiones simultáneas** es el objetivo para un aula de tesistas. `10` calibra el instrumento, `25` aproxima el uso esperado, `30` decide la aceptación y `50` mide el margen. Con las cuentas autorizadas, la carga representa sesiones o clientes lógicos concurrentes de la **cuenta principal**, con JWT real para cada sesión establecida y proyectos/conversaciones de la campaña. La segunda cuenta queda reservada para aislamiento. Registrar cuántas sesiones independientes se pudieron establecer. Si la configuración real impide mantener el escalón, queda incompleto. Reutilizar un JWT entre varios clientes cambia lo que se puede afirmar y no cuenta como sesiones alcanzadas.
+**30 sesiones simultáneas** es el objetivo para un aula de tesistas. `10` calibra el instrumento, `25` aproxima el uso esperado, `30` decide la aceptación y `50` mide el margen. La carga representa usuarios virtuales concurrentes de la **cuenta principal** que comparten su sesión (ajuste 1), con proyectos y conversaciones de la campaña. La segunda cuenta queda reservada para aislamiento. Registrar cuántos usuarios virtuales se mantuvieron. Si la configuración real impide mantener el escalón, queda incompleto.
 
 Usar la web solo para iniciar las sesiones por el flujo normal, escalonadas y antes de medir, sin automatizar recargas ni login en ráfaga. Mantener sesiones y material de autenticación únicamente en memoria. El tráfico concurrente del generador va exclusivamente a `https://api.statia.me`, con redirecciones externas deshabilitadas. No generar carga contra GitHub Pages, Supabase, Storage ni OpenAI directamente. FastAPI accede a sus dependencias como parte del producto. Usar pausas reproducibles de 8–12 s entre ciclos y desplazar el inicio por sesión para evitar ráfagas. Tope global propuesto de 8 solicitudes/s incluyendo seguimiento. Registrar tasa real, operaciones aplazadas y tareas pendientes.
 
