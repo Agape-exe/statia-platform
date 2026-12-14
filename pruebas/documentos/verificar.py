@@ -60,9 +60,13 @@ def revisar(carpeta):
         documentos.append((nombre, doc))
         completo = "\n".join(textos(doc))
         exigir(total_texto(propios) in completo, f"{nombre}: falta «{total_texto(propios)}».")
-        indice = filas_con(doc, ["ID", "Caso", "Estado", "Excel"])
-        exigir({f[3]: f[2] for f in indice} == {c["cp"]: c["estado"] for c in propios},
+        indice = filas_con(doc, ["ID", "Caso", "Estado", "Evidencia"])
+        exigir({f[0]: f[2] for f in indice} == {c["informe_id"]: c["estado"] for c in propios},
                f"{nombre}: el índice de casos no coincide con las fichas.")
+        matriz_anexo = filas_con(doc, ["ID del informe", "ID en Excel", "ID de matriz", "Campaña y revisión"])
+        exigir({tuple(f[:4]) for f in matriz_anexo}
+               == {(c["informe_id"], c["cp"], c["id"], f"{c['resultado']['campaña'][:2]} · {c['revision']}") for c in propios},
+               f"{nombre}: la matriz de trazabilidad no coincide con las fichas.")
         exigir((carpeta / f"{nombre}.pdf").exists(), f"{nombre}: falta el PDF.")
 
     resumen = (carpeta / "resumen_resultados.md").read_text(encoding="utf-8")
@@ -86,6 +90,8 @@ def revisar(carpeta):
 
     for nombre, doc in documentos:
         completo = "\n".join(textos(doc))
+        exigir("Fallas abiertas" not in completo, f"{nombre}: queda la sección «Fallas abiertas».")
+        exigir("Melissa" not in completo, f"{nombre}: el nombre no es el de los entregables.")
         exigir(not (hallado := BITACORA.search(completo)), f"{nombre}: redacción de bitácora ({hallado and hallado[0]}).")
     for archivo in [*carpeta.glob("*.docx"), carpeta / "casos de prueba.xlsx", carpeta / "resumen_resultados.md"]:
         if archivo.name.startswith(("Manual", "Project")):

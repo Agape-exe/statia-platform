@@ -120,4 +120,12 @@ conserva los resultados de C1 y el estado de los entregables al cierre de esa ca
 - Los resultados anotados como registro de trabajo se redactan en `textos.REDACCION` sin cambiar cifras ni estado; `resultado.json` no se tocó.
 - Capturas reutilizadas de `108606e` y del manual; ninguna nueva. Sin captura: la pantalla de Resultados que falla en `2.20`, y los casos unitarios, de caja blanca, integración y varios de carga. Las capturas antiguas no muestran la entrada «Notebooks» del menú.
 - El Capstone vigente es el de la raíz de `EntregablesTaller`; `Capstone\` guarda una compilación anterior y sus scripts, sin cambios.
-- Por confirmar con la usuaria: el responsable figura como Melissa Yengle (constante `RESPONSABLE` en `fuentes.py`) y el ejemplo de Canvas para caja negra no llegó adjunto; se siguió la plantilla del curso.
+- El responsable de los documentos es la constante `RESPONSABLE` de `fuentes.py`. El ejemplo de Canvas para caja negra no llegó adjunto; se siguió la plantilla del curso.
+
+## Sesión 4 · Entrega final
+
+- Documentos actualizados a 104 de 104 casos en PASE: 34 resultados son de C2 y 70 conservan la evidencia de C1. Cada ficha y cada matriz de trazabilidad indica campaña y revisión.
+- `2.20`, `3.14`, `3.15`, `4.16`, `5.6`, `4.4` y `4.17` figuran como hallazgos corregidos; `3.21` y `4.21`, como salvedades.
+- Los informes recuperan el formato de `anteriores\antes-sesion-3_2026-12-14`: encabezado, «Tabla N», «Evidencia N» con su fuente, imágenes de consola y anexos. La versión anterior a esta sesión está en `anteriores\antes-sesion-4_2026-12-14`.
+- Capturas nuevas en `EntregablesTaller\capturas-nuevas`, con los correos tapados y sin turnos de OpenAI. Ya no se usa ninguna captura de la campaña anterior.
+- Sin captura propia: `1.5`, `2.10`, `2.19`, `2.20`, `4.1`, `4.13` y `5.1` a `5.8`. Se sostienen en su consola.
