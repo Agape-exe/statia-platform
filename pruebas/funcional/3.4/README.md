@@ -6,8 +6,6 @@ Tipo funcional · área Ingesta e instrumentos · severidad 1.
 
 Ingesta e instrumentos. Acceso, proyectos, contexto, Datos, Resultados, Corrección y Notebooks. Adecuación funcional y usabilidad.
 
-Ejecuciones anteriores de este ID: [revisión histórica](https://github.com/Agape-exe/statia-platform/tree/108606e667ce687f3e5534e780ef46948d2f12bb/pruebas/funcional/3.4).
-
 ## Entorno y precondiciones
 
 **despliegue.** Despliegue verificado; la propietaria inicia sesión a mano cuando el caso la requiere.

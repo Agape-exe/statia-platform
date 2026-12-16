@@ -52,5 +52,3 @@ Comprobaciones adicionales
 - ✔ El análisis del listado, chat y Resultados se conserva en Notebooks
 
 [resultado.json](resultado.json) · [consola.txt](consola.txt)
-
-[Resultado de C1-2026-12-14](https://github.com/Agape-exe/statia-platform/tree/1a6fb500c12f12b7f1e8da13c695feea15723391/pruebas/integracion/4.21/resultado.json).

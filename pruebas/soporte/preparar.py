@@ -1,6 +1,6 @@
 """Deja las fichas de la campaña en NO EJECUTADO y deriva el índice. No toca casos ya ejecutados.
 
-La evidencia anterior queda en la revisión histórica enlazada desde cada ficha.
+La evidencia anterior queda en el historial de Git.
 """
 
 import subprocess

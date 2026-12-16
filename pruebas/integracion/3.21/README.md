@@ -6,8 +6,6 @@ Tipo integracion · área Ingesta e instrumentos · severidad 1.
 
 Ingesta e instrumentos. React, FastAPI, Supabase y Terra. Interoperabilidad, integridad y confidencialidad.
 
-Ejecuciones anteriores de este ID: [revisión histórica](https://github.com/Agape-exe/statia-platform/tree/108606e667ce687f3e5534e780ef46948d2f12bb/pruebas/integracion/3.21).
-
 ## Entorno y precondiciones
 
 **despliegue.** Despliegue verificado; sesión de la campaña en un archivo temporal fuera del repositorio cuando el caso la requiere.
@@ -52,5 +50,3 @@ Comprobaciones adicionales
 - ✔ La página de registros ya leída responde 404 después del borrado
 
 [resultado.json](resultado.json) · [consola.txt](consola.txt)
-
-[Resultado de C1-2026-12-14](https://github.com/Agape-exe/statia-platform/tree/1a6fb500c12f12b7f1e8da13c695feea15723391/pruebas/integracion/3.21/resultado.json).

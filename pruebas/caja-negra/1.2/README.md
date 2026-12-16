@@ -6,8 +6,6 @@ Tipo caja-negra · área Acceso · severidad 2.
 
 Acceso. Equivalencias, límites, archivos válidos e inválidos y contratos visibles. Corrección y tolerancia a errores.
 
-Ejecuciones anteriores de este ID: [revisión histórica](https://github.com/Agape-exe/statia-platform/tree/108606e667ce687f3e5534e780ef46948d2f12bb/pruebas/caja-negra/1.2).
-
 ## Entorno y precondiciones
 
 **local/CI.** Dependencias del repositorio instaladas; sin acceso a datos ni cuentas reales.

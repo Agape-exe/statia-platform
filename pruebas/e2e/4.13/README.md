@@ -6,8 +6,6 @@ Tipo e2e · área Datos y resultados · severidad 1.
 
 Datos y resultados. Recorridos completos, persistencia y recuperación tras recarga. Adecuación funcional y fiabilidad.
 
-Ejecuciones anteriores de este ID: [revisión histórica](https://github.com/Agape-exe/statia-platform/tree/108606e667ce687f3e5534e780ef46948d2f12bb/pruebas/e2e/4.13).
-
 ## Entorno y precondiciones
 
 **despliegue.** Despliegue verificado y permiso previo para gastar turnos o correcciones.

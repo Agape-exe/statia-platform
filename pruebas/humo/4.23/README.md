@@ -49,5 +49,3 @@ Comprobaciones adicionales
 - ✔ Sin sesión, el navegador va a /login y la API devuelve 401
 
 [resultado.json](resultado.json) · [consola.txt](consola.txt) · [evidencia/notebooks_vacio.jpg](evidencia/notebooks_vacio.jpg)
-
-[Resultado de C1-2026-12-14](https://github.com/Agape-exe/statia-platform/tree/1a6fb500c12f12b7f1e8da13c695feea15723391/pruebas/humo/4.23/resultado.json).

@@ -6,8 +6,6 @@ Tipo carga · área Datos y resultados · severidad 2.
 
 Datos y resultados. Sesiones, latencias, errores, estabilidad y margen. Eficiencia y disponibilidad.
 
-Ejecuciones anteriores de este ID: [revisión histórica](https://github.com/Agape-exe/statia-platform/tree/108606e667ce687f3e5534e780ef46948d2f12bb/pruebas/carga/4.3).
-
 ## Entorno y precondiciones
 
 **local/CI.** Dependencias del repositorio instaladas; sin acceso a datos ni cuentas reales.

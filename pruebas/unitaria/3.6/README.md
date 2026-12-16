@@ -6,8 +6,6 @@ Tipo unitaria · área Ingesta e instrumentos · severidad 2.
 
 Ingesta e instrumentos. Funciones y componentes aislados. Corrección y mantenibilidad.
 
-Ejecuciones anteriores de este ID: [revisión histórica](https://github.com/Agape-exe/statia-platform/tree/108606e667ce687f3e5534e780ef46948d2f12bb/pruebas/unitaria/3.6).
-
 ## Entorno y precondiciones
 
 **local/CI.** Dependencias del repositorio instaladas; sin acceso a datos ni cuentas reales.

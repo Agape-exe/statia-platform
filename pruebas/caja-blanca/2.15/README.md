@@ -6,8 +6,6 @@ Tipo caja-blanca · área Proyectos y contexto · severidad 2.
 
 Proyectos y contexto. Condiciones, rutas de error y flujos internos. Mantenibilidad y fiabilidad.
 
-Ejecuciones anteriores de este ID: [revisión histórica](https://github.com/Agape-exe/statia-platform/tree/108606e667ce687f3e5534e780ef46948d2f12bb/pruebas/caja-blanca/2.15).
-
 ## Entorno y precondiciones
 
 **local/CI.** Dependencias del repositorio instaladas; sin acceso a datos ni cuentas reales.

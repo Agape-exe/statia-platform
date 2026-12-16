@@ -12,8 +12,6 @@ PRUEBAS = SOPORTE.parent
 REPO = PRUEBAS.parent
 MATRIZ = {f[0]: f for f in json.loads((PRUEBAS / "matriz.json").read_text(encoding="utf-8"))}
 CAMPANA = json.loads((PRUEBAS / "campana.json").read_text(encoding="utf-8"))
-HISTORICA = "https://github.com/Agape-exe/statia-platform/tree/108606e667ce687f3e5534e780ef46948d2f12bb/pruebas"
-ANTERIOR = f"https://github.com/Agape-exe/statia-platform/tree/{CAMPANA['revision_evidencia_anterior']}/pruebas"
 SALIDAS = {"PASE": 0, "FALLA": 1, "OBSERVADO": 2, "NO EJECUTADO": 3}
 
 
@@ -114,14 +112,10 @@ def escribir_ficha(caso):
     if extras:
         criterios += "\n\nComprobaciones adicionales\n" + extras
     nota = resultado.get("nota_criterios")
-    anterior = (f"\n\n[Resultado de {CAMPANA['campana_anterior']}]({ANTERIOR}/{tipo}/{caso}/resultado.json)."
-                if resultado["campaña"] == CAMPANA["id"] else "")
     secciones = [
         ("Objetivo y trazabilidad",
-         f"Tipo {tipo} · área {area} · severidad {severidad}.\n\n{ficha['requisito']}\n\n"
-         f"Ejecuciones anteriores de este ID: [revisión histórica]({HISTORICA}/{tipo}/{caso})."
-         if ficha["historico"] else
-         f"Tipo {tipo} · área {area} · severidad {severidad}.\n\n{ficha['requisito']}\n\nCaso nuevo de esta campaña."),
+         f"Tipo {tipo} · área {area} · severidad {severidad}.\n\n{ficha['requisito']}"
+         + ("" if ficha["historico"] else "\n\nCaso nuevo de esta campaña.")),
         ("Entorno y precondiciones", f"**{ficha['entorno']}.** {ficha['precondiciones']}"),
         ("Escenario y entradas", ficha["escenario"]),
         ("Procedimiento y comando",
@@ -130,7 +124,7 @@ def escribir_ficha(caso):
         ("Resultado esperado", ficha["esperado"] + (f"\n\n{nota}" if nota else "")),
         ("Riesgo y limpieza", f"Riesgo de ejecución {ficha['riesgo']}. {ficha['limpieza']}"),
         ("Resultado obtenido y evidencia",
-         f"**{resultado['estado']}** · {resultado['resultado_obtenido']}\n{criterios}\n\n{enlaces}{anterior}"),
+         f"**{resultado['estado']}** · {resultado['resultado_obtenido']}\n{criterios}\n\n{enlaces}"),
     ]
     texto = f"# {caso} {titulo}\n\n" + "\n\n".join(f"## {nombre}\n\n{cuerpo}" for nombre, cuerpo in secciones) + "\n"
     (carpeta(caso) / "README.md").write_text(texto, encoding="utf-8", newline="\n")
@@ -159,11 +153,11 @@ def indice():
     (PRUEBAS / "README.md").write_text(
         "# Matriz de pruebas de Statia Platform\n\n"
         f"Campaña `{CAMPANA['id']}` · despliegue `{CAMPANA['revision_despliegue'][:7]}` de `develop` · "
-        f"[plan](PLAN.md) · [ejecuciones anteriores]({HISTORICA}).\n\n"
+        "[plan](PLAN.md).\n\n"
         f"**{len(MATRIZ)} casos** · {totales}.\n\n"
         f"En esta campaña se registraron **{sum(repeticiones.values())} resultados** "
         f"({', '.join(f'{repeticiones[e]} {e}' for e in estados)}). "
-        f"Las demás filas conservan su evidencia de [la campaña anterior]({ANTERIOR}).\n\n"
+        f"Las demás filas conservan su evidencia de `{CAMPANA['campana_anterior']}`.\n\n"
         "| Tipo | PASE | FALLA | OBSERVADO | NO EJECUTADO | Total |\n| --- | ---: | ---: | ---: | ---: | ---: |\n"
         + "\n".join(resumen)
         + "\n\nPASE cumple todos los criterios. FALLA incumple al menos uno. OBSERVADO es evidencia parcial. "

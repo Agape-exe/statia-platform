@@ -6,8 +6,6 @@ Tipo e2e · área Acceso · severidad 2.
 
 Acceso. Recorridos completos, persistencia y recuperación tras recarga. Adecuación funcional y fiabilidad.
 
-Ejecuciones anteriores de este ID: [revisión histórica](https://github.com/Agape-exe/statia-platform/tree/108606e667ce687f3e5534e780ef46948d2f12bb/pruebas/e2e/1.4).
-
 ## Entorno y precondiciones
 
 **despliegue.** La propietaria realiza el paso a mano.
@@ -46,5 +44,3 @@ Comprobaciones adicionales
 - ✔ Puede iniciar sesión y abrir el panel de proyectos
 
 [resultado.json](resultado.json) · [consola.txt](consola.txt)
-
-[Resultado de C1-2026-12-14](https://github.com/Agape-exe/statia-platform/tree/1a6fb500c12f12b7f1e8da13c695feea15723391/pruebas/e2e/1.4/resultado.json).

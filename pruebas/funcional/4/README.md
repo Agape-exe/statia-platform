@@ -6,8 +6,6 @@ Tipo funcional · área Datos y resultados · severidad 1.
 
 Datos y resultados. Acceso, proyectos, contexto, Datos, Resultados, Corrección y Notebooks. Adecuación funcional y usabilidad.
 
-Ejecuciones anteriores de este ID: [revisión histórica](https://github.com/Agape-exe/statia-platform/tree/108606e667ce687f3e5534e780ef46948d2f12bb/pruebas/funcional/4).
-
 ## Entorno y precondiciones
 
 **despliegue.** Despliegue verificado; la propietaria inicia sesión a mano cuando el caso la requiere.

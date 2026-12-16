@@ -6,8 +6,6 @@ Tipo agentes · área Terra · severidad 2.
 
 Terra. Objetivos, herramientas, consistencia, límites y trazabilidad del asistente.
 
-Ejecuciones anteriores de este ID: [revisión histórica](https://github.com/Agape-exe/statia-platform/tree/108606e667ce687f3e5534e780ef46948d2f12bb/pruebas/agentes/5.5).
-
 ## Entorno y precondiciones
 
 **despliegue.** Despliegue verificado y permiso previo para gastar turnos o correcciones.

@@ -6,8 +6,6 @@ Tipo integracion · área Terra · severidad 1.
 
 Terra. React, FastAPI, Supabase y Terra. Interoperabilidad, integridad y confidencialidad.
 
-Ejecuciones anteriores de este ID: [revisión histórica](https://github.com/Agape-exe/statia-platform/tree/108606e667ce687f3e5534e780ef46948d2f12bb/pruebas/integracion/5.6).
-
 ## Entorno y precondiciones
 
 **despliegue.** La evidencia del caso productor de la misma campaña.
@@ -50,5 +48,3 @@ Comprobaciones adicionales
 - ✔ El ZIP contiene la misma media, n e histograma
 
 [resultado.json](resultado.json) · [consola.txt](consola.txt)
-
-[Resultado de C1-2026-12-14](https://github.com/Agape-exe/statia-platform/tree/1a6fb500c12f12b7f1e8da13c695feea15723391/pruebas/integracion/5.6/resultado.json).

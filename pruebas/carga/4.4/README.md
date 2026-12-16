@@ -6,8 +6,6 @@ Tipo carga · área Datos y resultados · severidad 2.
 
 Datos y resultados. Sesiones, latencias, errores, estabilidad y margen. Eficiencia y disponibilidad.
 
-Ejecuciones anteriores de este ID: [revisión histórica](https://github.com/Agape-exe/statia-platform/tree/108606e667ce687f3e5534e780ef46948d2f12bb/pruebas/carga/4.4).
-
 ## Entorno y precondiciones
 
 **despliegue.** Despliegue verificado y permiso previo para cada escalón.
@@ -43,5 +41,3 @@ Riesgo de ejecución alto. Solo recursos sintéticos inventariados de la campañ
 - ✔ Se mide la memoria de Uvicorn
 
 [resultado.json](resultado.json) · [consola.txt](consola.txt)
-
-[Resultado de C1-2026-12-14](https://github.com/Agape-exe/statia-platform/tree/1a6fb500c12f12b7f1e8da13c695feea15723391/pruebas/carga/4.4/resultado.json).
