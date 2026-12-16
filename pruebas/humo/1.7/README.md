@@ -6,8 +6,6 @@ Tipo humo · área Acceso · severidad 1.
 
 Acceso. Arranque, salud, origen del frontend, rutas protegidas y navegación inicial. Disponibilidad.
 
-Ejecuciones anteriores de este ID: [revisión histórica](https://github.com/Agape-exe/statia-platform/tree/108606e667ce687f3e5534e780ef46948d2f12bb/pruebas/humo/1.7).
-
 ## Entorno y precondiciones
 
 **despliegue.** Despliegue verificado; la propietaria inicia sesión a mano cuando el caso la requiere.
@@ -44,5 +42,3 @@ Riesgo de ejecución bajo. Solo recursos sintéticos inventariados de la campañ
 - ✔ Hay enlace a registro
 
 [resultado.json](resultado.json) · [consola.txt](consola.txt)
-
-[Resultado de C1-2026-12-14](https://github.com/Agape-exe/statia-platform/tree/1a6fb500c12f12b7f1e8da13c695feea15723391/pruebas/humo/1.7/resultado.json).

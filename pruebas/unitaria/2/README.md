@@ -6,8 +6,6 @@ Tipo unitaria · área Proyectos y contexto · severidad 2.
 
 Proyectos y contexto. Funciones y componentes aislados. Corrección y mantenibilidad.
 
-Ejecuciones anteriores de este ID: [revisión histórica](https://github.com/Agape-exe/statia-platform/tree/108606e667ce687f3e5534e780ef46948d2f12bb/pruebas/unitaria/2).
-
 ## Entorno y precondiciones
 
 **local/CI.** Dependencias del repositorio instaladas; sin acceso a datos ni cuentas reales.

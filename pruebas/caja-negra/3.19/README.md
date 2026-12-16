@@ -6,8 +6,6 @@ Tipo caja-negra · área Ingesta e instrumentos · severidad 2.
 
 Ingesta e instrumentos. Equivalencias, límites, archivos válidos e inválidos y contratos visibles. Corrección y tolerancia a errores.
 
-Ejecuciones anteriores de este ID: [revisión histórica](https://github.com/Agape-exe/statia-platform/tree/108606e667ce687f3e5534e780ef46948d2f12bb/pruebas/caja-negra/3.19).
-
 ## Entorno y precondiciones
 
 **local/CI.** Dependencias del repositorio instaladas; sin acceso a datos ni cuentas reales.

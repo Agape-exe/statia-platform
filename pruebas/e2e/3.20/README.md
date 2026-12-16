@@ -6,8 +6,6 @@ Tipo e2e · área Ingesta e instrumentos · severidad 1.
 
 Ingesta e instrumentos. Recorridos completos, persistencia y recuperación tras recarga. Adecuación funcional y fiabilidad.
 
-Ejecuciones anteriores de este ID: [revisión histórica](https://github.com/Agape-exe/statia-platform/tree/108606e667ce687f3e5534e780ef46948d2f12bb/pruebas/e2e/3.20).
-
 ## Entorno y precondiciones
 
 **despliegue.** Despliegue verificado; la propietaria inicia sesión a mano cuando el caso la requiere.

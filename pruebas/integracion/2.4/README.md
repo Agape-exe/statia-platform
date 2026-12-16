@@ -6,8 +6,6 @@ Tipo integracion · área Proyectos y contexto · severidad 1.
 
 Proyectos y contexto. React, FastAPI, Supabase y Terra. Interoperabilidad, integridad y confidencialidad.
 
-Ejecuciones anteriores de este ID: [revisión histórica](https://github.com/Agape-exe/statia-platform/tree/108606e667ce687f3e5534e780ef46948d2f12bb/pruebas/integracion/2.4).
-
 ## Entorno y precondiciones
 
 **despliegue.** Despliegue verificado; sesión de la campaña en un archivo temporal fuera del repositorio cuando el caso la requiere.
@@ -48,5 +46,3 @@ Riesgo de ejecución alto. Solo recursos sintéticos inventariados de la campañ
 - ✔ cuenta ajena: conversations responde 404
 
 [resultado.json](resultado.json) · [consola.txt](consola.txt)
-
-[Resultado de C1-2026-12-14](https://github.com/Agape-exe/statia-platform/tree/1a6fb500c12f12b7f1e8da13c695feea15723391/pruebas/integracion/2.4/resultado.json).

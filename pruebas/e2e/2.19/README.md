@@ -6,8 +6,6 @@ Tipo e2e · área Proyectos y contexto · severidad 1.
 
 Proyectos y contexto. Recorridos completos, persistencia y recuperación tras recarga. Adecuación funcional y fiabilidad.
 
-Ejecuciones anteriores de este ID: [revisión histórica](https://github.com/Agape-exe/statia-platform/tree/108606e667ce687f3e5534e780ef46948d2f12bb/pruebas/e2e/2.19).
-
 ## Entorno y precondiciones
 
 **despliegue.** Despliegue verificado y permiso previo para gastar turnos o correcciones.
