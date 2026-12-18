@@ -266,6 +266,21 @@ def _ficha(caso):
         }
     else:
         modo, pasos = DESPLIEGUE[caso]
+        if tipo == "e2e":
+            autoriza = caso in {"2.19", "2.20", "4.2", "4.13", "4.22"}
+            return ficha | {
+                "entorno": "despliegue", "modo": "navegador", "selenium": True,
+                "autorizacion_openai": autoriza,
+                "procedimiento": "Selenium contra https://app.statia.me. " + pasos
+                    + " Esperas explícitas, aserciones y video CDP por caso.",
+                "precondiciones": "Selenium 4, Edge o Chrome Chromium, ffmpeg y perfil preparado con preparar_perfil.py."
+                    + (" Permiso explícito y --autorizo-openai." if autoriza else "")
+                    + (" Docker en ejecución para el notebook." if caso == "4.22" else "")
+                    + (" Alta/confirmación/acceso realizados por la propietaria, sin grabación de credenciales."
+                       if caso == "1.4" else " Reingreso manual sin grabación." if caso == "1.18" else ""),
+                "limpieza": "Proyecto y archivos sintéticos eliminados al cierre; descargas temporales descartadas."
+                    if caso != "1.4" else "Cuenta nueva autorizada sin proyectos. Se restaura la sesión principal.",
+            }
         previas = {
             "api": "Despliegue verificado; sesión de la campaña en un archivo temporal fuera del repositorio "
                    "cuando el caso la requiere.",

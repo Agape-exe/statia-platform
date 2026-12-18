@@ -12,7 +12,12 @@ PRUEBAS = SOPORTE.parent
 REPO = PRUEBAS.parent
 MATRIZ = {f[0]: f for f in json.loads((PRUEBAS / "matriz.json").read_text(encoding="utf-8"))}
 CAMPANA = json.loads((PRUEBAS / "campana.json").read_text(encoding="utf-8"))
+CAMPANA_E2E = json.loads((PRUEBAS / "campana_e2e.json").read_text(encoding="utf-8"))
 SALIDAS = {"PASE": 0, "FALLA": 1, "OBSERVADO": 2, "NO EJECUTADO": 3}
+
+
+def campana_de(caso):
+    return CAMPANA_E2E if caso in CAMPANA_E2E["casos"] else CAMPANA
 
 
 def carpeta(caso):
@@ -52,7 +57,7 @@ def leer(caso):
 
 def pendiente(caso):
     actual = leer(caso)
-    return not actual or actual.get("campaña") != CAMPANA["id"] or actual["estado"] == "NO EJECUTADO"
+    return not actual or actual.get("campaña") != campana_de(caso)["id"] or actual["estado"] == "NO EJECUTADO"
 
 
 def guardar(caso, estado, obtenido, *, criterios=(), consola="", metricas=None, limpieza=None,
@@ -60,12 +65,13 @@ def guardar(caso, estado, obtenido, *, criterios=(), consola="", metricas=None, 
     from soporte.casos import CASOS
 
     ficha = CASOS[caso]
+    campana = campana_de(caso)
     registro = {
         "id": caso,
-        "campaña": CAMPANA["id"],
+        "campaña": campana["id"],
         "entorno": entorno or ficha["entorno"],
         "revisión_pruebas": revision(),
-        "revisión_despliegue": CAMPANA["revision_despliegue"] if ficha["entorno"] == "despliegue" else None,
+        "revisión_despliegue": campana["revision_despliegue"] if ficha["entorno"] == "despliegue" else None,
         "inicio_utc": inicio,
         "duración_ms": duracion_ms,
         "salida": SALIDAS[estado],
@@ -81,7 +87,7 @@ def guardar(caso, estado, obtenido, *, criterios=(), consola="", metricas=None, 
     (destino / "resultado.json").write_text(json.dumps(registro, ensure_ascii=False, indent=2) + "\n",
                                             encoding="utf-8", newline="\n")
     encabezado = [
-        f"Caso {caso} · campaña {CAMPANA['id']} · {registro['entorno']}",
+        f"Caso {caso} · campaña {campana['id']} · {registro['entorno']}",
         f"Revisión de pruebas: {registro['revisión_pruebas']}",
         f"Inicio UTC: {inicio or 'sin ejecución'}",
         f"Precondiciones: {ficha['precondiciones']}",
@@ -112,6 +118,7 @@ def escribir_ficha(caso):
     if extras:
         criterios += "\n\nComprobaciones adicionales\n" + extras
     nota = resultado.get("nota_criterios")
+    argumento = " --autorizo-openai" if ficha.get("autorizacion_openai") else ""
     secciones = [
         ("Objetivo y trazabilidad",
          f"Tipo {tipo} · área {area} · severidad {severidad}.\n\n{ficha['requisito']}"
@@ -120,7 +127,7 @@ def escribir_ficha(caso):
         ("Escenario y entradas", ficha["escenario"]),
         ("Procedimiento y comando",
          (f"{ficha['procedimiento']}\n\nDesde la raíz:\n\n```powershell\n"
-         f"backend/.venv/Scripts/python.exe pruebas/{tipo}/{caso}/ejecutar.py\n```")),
+         f"backend/.venv/Scripts/python.exe pruebas/{tipo}/{caso}/ejecutar.py{argumento}\n```")),
         ("Resultado esperado", ficha["esperado"] + (f"\n\n{nota}" if nota else "")),
         ("Riesgo y limpieza", f"Riesgo de ejecución {ficha['riesgo']}. {ficha['limpieza']}"),
         ("Resultado obtenido y evidencia",
@@ -134,6 +141,7 @@ def indice():
     from soporte.casos import CASOS
 
     filas, cuenta, repeticiones = [], Counter(), Counter()
+    e2e = Counter()
     estados = ("PASE", "FALLA", "OBSERVADO", "NO EJECUTADO")
     for caso in sorted(MATRIZ, key=lambda c: [int(p) for p in c.split(".")]):
         _, tipo, area, titulo, severidad, *_ = MATRIZ[caso]
@@ -144,6 +152,8 @@ def indice():
             repeticiones[resultado["estado"]] += 1
         else:
             detalle = f"`{resultado['campaña']}` · {detalle}"
+        if caso in CAMPANA_E2E["casos"]:
+            e2e[resultado["estado"] if resultado["campaña"] == CAMPANA_E2E["id"] else "pendiente"] += 1
         filas.append(f"| [{caso}]({tipo}/{caso}/README.md) | {titulo} | {area} | {tipo} | "
                      f"{CASOS[caso]['entorno']} | {resultado['estado']} | {severidad} | {detalle} |")
     tipos = list(dict.fromkeys(fila[1] for fila in MATRIZ.values()))
@@ -158,6 +168,15 @@ def indice():
         f"En esta campaña se registraron **{sum(repeticiones.values())} resultados** "
         f"({', '.join(f'{repeticiones[e]} {e}' for e in estados)}). "
         f"Las demás filas conservan su evidencia de `{CAMPANA['campana_anterior']}`.\n\n"
+        f"Campaña exclusiva Selenium `{CAMPANA_E2E['id']}`, despliegue "
+        f"`{CAMPANA_E2E['revision_despliegue'][:7]}`. "
+        f"Reejecución E2E: {', '.join(f'{e2e[e]} {e}' for e in estados)}, "
+        f"{e2e['pendiente']} pendientes con evidencia histórica. "
+        "La campaña histórica de 104/104 PASE se conserva en Git. Los otros 95 casos conservan sus registros.\n\n"
+        "Instalación: `backend/.venv/Scripts/python.exe -m pip install -r pruebas/requirements-e2e.txt`. "
+        "Preparar sesión: `backend/.venv/Scripts/python.exe pruebas/e2e/preparar_perfil.py`. "
+        "Los cinco casos con consumo del proveedor requieren `--autorizo-openai`. "
+        "Los videos quedan en evidencia/recorrido.mp4, con la autenticación fuera de grabación.\n\n"
         "| Tipo | PASE | FALLA | OBSERVADO | NO EJECUTADO | Total |\n| --- | ---: | ---: | ---: | ---: | ---: |\n"
         + "\n".join(resumen)
         + "\n\nPASE cumple todos los criterios. FALLA incumple al menos uno. OBSERVADO es evidencia parcial. "

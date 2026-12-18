@@ -1,0 +1,11 @@
+{
+  "id": "E2E-2026-12-18",
+  "revision_despliegue": "ce5217b4c4c1f19a42f51ad06d62eb6a8ee43e17",
+  "revision_backend": "48eb4d06f26a11fd58552b9fb2fad40cbe1f6076",
+  "campana_anterior": "C2-2026-12-14",
+  "casos": ["1.4", "1.18", "2.19", "2.20", "3.20", "4.2", "4.13", "4.14", "4.22"],
+  "comprobaciones": [
+    "GitHub Pages: flujo 49790656650 exitoso del 16 de diciembre.",
+    "Heroku: flujo 49292761456 exitoso del 14 de diciembre; subárbol backend idéntico (392eebce995315ffa605343ab79feddc43110d52)."
+  ]
+}

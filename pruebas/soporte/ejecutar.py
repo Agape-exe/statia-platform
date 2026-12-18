@@ -48,6 +48,12 @@ def despliegue(caso, ficha):
         from soporte.despliegue import API
 
         return API[caso](caso) if caso in API else None
+    if ficha["modo"] == "navegador" and ficha.get("selenium"):
+        if ficha.get("autorizacion_openai") and "--autorizo-openai" not in sys.argv:
+            return None
+        from soporte.recorridos import ejecutar
+
+        return ejecutar(caso)
     print(f"Procedimiento ({ficha['modo']}): {ficha['procedimiento']}\nResultado esperado: {ficha['esperado']}")
     texto = "" if sys.stdin.isatty() else sys.stdin.buffer.read().decode("utf-8-sig").strip()
     if not texto:
