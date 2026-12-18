@@ -1,44 +1,40 @@
 {
   "id": "3.20",
-  "campaña": "E2E-2026-12-18",
+  "campaña": "E2E-2026-12-18-R1",
   "entorno": "despliegue",
-  "revisión_pruebas": "38b2d3d",
+  "revisión_pruebas": "ad158de",
   "revisión_despliegue": "ce5217b4c4c1f19a42f51ad06d62eb6a8ee43e17",
-  "inicio_utc": "2026-12-18T09:53:50+00:00",
-  "duración_ms": 81000,
-  "salida": 1,
-  "estado": "FALLA",
+  "inicio_utc": "2026-12-18T09:58:13+00:00",
+  "duración_ms": 26563,
+  "salida": 0,
+  "estado": "PASE",
   "criterios": [
     {
-      "criterio": "Elegir No tengo instrumento: TimeoutException",
-      "cumple": false
-    },
-    {
       "criterio": "La conversación contiene un dataset listo y cero instrumentos",
-      "cumple": null
+      "cumple": true
     },
     {
-      "criterio": "Datos permite abrir sus registros",
-      "cumple": null
+      "criterio": "Datos permite abrir sus tres registros y dos columnas",
+      "cumple": true
     },
     {
-      "criterio": "No se envía ningún turno al proveedor durante la carga",
-      "cumple": null
+      "criterio": "No se envía ningún turno al proveedor",
+      "cumple": true
     }
   ],
-  "resultado_obtenido": "Selenium: 0/1 comprobaciones cumplidas. Causa: Elegir No tengo instrumento: TimeoutException Se completó «No tengo instrumento». El selector del campo del diálogo de renombrado no correspondía al diálogo HTML nativo y agotó la espera. No se alcanzó la carga ni la consulta en Datos.",
+  "resultado_obtenido": "Selenium: 3/3 comprobaciones cumplidas.",
   "métricas": {
     "selenium": "4.39.0",
     "navegador": "MicrosoftEdge",
     "version_navegador": "159.0.4402.55",
     "python": "3.12.10",
     "ffmpeg": "ffmpeg version 9.1-full_build-www.gyan.dev Copyright (c) 2000-2026 the FFmpeg developers",
-    "video_bytes": 234534,
-    "video_segundos": 59.625,
-    "video_cuadros": 477,
+    "video_bytes": 282929,
+    "video_segundos": 12.125,
+    "video_cuadros": 97,
     "video_fps": 8,
     "turnos_proveedor": 0,
-    "turnos_bloqueados": 0,
+    "turnos_bloqueados": 1,
     "intervenciones_manuales": []
   },
   "limpieza": "Proyecto sintético eliminado mediante la interfaz; no figura después de recargar.",

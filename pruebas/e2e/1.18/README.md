@@ -8,7 +8,7 @@ Acceso. Recorridos completos, persistencia y recuperación tras recarga. Adecuac
 
 ## Entorno y precondiciones
 
-**despliegue.** Despliegue verificado; la propietaria inicia sesión a mano cuando el caso la requiere.
+**despliegue.** Selenium 4, Edge o Chrome Chromium, ffmpeg y perfil preparado con preparar_perfil.py. Reingreso manual sin grabación.
 
 ## Escenario y entradas
 
@@ -16,7 +16,7 @@ Cuenta principal y conversación de prueba renombrada. Cerrar sesión, abrir su 
 
 ## Procedimiento y comando
 
-Cerrar sesión, abrir el enlace de una conversación propia renombrada y volver a entrar a mano.
+Selenium contra https://app.statia.me. Cerrar sesión, abrir el enlace de una conversación propia renombrada y volver a entrar a mano. Esperas explícitas, aserciones y video CDP por caso.
 
 Desde la raíz:
 
@@ -30,13 +30,15 @@ El enlace privado queda protegido tras salir y la conversación con su título v
 
 ## Riesgo y limpieza
 
-Riesgo de ejecución bajo. Solo recursos sintéticos inventariados de la campaña, eliminados al cierre.
+Riesgo de ejecución bajo. Proyecto y archivos sintéticos eliminados al cierre; descargas temporales descartadas.
 
 ## Resultado obtenido y evidencia
 
-**PASE** · Tras cerrar sesión, el enlace directo de la conversación redirigió a /login sin mostrar el título; después de que la propietaria entrara a mano, el mismo enlace abrió la conversación «QA 1.18 retomar» como activa, con sus mensajes.
+**FALLA** · Selenium: 1/4 comprobaciones cumplidas. Causa: Cerrar sesión y abrir enlace privado: TypeError; Limpieza verificada; Grabación completa: RuntimeError La pestaña dejó de estar disponible durante la intervención manual; no se verificó el reingreso. El grabador inicial descartó el video parcial al perder el canal CDP.
 
 - ✔ El enlace privado queda protegido tras salir
-- ✔ Al entrar de nuevo, la conversación vuelve a estar disponible con su título
+- ✘ Cerrar sesión y abrir enlace privado: TypeError
+- ✘ Limpieza verificada
+- ✘ Grabación completa: RuntimeError
 
 [resultado.json](resultado.json) · [consola.txt](consola.txt)

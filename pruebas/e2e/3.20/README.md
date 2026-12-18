@@ -34,11 +34,10 @@ Riesgo de ejecución medio. Proyecto y archivos sintéticos eliminados al cierre
 
 ## Resultado obtenido y evidencia
 
-**FALLA** · Selenium: 0/1 comprobaciones cumplidas. Causa: Elegir No tengo instrumento: TimeoutException Se completó «No tengo instrumento». El selector del campo del diálogo de renombrado no correspondía al diálogo HTML nativo y agotó la espera. No se alcanzó la carga ni la consulta en Datos.
+**PASE** · Selenium: 3/3 comprobaciones cumplidas.
 
-- ✘ Elegir No tengo instrumento: TimeoutException
-- — La conversación contiene un dataset listo y cero instrumentos
-- — Datos permite abrir sus registros
-- — No se envía ningún turno al proveedor durante la carga
+- ✔ La conversación contiene un dataset listo y cero instrumentos
+- ✔ Datos permite abrir sus tres registros y dos columnas
+- ✔ No se envía ningún turno al proveedor
 
 [resultado.json](resultado.json) · [consola.txt](consola.txt) · [evidencia/recorrido.mp4](evidencia/recorrido.mp4)
