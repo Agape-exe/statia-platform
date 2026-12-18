@@ -8,7 +8,7 @@ Acceso. Recorridos completos, persistencia y recuperación tras recarga. Adecuac
 
 ## Entorno y precondiciones
 
-**despliegue.** La propietaria realiza el paso a mano.
+**despliegue.** Selenium 4, Edge o Chrome Chromium, ffmpeg y perfil preparado con preparar_perfil.py. Alta/confirmación/acceso realizados por la propietaria, sin grabación de credenciales.
 
 ## Escenario y entradas
 
@@ -16,12 +16,12 @@ Navegador, cuenta autorizada nueva y acceso del titular al enlace de confirmaci�
 
 ## Procedimiento y comando
 
-La propietaria hace a mano el alta, la confirmación por correo y el primer ingreso, cuando se le pida.
+Selenium contra https://app.statia.me. Abrir Registro desde una sesión cerrada. Pausar grabación mientras la propietaria completa y envía el formulario. Comprobar y grabar el aviso de confirmación. Pausar para que la propietaria abra el enlace recibido e inicie sesión con la cuenta nueva. Comprobar el panel vacío. Restaurar la sesión principal. Esperas explícitas, aserciones y video CDP por caso.
 
 Desde la raíz:
 
 ```powershell
-backend/.venv/Scripts/python.exe pruebas/e2e/1.4/ejecutar.py
+backend/.venv/Scripts/python.exe pruebas/e2e/1.4/ejecutar.py --omitir-alta
 ```
 
 ## Resultado esperado
@@ -30,17 +30,14 @@ El alta avisa que confirme el correo y el titular verifica la cuenta; las creden
 
 ## Riesgo y limpieza
 
-Riesgo de ejecución medio. Solo recursos sintéticos inventariados de la campaña, eliminados al cierre.
+Riesgo de ejecución medio. Cuenta nueva autorizada sin proyectos. Se restaura la sesión principal.
 
 ## Resultado obtenido y evidencia
 
-**PASE** · Prueba manual informada por la usuaria. Se mostró el aviso de confirmación; abrió el enlace recibido y pudo iniciar sesión. El panel mostró «Mis proyectos» sin proyectos. La usuaria volvió a introducir la dirección tras un error de escritura en el primer intento.
+**NO EJECUTADO** · Alta, confirmación por correo y primer ingreso de una cuenta nueva omitidos a petición de la propietaria.
 
+- — El registro avisa que hay que confirmar el correo
+- — La titular confirma la cuenta desde el enlace recibido
+- — Puede iniciar sesión y abrir el panel de proyectos
 
-Comprobaciones adicionales
-
-- ✔ El registro avisa que hay que confirmar el correo
-- ✔ La titular confirma la cuenta desde el enlace recibido
-- ✔ Puede iniciar sesión y abrir el panel de proyectos
-
-[resultado.json](resultado.json) · [consola.txt](consola.txt)
+[resultado.json](resultado.json) · [consola.txt](consola.txt) · [evidencia/recorrido.mp4](evidencia/recorrido.mp4)

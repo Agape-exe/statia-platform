@@ -2,11 +2,11 @@
 
 Campaña `C2-2026-12-14` · despliegue `58a294f` de `develop` · [plan](PLAN.md).
 
-**104 casos** · 103 PASE, 1 FALLA, 0 OBSERVADO, 0 NO EJECUTADO.
+**104 casos** · 103 PASE, 0 FALLA, 0 OBSERVADO, 1 NO EJECUTADO.
 
-En esta campaña se registraron **33 resultados** (33 PASE, 0 FALLA, 0 OBSERVADO, 0 NO EJECUTADO). Las demás filas conservan su evidencia de `C1-2026-12-14`.
+En esta campaña se registraron **32 resultados** (32 PASE, 0 FALLA, 0 OBSERVADO, 0 NO EJECUTADO). Las demás filas conservan su evidencia de `C1-2026-12-14`.
 
-Campaña exclusiva Selenium `E2E-2026-12-18`, despliegue `ce5217b`. Reejecución E2E: 2 PASE, 1 FALLA, 0 OBSERVADO, 0 NO EJECUTADO, 6 pendientes con evidencia histórica. La campaña histórica de 104/104 PASE se conserva en Git. Los otros 95 casos conservan sus registros.
+Campaña exclusiva Selenium `E2E-2026-12-18`, despliegue `ce5217b`. Reejecución E2E: 3 PASE, 0 FALLA, 0 OBSERVADO, 1 NO EJECUTADO, 5 pendientes con evidencia histórica. La campaña histórica de 104/104 PASE se conserva en Git. Los otros 95 casos conservan sus registros.
 
 Instalación: `backend/.venv/Scripts/python.exe -m pip install -r pruebas/requirements-e2e.txt`. Preparar sesión: `backend/.venv/Scripts/python.exe pruebas/e2e/preparar_perfil.py`. Los cinco casos con consumo del proveedor requieren `--autorizo-openai`. Los videos quedan en evidencia/recorrido.mp4, con la autenticación fuera de grabación.
 
@@ -15,7 +15,7 @@ Instalación: `backend/.venv/Scripts/python.exe -m pip install -r pruebas/requir
 | humo | 9 | 0 | 0 | 0 | 9 |
 | caja-negra | 19 | 0 | 0 | 0 | 19 |
 | funcional | 17 | 0 | 0 | 0 | 17 |
-| e2e | 8 | 1 | 0 | 0 | 9 |
+| e2e | 8 | 0 | 0 | 1 | 9 |
 | unitaria | 13 | 0 | 0 | 0 | 13 |
 | integracion | 12 | 0 | 0 | 0 | 12 |
 | caja-blanca | 11 | 0 | 0 | 0 | 11 |
@@ -30,7 +30,7 @@ PASE cumple todos los criterios. FALLA incumple al menos uno. OBSERVADO es evide
 | [1.1](caja-negra/1.1/README.md) | Equivalencias de inicio de sesión | Acceso | caja-negra | despliegue | PASE | 2 | `C1-2026-12-14` · Correo vacío e inválido y contraseña vacía mostraron su validación en español sin llamadas a Supabase; la propietaria escribió una contraseña incorrecta una vez y confirmó que vio el rechazo y siguió en la pantalla de acceso. |
 | [1.2](caja-negra/1.2/README.md) | Límites de contraseña en registro | Acceso | caja-negra | local/CI | PASE | 2 | `C1-2026-12-14` · Vitest: Test Files  1 passed (1) · Tests  3 passed (3) |
 | [1.3](funcional/1.3/README.md) | Inicio de sesión confirmado | Acceso | funcional | despliegue | PASE | 1 | `C1-2026-12-14` · La propietaria inició sesión a mano; se abrió /dashboard con el control «Cerrar sesión» y al recargar se mantuvo, con el listado en 200 y sin nueva petición de acceso. |
-| [1.4](e2e/1.4/README.md) | Registro, confirmación y primer ingreso | Acceso | e2e | despliegue | PASE | 2 | Prueba manual informada por la usuaria. Se mostró el aviso de confirmación; abrió el enlace recibido y pudo iniciar sesión. El panel mostró «Mis proyectos» sin proyectos. La usuaria volvió a introducir la dirección tras un error de escritura en el primer intento. |
+| [1.4](e2e/1.4/README.md) | Registro, confirmación y primer ingreso | Acceso | e2e | despliegue | NO EJECUTADO | 2 | `E2E-2026-12-18` · Alta, confirmación por correo y primer ingreso de una cuenta nueva omitidos a petición de la propietaria. |
 | [1.5](funcional/1.5/README.md) | Cierre de sesión y retorno a ruta privada | Acceso | funcional | despliegue | PASE | 1 | `C1-2026-12-14` · «Cerrar sesión» llamó a Auth (204), dejó la página en /login sin sesión guardada y abrir una ruta privada de proyecto volvió a /login sin llamar a la API. |
 | [1.6](humo/1.6/README.md) | Salud y CORS de la API publicada | Acceso | humo | despliegue | PASE | 1 | GET /health → 200 {'status': 'ok', 'service': 'statia-platform-api'} · OPTIONS /health desde https://app.statia.me → 200, permiso https://app.statia.me · OPTIONS /health desde https://origen-ajeno.invalid → 400, permiso ausente |
 | [1.7](humo/1.7/README.md) | Pantalla de acceso desde Datos sin sesión | Acceso | humo | despliegue | PASE | 1 | La URL profunda de Datos redirigió a /login. El título, los dos campos, el botón habilitado y el enlace a registro estaban visibles. |
@@ -44,7 +44,7 @@ PASE cumple todos los criterios. FALLA incumple al menos uno. OBSERVADO es evide
 | [1.15](unitaria/1.15/README.md) | Núcleo de configuración y autenticación | Acceso | unitaria | local/CI | PASE | 1 | `C1-2026-12-14` · pytest: 10 aprobadas, 0 fallidas, 0 errores, 0 omitidas. |
 | [1.16](caja-blanca/1.16/README.md) | Ramas de validación de sesión | Acceso | caja-blanca | local/CI | PASE | 1 | `C1-2026-12-14` · core/auth.py: líneas 30/33, ramas 4/6 (66.7%); base 17 líneas y 1 ramas. |
 | [1.17](caja-blanca/1.17/README.md) | Ramas de configuración | Acceso | caja-blanca | local/CI | PASE | 2 | `C1-2026-12-14` · core/config.py: líneas 50/50, ramas 4/4 (100.0%); base 49 líneas y 3 ramas. |
-| [1.18](e2e/1.18/README.md) | Cerrar sesión y retomar una conversación | Acceso | e2e | despliegue | FALLA | 1 | `E2E-2026-12-18` · Selenium: 1/4 comprobaciones cumplidas. Causa: Cerrar sesión y abrir enlace privado: TypeError; Limpieza verificada; Grabación completa: RuntimeError La pestaña dejó de estar disponible durante la intervención manual; no se verificó el reingreso. El grabador inicial descartó el video parcial al perder el canal CDP. |
+| [1.18](e2e/1.18/README.md) | Cerrar sesión y retomar una conversación | Acceso | e2e | despliegue | PASE | 1 | `E2E-2026-12-18-R1` · Selenium: 2/2 comprobaciones cumplidas. |
 | [1.19](integracion/1.19/README.md) | Rutas privadas sin credencial | Acceso | integracion | despliegue | PASE | 1 | Las cuatro rutas privadas devolvieron 401 con el mensaje de sesión. |
 | [1.20](integracion/1.20/README.md) | Rechazo de un token inválido | Acceso | integracion | despliegue | PASE | 1 | Bearer inválido 401 y sesión propietaria 200 en la misma ruta. |
 | [2](unitaria/2/README.md) | Suite de frontend | Proyectos y contexto | unitaria | local/CI | PASE | 2 | `C1-2026-12-14` · Vitest: Test Files  22 passed (22) · Tests  141 passed (141) |

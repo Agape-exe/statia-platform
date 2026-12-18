@@ -1,9 +1,15 @@
-Caso 1.4 · campaña C2-2026-12-14 · despliegue
-Revisión de pruebas: e05819d
-Inicio UTC: 2026-12-14T11:52:11+00:00
-Precondiciones: La propietaria realiza el paso a mano.
+Caso 1.4 · campaña E2E-2026-12-18 · despliegue
+Revisión de pruebas: ce281da + cambios sin commit
+Inicio UTC: 2026-12-18T13:50:41+00:00
+Precondiciones: Selenium 4, Edge o Chrome Chromium, ffmpeg y perfil preparado con preparar_perfil.py. Alta/confirmación/acceso realizados por la propietaria, sin grabación de credenciales.
 
-Prueba manual informada por la usuaria. Se mostró el aviso de confirmación; abrió el enlace recibido y pudo iniciar sesión. El panel mostró «Mis proyectos» sin proyectos. La usuaria volvió a introducir la dirección tras un error de escritura en el primer intento.
+Ejecución Selenium: QA-E2E-1.4-64cc9bd55c
+Versiones: {"selenium": "4.39.0", "navegador": "MicrosoftEdge", "version_navegador": "159.0.4402.55", "python": "3.12.10", "ffmpeg": "ffmpeg version 9.1-full_build-www.gyan.dev Copyright (c) 2000-2026 the FFmpeg developers"}
+Registro omitido por decisión de la propietaria
+La propietaria pidió omitir el alta y la confirmación de una cuenta nueva.
+INTERVENCIÓN MANUAL (sin grabación): Restaura la sesión principal para los casos restantes y deja esta pestaña abierta.
+Sesión principal restaurada
+Finalizar evidencia
 
-Estado: PASE (salida 0)
-Limpieza: Alta manual autorizada. El panel quedó sin proyectos.
+Estado: NO EJECUTADO (salida 3)
+Limpieza: No se creó una cuenta ni un proyecto en este recorrido.

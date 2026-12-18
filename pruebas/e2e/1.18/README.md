@@ -34,11 +34,9 @@ Riesgo de ejecución bajo. Proyecto y archivos sintéticos eliminados al cierre;
 
 ## Resultado obtenido y evidencia
 
-**FALLA** · Selenium: 1/4 comprobaciones cumplidas. Causa: Cerrar sesión y abrir enlace privado: TypeError; Limpieza verificada; Grabación completa: RuntimeError La pestaña dejó de estar disponible durante la intervención manual; no se verificó el reingreso. El grabador inicial descartó el video parcial al perder el canal CDP.
+**PASE** · Selenium: 2/2 comprobaciones cumplidas.
 
 - ✔ El enlace privado queda protegido tras salir
-- ✘ Cerrar sesión y abrir enlace privado: TypeError
-- ✘ Limpieza verificada
-- ✘ Grabación completa: RuntimeError
+- ✔ Al entrar de nuevo, la conversación vuelve con su título y mensajes
 
-[resultado.json](resultado.json) · [consola.txt](consola.txt)
+[resultado.json](resultado.json) · [consola.txt](consola.txt) · [evidencia/recorrido.mp4](evidencia/recorrido.mp4)
