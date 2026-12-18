@@ -51,6 +51,11 @@ class Caso:
     def exige(self, criterio, cumple):
         self.criterios.append((criterio, bool(cumple)))
         self.anota(("CUMPLE: " if cumple else "NO CUMPLE: ") + criterio)
+        if cumple and self.video and self.canal.activo and self.canal.cuadro is not None and not self.canal.error:
+            cuadros = self.video.cuadros
+            self.video.paso = self.paso + (" · cumple" if cumple else " · falla")
+            esperar(self.d, lambda _: self.video.cuadros >= cuadros + 4, 5,
+                    "No se registró la comprobación en video")
 
     def visible(self, selector, segundos=60):
         return esperar(self.d, EC.visibility_of_element_located(selector), segundos,
@@ -89,7 +94,8 @@ class Caso:
         esperar(self.d, lambda _: self.canal.cuadro is not None, 15, "CDP no entregó cuadros")
 
     def pausa(self, aviso):
-        self.canal.pausar()
+        if self.canal.activo:
+            self.canal.pausar()
         self.manual.append(aviso)
         self.anota("INTERVENCIÓN MANUAL (sin grabación): " + aviso)
         self.d.execute_script("document.documentElement.setAttribute('data-qa-manual','')")
@@ -98,11 +104,32 @@ class Caso:
         self.d = driver(self.raiz / "descargas")
         self.metricas.update(versiones(self.d))
         self.anota("Versiones: " + json.dumps(self.metricas, ensure_ascii=False))
-        self.canal = Canal(self.d, self.ident in CON_IA)
+        self.canal = Canal(self.d, self.ident)
+        if self.ident == "1.4" and "--omitir-alta" in sys.argv:
+            self.d.execute_cdp_cmd("Page.addScriptToEvaluateOnNewDocument", {"source": mascara(self.nombre)})
+            self.ir("/registro")
+            esperar(self.d, lambda d: d.find_elements(By.CSS_SELECTOR, ".auth-card, .dashboard"))
+            if self.d.find_elements(By.CSS_SELECTOR, ".dashboard"):
+                self.clic((By.CSS_SELECTOR, "button[title='Cerrar sesión']"))
+                esperar(self.d, lambda d: "/login" in (d.current_url or ""))
+                self.ir("/registro")
+            self.css(".auth-card")
+            self.video = Video(self.canal, self.raiz / "video.mp4", self.ident)
+            self.paso_a("Registro omitido por decisión de la propietaria")
+            self.reanuda()
+            esperar(self.d, lambda _: self.video.cuadros >= 16, 15)
+            return
+        self.ir("/dashboard")
+        esperar(self.d, lambda d: "/login" in (d.current_url or "") or
+                any("Mis proyectos" in e.text for e in d.find_elements(By.CSS_SELECTOR, "h1")))
+        if "/login" in (self.d.current_url or ""):
+            self.manual.append("Restaurar la sesión de la cuenta de pruebas antes del recorrido.")
+            self.anota("INTERVENCIÓN MANUAL (sin grabación): Inicia sesión y deja abierta esta pestaña.")
+            panel(self.d, 900)
+        else:
+            panel(self.d)
         self.d.execute_cdp_cmd("Page.addScriptToEvaluateOnNewDocument", {"source": mascara(self.nombre)})
         self.d.execute_script(mascara(self.nombre))
-        self.ir("/dashboard")
-        panel(self.d)
         self.video = Video(self.canal, self.raiz / "video.mp4", self.ident)
         self.paso_a("Abrir panel de proyectos")
         self.reanuda()
@@ -171,6 +198,11 @@ class Caso:
 
     def limpiar(self):
         if not self.proyecto:
+            if self.ident == "1.4":
+                if "--omitir-alta" in sys.argv:
+                    return "No se creó una cuenta ni un proyecto en este recorrido."
+                return ("No se crearon proyectos. El registro creó una cuenta de prueba; la interfaz no ofrece "
+                        "eliminación de la cuenta. La propietaria puede conservarla o solicitar su baja.")
             return "No se crearon proyectos."
         self.paso_a("Eliminar proyecto sintético y comprobar ausencia")
         if self.correccion:
@@ -191,30 +223,43 @@ class Caso:
 
 
 def alta(c):
+    if "--omitir-alta" in sys.argv:
+        c.anota("La propietaria pidió omitir el alta y la confirmación de una cuenta nueva.")
+        c.canal.pausar()
+        c.ir("/login")
+        c.pausa("Restaura la sesión principal para los casos restantes y deja esta pestaña abierta.")
+        panel(c.d, 900)
+        c.reanuda()
+        c.paso_a("Sesión principal restaurada")
+        return
     c.paso_a("Cerrar sesión principal y abrir registro")
     c.clic((By.CSS_SELECTOR, "button[title='Cerrar sesión']"))
     esperar(c.d, lambda d: "/login" in d.current_url)
     c.ir("/registro")
     c.css(".auth-card")
     c.paso_a("Registro de una cuenta nueva")
-    c.pausa("Escribe tú misma los datos de una cuenta nueva y pulsa Crear cuenta.")
+    c.pausa("Escribe tú misma los datos de una cuenta nueva y pulsa Crear cuenta. Deja esta pestaña abierta.")
     c.texto(".auth-card", "Revisa tu correo para confirmar la cuenta", 900)
     c.exige("El registro avisa que hay que confirmar el correo", True)
     c.paso_a("Aviso de confirmación mostrado")
+    anteriores = c.video.cuadros
     c.reanuda()
     # Se espera al menos un cuadro nuevo del aviso antes de la segunda intervención.
-    esperar(c.d, lambda _: c.video.cuadros > 0)
+    esperar(c.d, lambda _: c.video.cuadros >= anteriores + 4)
     c.pausa("Abre personalmente el enlace de confirmación del correo. Vuelve a esta pestaña, "
-            "pulsa Inicia sesión e ingresa con la cuenta nueva.")
+            "pulsa Inicia sesión e ingresa con la cuenta nueva. Deja la pestaña abierta.")
     panel(c.d, 1200)
     c.reanuda()
     c.exige("La titular confirma la cuenta desde el enlace recibido", True)
     c.exige("Puede iniciar sesión y abrir el panel de proyectos", True)
     c.paso_a("Panel de la nueva cuenta")
     c.css(".dashboard")
+    c.texto(".dashboard", "Un nuevo espacio para tus ideas")
+    c.exige("La cuenta nueva tiene el panel sin proyectos", True)
     c.canal.pausar()
     c.clic((By.CSS_SELECTOR, "button[title='Cerrar sesión']"))
-    c.pausa("Vuelve a ingresar con la cuenta principal de pruebas. La cuenta nueva queda sin proyectos.")
+    esperar(c.d, lambda d: "/login" in (d.current_url or ""))
+    c.pausa("Vuelve a ingresar con la cuenta principal de pruebas y deja abierta la pestaña. La cuenta nueva queda sin proyectos.")
     panel(c.d, 900)
     c.reanuda()
 
@@ -232,8 +277,8 @@ def retomar(c):
     c.d.get(enlace)
     esperar(c.d, lambda d: "/login" in d.current_url)
     c.exige("El enlace privado queda protegido tras salir", not c.d.find_elements(By.CSS_SELECTOR, ".transcript"))
-    c.pausa("Inicia sesión personalmente con la cuenta principal de pruebas.")
-    esperar(c.d, lambda d: "/login" not in d.current_url, 900)
+    c.pausa("Inicia sesión personalmente con la cuenta principal de pruebas. Deja esta misma pestaña abierta.")
+    esperar(c.d, lambda d: (d.current_url or "").startswith(WEB) and "/login" not in d.current_url, 900)
     c.d.get(enlace)
     c.css(f"button[aria-label='Abrir conversación: {c.nombre}'][aria-current=page]")
     c.reanuda()
@@ -329,7 +374,7 @@ def frecuencias(c):
     archivo = datos.encuesta(c.raiz / "encuesta.tsv")
     c.crear("general")
     c.exige("Se presenta el modo general", "Dataset general" in c.css(".sidebar-project").text)
-    c.conversacion()
+    c.conversacion(tesis=True)
     c.adjuntar(archivo)
     c.analizar("Calcula frecuencias absolutas de distrito, conserva las seis categorías exactas sin unificar; "
                "NA es texto. Incluye una tabla de categorías y otra de válidos y ausentes.")
@@ -344,6 +389,7 @@ def frecuencias(c):
                 except ValueError:
                     pass
     c.exige("Las frecuencias guardadas coinciden con el recuento independiente del archivo", reales == esperado)
+    c.anota(f"Frecuencias independientes: {dict(esperado)}. Frecuencias del CSV exportado: {reales}.")
     c.exige("El análisis se recupera desde Resultados", bool(tablas(zip_)))
     c.exige("60 válidos y 0 ausentes", valor(tablas(zip_), "válid", 60) and valor(tablas(zip_), "ausent|perdid", 0))
 
@@ -371,6 +417,7 @@ def tesis(c):
     zip_ = zip_datos(c.resultados())
     tabla, _ = pyreadstat.read_sav(str(archivo))
     ts = tablas(zip_)
+    c.anota(f"Oráculo SAV: válidos {tabla.edad.count()}, perdidos {tabla.edad.isna().sum()}, media {tabla.edad.mean():.12f}.")
     c.exige("La tabla declara 58 válidos y 2 perdidos", valor(ts, "número|válid|^n$", 58) and valor(ts, "perdid|exclu", 2))
     c.exige("La media coincide con la lectura independiente", valor(ts, "media", tabla.edad.mean(), .000001))
     c.exige("El análisis queda enlazado a la conversación con 58 usados y 2 excluidos",
@@ -381,7 +428,7 @@ def tesis(c):
 def descriptivos(c):
     archivo = datos.descriptivo(c.raiz / "descriptivo.csv")
     c.crear("general")
-    c.conversacion()
+    c.conversacion(tesis=True)
     c.adjuntar(archivo)
     c.analizar("Usa solo los cuatro primeros IDs (1 a 4). Calcula media y número de observaciones de puntaje. "
                "Muestra tabla de descriptivos e histograma de puntaje.")
@@ -394,6 +441,7 @@ def descriptivos(c):
     c.exige("Se muestra el histograma", "histograma" in imagen.get_attribute("alt").casefold())
     zip_ = zip_datos(c.resultados())
     ts = tablas(zip_)
+    c.anota("Oráculo CSV: cuatro observaciones (10, 20, 30, 40), media 25.")
     c.exige("La media es 25 con 4 observaciones", valor(ts, "media", 25) and valor(ts, "número|válid|^n$", 4))
     c.exige("Resultados recupera el registro de la conversación",
             bool(c.d.find_elements(By.CSS_SELECTOR, ".chat-result-item a[href*='conversacion=']")))
@@ -425,6 +473,7 @@ def corregir(c):
     original, meta = pyreadstat.read_sav(str(archivo), user_missing=True)
     esperado = original.copy()
     esperado["distrito"] = esperado["distrito"].replace({"Arequipa; sur": "Arequipa Sur"})
+    c.anota(f"Oráculo SAV: {len(esperado)} registros; {int((original.distrito != esperado.distrito).sum())} cambios esperados.")
     c.exige("Cambia solo lo pedido (23 celdas)", filas[0] == tuple(esperado.columns) and
             filas[1:] == list(esperado.itertuples(index=False, name=None)) and
             int((original.distrito != esperado.distrito).sum()) == 23)
@@ -450,14 +499,18 @@ def notebook(c):
     shutil.copy(archivo, ejecucion / archivo.name)
     shutil.copy(nb, ejecucion / "notebook.ipynb")
     c.paso_a("Ejecutar notebook fuera de Statia en Docker")
-    orden = ("pip install -q nbclient nbformat ipykernel && "
-             "jupyter execute --inplace notebook.ipynb")
+    (ejecucion / "ejecutar.py").write_text(
+        "import nbformat\nfrom nbclient import NotebookClient\n"
+        "libro = nbformat.read('notebook.ipynb', as_version=4)\n"
+        "NotebookClient(libro, timeout=900, kernel_name='python3').execute()\n", encoding="utf-8")
+    orden = "pip install -q nbclient nbformat ipykernel && python ejecutar.py"
     proceso = subprocess.run(["docker", "run", "--rm", "-v", f"{ejecucion}:/trabajo", "-w", "/trabajo",
                               IMAGEN, "sh", "-c", orden], capture_output=True, timeout=2400)
     resultado = ejecucion / "resultados.zip"
     c.exige("El notebook termina fuera de Statia sin credenciales", proceso.returncode == 0 and resultado.is_file())
     if resultado.is_file():
         hallado = comprobar({"original": zip_datos(resultado)}, "original")
+        c.anota(f"Notebook externo: media {hallado['media']}, n {hallado['n']}, PNG válido {hallado['png']}.")
         c.exige("n = 4 y media 25 (tolerancia 1e-8)", hallado["n"] == [4.] and
                 len(hallado["media"]) == 1 and abs(hallado["media"][0] - 25) < 1e-8)
         c.exige("Genera un histograma PNG válido y un ZIP recalculado", hallado["png"])
@@ -501,6 +554,8 @@ def ejecutar(ident):
                         destino.parent.mkdir(exist_ok=True)
                         shutil.copy(raiz / "video.mp4", destino)
                         evidencia.append("evidencia/recorrido.mp4")
+                        if c.metricas["video_incompleto"]:
+                            c.exige("Grabación completa", False)
                 except Exception as fallo:
                     c.exige(f"Grabación completa: {type(fallo).__name__}", False)
                 finally:
@@ -514,6 +569,12 @@ def ejecutar(ident):
         obtenido = f"Selenium: {sum(b for _, b in c.criterios)}/{len(c.criterios)} comprobaciones cumplidas."
         if estado == "FALLA":
             obtenido += " Causa: " + "; ".join(nombre for nombre, cumple in c.criterios if not cumple)
+        if ident == "1.4" and "--omitir-alta" in sys.argv:
+            estado = "NO EJECUTADO"
+            obtenido = "Alta, confirmación por correo y primer ingreso de una cuenta nueva omitidos a petición de la propietaria."
+            c.criterios = [("El registro avisa que hay que confirmar el correo", None),
+                           ("La titular confirma la cuenta desde el enlace recibido", None),
+                           ("Puede iniciar sesión y abrir el panel de proyectos", None), *c.criterios]
         return {"estado": estado, "obtenido": obtenido, "criterios": c.criterios,
                 "consola": "\n".join(c.lineas), "metricas": c.metricas,
                 "limpieza": limpieza, "evidencia": evidencia}

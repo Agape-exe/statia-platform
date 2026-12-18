@@ -5,6 +5,11 @@
   "campana_anterior": "C2-2026-12-14",
   "casos": ["1.4", "1.18", "2.19", "2.20", "3.20", "4.2", "4.13", "4.14", "4.22"],
   "repeticiones": {
+    "1.18": {
+      "id": "E2E-2026-12-18-R1",
+      "evidencia_anterior": "ce281da",
+      "motivo": "Única repetición autorizada tras perder la pestaña durante el ingreso manual. Limpieza recuperada; el fallo inicial queda conservado."
+    },
     "3.20": {
       "id": "E2E-2026-12-18-R1",
       "evidencia_anterior": "933521b",

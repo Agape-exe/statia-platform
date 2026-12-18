@@ -119,6 +119,8 @@ def escribir_ficha(caso):
         criterios += "\n\nComprobaciones adicionales\n" + extras
     nota = resultado.get("nota_criterios")
     argumento = " --autorizo-openai" if ficha.get("autorizacion_openai") else ""
+    if caso == "1.4" and resultado["estado"] == "NO EJECUTADO":
+        argumento = " --omitir-alta"
     secciones = [
         ("Objetivo y trazabilidad",
          f"Tipo {tipo} · área {area} · severidad {severidad}.\n\n{ficha['requisito']}"

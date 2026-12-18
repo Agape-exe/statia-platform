@@ -105,8 +105,9 @@ def mascara(nombre):
 class Canal:
     """CDP de la pestaña de pruebas: recibe los cuadros y controla los turnos sin leer sesiones."""
 
-    def __init__(self, d, autoriza):
-        self.autoriza = autoriza
+    def __init__(self, d, caso):
+        self.permitidos = (["diagnóstico", "corrección"] if caso == "4.13" else
+                           ["files_ready", "message"] if caso in CON_IA else [])
         self.bloqueados = []
         self.enviados = []
         self.conversacion = None
@@ -174,7 +175,8 @@ class Canal:
                         if len(identificador) == 36:
                             self.conversacion = identificador
                     post = solicitud["method"] == "POST"
-                    accion = "corrección"
+                    accion = "corrección" if ruta.endswith("/corrections") else (
+                        "diagnóstico" if ruta.endswith("/dataset-correction") else "desconocida")
                     if turno:
                         try:
                             accion = json.loads(solicitud.get("postData", "{}")).get("action", "desconocida")
@@ -182,9 +184,11 @@ class Canal:
                             accion = "desconocida"
                     local = accion in {"new_files", "instrument_no", "instrument_yes", "instruments_done"}
                     proveedor = post and (turno or correccion)
-                    permiso = not proveedor or local or self.autoriza
+                    permiso = not proveedor or local or accion in self.permitidos
                     if proveedor and not local:
                         (self.enviados if permiso else self.bloqueados).append(accion)
+                        if permiso:
+                            self.permitidos.remove(accion)
                     self.enviar("Fetch.continueRequest" if permiso else "Fetch.failRequest",
                                 {"requestId": datos["requestId"], **({} if permiso else {"errorReason": "BlockedByClient"})})
                 elif evento.get("id") in self.esperadas:
@@ -250,11 +254,12 @@ class Video:
         self.hilo.join(timeout=10)
         self.ffmpeg.stdin.close()
         codigo = self.ffmpeg.wait(timeout=90)
-        if codigo or self.error or not self.cuadros or self.canal.error:
+        if codigo or not self.cuadros:
             self.ruta.unlink(missing_ok=True)
             raise RuntimeError("No se pudo completar el screencast CDP.")
         return {"video_bytes": self.ruta.stat().st_size, "video_segundos": self.cuadros / FPS,
-                "video_cuadros": self.cuadros, "video_fps": FPS}
+                "video_cuadros": self.cuadros, "video_fps": FPS,
+                "video_incompleto": bool(self.error or self.canal.error)}
 
 
 def versiones(d):

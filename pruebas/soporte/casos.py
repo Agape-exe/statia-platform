@@ -241,6 +241,36 @@ METODOS = {
     "notebooks": "tests/test_notebooks.py completo y src/test/notebooks.test.tsx.",
 }
 
+PASOS_E2E = {
+    "1.4": "Abrir Registro desde una sesión cerrada. Pausar grabación mientras la propietaria completa y envía el "
+           "formulario. Comprobar y grabar el aviso de confirmación. Pausar para que la propietaria abra el enlace "
+           "recibido e inicie sesión con la cuenta nueva. Comprobar el panel vacío. Restaurar la sesión principal.",
+    "1.18": "Crear un proyecto sintético y renombrar su conversación. Cerrar sesión. Abrir el enlace directo y "
+            "comprobar la redirección al acceso. Pausar el video para el reingreso manual. Abrir el mismo enlace "
+            "y comprobar el título y mensajes. Eliminar y comprobar la ausencia del proyecto.",
+    "2.19": "Crear un proyecto general y una conversación. Adjuntar la encuesta TSV de 60 filas. Solicitar "
+            "frecuencias sin unificar categorías. Abrir Resultados y descargar ZIP. Comparar las frecuencias "
+            "y los totales con el recuento independiente. Eliminar el proyecto.",
+    "2.20": "Crear tesis y guardar un título en Contexto. Recargar y cotejar el título. Crear conversación sin "
+            "instrumento, adjuntar SAV y pedir descriptivos de edad con referencia al contexto. Recuperar Resultados "
+            "y comprobar 58 válidos, 2 perdidos, media y enlace de conversación. Eliminar el proyecto.",
+    "3.20": "Crear tesis y una conversación. Elegir No tengo instrumento. Adjuntar el CSV de 3 filas, bloquear "
+            "la solicitud automática de descripción antes de que salga al proveedor y abrir Datos. Comprobar "
+            "los registros y la ausencia de instrumentos. Eliminar el proyecto.",
+    "4.2": "Crear proyecto general y conversación. Adjuntar descriptivo.csv y pedir media y n de los cuatro "
+           "primeros IDs, tabla e histograma. Comprobar el gráfico cargado en el chat. Recuperar Resultados; "
+           "descargar ZIP y cotejar media 25, n=4, PNG y resumen. Eliminar proyecto.",
+    "4.13": "Crear proyecto temporal y abrir Corregir dataset. Adjuntar SAV sintético para diagnosticar. Solicitar "
+            "únicamente el cambio de categoría de distrito. Descargar XLSX, cotejar datos y Etiquetas con el "
+            "oráculo y comprobar la huella del original. Descartar revisión y eliminar proyecto.",
+    "4.14": "Crear proyecto general, conversación y adjuntar el XLS. Bloquear la descripción automática. Abrir "
+            "Datos y comparar Hoja1 y Hoja2. Recargar Datos y repetir la consulta de las hojas. Descargar el "
+            "original y comparar los bytes. Eliminar el proyecto.",
+    "4.22": "Crear proyecto, adjuntar descriptivo.csv y solicitar tabla e histograma de los primeros cuatro IDs. "
+            "Comprobar Resultados. Abrir Notebooks y descargar el cuaderno. Ejecutarlo con el CSV original "
+            "en un contenedor desechable y comprobar media 25, n=4 y PNG en el ZIP recalculado. Eliminar proyecto.",
+}
+
 
 def _ficha(caso):
     _, tipo, area, _titulo, _, escenario, esperado = MATRIZ[caso]
@@ -271,7 +301,8 @@ def _ficha(caso):
             return ficha | {
                 "entorno": "despliegue", "modo": "navegador", "selenium": True,
                 "autorizacion_openai": autoriza,
-                "procedimiento": "Selenium contra https://app.statia.me. " + pasos
+                "escenario": ficha["escenario"].replace("navegador integrado", "navegador Selenium"),
+                "procedimiento": "Selenium contra https://app.statia.me. " + PASOS_E2E[caso]
                     + " Esperas explícitas, aserciones y video CDP por caso.",
                 "precondiciones": "Selenium 4, Edge o Chrome Chromium, ffmpeg y perfil preparado con preparar_perfil.py."
                     + (" Permiso explícito y --autorizo-openai." if autoriza else "")
