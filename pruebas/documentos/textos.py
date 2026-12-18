@@ -392,7 +392,8 @@ ENTORNOS = {
 }
 FUENTES_TECNICAS = {
     "HU": ("pruebas/humo/", "pruebas/soporte/despliegue.py", "backend/app/main.py"),
-    "E2E": ("pruebas/e2e/", "pruebas/soporte/despliegue.py", "pruebas/soporte/cuaderno.py"),
+    "E2E": ("pruebas/e2e/", "pruebas/soporte/navegador.py", "pruebas/soporte/recorridos.py",
+            "pruebas/soporte/sinteticos.py", "pruebas/requirements-e2e.txt"),
     "FU": ("pruebas/funcional/", "frontend/src/pages/", "frontend/src/test/datos-reintento.test.tsx"),
     "UN": ("pruebas/unitaria/", "backend/tests/", "frontend/src/test/"),
     "CB": ("pruebas/caja-blanca/", "pruebas/soporte/caja_blanca.py", "pruebas/soporte/lectores.py"),

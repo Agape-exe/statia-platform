@@ -9,6 +9,7 @@ pantalla se leen de la carpeta indicada, con los nombres de `fuentes.FIGURAS`.
 import argparse
 import math
 import re
+import subprocess
 from collections import Counter
 from io import BytesIO
 from pathlib import Path
@@ -17,6 +18,7 @@ from consolas import panel
 from docx import Document
 from docx.enum.style import WD_STYLE_TYPE
 from docx.enum.text import WD_ALIGN_PARAGRAPH
+from docx.opc.constants import RELATIONSHIP_TYPE
 from docx.oxml import OxmlElement
 from docx.oxml.ns import qn
 from docx.shared import Inches, Pt, RGBColor
@@ -234,7 +236,8 @@ def portada(doc, codigo, nombre, casos):
         r = p.add_run(texto)
         r.font.size, r.font.color.rgb, r.bold = Pt(puntos), color(rgb), negrita
     pase, observado, _, _, total = contar(casos)
-    cifras = ((total, "casos ejecutados"), (pase, "con estado PASE"), (observado, "con estado OBSERVADO"))
+    cifras = ((total, "casos del informe" if codigo == "E2E" else "casos ejecutados"),
+              (pase, "con estado PASE"), (observado, "con estado OBSERVADO"))
     t, anchos = nueva_tabla(doc, (1 / 3,) * 3)
     for celda, (numero, etiqueta), fondo in zip(nueva_fila(t, anchos).cells, cifras, (CELESTE, VERDE, AMARILLO)):
         p = celda.paragraphs[0]
@@ -244,7 +247,8 @@ def portada(doc, codigo, nombre, casos):
         r.bold, r.font.size, r.font.color.rgb = True, Pt(17), color(OSCURO)
         p.add_run(etiqueta).font.size = Pt(9)
         sombrear(celda, fondo)
-    p = doc.add_paragraph(f"Responsable: {RESPONSABLE}\nVersión: {VERSION}\nFecha: {FECHA}")
+    version, fecha = ("5.0", "18 de diciembre de 2026") if codigo == "E2E" and any(c["selenium"] for c in casos) else (VERSION, FECHA)
+    p = doc.add_paragraph(f"Responsable: {RESPONSABLE}\nVersión: {version}\nFecha: {fecha}")
     p.alignment = WD_ALIGN_PARAGRAPH.CENTER
     p.paragraph_format.space_before = Pt(32)
 
@@ -252,6 +256,9 @@ def portada(doc, codigo, nombre, casos):
 def cierre(codigo, casos):
     pase, _, _, _, total = contar(casos)
     texto = CIERRES[codigo]
+    if codigo == "E2E" and any(c["selenium"] for c in casos):
+        texto = ("Los resultados Selenium se registran en una campaña exclusiva. El alta, confirmación "
+                 "y reingreso requieren intervención de la propietaria durante las pausas de grabación.")
     if codigo == "UN":
         m = {c["id"]: c["resultado"]["métricas"] for c in casos}
         texto = texto.format(backend=m["3"]["passed"], omitidas=m["3"]["skipped"], frontend=m["2"]["aprobadas"])
@@ -260,10 +267,12 @@ def cierre(codigo, casos):
 
 def preliminares(doc, codigo, nombre, casos):
     alcance = PERFILES[codigo]["alcance"]
+    nuevo_e2e = codigo == "E2E" and any(c["selenium"] for c in casos)
+    version, fecha = ("5.0", "18 de diciembre de 2026") if nuevo_e2e else (VERSION, FECHA)
     bloque(doc, "Control del documento", pagina=True)
     tabla(doc, ("Campo", "Detalle"), [
         ("Documento", nombre), ("Proyecto", "Statia Platform"), ("Código documental", f"ST-{codigo}"),
-        ("Versión", VERSION), ("Estado", "Final"), ("Responsable", RESPONSABLE), ("Fecha", FECHA),
+        ("Versión", version), ("Estado", "Final"), ("Responsable", RESPONSABLE), ("Fecha", fecha),
         ("Repositorio evaluado", "Agape-exe/statia-platform · develop"), ("Alcance", alcance),
     ], (0.28, 0.72))
     bloque(doc, "Historial de revisiones", nivel=2)
@@ -275,6 +284,8 @@ def preliminares(doc, codigo, nombre, casos):
     ]
     if codigo == "UN":
         revisiones.insert(2, ("2.1", "11 de diciembre de 2026", EQUIPO_ANTERIOR, "Suite completa en procesos aislados por módulo."))
+    if nuevo_e2e:
+        revisiones.append((version, fecha, RESPONSABLE, "Ejecución E2E con Selenium, logs y videos."))
     tabla(doc, ("Versión", "Fecha", "Responsable", "Descripción"), revisiones, (0.12, 0.23, 0.22, 0.43))
     bloque(doc, "Resumen ejecutivo", total_texto(casos) + ".", pagina=codigo == "HU")
     doc.add_paragraph(alcance)
@@ -299,9 +310,20 @@ def introduccion(doc, codigo, casos):
             ("Persistencia y sesión", "Autenticación, datos y archivos, o dobles en las pruebas aisladas.", "Supabase"),
         ], (0.24, 0.54, 0.22), entera=True)
     bloque(doc, "3. Entorno de pruebas")
-    tabla(doc, ("Elemento", "Configuración utilizada", "Propósito"), ENTORNOS[codigo], (0.22, 0.40, 0.38), entera=True)
-    bloque(doc, "3.1 Campañas y revisiones", "Los casos afectados por las correcciones se repitieron en C2. Los demás conservan la "
-           "evidencia de C1. La ficha y el anexo A indican la campaña y la revisión de cada resultado.", 2)
+    entorno = ENTORNOS[codigo]
+    campanas = ("Los casos afectados por las correcciones se repitieron en C2. Los demás conservan la "
+                "evidencia de C1. La ficha y el anexo A indican la campaña y la revisión de cada resultado.")
+    if codigo == "E2E" and any(c["selenium"] for c in casos):
+        entorno = (("Navegador", "Selenium 4 · Chromium · https://app.statia.me", "Recorridos y aserciones"),
+                   ("Grabación", "CDP · ffmpeg · H.264 · 1280 × 720 · 8 fps", "Videos con pasos y máscaras"),
+                   *entorno[1:])
+        campanas = ("La campaña E2E del 18 de diciembre de 2026 reevalúa únicamente los nueve recorridos. "
+                    "Los otros 95 casos y la campaña de 104 casos aprobados quedan preservados en Git. "
+                    "Las primeras ejecuciones fallidas de 3.20 y 1.18 se conservan en 933521b y ce281da. "
+                    "La propietaria autorizó una sola repetición de cada caso, tras corregir el selector del diálogo "
+                    "nativo y recuperar la pestaña de autenticación, respectivamente.")
+    tabla(doc, ("Elemento", "Configuración utilizada", "Propósito"), entorno, (0.22, 0.40, 0.38), entera=True)
+    bloque(doc, "3.1 Campañas y revisiones", campanas, 2)
     tabla(doc, ("Campaña", "Revisión probada", "Casos", "Cantidad"), filas_campana(casos), (0.21, 0.29, 0.36, 0.14), entera=True)
 
 
@@ -318,6 +340,10 @@ def pasos(caso):
 
 
 def incidencia(caso):
+    if caso["selenium"]:
+        if caso["estado"] == "NO EJECUTADO":
+            return "Alta omitida por decisión de la propietaria."
+        return "Ninguna." if caso["estado"] == "PASE" else "Incidencia consignada en el resultado y la consola."
     if caso["id"] in CORREGIDOS:
         return f"Corregida y repetida. {CORREGIDOS[caso['id']]['correccion']} El detalle está en los hallazgos."
     if caso["id"] in SALVEDADES:
@@ -418,6 +444,32 @@ def ficha(doc, caso, nueva_pagina):
         ("Resultado esperado", caso["esperado"]), ("Resultado real", caso["real"]), ("Incidencias", incidencia(caso)),
     ]
     campos(doc, datos)
+    if caso["selenium"]:
+        m = caso["resultado"]["métricas"]
+        campos(doc, [
+            ("Versiones", f"Selenium {m.get('selenium', '—')}, {m.get('navegador', '—')} "
+             f"{m.get('version_navegador', '—')}, Python {m.get('python', '—')}; "
+             f"{' '.join(m.get('ffmpeg', 'ffmpeg —').split()[:3])}"),
+            ("Duración", f"{(caso['resultado']['duración_ms'] or 0) / 1000:.1f} s"),
+            ("Video CDP", f"{m.get('video_segundos', 0):.1f} s · {m.get('video_bytes', 0) / 1000000:.2f} MB"),
+            ("Intervenciones manuales", " ".join(m.get("intervenciones_manuales", [])) or "Ninguna."),
+            ("Limpieza", caso["limpieza"]),
+        ])
+        if caso.get("video_url"):
+            p = doc.add_paragraph()
+            enlace = OxmlElement("w:hyperlink")
+            enlace.set(qn("r:id"), p.part.relate_to(caso["video_url"], RELATIONSHIP_TYPE.HYPERLINK, is_external=True))
+            run = OxmlElement("w:r")
+            props = OxmlElement("w:rPr")
+            estilo = OxmlElement("w:rStyle")
+            estilo.set(qn("w:val"), "Hyperlink")
+            props.append(estilo)
+            run.append(props)
+            texto = OxmlElement("w:t")
+            texto.text = "Video del caso en GitHub · " + caso["video_url"].split("/blob/")[1].split("/")[0][:12]
+            run.append(texto)
+            enlace.append(run)
+            p._p.append(enlace)
     filas = [valor for _, valor in datos]
     if caso["tipo"] == "agentes":
         filas += [" " * 100] * (2 + len(TRAZAS[caso["id"]]))
@@ -529,13 +581,18 @@ def consolidado(doc, casos, clave="area"):
     for nombre, grupo in [*((g, [c for c in casos if c[clave] == g]) for g in grupos), ("Total", casos)]:
         pase, observado, falla, no_ejecutado, total = contar(grupo)
         filas.append((nombre, total, pase, observado, falla, no_ejecutado))
-    tabla(doc, ("Ámbito", "Ejecutados", "PASE", "OBSERVADO", "FALLA", "NO EJECUTADO"), filas,
+    tabla(doc, ("Ámbito", "Casos" if any(c["selenium"] for c in casos) else "Ejecutados", "PASE", "OBSERVADO", "FALLA", "NO EJECUTADO"), filas,
           (0.26, 0.15, 0.11, 0.17, 0.11, 0.20), entera=True)
     doc.add_paragraph(total_texto(casos) + ".")
 
 
 def hallazgos(doc, casos, titulo, nivel=1):
     bloque(doc, titulo, nivel=nivel)
+    if any(c["selenium"] for c in casos):
+        tabla(doc, ("Caso", "Estado", "Observación"), [
+            (c["id"], c["estado"], c["real"]) for c in casos
+        ], (0.12, 0.18, 0.70))
+        return
     grupos = [[c for c in casos if c["id"] in textos] for textos in (CORREGIDOS, SALVEDADES, OBSERVACIONES)]
     if not any(grupos):
         doc.add_paragraph("Las fichas de este informe no registran incidencias. Los rechazos previstos en cada escenario se "
@@ -597,6 +654,13 @@ def anexos(doc, codigo, casos):
 
 def cuerpo(doc, codigo, casos):
     metodo = PERFILES[codigo]["metodo"]
+    if codigo == "E2E" and any(c["selenium"] for c in casos):
+        metodo = ("Selenium WebDriver 4 ejecuta los recorridos sobre https://app.statia.me con datos sintéticos. "
+                  "Cada caso utiliza esperas explícitas, aserciones independientes y un único intento. "
+                  "Los registros de consola y resultado.json describen cada paso y su estado. El protocolo CDP "
+                  "graba el contenido de la pestaña a 1280 × 720, 8 cuadros por segundo y H.264 con ffmpeg. "
+                  "Se ocultan los datos privados y se suspende la captura durante la autenticación. "
+                  "Cinco casos requieren permiso explícito para enviar turnos a OpenAI.")
     if codigo == "CN":
         bloque(doc, "4. Casos de uso bajo prueba")
         indice_casos(doc, casos)
@@ -728,19 +792,30 @@ def main():
     cli.add_argument("salida", type=Path)
     cli.add_argument("--capturas", type=Path, required=True)
     cli.add_argument("--informes", nargs="+", choices=[codigo for codigo, _, _ in INFORMES])
+    cli.add_argument("--sha-videos", help="Commit que contiene los MP4 Selenium.")
     args = cli.parse_args()
     if args.salida.resolve().is_relative_to(PRUEBAS.parent):
         cli.error("La carpeta de entrega debe estar fuera del repositorio.")
     args.salida.mkdir(parents=True, exist_ok=True)
     casos = cargar_casos()
-    sin_texto = [c["id"] for c in casos if c["estado"] != "PASE"]
+    sin_texto = [c["id"] for c in casos if c["estado"] != "PASE" and not c["selenium"]]
     if sin_texto:
         cli.error(f"Hay casos sin PASE ({', '.join(sin_texto)}): describe la incidencia en textos.py antes de generar.")
+    if not args.informes or "E2E" in args.informes:
+        for caso in casos:
+            if caso["selenium"] and "evidencia/recorrido.mp4" in caso["archivos"]:
+                if not args.sha_videos or not re.fullmatch(r"[a-f0-9]{40}", args.sha_videos):
+                    cli.error("Indica --sha-videos con el SHA completo del commit de evidencia.")
+                archivo = caso["ruta"] + "/evidencia/recorrido.mp4"
+                subprocess.run(["git", "cat-file", "-e", f"{args.sha_videos}:{archivo}"],
+                               cwd=PRUEBAS.parent, check=True)
+                caso["video_url"] = f"https://github.com/Agape-exe/statia-platform/blob/{args.sha_videos}/{archivo}"
     for codigo, nombre, tipo in INFORMES:
         if not args.informes or codigo in args.informes:
             informe(args.salida, codigo, nombre, [c for c in casos if c["tipo"] == tipo], args.capturas)
             print(nombre)
-    resumen(args.salida, casos)
+    if not args.informes:
+        resumen(args.salida, casos)
     print(total_texto(casos), dict(Counter(c["resultado"]["campaña"] for c in casos)))
 
 

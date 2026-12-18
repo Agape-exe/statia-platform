@@ -4,7 +4,9 @@
 """
 
 import argparse
+import json
 import re
+import subprocess
 import sys
 import zipfile
 from collections import Counter
@@ -13,7 +15,7 @@ from pathlib import Path
 import openpyxl
 from docx import Document
 from docx.table import Table
-from fuentes import ESTADOS, INFORMES, PRIVADO, cargar_casos, contar, total_excel, total_texto
+from fuentes import ESTADOS, INFORMES, PRIVADO, REPO, cargar_casos, contar, total_excel, total_texto
 
 # Marcas de redacción de bitácora o de instrumentación que no deben llegar a un documento final.
 BITACORA = re.compile(r"arnés|bitácora|Análisis posterior|Corrección del registro|registro inicial lo dejó", re.I)
@@ -35,7 +37,7 @@ def filas_con(doc, encabezado):
     raise ValueError(f"No está la tabla {encabezado}.")
 
 
-def revisar(carpeta):
+def revisar(carpeta, solo_e2e=False):
     casos, fallos = cargar_casos(), []
     por_cp = {c["cp"]: c for c in casos}
 
@@ -68,19 +70,40 @@ def revisar(carpeta):
                == {(c["informe_id"], c["cp"], c["id"], f"{c['resultado']['campaña'][:2]} · {c['revision']}") for c in propios},
                f"{nombre}: la matriz de trazabilidad no coincide con las fichas.")
         exigir((carpeta / f"{nombre}.pdf").exists(), f"{nombre}: falta el PDF.")
+        if codigo == "E2E":
+            enlaces = [r.target_ref for r in doc.part.rels.values() if r.is_external]
+            for caso in propios:
+                if not caso["selenium"]:
+                    continue
+                evidencia = caso["ruta"] + "/evidencia/recorrido.mp4"
+                video = REPO / evidencia
+                exigir(video.is_file(), f"{caso['id']}: falta el video.")
+                if not video.is_file():
+                    continue
+                exigir(video.stat().st_size == caso["resultado"]["métricas"].get("video_bytes"),
+                       f"{caso['id']}: tamaño distinto al registro.")
+                info = subprocess.run(["ffprobe", "-v", "error", "-show_entries",
+                                       "stream=codec_name,width,height,r_frame_rate", "-of", "json", str(video)],
+                                      capture_output=True, text=True, check=True)
+                flujo = json.loads(info.stdout)["streams"][0]
+                exigir(flujo == {"codec_name": "h264", "width": 1280, "height": 720, "r_frame_rate": "8/1"},
+                       f"{caso['id']}: formato de video inesperado.")
+                patron = rf"https://github\.com/Agape-exe/statia-platform/blob/[a-f0-9]{{40}}/{re.escape(evidencia)}"
+                exigir(any(re.fullmatch(patron, e) for e in enlaces), f"{caso['id']}: falta vínculo inmutable al MP4.")
 
-    resumen = (carpeta / "resumen_resultados.md").read_text(encoding="utf-8")
-    exigir(total_texto(casos) in resumen, "Resumen: el total no coincide.")
+    if not solo_e2e:
+        resumen = (carpeta / "resumen_resultados.md").read_text(encoding="utf-8")
+        exigir(total_texto(casos) in resumen, "Resumen: el total no coincide.")
 
-    capstone = Document(carpeta / "Informe Capstone Statia.docx")
-    documentos.append(("Informe Capstone Statia", capstone))
-    anexo = {f[0]: f[4] for f in filas_con(capstone, ["Caso", "Tipo", "Módulo", "Título", "Estado"])}
-    exigir(anexo == {c["id"]: c["estado"] for c in casos}, "Capstone: el anexo no coincide con las fichas.")
-    pase, observado, falla, no_ejecutado, total = contar(casos)
-    texto = "\n".join(textos(capstone))
-    for frase in (f"De {total} casos de prueba", f"{pase} PASE, {falla} FALLA, {observado} OBSERVADO"):
-        exigir(frase in texto, f"Capstone: falta «{frase}».")
-    exigir(not re.search(r"96 de 96|96 of 96|matriz de 96", texto), "Capstone: quedan cifras anteriores.")
+        capstone = Document(carpeta / "Informe Capstone Statia.docx")
+        documentos.append(("Informe Capstone Statia", capstone))
+        anexo = {f[0]: f[4] for f in filas_con(capstone, ["Caso", "Tipo", "Módulo", "Título", "Estado"])}
+        exigir(anexo == {c["id"]: c["estado"] for c in casos}, "Capstone: el anexo no coincide con las fichas.")
+        pase, observado, falla, no_ejecutado, total = contar(casos)
+        texto = "\n".join(textos(capstone))
+        for frase in (f"De {total} casos de prueba", f"{pase} PASE, {falla} FALLA, {observado} OBSERVADO"):
+            exigir(frase in texto, f"Capstone: falta «{frase}».")
+        exigir(not re.search(r"96 de 96|96 of 96|matriz de 96", texto), "Capstone: quedan cifras anteriores.")
 
     estados = Counter(c["estado"] for c in casos)
     readme = (Path(__file__).resolve().parents[1] / "README.md").read_text(encoding="utf-8")
@@ -109,9 +132,13 @@ def revisar(carpeta):
 def main():
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument("carpeta", type=Path)
-    casos, fallos = revisar(cli.parse_args().carpeta)
+    cli.add_argument("--solo-e2e", action="store_true", help="Comprueba Excel y los nueve informes; Capstone y resumen conservan el corte histórico.")
+    args = cli.parse_args()
+    casos, fallos = revisar(args.carpeta, args.solo_e2e)
     print(total_excel(casos))
-    print("\n".join(fallos) if fallos else "Excel, informes, Capstone, resumen y README coinciden.")
+    print("\n".join(fallos) if fallos else
+          ("Excel, informes y README coinciden. Capstone y resumen quedan en su corte histórico."
+           if args.solo_e2e else "Excel, informes, Capstone, resumen y README coinciden."))
     sys.exit(1 if fallos else 0)
 
 
