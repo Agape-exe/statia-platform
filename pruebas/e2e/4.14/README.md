@@ -16,7 +16,7 @@ Adjuntar el XLS sintético de dos hojas, abrir la segunda hoja desde Datos, reca
 
 ## Procedimiento y comando
 
-Selenium contra https://app.statia.me. Adjuntar un XLS de dos hojas, abrir la segunda, recargar y descargar. Esperas explícitas, aserciones y video CDP por caso.
+Selenium contra https://app.statia.me. Crear proyecto general, conversación y adjuntar el XLS. Bloquear la descripción automática. Abrir Datos y comparar Hoja1 y Hoja2. Recargar Datos y repetir la consulta de las hojas. Descargar el original y comparar los bytes. Eliminar el proyecto. Esperas explícitas, aserciones y video CDP por caso.
 
 Desde la raíz:
 
@@ -40,5 +40,7 @@ Riesgo de ejecución medio. Proyecto y archivos sintéticos eliminados al cierre
 - ✔ La segunda hoja se puede consultar después de recargar
 - ✔ La descarga conserva el original exacto
 - ✔ No se envía ningún turno al proveedor
+
+Selenium 4.39.0 · MicrosoftEdge 159.0.4402.55 · Python 3.12.10. Duración del recorrido: 36.0 s. Video: 18.5 s, 0.30 MB. Turnos enviados al proveedor: 0. Intervención manual: ninguna. Limpieza: Proyecto sintético eliminado mediante la interfaz; no figura después de recargar.
 
 [resultado.json](resultado.json) · [consola.txt](consola.txt) · [evidencia/recorrido.mp4](evidencia/recorrido.mp4)

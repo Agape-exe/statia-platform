@@ -12,11 +12,11 @@ Acceso. Recorridos completos, persistencia y recuperación tras recarga. Adecuac
 
 ## Escenario y entradas
 
-Cuenta principal y conversación de prueba renombrada. Cerrar sesión, abrir su enlace directo y entrar de nuevo en el navegador integrado.
+Cuenta principal y conversación de prueba renombrada. Cerrar sesión, abrir su enlace directo y entrar de nuevo en el navegador Selenium.
 
 ## Procedimiento y comando
 
-Selenium contra https://app.statia.me. Cerrar sesión, abrir el enlace de una conversación propia renombrada y volver a entrar a mano. Esperas explícitas, aserciones y video CDP por caso.
+Selenium contra https://app.statia.me. Crear un proyecto sintético y renombrar su conversación. Cerrar sesión. Abrir el enlace directo y comprobar la redirección al acceso. Pausar el video para el reingreso manual. Abrir el mismo enlace y comprobar el título y mensajes. Eliminar y comprobar la ausencia del proyecto. Esperas explícitas, aserciones y video CDP por caso.
 
 Desde la raíz:
 
@@ -38,5 +38,7 @@ Riesgo de ejecución bajo. Proyecto y archivos sintéticos eliminados al cierre;
 
 - ✔ El enlace privado queda protegido tras salir
 - ✔ Al entrar de nuevo, la conversación vuelve con su título y mensajes
+
+Selenium 4.39.0 · MicrosoftEdge 159.0.4402.55 · Python 3.12.10. Duración del recorrido: 53.8 s. Video: 7.9 s, 0.20 MB. Turnos enviados al proveedor: 0. Intervención manual: Inicia sesión personalmente con la cuenta principal de pruebas. Deja esta misma pestaña abierta.. Limpieza: Proyecto sintético eliminado mediante la interfaz; no figura después de recargar.
 
 [resultado.json](resultado.json) · [consola.txt](consola.txt) · [evidencia/recorrido.mp4](evidencia/recorrido.mp4)

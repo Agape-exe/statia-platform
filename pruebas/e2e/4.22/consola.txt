@@ -1,15 +1,31 @@
-Caso 4.22 · campaña C2-2026-12-14 · despliegue
-Revisión de pruebas: a1e9062 + cambios sin commit
-Inicio UTC: 2026-12-14T12:23:25+00:00
-Precondiciones: La evidencia del caso productor de la misma campaña.
+Caso 4.22 · campaña E2E-2026-12-18 · despliegue
+Revisión de pruebas: ed06fb1 + cambios sin commit
+Inicio UTC: 2026-12-18T13:58:38+00:00
+Precondiciones: Selenium 4, Edge o Chrome Chromium, ffmpeg y perfil preparado con preparar_perfil.py. Permiso explícito y --autorizo-openai. Docker en ejecución para el notebook.
 
-GET descarga del notebook → 200
-Notebook: 189482 bytes, SHA-256 3f8ee85830f0f5612388b447a6d85bffa307b771458599297807a08fdc1afe07
-Ejecución con el original: error «ninguno»; {'media': [25.0], 'n': [4.0], 'png': True, 'archivos': ['01_Media_e_histograma_de_puntaje/graficos/01_Histograma_de_puntaje.png', '01_Media_e_histograma_de_puntaje/resumen.md', '01_Media_e_histograma_de_puntaje/tablas/01_Resumen.csv', '01_Media_e_histograma_de_puntaje/tablas/02_Valores_del_histograma.csv']}
-Entorno: imagen python:3.12-slim; versiones [{'numpy': '2.3.5', 'scipy': '1.17.0', 'pandas': '2.2.3', 'pillow': '12.3.0', 'python': '3.13.5', 'ipython': '9.14.0', 'seaborn': '0.13.2', 'openpyxl': '3.1.5', 'matplotlib': '3.10.8', 'statsmodels': '0.14.6', 'scikit-learn': '1.8.0'}]
-CUMPLE: El notebook termina fuera de Statia sin credenciales
-CUMPLE: n = 4 y media 25 (tolerancia 1e-8)
-CUMPLE: Genera un histograma PNG válido y un ZIP recalculado
+Ejecución Selenium: QA-E2E-4.22-3000a083c9
+Versiones: {"selenium": "4.39.0", "navegador": "MicrosoftEdge", "version_navegador": "159.0.4402.55", "python": "3.12.10", "ffmpeg": "ffmpeg version 9.1-full_build-www.gyan.dev Copyright (c) 2000-2026 the FFmpeg developers"}
+Abrir panel de proyectos
+Crear proyecto sintético general
+Abrir conversación nueva
+Elegir No tengo instrumento
+Renombrar conversación sintética
+Adjuntar archivo sintético descriptivo.csv
+Enviar solicitud de análisis verificable
+CUMPLE: La respuesta incluye una tabla respaldada
+Comprobar histograma visible en el chat
+CUMPLE: Se muestra el histograma
+Abrir análisis guardado en Resultados
+Oráculo CSV: cuatro observaciones (10, 20, 30, 40), media 25.
+CUMPLE: La media es 25 con 4 observaciones
+CUMPLE: Resultados recupera el registro de la conversación
+CUMPLE: El ZIP contiene CSV, PNG válido y resumen
+Descargar notebook de la conversación
+NO CUMPLE: Descargar notebook de la conversación: TimeoutException
+Eliminar proyecto sintético y comprobar ausencia
+Finalizar evidencia
 
-Estado: PASE (salida 0)
-Limpieza: La carpeta temporal se eliminó; el proyecto de los casos con agente se borra al cerrar la campaña. Cierre de C2 verificado: el proyecto sintético compartido y sus objetos se eliminaron.
+Estado: FALLA (salida 1)
+Limpieza: Proyecto sintético eliminado mediante la interfaz; no figura después de recargar.
+
+Revisión visual del video: El módulo Notebooks permaneció en «Cargando…» durante los 60 segundos de espera del listado, como muestra el video. No se descargó el cuaderno ni se ejecutó el contenedor.

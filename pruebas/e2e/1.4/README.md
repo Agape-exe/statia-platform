@@ -40,4 +40,6 @@ Riesgo de ejecución medio. Cuenta nueva autorizada sin proyectos. Se restaura l
 - — La titular confirma la cuenta desde el enlace recibido
 - — Puede iniciar sesión y abrir el panel de proyectos
 
+Selenium 4.39.0 · MicrosoftEdge 159.0.4402.55 · Python 3.12.10. Duración del recorrido: 56.2 s. Video: 2.2 s, 0.02 MB. Turnos enviados al proveedor: 0. Intervención manual: Restaura la sesión principal para los casos restantes y deja esta pestaña abierta.. Limpieza: No se creó una cuenta ni un proyecto en este recorrido.
+
 [resultado.json](resultado.json) · [consola.txt](consola.txt) · [evidencia/recorrido.mp4](evidencia/recorrido.mp4)
