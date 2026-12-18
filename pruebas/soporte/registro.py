@@ -17,7 +17,7 @@ SALIDAS = {"PASE": 0, "FALLA": 1, "OBSERVADO": 2, "NO EJECUTADO": 3}
 
 
 def campana_de(caso):
-    return CAMPANA_E2E if caso in CAMPANA_E2E["casos"] else CAMPANA
+    return CAMPANA_E2E | CAMPANA_E2E.get("repeticiones", {}).get(caso, {}) if caso in CAMPANA_E2E["casos"] else CAMPANA
 
 
 def carpeta(caso):
@@ -153,7 +153,7 @@ def indice():
         else:
             detalle = f"`{resultado['campaña']}` · {detalle}"
         if caso in CAMPANA_E2E["casos"]:
-            e2e[resultado["estado"] if resultado["campaña"] == CAMPANA_E2E["id"] else "pendiente"] += 1
+            e2e[resultado["estado"] if resultado["campaña"] == campana_de(caso)["id"] else "pendiente"] += 1
         filas.append(f"| [{caso}]({tipo}/{caso}/README.md) | {titulo} | {area} | {tipo} | "
                      f"{CASOS[caso]['entorno']} | {resultado['estado']} | {severidad} | {detalle} |")
     tipos = list(dict.fromkeys(fila[1] for fila in MATRIZ.values()))

@@ -128,8 +128,9 @@ class Caso:
             self.paso_a("Elegir No tengo instrumento")
             self.pulsa("No tengo instrumento")
             self.css(".composer-input-row textarea")
+        self.paso_a("Renombrar conversación sintética")
         self.clic((By.CSS_SELECTOR, "button[aria-label='Renombrar conversación']"))
-        self.rellena("[role=dialog] input", self.nombre)
+        self.rellena("dialog[open] input", self.nombre)
         self.pulsa("Guardar título")
         self.css(f"button[aria-label='Abrir conversación: {self.nombre}'][aria-current=page]")
         esperar(self.d, lambda _: self.canal.conversacion, 10, "No se observó la conversación renombrada")
@@ -192,6 +193,7 @@ class Caso:
 def alta(c):
     c.paso_a("Cerrar sesión principal y abrir registro")
     c.clic((By.CSS_SELECTOR, "button[title='Cerrar sesión']"))
+    esperar(c.d, lambda d: "/login" in d.current_url)
     c.ir("/registro")
     c.css(".auth-card")
     c.paso_a("Registro de una cuenta nueva")
