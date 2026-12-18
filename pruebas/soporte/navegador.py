@@ -9,7 +9,6 @@ import sys
 import threading
 import urllib.request
 from pathlib import Path
-from time import monotonic
 from urllib.parse import urlsplit
 
 import selenium
@@ -231,8 +230,11 @@ class Video:
         self.hilo.start()
 
     def grabar(self):
-        fuente = ImageFont.truetype("arial.ttf", 23)
         try:
+            try:
+                fuente = ImageFont.truetype("arial.ttf", 23)
+            except OSError:
+                fuente = ImageFont.load_default(size=23)
             while not self.cerrado.wait(1 / FPS):
                 cuadro = self.canal.cuadro
                 if not self.canal.activo or cuadro is None:

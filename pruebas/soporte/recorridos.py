@@ -14,7 +14,6 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from uuid import uuid4
 
-from selenium.common.exceptions import TimeoutException
 from selenium.webdriver.common.by import By
 from selenium.webdriver.support import expected_conditions as EC
 from selenium.webdriver.support.ui import Select
@@ -447,7 +446,10 @@ def descriptivos(c):
     imagen = c.css(".chat-message.assistant .statistical-chart img", 90)
     esperar(c.d, lambda d: d.execute_script("return arguments[0].complete && arguments[0].naturalWidth > 0", imagen))
     c.d.execute_script("arguments[0].scrollIntoView({block:'center'})", imagen)
-    c.exige("Se muestra el histograma", "histograma" in imagen.get_attribute("alt").casefold())
+    titulo = imagen.get_attribute("alt").casefold()
+    mensaje = imagen.find_element(By.XPATH, "ancestor::article[contains(@class,'chat-message')]")
+    c.exige("Se muestra el histograma", "histograma" in (titulo + " " + mensaje.text.casefold()) and
+            "puntaje" in titulo)
     zip_ = zip_datos(c.resultados())
     ts = tablas(zip_)
     c.anota("Oráculo CSV: cuatro observaciones (10, 20, 30, 40), media 25.")
@@ -496,7 +498,7 @@ def corregir(c):
 
 
 def notebook(c):
-    from soporte.cuaderno import IMAGEN, comprobar
+    from soporte.cuaderno import IMAGEN
 
     archivo = descriptivos(c)
     c.paso_a("Descargar notebook de la conversación")
@@ -518,11 +520,13 @@ def notebook(c):
     resultado = ejecucion / "resultados.zip"
     c.exige("El notebook termina fuera de Statia sin credenciales", proceso.returncode == 0 and resultado.is_file())
     if resultado.is_file():
-        hallado = comprobar({"original": zip_datos(resultado)}, "original")
-        c.anota(f"Notebook externo: media {hallado['media']}, n {hallado['n']}, PNG válido {hallado['png']}.")
-        c.exige("n = 4 y media 25 (tolerancia 1e-8)", hallado["n"] == [4.] and
-                len(hallado["media"]) == 1 and abs(hallado["media"][0] - 25) < 1e-8)
-        c.exige("Genera un histograma PNG válido y un ZIP recalculado", hallado["png"])
+        exportado = zip_datos(resultado)
+        ts = tablas(exportado)
+        media_y_n = valor(ts, "media", 25) and valor(ts, "número|válid|^n$", 4)
+        png = any(n.endswith(".png") and v.startswith(b"\x89PNG\r\n\x1a\n") for n, v in exportado.items())
+        c.anota(f"Notebook externo: comprobación media 25 y n=4 {media_y_n}; PNG válido {png}.")
+        c.exige("n = 4 y media 25 (tolerancia 1e-8)", media_y_n)
+        c.exige("Genera un histograma PNG válido y un ZIP recalculado", png)
     else:
         c.exige("n = 4 y media 25 (tolerancia 1e-8)", False)
         c.exige("Genera un histograma PNG válido y un ZIP recalculado", False)
