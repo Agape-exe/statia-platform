@@ -2,16 +2,20 @@
 
 Campaña `C2-2026-12-14` · despliegue `58a294f` de `develop` · [plan](PLAN.md).
 
-**104 casos** · 104 PASE, 0 FALLA, 0 OBSERVADO, 0 NO EJECUTADO.
+**104 casos** · 103 PASE, 1 FALLA, 0 OBSERVADO, 0 NO EJECUTADO.
 
-En esta campaña se registraron **34 resultados** (34 PASE, 0 FALLA, 0 OBSERVADO, 0 NO EJECUTADO). Las demás filas conservan su evidencia de `C1-2026-12-14`.
+En esta campaña se registraron **33 resultados** (33 PASE, 0 FALLA, 0 OBSERVADO, 0 NO EJECUTADO). Las demás filas conservan su evidencia de `C1-2026-12-14`.
+
+Campaña exclusiva Selenium `E2E-2026-12-18`, despliegue `ce5217b`. Reejecución E2E: 1 PASE, 1 FALLA, 0 OBSERVADO, 0 NO EJECUTADO, 7 pendientes con evidencia histórica. La campaña histórica de 104/104 PASE se conserva en Git. Los otros 95 casos conservan sus registros.
+
+Instalación: `backend/.venv/Scripts/python.exe -m pip install -r pruebas/requirements-e2e.txt`. Preparar sesión: `backend/.venv/Scripts/python.exe pruebas/e2e/preparar_perfil.py`. Los cinco casos con consumo del proveedor requieren `--autorizo-openai`. Los videos quedan en evidencia/recorrido.mp4, con la autenticación fuera de grabación.
 
 | Tipo | PASE | FALLA | OBSERVADO | NO EJECUTADO | Total |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | humo | 9 | 0 | 0 | 0 | 9 |
 | caja-negra | 19 | 0 | 0 | 0 | 19 |
 | funcional | 17 | 0 | 0 | 0 | 17 |
-| e2e | 9 | 0 | 0 | 0 | 9 |
+| e2e | 8 | 1 | 0 | 0 | 9 |
 | unitaria | 13 | 0 | 0 | 0 | 13 |
 | integracion | 12 | 0 | 0 | 0 | 12 |
 | caja-blanca | 11 | 0 | 0 | 0 | 11 |
@@ -87,7 +91,7 @@ PASE cumple todos los criterios. FALLA incumple al menos uno. OBSERVADO es evide
 | [3.17](caja-negra/3.17/README.md) | Barras verticales con BOM y UTF-16 sin BOM | Ingesta e instrumentos | caja-negra | despliegue | PASE | 2 | UTF-8 con BOM y UTF-16 BE sin BOM se leyeron con barras verticales y aviso del separador. |
 | [3.18](caja-negra/3.18/README.md) | Dataset ARFF no admitido | Ingesta e instrumentos | caja-negra | despliegue | PASE | 2 | tabla.arff: HTTP 422 · Usa CSV, TSV, Excel (XLSX o XLS), JSON, SPSS (SAV) o Stata (DTA) para datasets, y PDF, DOCX o Excel (XLSX o XLS) para instrumentos. |
 | [3.19](caja-negra/3.19/README.md) | Máximo de filas en CSV | Ingesta e instrumentos | caja-negra | local/CI | PASE | 2 | `C1-2026-12-14` · pytest: 1 aprobadas, 0 fallidas, 0 errores, 0 omitidas. |
-| [3.20](e2e/3.20/README.md) | Dataset sin instrumento hasta Datos | Ingesta e instrumentos | e2e | despliegue | PASE | 1 | `C1-2026-12-14` · Tras «No tengo instrumento» la conversación quedó con un CSV listo y ningún instrumento; Datos abrió sus 3 registros y 2 columnas. La web intentó enviar sola el turno files_ready, bloqueado en la página por la prueba. El CSV sintético se colocó en el selector del clip por script. |
+| [3.20](e2e/3.20/README.md) | Dataset sin instrumento hasta Datos | Ingesta e instrumentos | e2e | despliegue | FALLA | 1 | `E2E-2026-12-18` · Selenium: 0/1 comprobaciones cumplidas. Causa: Elegir No tengo instrumento: TimeoutException Se completó «No tengo instrumento». El selector del campo del diálogo de renombrado no correspondía al diálogo HTML nativo y agotó la espera. No se alcanzó la carga ni la consulta en Datos. |
 | [3.21](integracion/3.21/README.md) | Objeto privado en Supabase Storage | Ingesta e instrumentos | integracion | despliegue | PASE | 1 | Storage respondió 400 (BYPASS) a una petición nueva y la API respondió 404. La misma URL respondió 200 (HIT). |
 | [4](funcional/4/README.md) | Explorar y descargar original | Datos y resultados | funcional | despliegue | PASE | 1 | `C1-2026-12-14` · Datos mostró las 6 filas y 3 columnas de encuesta-qa.csv, puntaje con media 40, mediana 35 y desviación 26,08, grupo A/B al 50 %, y la descarga devolvió 59 bytes idénticos. La vista no envió turnos. La descarga se comparó en memoria, sin guardarla en disco. |
 | [4.1](funcional/4.1/README.md) | Corregir dataset y conservar original | Datos y resultados | funcional | despliegue | PASE | 1 | `C1-2026-12-14` · El diagnóstico propuso igualar NORTE a Norte sin aplicarlo; al marcarlo y corregir se descargó regiones-corregido.csv con ese único cambio y la lista de cambios (1 celda). El original enviado no cambió y no se guarda en el proyecto. |
@@ -103,7 +107,7 @@ PASE cumple todos los criterios. FALLA incumple al menos uno. OBSERVADO es evide
 | [4.11](funcional/4.11/README.md) | Corregir dataset con formatos no admitidos | Datos y resultados | funcional | despliegue | PASE | 2 | `C1-2026-12-14` · En Corregir dataset, DOC mostró «El formato Word antiguo .doc no se interpreta. Convierte el documento a DOCX o PDF.» y ODS «El formato ODS no se admite. Ábrelo y guárdalo como XLSX.»; no se abrió revisión (job nulo) y no hubo envío a OpenAI, porque el rechazo ocurre por la extensión antes de crear el trabajo. Los archivos ficticios solo existían en la página. Se ejecutó contra el despliegue, no contra un servidor de prueba. |
 | [4.12](funcional/4.12/README.md) | Filtrar y recuperar un análisis tras recargar | Datos y resultados | funcional | despliegue | PASE | 1 | `C1-2026-12-14` · Tras recargar Resultados y filtrar por la conversación, reapareció el análisis con 4 casos usados y 2 excluidos y su enlace abrió la conversación de origen con la respuesta de media 25. Sin turno nuevo. |
 | [4.13](e2e/4.13/README.md) | Corrección de un formato convertible y descarga XLSX | Datos y resultados | e2e | despliegue | PASE | 1 | `C1-2026-12-14` · El diagnóstico no propuso cambios (distrito estaba limpio) y se pidió uno a mano; el XLSX trajo Datos (60 filas) y Etiquetas con los perdidos, cambió solo 23 celdas de distrito (coincide celda a celda con el cálculo independiente) y el SAV conservó su hash. |
-| [4.14](e2e/4.14/README.md) | Volver a un libro multihoja después de recargar | Datos y resultados | e2e | despliegue | PASE | 1 | Datos mostró Hoja2 (puntaje 21, 22, 23) antes y después de recargar. La API devolvió páginas distintas por hoja y la descarga coincidió byte a byte. |
+| [4.14](e2e/4.14/README.md) | Volver a un libro multihoja después de recargar | Datos y resultados | e2e | despliegue | PASE | 1 | `E2E-2026-12-18` · Selenium: 4/4 comprobaciones cumplidas. |
 | [4.15](carga/4.15/README.md) | Derivación en tres tamaños de archivo de prueba | Datos y resultados | carga | local/CI | PASE | 2 | `C1-2026-12-14` · pequeno.csv: 1709 bytes, 1.405 s, RSS hijo 80.7 MiB, combinado 135.4 MiB. mediano.tsv: 208911 bytes, 1.640 s, RSS hijo 89.5 MiB, combinado 144.2 MiB. sintetico.xls: 380928 bytes, 1.447 s, RSS hijo 89.1 MiB, combinado 143.8 MiB. |
 | [4.16](carga/4.16/README.md) | Carga escalonada de sesiones simultáneas | Datos y resultados | carga | despliegue | PASE | 2 | 10: 295 lecturas, p50 312.0 ms, p95 máx. 719.0 ms, error 0.00%; 25: 731 lecturas, p50 282.0 ms, p95 máx. 610.0 ms, error 0.00%; 30: 870 lecturas, p50 297.0 ms, p95 máx. 594.0 ms, error 0.00%; 50: 1446 lecturas, p50 296.0 ms, p95 máx. 547.0 ms, error 0.00%. Turnos de OpenAI enviados: 6. Memoria y reinicios del servidor no observables. |
 | [4.17](carga/4.17/README.md) | Exploración inicial y repetida | Datos y resultados | carga | despliegue | PASE | 2 | Cuatro exploraciones del mismo derivado: inicial 857.0 ms, mediana repetida 311.2 ms. RSS máximo muestreado de Uvicorn y sus descendientes: 198.0 MiB (4/4 solicitudes). |

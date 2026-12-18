@@ -8,7 +8,7 @@ Ingesta e instrumentos. Recorridos completos, persistencia y recuperación tras 
 
 ## Entorno y precondiciones
 
-**despliegue.** Despliegue verificado; la propietaria inicia sesión a mano cuando el caso la requiere.
+**despliegue.** Selenium 4, Edge o Chrome Chromium, ffmpeg y perfil preparado con preparar_perfil.py.
 
 ## Escenario y entradas
 
@@ -16,7 +16,7 @@ Crear una conversación de tesis, elegir No tengo instrumento y adjuntar un CSV 
 
 ## Procedimiento y comando
 
-Elegir No tengo instrumento, adjuntar un CSV sintético y abrir Datos.
+Selenium contra https://app.statia.me. Elegir No tengo instrumento, adjuntar un CSV sintético y abrir Datos. Esperas explícitas, aserciones y video CDP por caso.
 
 Desde la raíz:
 
@@ -30,14 +30,15 @@ La conversación contiene un dataset listo y cero instrumentos. Datos permite ab
 
 ## Riesgo y limpieza
 
-Riesgo de ejecución medio. Solo recursos sintéticos inventariados de la campaña, eliminados al cierre.
+Riesgo de ejecución medio. Proyecto y archivos sintéticos eliminados al cierre; descargas temporales descartadas.
 
 ## Resultado obtenido y evidencia
 
-**PASE** · Tras «No tengo instrumento» la conversación quedó con un CSV listo y ningún instrumento; Datos abrió sus 3 registros y 2 columnas. La web intentó enviar sola el turno files_ready, bloqueado en la página por la prueba. El CSV sintético se colocó en el selector del clip por script.
+**FALLA** · Selenium: 0/1 comprobaciones cumplidas. Causa: Elegir No tengo instrumento: TimeoutException Se completó «No tengo instrumento». El selector del campo del diálogo de renombrado no correspondía al diálogo HTML nativo y agotó la espera. No se alcanzó la carga ni la consulta en Datos.
 
-- ✔ La conversación contiene un dataset listo y cero instrumentos
-- ✔ Datos permite abrir sus registros
-- ✔ No se envía ningún turno al proveedor
+- ✘ Elegir No tengo instrumento: TimeoutException
+- — La conversación contiene un dataset listo y cero instrumentos
+- — Datos permite abrir sus registros
+- — No se envía ningún turno al proveedor durante la carga
 
-[resultado.json](resultado.json) · [consola.txt](consola.txt)
+[resultado.json](resultado.json) · [consola.txt](consola.txt) · [evidencia/recorrido.mp4](evidencia/recorrido.mp4)

@@ -8,7 +8,7 @@ Datos y resultados. Recorridos completos, persistencia y recuperación tras reca
 
 ## Entorno y precondiciones
 
-**despliegue.** Despliegue verificado; la propietaria inicia sesión a mano cuando el caso la requiere.
+**despliegue.** Selenium 4, Edge o Chrome Chromium, ffmpeg y perfil preparado con preparar_perfil.py.
 
 ## Escenario y entradas
 
@@ -16,7 +16,7 @@ Adjuntar el XLS sintético de dos hojas, abrir la segunda hoja desde Datos, reca
 
 ## Procedimiento y comando
 
-Adjuntar un XLS de dos hojas, abrir la segunda, recargar y descargar.
+Selenium contra https://app.statia.me. Adjuntar un XLS de dos hojas, abrir la segunda, recargar y descargar. Esperas explícitas, aserciones y video CDP por caso.
 
 Desde la raíz:
 
@@ -30,19 +30,15 @@ Se puede consultar la segunda hoja antes y después de recargar y se conserva la
 
 ## Riesgo y limpieza
 
-Riesgo de ejecución medio. Solo recursos sintéticos inventariados de la campaña, eliminados al cierre.
+Riesgo de ejecución medio. Proyecto y archivos sintéticos eliminados al cierre; descargas temporales descartadas.
 
 ## Resultado obtenido y evidencia
 
-**PASE** · Datos mostró Hoja2 (puntaje 21, 22, 23) antes y después de recargar. La API devolvió páginas distintas por hoja y la descarga coincidió byte a byte.
+**PASE** · Selenium: 4/4 comprobaciones cumplidas.
 
 - ✔ La segunda hoja se puede consultar antes de recargar
 - ✔ La segunda hoja se puede consultar después de recargar
 - ✔ La descarga conserva el original exacto
+- ✔ No se envía ningún turno al proveedor
 
-Comprobaciones adicionales
-
-- ✔ Cada hoja devuelve sus propias tres filas y la segunda conserva la misma página al volver a solicitarla
-- ✔ La descarga conserva exactamente el original
-
-[resultado.json](resultado.json) · [consola.txt](consola.txt) · [evidencia/hoja2_antes.jpg](evidencia/hoja2_antes.jpg) · [evidencia/hoja2_despues_de_recargar.jpg](evidencia/hoja2_despues_de_recargar.jpg)
+[resultado.json](resultado.json) · [consola.txt](consola.txt) · [evidencia/recorrido.mp4](evidencia/recorrido.mp4)
