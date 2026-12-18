@@ -17,6 +17,9 @@ def main(caso):
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     ficha = CASOS[caso]
+    if ficha.get("autorizacion_openai") and "--autorizo-openai" not in sys.argv:
+        print(f"{caso} NO EJECUTADO: requiere permiso explícito y --autorizo-openai.")
+        raise SystemExit(SALIDAS["NO EJECUTADO"])
     if not pendiente(caso):
         anterior = leer(caso)
         print(f"{caso} ya tiene resultado en esta campaña: {anterior['estado']} · {anterior['resultado_obtenido']}")
@@ -48,6 +51,10 @@ def despliegue(caso, ficha):
         from soporte.despliegue import API
 
         return API[caso](caso) if caso in API else None
+    if ficha["modo"] == "navegador" and ficha.get("selenium"):
+        from soporte.recorridos import ejecutar
+
+        return ejecutar(caso)
     print(f"Procedimiento ({ficha['modo']}): {ficha['procedimiento']}\nResultado esperado: {ficha['esperado']}")
     texto = "" if sys.stdin.isatty() else sys.stdin.buffer.read().decode("utf-8-sig").strip()
     if not texto:

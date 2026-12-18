@@ -23,3 +23,34 @@ def libro_xls(ruta: Path, hojas=2, filas=30):
                 hoja.write(i, columna, valor)
     libro.save(str(ruta))
     return ruta
+
+
+def descriptivo(ruta):
+    ruta.write_bytes(b"id,puntaje\n1,10\n2,20\n3,30\n4,40\n5,60\n6,80\n")
+    return ruta
+
+
+def sin_instrumento(ruta):
+    ruta.write_bytes(b"id,puntaje\n1,10\n2,20\n3,30\n")
+    return ruta
+
+
+def encuesta(ruta):
+    """60 filas, seis categorías TSV y 58 edades válidas (suma 2579)."""
+    import pandas as pd
+    import pyreadstat
+
+    distritos = ["Arequipa; sur"] * 22 + ["Lima, centro"] * 20 + ["Cusco"] * 15 + [" cusco", "NA", "CUSCO"]
+    edades = [44] * 57 + [71, 99, 99]
+    tabla = pd.DataFrame({"id": list(range(1, 61)), "distrito": distritos, "edad": edades,
+                          "sexo": [1, 2] * 30, "satisfaccion": [1, 2, 3, 4, 5, -1] * 10})
+    if ruta.suffix == ".tsv":
+        tabla.to_csv(ruta, sep="\t", index=False)
+    else:
+        tabla.loc[22, "distrito"] = "Arequipa; sur"
+        pyreadstat.write_sav(tabla, str(ruta),
+                             variable_value_labels={"sexo": {1: "F", 2: "M", 9: "Perdido"},
+                                                    "edad": {99: "Perdido"},
+                                                    "satisfaccion": {-1: "Perdido"}},
+                             missing_ranges={"edad": [99], "sexo": [9], "satisfaccion": [-1]})
+    return ruta

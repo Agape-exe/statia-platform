@@ -1,21 +1,29 @@
-Caso 4.2 · campaña C2-2026-12-14 · despliegue
-Revisión de pruebas: 8abef4e
-Inicio UTC: 2026-12-14T12:41:48+00:00
-Precondiciones: Despliegue verificado y permiso previo para gastar turnos o correcciones.
+Caso 4.2 · campaña E2E-2026-12-18 · despliegue
+Revisión de pruebas: ed06fb1 + cambios sin commit
+Inicio UTC: 2026-12-18T13:55:08+00:00
+Precondiciones: Selenium 4, Edge o Chrome Chromium, ffmpeg y perfil preparado con preparar_perfil.py. Permiso explícito y --autorizo-openai.
 
-Proyecto sintético general QA-TALLER-C2-agentes creado.
-Adjuntar descriptivo.csv (41 bytes) → 201
-Procesamiento de descriptivo.csv: listo
-POST turno de análisis → 202
+Ejecución Selenium: QA-E2E-4.2-4e5868adcb
+Versiones: {"selenium": "4.39.0", "navegador": "MicrosoftEdge", "version_navegador": "159.0.4402.55", "python": "3.12.10", "ffmpeg": "ffmpeg version 9.1-full_build-www.gyan.dev Copyright (c) 2000-2026 the FFmpeg developers"}
+Abrir panel de proyectos
+Crear proyecto sintético general
+Abrir conversación nueva
+Elegir No tengo instrumento
+Renombrar conversación sintética
+Adjuntar archivo sintético descriptivo.csv
+Enviar solicitud de análisis verificable
 CUMPLE: La respuesta incluye una tabla respaldada
-CUMPLE: La media es la esperada (25 con 4 observaciones)
-NO COMPROBADO: Se muestra el histograma
-CUMPLE: El chat referencia un histograma servido como PNG
+Comprobar histograma visible en el chat
+NO CUMPLE: Se muestra el histograma
+Abrir análisis guardado en Resultados
+Oráculo CSV: cuatro observaciones (10, 20, 30, 40), media 25.
+CUMPLE: La media es 25 con 4 observaciones
 CUMPLE: Resultados recupera el registro de la conversación
-CUMPLE: El ZIP contiene CSV, PNG y resumen
-CUMPLE: El ZIP contiene CSV con datos, PNG y resumen concordante
+CUMPLE: El ZIP contiene CSV, PNG válido y resumen
+Eliminar proyecto sintético y comprobar ausencia
+Finalizar evidencia
 
-Estado: PASE (salida 0)
-Limpieza: Proyecto sintético inventariado. Se conserva hasta que terminen las pruebas que comparten este análisis.
+Estado: FALLA (salida 1)
+Limpieza: Proyecto sintético eliminado mediante la interfaz; no figura después de recargar.
 
-Observación en el navegador (2026-12-14): En el chat publicado, con la sesión de la propietaria, se ve el histograma de puntajes (10 a 40).
+Revisión visual del video: El video (aprox. 37–38 s) muestra el histograma de puntaje con título «Distribución de puntaje». El script verificó que la imagen cargó, pero exigió literalmente «histograma» en el texto alternativo. Se conserva el fallo de la aserción automática; la tabla, las cifras y el ZIP cumplen.

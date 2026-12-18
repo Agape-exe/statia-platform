@@ -1,11 +1,11 @@
 {
   "id": "3.20",
-  "campaña": "C1-2026-12-14",
+  "campaña": "E2E-2026-12-18-R1",
   "entorno": "despliegue",
-  "revisión_pruebas": "551c1cd",
-  "revisión_despliegue": "108606e667ce687f3e5534e780ef46948d2f12bb",
-  "inicio_utc": "2026-12-14T07:04:21+00:00",
-  "duración_ms": 156,
+  "revisión_pruebas": "ad158de",
+  "revisión_despliegue": "ce5217b4c4c1f19a42f51ad06d62eb6a8ee43e17",
+  "inicio_utc": "2026-12-18T09:58:13+00:00",
+  "duración_ms": 26563,
   "salida": 0,
   "estado": "PASE",
   "criterios": [
@@ -14,7 +14,7 @@
       "cumple": true
     },
     {
-      "criterio": "Datos permite abrir sus registros",
+      "criterio": "Datos permite abrir sus tres registros y dos columnas",
       "cumple": true
     },
     {
@@ -22,10 +22,24 @@
       "cumple": true
     }
   ],
-  "resultado_obtenido": "Tras «No tengo instrumento» la conversación quedó con un CSV listo y ningún instrumento; Datos abrió sus 3 registros y 2 columnas. La web intentó enviar sola el turno files_ready, bloqueado en la página por la prueba. El CSV sintético se colocó en el selector del clip por script.",
-  "métricas": {},
-  "limpieza": "Archivos sintéticos en QA-TALLER-C1-2.1-tesis; se eliminan con el proyecto al cerrar los casos de navegador.",
+  "resultado_obtenido": "Selenium: 3/3 comprobaciones cumplidas.",
+  "métricas": {
+    "selenium": "4.39.0",
+    "navegador": "MicrosoftEdge",
+    "version_navegador": "159.0.4402.55",
+    "python": "3.12.10",
+    "ffmpeg": "ffmpeg version 9.1-full_build-www.gyan.dev Copyright (c) 2000-2026 the FFmpeg developers",
+    "video_bytes": 282929,
+    "video_segundos": 12.125,
+    "video_cuadros": 97,
+    "video_fps": 8,
+    "turnos_proveedor": 0,
+    "turnos_bloqueados": 1,
+    "intervenciones_manuales": []
+  },
+  "limpieza": "Proyecto sintético eliminado mediante la interfaz; no figura después de recargar.",
   "evidencia": [
-    "consola.txt"
+    "consola.txt",
+    "evidencia/recorrido.mp4"
   ]
 }

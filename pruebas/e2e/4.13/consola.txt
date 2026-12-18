@@ -1,12 +1,23 @@
-Caso 4.13 · campaña C1-2026-12-14 · despliegue
-Revisión de pruebas: adfded7
-Inicio UTC: 2026-12-14T07:38:59+00:00
-Precondiciones: Despliegue verificado y permiso previo para gastar turnos o correcciones.
+Caso 4.13 · campaña E2E-2026-12-18 · despliegue
+Revisión de pruebas: ed06fb1 + cambios sin commit
+Inicio UTC: 2026-12-18T13:57:34+00:00
+Precondiciones: Selenium 4, Edge o Chrome Chromium, ffmpeg y perfil preparado con preparar_perfil.py. Permiso explícito y --autorizo-openai.
 
-Corrección 3 de 4 (diagnóstico de encuesta_spss.sav): sin sugerencias; avisa de vacíos en sexo, edad y satisfacción
-Corrección 4 de 4 (indicación explícita): «Arequipa; sur» → «Arequipa Sur» en distrito
-Descarga: encuesta_spss-corregido.xlsx; hojas Datos y Etiquetas; códigos 9, 99 y negativos conservados
-SHA-256 de las 60 filas: igual al oráculo (a4051f0089982c7a…)
+Ejecución Selenium: QA-E2E-4.13-1656d45b79
+Versiones: {"selenium": "4.39.0", "navegador": "MicrosoftEdge", "version_navegador": "159.0.4402.55", "python": "3.12.10", "ffmpeg": "ffmpeg version 9.1-full_build-www.gyan.dev Copyright (c) 2000-2026 the FFmpeg developers"}
+Abrir panel de proyectos
+Crear proyecto sintético general
+Diagnosticar SAV sintético
+Solicitar únicamente el reemplazo de distrito
+CUMPLE: Se descarga una copia XLSX con hojas Datos y Etiquetas
+Oráculo SAV: 60 registros; 23 cambios esperados.
+CUMPLE: Cambia solo lo pedido (23 celdas)
+CUMPLE: La copia lleva las etiquetas y los perdidos declarados
+CUMPLE: El original queda intacto
+Eliminar proyecto sintético y comprobar ausencia
+Finalizar evidencia
 
 Estado: PASE (salida 0)
-Limpieza: Revisión temporal descartada con «Revisar otro archivo».
+Limpieza: Proyecto sintético eliminado mediante la interfaz; no figura después de recargar.
+
+Limpieza de corrección: se comprobó el selector tras descartar la revisión.

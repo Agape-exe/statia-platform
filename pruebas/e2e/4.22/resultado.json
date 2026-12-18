@@ -1,31 +1,70 @@
 {
   "id": "4.22",
-  "campaña": "C2-2026-12-14",
+  "campaña": "E2E-2026-12-18",
   "entorno": "despliegue",
-  "revisión_pruebas": "a1e9062 + cambios sin commit",
-  "revisión_despliegue": "58a294f22fb01bfdbf7973cf1097de1fd6467d2c",
-  "inicio_utc": "2026-12-14T12:23:25+00:00",
-  "duración_ms": null,
-  "salida": 0,
-  "estado": "PASE",
+  "revisión_pruebas": "ed06fb1 + cambios sin commit",
+  "revisión_despliegue": "ce5217b4c4c1f19a42f51ad06d62eb6a8ee43e17",
+  "inicio_utc": "2026-12-18T13:58:38+00:00",
+  "duración_ms": 125422,
+  "salida": 1,
+  "estado": "FALLA",
   "criterios": [
     {
-      "criterio": "El notebook termina fuera de Statia sin credenciales",
+      "criterio": "La respuesta incluye una tabla respaldada",
       "cumple": true
     },
     {
-      "criterio": "n = 4 y media 25 (tolerancia 1e-8)",
+      "criterio": "Se muestra el histograma",
       "cumple": true
+    },
+    {
+      "criterio": "La media es 25 con 4 observaciones",
+      "cumple": true
+    },
+    {
+      "criterio": "Resultados recupera el registro de la conversación",
+      "cumple": true
+    },
+    {
+      "criterio": "El ZIP contiene CSV, PNG válido y resumen",
+      "cumple": true
+    },
+    {
+      "criterio": "Descargar notebook de la conversación: TimeoutException",
+      "cumple": false
+    },
+    {
+      "criterio": "El notebook termina fuera de Statia sin credenciales",
+      "cumple": null
+    },
+    {
+      "criterio": "n = 4 y media 25 (tolerancia 1e-8) fuera de Statia",
+      "cumple": null
     },
     {
       "criterio": "Genera un histograma PNG válido y un ZIP recalculado",
-      "cumple": true
+      "cumple": null
     }
   ],
-  "resultado_obtenido": "El notebook se ejecutó en un contenedor python:3.12-slim desechable: media [25.0], n [4.0], PNG válido True.",
-  "métricas": {},
-  "limpieza": "La carpeta temporal se eliminó; el proyecto de los casos con agente se borra al cerrar la campaña. Cierre de C2 verificado: el proyecto sintético compartido y sus objetos se eliminaron.",
+  "resultado_obtenido": "Selenium: 5/6 comprobaciones cumplidas. Causa: Descargar notebook de la conversación: TimeoutException El módulo Notebooks permaneció en «Cargando…» durante los 60 segundos de espera del listado, como muestra el video. No se descargó el cuaderno ni se ejecutó el contenedor.",
+  "métricas": {
+    "selenium": "4.39.0",
+    "navegador": "MicrosoftEdge",
+    "version_navegador": "159.0.4402.55",
+    "python": "3.12.10",
+    "ffmpeg": "ffmpeg version 9.1-full_build-www.gyan.dev Copyright (c) 2000-2026 the FFmpeg developers",
+    "video_bytes": 519991,
+    "video_segundos": 92.875,
+    "video_cuadros": 743,
+    "video_fps": 8,
+    "video_incompleto": false,
+    "turnos_proveedor": 2,
+    "turnos_bloqueados": 0,
+    "intervenciones_manuales": []
+  },
+  "limpieza": "Proyecto sintético eliminado mediante la interfaz; no figura después de recargar.",
   "evidencia": [
-    "consola.txt"
+    "consola.txt",
+    "evidencia/recorrido.mp4"
   ]
 }

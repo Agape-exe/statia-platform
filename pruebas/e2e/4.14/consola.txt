@@ -1,12 +1,24 @@
-Caso 4.14 · campaña C2-2026-12-14 · despliegue
-Revisión de pruebas: a1e9062 + cambios sin commit
-Inicio UTC: 2026-12-14T12:23:41+00:00
-Precondiciones: Despliegue verificado; la propietaria inicia sesión a mano cuando el caso la requiere.
+Caso 4.14 · campaña E2E-2026-12-18 · despliegue
+Revisión de pruebas: 38b2d3d + cambios sin commit
+Inicio UTC: 2026-12-18T09:56:31+00:00
+Precondiciones: Selenium 4, Edge o Chrome Chromium, ffmpeg y perfil preparado con preparar_perfil.py.
 
-La API publicó páginas distintas para ambas hojas, devolvió la misma Hoja2 al repetir la solicitud y la descarga coincidió byte a byte. Queda por observar la recarga visual.
+Ejecución Selenium: QA-E2E-4.14-91732a01da
+Versiones: {"selenium": "4.39.0", "navegador": "MicrosoftEdge", "version_navegador": "159.0.4402.55", "python": "3.12.10", "ffmpeg": "ffmpeg version 9.1-full_build-www.gyan.dev Copyright (c) 2000-2026 the FFmpeg developers"}
+Abrir panel de proyectos
+Crear proyecto sintético general
+Abrir conversación nueva
+Renombrar conversación sintética
+Adjuntar archivo sintético libro-qa.xls
+Consultar Hoja2 antes de recargar
+CUMPLE: La segunda hoja se puede consultar antes de recargar
+Consultar Hoja2 después de recargar
+CUMPLE: La segunda hoja se puede consultar después de recargar
+Descargar y comparar el libro original
+CUMPLE: La descarga conserva el original exacto
+CUMPLE: No se envía ningún turno al proveedor
+Eliminar proyecto sintético y comprobar ausencia
+Finalizar evidencia
 
 Estado: PASE (salida 0)
-Limpieza: Eliminados y verificados 1 proyectos sintéticos y sus archivos.
-
-Observación en el navegador (2026-12-14): Datos mostró Hoja2 (puntaje 21, 22, 23) antes y después de recargar. La API devolvió páginas distintas por hoja y la descarga coincidió byte a byte.
-Proyecto de la observación: Eliminados y verificados 1 proyectos sintéticos y sus archivos.
+Limpieza: Proyecto sintético eliminado mediante la interfaz; no figura después de recargar.

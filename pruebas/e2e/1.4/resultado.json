@@ -1,34 +1,48 @@
 {
   "id": "1.4",
-  "campaña": "C2-2026-12-14",
+  "campaña": "E2E-2026-12-18",
   "entorno": "despliegue",
-  "revisión_pruebas": "e05819d",
-  "revisión_despliegue": "58a294f22fb01bfdbf7973cf1097de1fd6467d2c",
-  "inicio_utc": "2026-12-14T11:52:11+00:00",
-  "duración_ms": null,
-  "salida": 0,
-  "estado": "PASE",
+  "revisión_pruebas": "ce281da + cambios sin commit",
+  "revisión_despliegue": "ce5217b4c4c1f19a42f51ad06d62eb6a8ee43e17",
+  "inicio_utc": "2026-12-18T13:50:41+00:00",
+  "duración_ms": 56234,
+  "salida": 3,
+  "estado": "NO EJECUTADO",
   "criterios": [
     {
       "criterio": "El registro avisa que hay que confirmar el correo",
-      "cumple": true,
-      "extra": true
+      "cumple": null
     },
     {
       "criterio": "La titular confirma la cuenta desde el enlace recibido",
-      "cumple": true,
-      "extra": true
+      "cumple": null
     },
     {
       "criterio": "Puede iniciar sesión y abrir el panel de proyectos",
-      "cumple": true,
-      "extra": true
+      "cumple": null
     }
   ],
-  "resultado_obtenido": "Prueba manual informada por la usuaria. Se mostró el aviso de confirmación; abrió el enlace recibido y pudo iniciar sesión. El panel mostró «Mis proyectos» sin proyectos. La usuaria volvió a introducir la dirección tras un error de escritura en el primer intento.",
-  "métricas": {},
-  "limpieza": "Alta manual autorizada. El panel quedó sin proyectos.",
+  "resultado_obtenido": "Alta, confirmación por correo y primer ingreso de una cuenta nueva omitidos a petición de la propietaria.",
+  "métricas": {
+    "selenium": "4.39.0",
+    "navegador": "MicrosoftEdge",
+    "version_navegador": "159.0.4402.55",
+    "python": "3.12.10",
+    "ffmpeg": "ffmpeg version 9.1-full_build-www.gyan.dev Copyright (c) 2000-2026 the FFmpeg developers",
+    "video_bytes": 21475,
+    "video_segundos": 2.25,
+    "video_cuadros": 18,
+    "video_fps": 8,
+    "video_incompleto": false,
+    "turnos_proveedor": 0,
+    "turnos_bloqueados": 0,
+    "intervenciones_manuales": [
+      "Restaura la sesión principal para los casos restantes y deja esta pestaña abierta."
+    ]
+  },
+  "limpieza": "No se creó una cuenta ni un proyecto en este recorrido.",
   "evidencia": [
-    "consola.txt"
+    "consola.txt",
+    "evidencia/recorrido.mp4"
   ]
 }

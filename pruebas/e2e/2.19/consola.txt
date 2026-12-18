@@ -1,11 +1,27 @@
-Caso 2.19 · campaña C1-2026-12-14 · despliegue
-Revisión de pruebas: adfded7
-Inicio UTC: 2026-12-14T07:35:10+00:00
-Precondiciones: Despliegue verificado y permiso previo para gastar turnos o correcciones.
+Caso 2.19 · campaña E2E-2026-12-18 · despliegue
+Revisión de pruebas: 79569b3 + cambios sin commit
+Inicio UTC: 2026-12-18T13:52:14+00:00
+Precondiciones: Selenium 4, Edge o Chrome Chromium, ffmpeg y perfil preparado con preparar_perfil.py. Permiso explícito y --autorizo-openai.
 
-Turno 12 de 19 (explícito): frecuencias absolutas de distrito sin unificar categorías
-Oráculo (split por tabulador): Arequipa; sur 22, Lima, centro 20, Cusco 15, « cusco» 1, NA 1, CUSCO 1; total 60
-Resultados: tablas «Frecuencias absolutas» y «Registros válidos y ausentes»
+Ejecución Selenium: QA-E2E-2.19-a8966eee40
+Versiones: {"selenium": "4.39.0", "navegador": "MicrosoftEdge", "version_navegador": "159.0.4402.55", "python": "3.12.10", "ffmpeg": "ffmpeg version 9.1-full_build-www.gyan.dev Copyright (c) 2000-2026 the FFmpeg developers"}
+Abrir panel de proyectos
+Crear proyecto sintético general
+CUMPLE: Se presenta el modo general
+Abrir conversación nueva
+Elegir No tengo instrumento
+Renombrar conversación sintética
+Adjuntar archivo sintético encuesta.tsv
+Enviar solicitud de análisis verificable
+Abrir análisis guardado en Resultados
+NO CUMPLE: Las frecuencias guardadas coinciden con el recuento independiente del archivo
+Frecuencias independientes: {'Arequipa; sur': 22, 'Lima, centro': 20, 'Cusco': 15, ' cusco': 1, 'NA': 1, 'CUSCO': 1}. Frecuencias del CSV exportado: {'Arequipa; sur': 22, 'Lima, centro': 20, 'Cusco': 15, 'NA': 1, 'CUSCO': 1}.
+CUMPLE: El análisis se recupera desde Resultados
+CUMPLE: 60 válidos y 0 ausentes
+Eliminar proyecto sintético y comprobar ausencia
+Finalizar evidencia
 
-Estado: PASE (salida 0)
-Limpieza: Proyecto sintético QA-TALLER-C1-2.19; se elimina al cerrar la campaña.
+Estado: FALLA (salida 1)
+Limpieza: Proyecto sintético eliminado mediante la interfaz; no figura después de recargar.
+
+Revisión visual del video: El resultado mostró seis categorías y 60 válidos, pero la copia preparada recortó el espacio inicial de « cusco», como declaró la propia limitación en Resultados. No coincide exactamente con el recuento de las etiquetas del TSV.

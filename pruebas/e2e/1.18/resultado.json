@@ -1,11 +1,11 @@
 {
   "id": "1.18",
-  "campaña": "C1-2026-12-14",
+  "campaña": "E2E-2026-12-18-R1",
   "entorno": "despliegue",
-  "revisión_pruebas": "adfded7",
-  "revisión_despliegue": "108606e667ce687f3e5534e780ef46948d2f12bb",
-  "inicio_utc": "2026-12-14T07:17:22+00:00",
-  "duración_ms": 219,
+  "revisión_pruebas": "ce281da + cambios sin commit",
+  "revisión_despliegue": "ce5217b4c4c1f19a42f51ad06d62eb6a8ee43e17",
+  "inicio_utc": "2026-12-18T13:46:34+00:00",
+  "duración_ms": 53766,
   "salida": 0,
   "estado": "PASE",
   "criterios": [
@@ -14,14 +14,31 @@
       "cumple": true
     },
     {
-      "criterio": "Al entrar de nuevo, la conversación vuelve a estar disponible con su título",
+      "criterio": "Al entrar de nuevo, la conversación vuelve con su título y mensajes",
       "cumple": true
     }
   ],
-  "resultado_obtenido": "Tras cerrar sesión, el enlace directo de la conversación redirigió a /login sin mostrar el título; después de que la propietaria entrara a mano, el mismo enlace abrió la conversación «QA 1.18 retomar» como activa, con sus mensajes.",
-  "métricas": {},
-  "limpieza": "Conversación sintética en QA-TALLER-C1-2.1-tesis; se elimina con el proyecto.",
+  "resultado_obtenido": "Selenium: 2/2 comprobaciones cumplidas.",
+  "métricas": {
+    "selenium": "4.39.0",
+    "navegador": "MicrosoftEdge",
+    "version_navegador": "159.0.4402.55",
+    "python": "3.12.10",
+    "ffmpeg": "ffmpeg version 9.1-full_build-www.gyan.dev Copyright (c) 2000-2026 the FFmpeg developers",
+    "video_bytes": 201571,
+    "video_segundos": 7.875,
+    "video_cuadros": 63,
+    "video_fps": 8,
+    "video_incompleto": false,
+    "turnos_proveedor": 0,
+    "turnos_bloqueados": 0,
+    "intervenciones_manuales": [
+      "Inicia sesión personalmente con la cuenta principal de pruebas. Deja esta misma pestaña abierta."
+    ]
+  },
+  "limpieza": "Proyecto sintético eliminado mediante la interfaz; no figura después de recargar.",
   "evidencia": [
-    "consola.txt"
+    "consola.txt",
+    "evidencia/recorrido.mp4"
   ]
 }

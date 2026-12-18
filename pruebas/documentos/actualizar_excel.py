@@ -5,6 +5,7 @@
 
 import argparse
 import math
+import re
 from copy import copy
 from pathlib import Path
 
@@ -33,6 +34,8 @@ def relleno(estado):
 
 
 def resumen(caso):
+    if caso["selenium"]:
+        return caso["real"]
     if caso["id"] in CORREGIDOS:
         h = CORREGIDOS[caso["id"]]
         return f"Hallazgo corregido. {h['antes']} {h['correccion']} {h['repeticion']}"
@@ -45,7 +48,12 @@ def resumen(caso):
 
 def comentario(caso):
     archivos = ", ".join(["README.md", "resultado.json", *caso["archivos"]])
-    origen = f"Campaña {caso['resultado']['campaña'][:2]}, revisión {caso['revision']}."
+    r = caso["resultado"]
+    origen = f"Campaña {r['campaña'] if caso['selenium'] else r['campaña'][:2]}, revisión {caso['revision']}."
+    if caso["selenium"]:
+        m = r["métricas"]
+        origen += (f" Selenium {m.get('selenium', '—')}; duración {(r['duración_ms'] or 0) / 1000:.1f} s;"
+                   f" video {m.get('video_bytes', 0) / 1_000_000:.2f} MB.")
     return f"{caso['clase']} — {resumen(caso)} {origen} Evidencia: {caso['ruta']}/ ({archivos})"
 
 
@@ -154,15 +162,67 @@ def fichas(hoja, casos):
     hoja.print_area = f"A1:D{n - 1}"
 
 
+def actualizar_e2e(libro, casos):
+    """Actualiza las celdas de las nueve fichas en sus posiciones existentes."""
+    propios = {c["cp"]: c for c in casos if c["tipo"] == "e2e" and c["selenium"]}
+    hoja = libro["Matriz de Pruebas"]
+    for fila in range(1, hoja.max_row + 1):
+        caso = propios.get(hoja.cell(fila, 1).value)
+        if caso:
+            estado = ESTADOS[caso["estado"]]
+            hoja.cell(fila, 4, estado).fill = relleno(estado)
+            nota = comentario(caso)
+            hoja.cell(fila, 6, nota)
+            hoja.row_dimensions[fila].height = alto([(nota, hoja.column_dimensions["F"].width)])
+        elif isinstance(hoja.cell(fila, 2).value, str) and re.match(r"^\d+ casos ·", hoja.cell(fila, 2).value):
+            hoja.cell(fila, 2, total_excel(casos))
+    hoja = libro["Casos de Prueba"]
+    for fila in range(3, hoja.max_row + 1):
+        if hoja.cell(fila, 1).value != "Nro de Caso":
+            continue
+        caso = propios.get(hoja.cell(fila, 2).value)
+        if caso is None:
+            continue
+        hoja.cell(fila + 5, 2, RESPONSABLE)
+        desde = fila + 8
+        hasta = next(n for n in range(desde, hoja.max_row + 1)
+                      if hoja.cell(n, 1).value == "Comentarios / evidencia:")
+        cantidad = hasta - desde
+        procedimiento = [p.split(") ", 1)[1] for p in pasos(caso).splitlines()]
+        # Conserva la posición de todas las otras fichas aunque cambie el número de pasos.
+        if len(procedimiento) > cantidad:
+            procedimiento = procedimiento[:cantidad - 1] + [" ".join(procedimiento[cantidad - 1:])]
+        procedimiento += ["Comprobaciones y registro de evidencia Selenium."] * (cantidad - len(procedimiento))
+        estado = ESTADOS[caso["estado"]]
+        for n, paso in enumerate(procedimiento, desde):
+            ultimo = n == hasta - 1
+            valores = (f"Paso {n - desde + 1}: {paso}", caso["escenario"] if n == desde else None,
+                       caso["esperado"] if ultimo else None,
+                       f"{estado}\n{caso['real']}" if ultimo else None)
+            for columna, valor in enumerate(valores, 1):
+                hoja.cell(n, columna).value = valor
+            if ultimo:
+                hoja.cell(n, 4).fill = relleno(estado)
+            hoja.row_dimensions[n].height = alto([(v or "", hoja.column_dimensions[col].width)
+                                                  for v, col in zip(valores, "ABCD")])
+        nota = comentario(caso)
+        hoja.cell(hasta, 2, nota)
+        hoja.row_dimensions[hasta].height = alto([(nota, sum(hoja.column_dimensions[col].width for col in "BCD"))], 27)
+
+
 def main():
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument("plantilla", type=Path)
     cli.add_argument("salida", type=Path)
+    cli.add_argument("--solo-e2e", action="store_true")
     args = cli.parse_args()
     casos = cargar_casos()
     libro = openpyxl.load_workbook(args.plantilla)
-    matriz(libro["Matriz de Pruebas"], casos)
-    fichas(libro["Casos de Prueba"], casos)
+    if args.solo_e2e:
+        actualizar_e2e(libro, casos)
+    else:
+        matriz(libro["Matriz de Pruebas"], casos)
+        fichas(libro["Casos de Prueba"], casos)
     libro.properties.creator = libro.properties.lastModifiedBy = RESPONSABLE
     libro.save(args.salida)
     print(total_excel(casos))

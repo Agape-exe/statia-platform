@@ -1,12 +1,21 @@
-Caso 1.18 · campaña C1-2026-12-14 · despliegue
-Revisión de pruebas: adfded7
-Inicio UTC: 2026-12-14T07:17:22+00:00
-Precondiciones: Despliegue verificado; la propietaria inicia sesión a mano cuando el caso la requiere.
+Caso 1.18 · campaña E2E-2026-12-18-R1 · despliegue
+Revisión de pruebas: ce281da + cambios sin commit
+Inicio UTC: 2026-12-18T13:46:34+00:00
+Precondiciones: Selenium 4, Edge o Chrome Chromium, ffmpeg y perfil preparado con preparar_perfil.py. Reingreso manual sin grabación.
 
-Conversación sintética renombrada a «QA 1.18 retomar» (PATCH 200)
-Sin sesión: /proyectos/<id>/asistente?conversacion=<id> → /login, sin título
-Tras el inicio a mano: mismo enlace → conversación activa «QA 1.18 retomar» con sus mensajes
-Navegador integrado de la aplicación de escritorio, no Edge
+Ejecución Selenium: QA-E2E-1.18-1ad3169380
+Versiones: {"selenium": "4.39.0", "navegador": "MicrosoftEdge", "version_navegador": "159.0.4402.55", "python": "3.12.10", "ffmpeg": "ffmpeg version 9.1-full_build-www.gyan.dev Copyright (c) 2000-2026 the FFmpeg developers"}
+Abrir panel de proyectos
+Crear proyecto sintético general
+Abrir conversación nueva
+Renombrar conversación sintética
+Cerrar sesión y abrir enlace privado
+CUMPLE: El enlace privado queda protegido tras salir
+INTERVENCIÓN MANUAL (sin grabación): Inicia sesión personalmente con la cuenta principal de pruebas. Deja esta misma pestaña abierta.
+Recuperar la conversación y sus mensajes
+CUMPLE: Al entrar de nuevo, la conversación vuelve con su título y mensajes
+Eliminar proyecto sintético y comprobar ausencia
+Finalizar evidencia
 
 Estado: PASE (salida 0)
-Limpieza: Conversación sintética en QA-TALLER-C1-2.1-tesis; se elimina con el proyecto.
+Limpieza: Proyecto sintético eliminado mediante la interfaz; no figura después de recargar.

@@ -8,7 +8,7 @@ Proyectos y contexto. Recorridos completos, persistencia y recuperación tras re
 
 ## Entorno y precondiciones
 
-**despliegue.** Despliegue verificado y permiso previo para gastar turnos o correcciones.
+**despliegue.** Selenium 4, Edge o Chrome Chromium, ffmpeg y perfil preparado con preparar_perfil.py. Permiso explícito y --autorizo-openai.
 
 ## Escenario y entradas
 
@@ -16,12 +16,12 @@ Crear un proyecto general desde el panel. Adjuntar la encuesta TSV sintética de
 
 ## Procedimiento y comando
 
-Proyecto general, TSV sintético y un turno de frecuencias; recuperar desde Resultados.
+Selenium contra https://app.statia.me. Crear un proyecto general y una conversación. Adjuntar la encuesta TSV de 60 filas. Solicitar frecuencias sin unificar categorías. Abrir Resultados y descargar ZIP. Comparar las frecuencias y los totales con el recuento independiente. Eliminar el proyecto. Esperas explícitas, aserciones y video CDP por caso.
 
 Desde la raíz:
 
 ```powershell
-backend/.venv/Scripts/python.exe pruebas/e2e/2.19/ejecutar.py
+backend/.venv/Scripts/python.exe pruebas/e2e/2.19/ejecutar.py --autorizo-openai
 ```
 
 ## Resultado esperado
@@ -30,14 +30,17 @@ Se presenta el modo general y las frecuencias guardadas coinciden con el recuent
 
 ## Riesgo y limpieza
 
-Riesgo de ejecución medio. Solo recursos sintéticos inventariados de la campaña, eliminados al cierre.
+Riesgo de ejecución medio. Proyecto y archivos sintéticos eliminados al cierre; descargas temporales descartadas.
 
 ## Resultado obtenido y evidencia
 
-**PASE** · El proyecto general guardó las 6 frecuencias de distrito (22, 20, 15, 1, 1, 1), 60 válidos y 0 ausentes, iguales al recuento independiente del TSV, y se recuperaron desde Resultados. NA se contó como categoría de texto y así lo dijo.
+**FALLA** · Selenium: 3/4 comprobaciones cumplidas. Causa: Las frecuencias guardadas coinciden con el recuento independiente del archivo El resultado mostró seis categorías y 60 válidos, pero la copia preparada recortó el espacio inicial de « cusco», como declaró la propia limitación en Resultados. No coincide exactamente con el recuento de las etiquetas del TSV.
 
 - ✔ Se presenta el modo general
-- ✔ Las frecuencias guardadas coinciden con el recuento independiente del archivo
+- ✘ Las frecuencias guardadas coinciden con el recuento independiente del archivo
 - ✔ El análisis se recupera desde Resultados
+- ✔ 60 válidos y 0 ausentes
 
-[resultado.json](resultado.json) · [consola.txt](consola.txt)
+Selenium 4.39.0 · MicrosoftEdge 159.0.4402.55 · Python 3.12.10. Duración del recorrido: 68.7 s. Video: 36.8 s, 0.45 MB. Turnos enviados al proveedor: 2. Intervención manual: ninguna. Limpieza: Proyecto sintético eliminado mediante la interfaz; no figura después de recargar.
+
+[resultado.json](resultado.json) · [consola.txt](consola.txt) · [evidencia/recorrido.mp4](evidencia/recorrido.mp4)

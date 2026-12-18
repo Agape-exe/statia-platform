@@ -161,11 +161,12 @@ def cargar_casos():
         secciones = {nombre: cuerpo.strip() for nombre, cuerpo in
                      re.findall(r"^## (.+?)\n(.*?)(?=^## |\Z)", ficha, re.S | re.M)}
         r = json.loads(leer(carpeta / "resultado.json"))
+        selenium = tipo == "e2e" and r["campaña"].startswith("E2E-")
         if f"**{r['estado']}**" not in secciones["Resultado obtenido y evidencia"]:
             raise ValueError(f"{ident}: la ficha y resultado.json no coinciden.")
         por_area[area] += 1
         por_prefijo[PREFIJOS[tipo]] += 1
-        figuras = FIGURAS.get(ident, [])
+        figuras = [] if selenium else FIGURAS.get(ident, [])
         casos.append({
             "id": ident, "tipo": tipo, "clase": TIPOS[tipo], "area": area, "titulo": titulo,
             "severidad": severidad, "estado": r["estado"], "resultado": r,
@@ -177,7 +178,8 @@ def cargar_casos():
             "escenario": plano(secciones["Escenario y entradas"]),
             "procedimiento": plano(secciones["Procedimiento y comando"].split("Desde la raíz")[0]),
             "esperado": plano(secciones["Resultado esperado"]),
-            "real": REDACCION.get(ident, r["resultado_obtenido"]), "criterios": r["criterios"], "limpieza": r["limpieza"],
+            "real": r["resultado_obtenido"] if selenium else REDACCION.get(ident, r["resultado_obtenido"]),
+            "criterios": r["criterios"], "limpieza": r["limpieza"], "selenium": selenium,
             "consola": consola(carpeta), "figuras": figuras,
             "ruta": carpeta.relative_to(REPO).as_posix(),
             "archivos": r["evidencia"],

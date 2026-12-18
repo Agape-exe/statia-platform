@@ -67,6 +67,18 @@ backend/.venv/Scripts/python.exe pruebas/documentos/grafico.py (Join-Path $traba
 & $python pruebas/documentos/verificar.py $entrega
 ```
 
+### Campaña Selenium E2E
+
+Primero registra los recorridos con `pruebas/e2e/<id>/ejecutar.py` y confirma los MP4 revisados en Git. Los cinco casos con OpenAI requieren `--autorizo-openai`. El perfil persiste fuera del repositorio y las credenciales se introducen personalmente durante las pausas de autenticación.
+
+```powershell
+& $python pruebas/documentos/informes.py $trabajo --capturas $capturas --informes E2E --sha-videos <sha-completo>
+.\pruebas\documentos\exportar_office.ps1 -Carpeta $trabajo -Informes E2E
+& $python pruebas/documentos/actualizar_excel.py (Join-Path $entrega 'casos de prueba.xlsx') (Join-Path $trabajo 'casos de prueba.xlsx') --solo-e2e
+```
+
+La opción `--solo-e2e` del generador de Excel actualiza las celdas de las fichas E2E en su ubicación original. La opción del verificador comprueba los informes y Excel con los resultados actuales; la comprobación completa informa si el Capstone o el resumen siguen reflejando el corte histórico.
+
 Revisa los PDF página por página: el verificador no ve cortes, páginas en blanco ni datos dentro de una imagen.
 
 ## Capturas
