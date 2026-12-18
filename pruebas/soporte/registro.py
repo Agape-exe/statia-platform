@@ -121,6 +121,16 @@ def escribir_ficha(caso):
     argumento = " --autorizo-openai" if ficha.get("autorizacion_openai") else ""
     if caso == "1.4" and resultado["estado"] == "NO EJECUTADO":
         argumento = " --omitir-alta"
+    detalle_e2e = ""
+    if ficha.get("selenium") and resultado["campaña"].startswith("E2E-"):
+        m = resultado["métricas"]
+        detalle_e2e = (f"\n\nSelenium {m.get('selenium', '—')} · {m.get('navegador', '—')} "
+                       f"{m.get('version_navegador', '—')} · Python {m.get('python', '—')}. "
+                       f"Duración del recorrido: {(resultado['duración_ms'] or 0) / 1000:.1f} s. "
+                       f"Video: {m.get('video_segundos', 0):.1f} s, {m.get('video_bytes', 0) / 1000000:.2f} MB. "
+                       f"Turnos enviados al proveedor: {m.get('turnos_proveedor', 0)}. "
+                       f"Intervención manual: {' '.join(m.get('intervenciones_manuales', [])) or 'ninguna'}. "
+                       f"Limpieza: {resultado['limpieza']}")
     secciones = [
         ("Objetivo y trazabilidad",
          f"Tipo {tipo} · área {area} · severidad {severidad}.\n\n{ficha['requisito']}"
@@ -133,7 +143,7 @@ def escribir_ficha(caso):
         ("Resultado esperado", ficha["esperado"] + (f"\n\n{nota}" if nota else "")),
         ("Riesgo y limpieza", f"Riesgo de ejecución {ficha['riesgo']}. {ficha['limpieza']}"),
         ("Resultado obtenido y evidencia",
-         f"**{resultado['estado']}** · {resultado['resultado_obtenido']}\n{criterios}\n\n{enlaces}"),
+         f"**{resultado['estado']}** · {resultado['resultado_obtenido']}\n{criterios}{detalle_e2e}\n\n{enlaces}"),
     ]
     texto = f"# {caso} {titulo}\n\n" + "\n\n".join(f"## {nombre}\n\n{cuerpo}" for nombre, cuerpo in secciones) + "\n"
     (carpeta(caso) / "README.md").write_text(texto, encoding="utf-8", newline="\n")

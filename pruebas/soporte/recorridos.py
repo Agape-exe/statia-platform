@@ -205,10 +205,16 @@ class Caso:
                         "eliminación de la cuenta. La propietaria puede conservarla o solicitar su baja.")
             return "No se crearon proyectos."
         self.paso_a("Eliminar proyecto sintético y comprobar ausencia")
+        revision_descartada = True
         if self.correccion:
-            self.modulo("Corregir dataset")
-            self.clic((By.XPATH, "//button[normalize-space(.)='Revisar otro archivo' or normalize-space(.)='Cancelar']"))
-            self.css(".file-drop")
+            try:
+                self.modulo("Corregir dataset")
+                esperar(self.d, lambda d: d.find_elements(By.CSS_SELECTOR, ".file-drop, .correction-file"))
+                if self.d.find_elements(By.CSS_SELECTOR, ".correction-file"):
+                    self.clic((By.XPATH, "//button[normalize-space(.)='Revisar otro archivo' or normalize-space(.)='Cancelar']"))
+                    self.css(".file-drop")
+            except Exception:
+                revision_descartada = False
         self.ir("/dashboard")
         panel(self.d)
         self.clic((By.CSS_SELECTOR, f"button[aria-label='Eliminar {self.nombre}']"))
@@ -217,8 +223,11 @@ class Caso:
         esperar(self.d, EC.invisibility_of_element_located(selector), 120)
         self.d.refresh()
         panel(self.d)
-        self.texto(".page-heading", "Mis proyectos")
+        self.visible((By.XPATH, "//button[normalize-space(.)='Nuevo proyecto' or normalize-space(.)='Crear mi primer proyecto']"))
         esperar(self.d, lambda d: not d.find_elements(*selector))
+        if not revision_descartada:
+            self.exige("Se descartó la revisión de corrección", False)
+            return "Proyecto eliminado y ausencia verificada; no se verificó el descarte de la revisión."
         return "Proyecto sintético eliminado mediante la interfaz; no figura después de recargar."
 
 
